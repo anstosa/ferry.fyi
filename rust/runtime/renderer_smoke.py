@@ -251,6 +251,8 @@ def check(binary: Path, *, check_home: bool = False) -> None:
             assert result.status == 404 and result.read() == b""
             assert int(result.getheader("Content-Length")) > 0
 
+            # reconnect after the browser phase can outlast the HTTP idle deadline
+            conn.close()
             # render and hydrate the actual served bundle in a real local browser
             subprocess.run(
                 [
