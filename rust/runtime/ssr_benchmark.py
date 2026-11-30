@@ -83,6 +83,24 @@ def parity(
     return hashlib.sha256(results[0][1]).hexdigest()
 
 
+def node_workspace(scratch: Path, dist: Path) -> Path:
+    """Bind the Node source router's eager default import to the disposable build."""
+    workspace = scratch / "node-owner"
+    workspace.mkdir()
+    # copy the source directory so __dirname resolves into the disposable release
+    shutil.copytree(
+        ROOT / "server",
+        workspace / "server",
+        symlinks=True,
+        ignore=shutil.ignore_patterns(".env*", "node_modules", "dist"),
+    )
+    # reuse the same source loader, shared contracts and installed dependencies
+    for name in ("scripts", "shared", "node_modules", "tsconfig.json"):
+        (workspace / name).symlink_to(ROOT / name)
+    (workspace / "dist").symlink_to(dist, target_is_directory=True)
+    return workspace / "server"
+
+
 def compare(
     binary: Path,
     dist: Path,
@@ -95,6 +113,7 @@ def compare(
     """Require the same release asset, public host, and persistent TLS on both owners."""
     bench = runpy.run_path(str(HERE / "read_benchmark.py"))
     renderer = runpy.run_path(str(HERE / "renderer_smoke.py"))
+    node_source = node_workspace(scratch, dist)
     tls = scratch / "tls"
     secure = renderer["tls_environment"](tls)
     node_env = {
@@ -117,7 +136,7 @@ def compare(
     with contextlib.ExitStack() as stack:
         node, node_port = bench["start"](
             bench["node_command"](str(node_executable), NODE_OWNER, has_database=False),
-            cwd=ROOT / "server",
+            cwd=node_source,
             env=node_env,
         )
         stack.callback(bench["stop"], node)
