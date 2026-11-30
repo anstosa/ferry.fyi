@@ -25,7 +25,9 @@ use ferry_application::{
             WsfFareUnavailableReason, get_default_wsf_fare_catalog, get_default_wsf_fare_quote,
         },
         wsf_fare_endpoint::{WsfFareEndpoint, WsfFareEndpointCompletion},
-        wsf_fare_policy::DEFAULT_WSF_FARE_COLLECTION_POLICY,
+        wsf_fare_policy::{
+            DEFAULT_WSF_FARE_COLLECTION_POLICY, default_wsf_fare_policy_reviewed_at_millis,
+        },
         wsf_job_json_async_provider::{WsfJobJsonAsyncClient, WsfJobJsonAsyncSourceFailure},
         wsf_job_json_provider::{WsfJobJsonEndpoint, WsfJobJsonProvider},
         wsf_json_provider::WsfJsonTimeout,
@@ -45,6 +47,7 @@ use futures_util::{
 use serde_json::Value;
 use std::{
     collections::HashSet,
+    ffi::OsStr,
     future::Future,
     io,
     pin::Pin,
@@ -64,20 +67,100 @@ use tokio::{
 const PROVIDER_PARALLELISM: usize = 8;
 const PROVIDER_QUEUE: usize = 32;
 const WARM_LIMIT: usize = 64;
-const FIXTURE_CLOCK_MS: i64 = 1_784_649_600_000;
+
+pub(super) const DEVELOPMENT_ENABLE: &str = "FERRY_LOCAL_ENABLE_FARES";
+pub(super) const FIXTURE_ENABLE: &str = "FERRY_LOCAL_ENABLE_FARES_FIXTURE";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Configuration {
+    Disabled,
+    Deployed,
+    Development,
+    Fixture,
+}
+
+impl Configuration {
+    /// Admit live fare reads on the opted-in dev host without turning fixtures into live clients.
+    pub(super) fn select(
+        deployed: bool,
+        development_host: bool,
+        development_flag: Option<&OsStr>,
+        fixture_flag: Option<&OsStr>,
+    ) -> io::Result<Self> {
+        // reject invalid, non-dev, or simultaneous live and fixture opt-ins
+        if let Some(flag) = development_flag {
+            return if flag == "1" && !deployed && development_host && fixture_flag.is_none() {
+                Ok(Self::Development)
+            } else {
+                Err(io::Error::other(
+                    "live local fares require the development HTTPS origin without a fare fixture",
+                ))
+            };
+        }
+        // preserve the deployed fare owner and its existing fixture isolation
+        if deployed {
+            return Ok(Self::Deployed);
+        }
+        match fixture_flag {
+            None => Ok(Self::Disabled),
+            Some(flag) if flag == "1" => Ok(Self::Fixture),
+            _ => Err(io::Error::other(
+                "FERRY_LOCAL_ENABLE_FARES_FIXTURE must be 1 or unset",
+            )),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Keep live fares off ordinary local launches and incompatible with fixtures.
+    #[test]
+    fn dev_fares_require_exact_https_opt_in_without_a_fixture() {
+        let on = Some(OsStr::new("1"));
+        assert_eq!(
+            Configuration::select(false, true, None, None).unwrap(),
+            Configuration::Disabled
+        );
+        assert_eq!(
+            Configuration::select(false, true, on, None).unwrap(),
+            Configuration::Development
+        );
+        assert_eq!(
+            Configuration::select(false, true, None, on).unwrap(),
+            Configuration::Fixture
+        );
+        assert_eq!(
+            Configuration::select(true, false, None, None).unwrap(),
+            Configuration::Deployed
+        );
+        assert!(Configuration::select(false, false, on, None).is_err());
+        assert!(Configuration::select(false, true, on, on).is_err());
+        assert!(Configuration::select(false, true, Some(OsStr::new("0")), None).is_err());
+        assert!(Configuration::select(true, true, on, None).is_err());
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(super) enum Clock {
     System,
-    Fixture,
+    Fixture(i64),
 }
 
 impl Clock {
+    /// Keep isolated tests inside the current audit window without using wall time.
+    pub(super) fn fixture() -> io::Result<Self> {
+        default_wsf_fare_policy_reviewed_at_millis()
+            .map(Self::Fixture)
+            .ok_or_else(|| io::Error::other("invalid compiled fare policy audit time"))
+    }
+
     /// use real wall time for production and hold an audited instant only in fixtures
     fn now_millis(self) -> i64 {
         match self {
             Self::System => fare_sql::unix_micros() / 1000,
-            Self::Fixture => FIXTURE_CLOCK_MS,
+            Self::Fixture(audit_millis) => audit_millis,
         }
     }
 }

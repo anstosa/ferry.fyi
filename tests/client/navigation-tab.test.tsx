@@ -541,7 +541,9 @@ describe("navigation trip tab", () => {
     expect(
       container.querySelector('[aria-label="Starting address"]')
     ).not.toBeNull();
-    expect(container.textContent).toContain("Showing saved data");
+    expect(document.querySelector(".alert")?.textContent).toContain(
+      "Showing saved data"
+    );
     expect(adapters.post).not.toHaveBeenCalled();
     expect(adapters.location).not.toHaveBeenCalled();
   });

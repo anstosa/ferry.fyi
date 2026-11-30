@@ -96,6 +96,23 @@ impl Runtime {
         Ok(Arc::new(Self::new(database, provider)))
     }
 
+    /// open only a distinct Firebase development project on the marked dev database
+    pub(super) async fn development(
+        database: &ReadinessDatabase,
+        roots: RootCertStore,
+    ) -> io::Result<Arc<Self>> {
+        database.verify_development_database().await?;
+        let provider = Provider::production(roots)?;
+        // never let a production service account power dev notifications
+        if !provider.config.project.ends_with("-dev") {
+            return Err(failure("development project"));
+        }
+        Ok(Arc::new(Self {
+            base_url: Some(super::CAMERA_DEVELOPMENT_ORIGIN.to_owned()),
+            ..Self::new(database, Some(provider))
+        }))
+    }
+
     /// Exercise the same provider protocol against fixed loopback TLS fixtures only.
     pub(super) async fn fixture(
         database: &ReadinessDatabase,

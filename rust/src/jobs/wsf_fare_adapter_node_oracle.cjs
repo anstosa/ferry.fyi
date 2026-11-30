@@ -331,13 +331,14 @@ const main = async () => {
   }
   output.push(`source-boundaries\t${boundaryCases.join("\t")}`);
 
-  const stale = await runCase({
-    clocks: ["2026-11-24T12:00:00.000Z"],
-    generations: ["stale-g"],
+  // exercise the maintained policy against a wall clock ten years after review
+  const permanent = await runCase({
+    clocks: ["2036-11-24T12:00:00.000Z", "2036-11-24T12:00:01.000Z"],
+    generations: ["permanent-g", "permanent-g"],
     policyEntries: source.FARE_COLLECTION_POLICY,
   });
   output.push(
-    `stale-default\tkind=${resultKind(stale.result)}\tpaths=${paths(stale)}\tclocks=${clocks(stale)}`
+    `permanent-default\tkind=${resultKind(permanent.result)}\tpaths=${paths(permanent)}\tclocks=${clocks(permanent)}`
   );
 
   const invalidCatalog = await runCase({

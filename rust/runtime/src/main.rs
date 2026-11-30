@@ -448,6 +448,7 @@ struct State {
     started: Instant,
     deployed: bool,
     live_camera_development_auth: bool,
+    development_host: bool,
     production_http: bool,
     readiness: ReadinessCoordinator,
     database: Option<postgres::ReadinessDatabase>,
@@ -1267,17 +1268,16 @@ async fn dispatch(
                             .write(request, environment, private_context, output)
                             .await;
                     }
-                    // keep the fixture-only OTA source separate from cache-only schedule reads
+                    // keep the OTA source separate from cache-only schedule reads
                     if owner == NonAdminOrdinaryOwner::OtaSchedule {
                         // only the exact manifest endpoint may consume the projected OTA body
                         if operation_id == Some("http.api-ota.post.api-ota-manifest") {
-                            let Some(effects) = &state.ota_release_index else {
-                                return Ok(None);
-                            };
+                            let effects =
+                                ota_release_index::ManifestIndex(state.ota_release_index.as_ref());
                             let request =
                                 request.map_body(ota_release_index::project_manifest_json);
                             let manifest =
-                                execute_ordinary_ota_manifest(request, environment, effects)
+                                execute_ordinary_ota_manifest(request, environment, &effects)
                                     .await
                                     .map_err(|_| InvalidOutput)?;
                             let OrdinaryOtaManifest::Response(response) = manifest else {
@@ -1386,7 +1386,7 @@ async fn dispatch(
                     } else {
                         request
                     };
-                    // the historical branch uses persisted completed-day crossings
+                    // the dated route selects live cache, future refresh, or completed history
                     let request = if let Some(terminals) = &state.terminals
                         && terminals.history_enabled()
                     {
@@ -1938,7 +1938,9 @@ impl PrivateRoute {
         }
         let head = request.ingress().request();
         // untrusted scheme or host cannot establish a proof target
-        let origin = if matches!(self, Self::CameraCrop) && state.live_camera_development_auth {
+        let origin = if state.development_host
+            || (state.live_camera_development_auth && matches!(self, Self::CameraCrop))
+        {
             (head.authority == Some(CAMERA_DEVELOPMENT_HOST)).then_some(CAMERA_DEVELOPMENT_ORIGIN)
         } else {
             (head.authority == Some(deployment_profile::BASE_AUTHORITY))
@@ -2622,7 +2624,7 @@ async fn run() -> io::Result<()> {
         let dsn = env::var("FERRY_LOCAL_DATABASE_URL")
             .map_err(|_| io::Error::other("missing disposable database configuration"))?;
         let database = postgres::ReadinessDatabase::local(&dsn, None, false)?;
-        let fares = configure_fares(Some(&database), false)
+        let fares = configure_fares(Some(&database), false, false)
             .await?
             .ok_or_else(|| io::Error::other("fare fixture must be enabled"))?;
         let result = fares
@@ -2907,6 +2909,25 @@ async fn run() -> io::Result<()> {
             ));
         }
     };
+    // the hosted development origin needs real TLS and never affects deployment mode
+    let development_host = match env::var("FERRY_LOCAL_ENABLE_DEVELOPMENT_HOST") {
+        Ok(value) if value == "1" && tls.is_some() && !production_http => true,
+        Err(env::VarError::NotPresent) => false,
+        _ => return Err(io::Error::other("development host requires local HTTPS")),
+    };
+    // development scheduling is opt-in and never falls through to deployment credentials
+    let development_scheduler = match env::var("FERRY_LOCAL_ENABLE_SCHEDULER") {
+        Ok(value) if value == "1" && development_host && deployment.is_none() => true,
+        Err(env::VarError::NotPresent) => false,
+        _ => {
+            return Err(io::Error::other(
+                "development scheduling requires the local HTTPS origin",
+            ));
+        }
+    };
+    let development_admin = development_opt_in("FERRY_LOCAL_ENABLE_ADMIN", development_host)?;
+    let development_integrations =
+        development_opt_in("FERRY_LOCAL_ENABLE_INTEGRATIONS", development_host)?;
     let ca = env::var_os("FERRY_LOCAL_PG_CA").map(std::path::PathBuf::from);
     let node_compatible = match env::var("FERRY_LOCAL_PG_NODE_TLS") {
         Ok(value) if value == "1" => true,
@@ -2942,6 +2963,35 @@ async fn run() -> io::Result<()> {
             }
         }
     };
+    // bind dev service owners to the same marked database as dev scheduling
+    if development_admin || development_integrations {
+        database
+            .as_ref()
+            .ok_or_else(|| io::Error::other("development services require PostgreSQL"))?
+            .verify_development_database()
+            .await?;
+        // never turn a synthetic provider configuration into a live integration
+        if env::var_os("FERRY_LOCAL_ENABLE_FEATURE_AUTH_FIXTURE").is_some()
+            || (development_admin && env::var_os("FERRY_LOCAL_ENABLE_ADMIN_FIXTURE").is_some())
+            || (development_integrations
+                && [
+                    "FERRY_LOCAL_ENABLE_PAID_PLACES_FIXTURE",
+                    "FERRY_LOCAL_ENABLE_PAID_ROUTES_FIXTURE",
+                    "FERRY_LOCAL_ENABLE_WAVE2GO_FIXTURE",
+                    "FERRY_LOCAL_ENABLE_REVENUECAT_SANDBOX_FIXTURE",
+                    "FERRY_LOCAL_ENABLE_REVENUECAT_PRODUCTION_FIXTURE",
+                    "FERRY_LOCAL_ENABLE_FOREGROUND_LEADERBOARD_FIXTURE",
+                    "FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT",
+                    "FERRY_LOCAL_OTA_S3_FIXTURE_ENDPOINT",
+                ]
+                .into_iter()
+                .any(|name| env::var_os(name).is_some()))
+        {
+            return Err(io::Error::other(
+                "development services cannot be mixed with fixture settings",
+            ));
+        }
+    }
     let revenuecat_fixture =
         configure_revenuecat_fixture(database.as_ref(), production_http && tls.is_some()).await?;
     let revenuecat = if deployment.is_some() {
@@ -2960,6 +3010,14 @@ async fn run() -> io::Result<()> {
             fixture.project.clone(),
             fixture.key.clone(),
         )?
+    } else if development_integrations {
+        let roots = production_http::load_system_roots()
+            .map_err(|_| io::Error::other("invalid development RevenueCat certificate roots"))?;
+        revenuecat_http::RevenueCatHttp::development(
+            database.as_ref().expect("marked development PostgreSQL"),
+            roots,
+        )
+        .await?
     } else {
         // fixture-only sandbox webhooks require explicit local admission and database provenance
         match env::var("FERRY_LOCAL_ENABLE_REVENUECAT_SANDBOX_FIXTURE") {
@@ -2978,8 +3036,9 @@ async fn run() -> io::Result<()> {
             }
         }
     };
-    let mut paid_places = if deployment.is_some() {
-        let database = database.as_ref().expect("production PostgreSQL");
+    // reuse the same paid provider limits and accounting on the marked dev lane
+    let mut paid_places = if deployment.is_some() || development_integrations {
+        let database = database.as_ref().expect("configured PostgreSQL");
         // use the installed Places feature switch and never open a provider without a key
         let key = (env::var("GOOGLE_PLACES_ENABLED").as_deref() == Ok("true"))
             .then(|| env::var("GOOGLE_PLACES_API_KEY").ok())
@@ -3057,10 +3116,16 @@ async fn run() -> io::Result<()> {
             "live camera editing needs explicit local HTTPS and signed identity",
         ));
     }
-    let feature_auth = if deployment.is_some() || live_camera_development_auth {
+    // authenticate dev admin and integrations through the real configured issuer
+    let feature_auth = if deployment.is_some()
+        || live_camera_development_auth
+        || development_admin
+        || development_integrations
+    {
         Some(
             feature_auth::FeatureAuth::production_from_environment()
-                .map_err(|_| io::Error::other("invalid production authentication configuration"))?,
+                .map_err(|_| io::Error::other("invalid production authentication configuration"))?
+                .with_development_host(development_host),
         )
     } else {
         match env::var("FERRY_LOCAL_ENABLE_FEATURE_AUTH_FIXTURE") {
@@ -3093,12 +3158,12 @@ async fn run() -> io::Result<()> {
             }
         }
     };
-    // configure the read port without egress until a production request admits it
-    let ticket = if deployment.is_some() {
+    // configure Wave2Go without egress until a validated ticket request admits it
+    let ticket = if deployment.is_some() || development_integrations {
         let roots = production_http::load_system_roots()
             .map_err(|_| io::Error::other("invalid Wave2Go certificates"))?;
         Some(ticket_http::TicketHttp::production(
-            database.as_ref().expect("production PostgreSQL"),
+            database.as_ref().expect("configured PostgreSQL"),
             roots,
             &tokio::runtime::Handle::current(),
         )?)
@@ -3129,12 +3194,19 @@ async fn run() -> io::Result<()> {
         }
     };
     let accounts = match env::var("FERRY_LOCAL_ENABLE_ACCOUNT_FIXTURE") {
-        Err(env::VarError::NotPresent) if deployment.is_none() && revenuecat_fixture.is_none() => {
+        Err(env::VarError::NotPresent)
+            if deployment.is_none()
+                && revenuecat_fixture.is_none()
+                && !development_admin
+                && !development_integrations =>
+        {
             None
         }
         value
             if deployment.is_some()
                 || revenuecat_fixture.is_some()
+                || development_admin
+                || development_integrations
                 || matches!(value, Ok(ref flag) if flag == "1") =>
         {
             let (Some(database), Some(auth)) = (database.as_ref(), feature_auth.as_ref()) else {
@@ -3170,11 +3242,15 @@ async fn run() -> io::Result<()> {
     };
     // the operation status owner cannot run without the shared verified auth boundary
     let admin = match env::var("FERRY_LOCAL_ENABLE_ADMIN_FIXTURE") {
-        Err(env::VarError::NotPresent) if deployment.is_none() => None,
-        value if deployment.is_some() || matches!(value, Ok(ref flag) if flag == "1") => {
+        Err(env::VarError::NotPresent) if deployment.is_none() && !development_admin => None,
+        value
+            if deployment.is_some()
+                || development_admin
+                || matches!(value, Ok(ref flag) if flag == "1") =>
+        {
             let Some(database) = database.as_ref().filter(|_| feature_auth.is_some()) else {
                 return Err(io::Error::other(
-                    "admin fixture requires signed local auth and a marked database",
+                    "admin requires signed auth and a configured database",
                 ));
             };
             Some(admin_http::AdminHttp::new(database))
@@ -3196,6 +3272,16 @@ async fn run() -> io::Result<()> {
         let roots = production_http::load_system_roots()
             .map_err(|_| io::Error::other("invalid production provider certificate roots"))?;
         Some(push_runtime::Runtime::production(database, roots)?)
+    } else if development_integrations && env::var_os("FIREBASE_SERVICE_ACCOUNT").is_some() {
+        let roots = production_http::load_system_roots()
+            .map_err(|_| io::Error::other("invalid development Firebase certificate roots"))?;
+        Some(
+            push_runtime::Runtime::development(
+                database.as_ref().expect("marked development PostgreSQL"),
+                roots,
+            )
+            .await?,
+        )
     } else if env::var_os("FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT").is_some() {
         let database = database
             .as_ref()
@@ -3254,15 +3340,38 @@ async fn run() -> io::Result<()> {
         }
     };
     let camera_line =
-        camera_line_read::CameraLineRead::configure(deployment.is_some())?.map(Arc::new);
-    let fares = configure_fares(database.as_ref(), deployment.is_some()).await?;
+        camera_line_read::CameraLineRead::configure(deployment.is_some(), development_host)?
+            .map(Arc::new);
+    let fares = configure_fares(database.as_ref(), deployment.is_some(), development_host).await?;
+    // development can read its own public index without inheriting private ECS credentials
     let ota_release_index = if deployment.is_some() {
         let roots = production_http::load_system_roots()
             .map_err(|_| io::Error::other("invalid production provider certificate roots"))?;
         ota_release_index::OtaReleaseIndexAdapter::production_from_environment(roots)
             .map_err(|_| io::Error::other("invalid production OTA release-index configuration"))?
     } else {
-        configure_ota_release_index_fixture()?
+        match env::var("FERRY_LOCAL_OTA_RELEASES_URL") {
+            Ok(url)
+                if development_host
+                    && env::var_os("FERRY_LOCAL_OTA_S3_FIXTURE_ENDPOINT").is_none()
+                    && env::var_os("FERRY_LOCAL_OTA_S3_FIXTURE_CA").is_none() =>
+            {
+                let roots = production_http::load_system_roots()
+                    .map_err(|_| io::Error::other("invalid development OTA certificate roots"))?;
+                Some(
+                    ota_release_index::OtaReleaseIndexAdapter::development_public_https(
+                        roots, &url,
+                    )
+                    .map_err(|_| io::Error::other("invalid development OTA release index"))?,
+                )
+            }
+            Err(env::VarError::NotPresent) => configure_ota_release_index_fixture()?,
+            _ => {
+                return Err(io::Error::other(
+                    "development OTA requires the dev HTTPS origin and no S3 fixture",
+                ));
+            }
+        }
     };
     // do not open a diagnostics sink without explicit local configuration
     let telemetry = match env::var("FERRY_LOCAL_OPERATION_TELEMETRY") {
@@ -3310,13 +3419,16 @@ async fn run() -> io::Result<()> {
         database.as_ref(),
         deployed,
         accounts.is_some() && feature_auth.is_some() && tls.is_some(),
+        development_integrations,
     )
     .await?;
     let ad_reports = ads
         .as_ref()
         .and(database.as_ref())
         .map(ad_report_http::Reports::new);
+    // keep foreground requests within the signed dev account and database boundaries
     let foreground = if deployed
+        || development_integrations
         || env::var("FERRY_LOCAL_ENABLE_FOREGROUND_LEADERBOARD_FIXTURE").as_deref() == Ok("1")
     {
         let database = database
@@ -3326,7 +3438,7 @@ async fn run() -> io::Result<()> {
                 io::Error::other("foreground leaderboards require signed account effects")
             })?;
         // local effects must never attach to an unmarked database
-        if !deployed {
+        if !deployed && !development_integrations {
             database.verify_fixture().await?;
         }
         Some(foreground_leaderboard_http::Database::new(database))
@@ -3334,9 +3446,12 @@ async fn run() -> io::Result<()> {
         None
     };
     if let Some(paid) = paid_places.as_mut()
-        && let Some(routes) =
-            configure_sailing_recommendations(database.as_ref(), terminals.as_ref(), deployed)
-                .await?
+        && let Some(routes) = configure_sailing_recommendations(
+            database.as_ref(),
+            terminals.as_ref(),
+            deployed || development_integrations,
+        )
+        .await?
     {
         paid.install_routes(routes);
     }
@@ -3355,20 +3470,23 @@ async fn run() -> io::Result<()> {
         camera_line.clone(),
         fares.as_ref().map(fare_http::Fares::snapshot),
         deployed,
+        development_integrations,
     )?;
     let ranking_documents =
         configure_leaderboard_documents(&terminals, &content, &features, &leaderboards, deployed)?;
-    let (assets, browser) = configure_browser(
-        tls.is_some() || deployed,
-        home,
-        ranking_documents,
-        deployment.as_ref(),
-    )
-    .await?;
+    // select the origin once rather than trusting forwarded host headers
+    let browser_origin = match (development_host, tls.is_some() || deployed) {
+        (true, _) => browser_documents::BrowserOrigin::DevelopmentHttps,
+        (false, true) => browser_documents::BrowserOrigin::PublicHttps,
+        (false, false) => browser_documents::BrowserOrigin::PublicHttp,
+    };
+    let (assets, browser) =
+        configure_browser(browser_origin, home, ranking_documents, deployment.as_ref()).await?;
     let state = Arc::new(State {
         started: Instant::now(),
         deployed,
         live_camera_development_auth,
+        development_host,
         production_http,
         readiness: ReadinessCoordinator::new(),
         database,
@@ -3419,12 +3537,12 @@ async fn run() -> io::Result<()> {
             .ok_or_else(|| io::Error::other("scheduler terminal actor unavailable"))?;
         let wsdot_key = env::var("WSDOT_API_KEY")
             .map_err(|_| io::Error::other("scheduler requires WSDOT_API_KEY"))?;
-        let camera_line = state
+        let line_cache = state
             .camera_line
-            .as_ref()
+            .as_deref()
+            .and_then(camera_line_read::CameraLineRead::detector_cache)
             .ok_or_else(|| io::Error::other("scheduler camera cache unavailable"))?;
-        let classical_camera =
-            camera_line_runtime::Runtime::production(camera_line.read_cache(), roots.clone())?;
+        let classical_camera = camera_line_runtime::Runtime::production(line_cache, roots.clone())?;
         let handle = live_scheduler::launch(
             database,
             roots,
@@ -3458,6 +3576,50 @@ async fn run() -> io::Result<()> {
             "covered scheduler requested: {} ({:?})",
             covered.join(","),
             handle.snapshot().phase
+        );
+        Some(handle)
+    } else if development_scheduler {
+        let database = state
+            .database
+            .as_ref()
+            .ok_or_else(|| io::Error::other("development scheduler requires PostgreSQL"))?;
+        let actor = state
+            .terminals
+            .as_ref()
+            .ok_or_else(|| io::Error::other("development scheduler requires the WSF seed"))?;
+        let wsdot_key = env::var("WSDOT_API_KEY")
+            .map_err(|_| io::Error::other("development scheduler requires WSDOT_API_KEY"))?;
+        let roots = production_http::load_system_roots()
+            .map_err(|_| io::Error::other("invalid development provider certificate roots"))?;
+        // attach the loopback detector only when the development line cache is enabled
+        let classical_camera = state
+            .camera_line
+            .as_deref()
+            .and_then(camera_line_read::CameraLineRead::detector_cache)
+            .map(|cache| camera_line_runtime::Runtime::development(cache, roots.clone()))
+            .transpose()?;
+        let handle = live_scheduler::launch_development(
+            database,
+            roots,
+            Arc::clone(actor),
+            wsdot_key,
+            classical_camera,
+            Arc::clone(&state.bulletin_publication),
+        )
+        .await
+        .map_err(|_| io::Error::other("development scheduler startup failed"))?;
+        // dev admin may request only operations allowed by the development scheduler
+        if development_admin
+            && let Some(admin) = &state.admin
+            && !admin.install_operation_requests(handle.operation_requests())
+        {
+            handle.stop_admission();
+            let _ = handle.shutdown().await;
+            return Err(io::Error::other("duplicate scheduler operation owner"));
+        }
+        eprintln!(
+            "development scheduler requested: {}",
+            live_scheduler::DEVELOPMENT_JOBS.join(",")
         );
         Some(handle)
     } else {
@@ -3569,13 +3731,25 @@ async fn run() -> io::Result<()> {
         .and(scheduler_result)
 }
 
-/// Bind only an explicitly enabled production Routes key, or a marked loopback provider fixture.
+/// accept an explicit opt-in only on the local development HTTPS profile
+fn development_opt_in(name: &str, development_host: bool) -> io::Result<bool> {
+    match env::var(name) {
+        Ok(value) if value == "1" && development_host => Ok(true),
+        Err(env::VarError::NotPresent) => Ok(false),
+        _ => Err(io::Error::other(format!(
+            "{name} requires the local development HTTPS origin and an exact opt-in"
+        ))),
+    }
+}
+
+/// Bind a configured live Routes key or a marked loopback provider fixture.
 async fn configure_sailing_recommendations(
     database: Option<&postgres::ReadinessDatabase>,
     terminals: Option<&Arc<terminal_actor::TerminalActor>>,
-    deployed: bool,
+    live_providers: bool,
 ) -> io::Result<Option<sailing_recommendations_runtime::Runtime>> {
-    let selected = if deployed {
+    // do not infer live provider permissions from any fixture setting
+    let selected = if live_providers {
         // do not borrow credentials or initiate provider work on a disabled route
         if env::var("GOOGLE_ROUTES_ENABLED").as_deref() != Ok("true") {
             return Ok(None);
@@ -3725,10 +3899,27 @@ async fn configure_revenuecat_fixture(
 async fn configure_fares(
     database: Option<&postgres::ReadinessDatabase>,
     deployed: bool,
+    development_host: bool,
 ) -> io::Result<Option<fare_http::Fares>> {
+    use fare_http::Configuration;
     use ferry_application::jobs::wsf_json_provider::WsfJsonTimeout;
 
-    let provider = if deployed {
+    let configuration = Configuration::select(
+        deployed,
+        development_host,
+        env::var_os(fare_http::DEVELOPMENT_ENABLE).as_deref(),
+        env::var_os(fare_http::FIXTURE_ENABLE).as_deref(),
+    )?;
+    // a disabled owner must never require or open a database
+    if configuration == Configuration::Disabled {
+        return Ok(None);
+    }
+    let database = database.ok_or_else(|| io::Error::other("fare database missing"))?;
+    // live dev fare reads may write only to the marked development cache
+    if configuration == Configuration::Development {
+        database.verify_development_database().await?;
+    }
+    let provider = if configuration != Configuration::Fixture {
         // a missing credential leaves retained fare data readable without upstream requests
         if let Some(key) = env::var("WSDOT_API_KEY")
             .ok()
@@ -3743,24 +3934,16 @@ async fn configure_fares(
                 Err(_) => 10_000.0,
             };
             Some((transport, key, WsfJsonTimeout::from_number(timeout)))
+        } else if configuration == Configuration::Development {
+            return Err(io::Error::other(
+                "live development fares require WSDOT_API_KEY",
+            ));
         } else {
             None
         }
     } else {
         // use synthetic credentials only with a marked isolated datastore
-        match env::var("FERRY_LOCAL_ENABLE_FARES_FIXTURE") {
-            Err(env::VarError::NotPresent) => return Ok(None),
-            Ok(flag) if flag == "1" => {}
-            _ => {
-                return Err(io::Error::other(
-                    "FERRY_LOCAL_ENABLE_FARES_FIXTURE must be 1 or unset",
-                ));
-            }
-        }
-        database
-            .ok_or_else(|| io::Error::other("fare fixture requires a marked database"))?
-            .verify_fixture()
-            .await?;
+        database.verify_fixture().await?;
         let (endpoint, roots) = configure_provider_fixture(
             "FERRY_LOCAL_WSF_FARE_FIXTURE_ENDPOINT",
             "FERRY_LOCAL_WSF_FARE_FIXTURE_CA",
@@ -3773,11 +3956,11 @@ async fn configure_fares(
             WsfJsonTimeout::from_number(1500.0),
         ))
     };
-    let database = database.ok_or_else(|| io::Error::other("fare database missing"))?;
-    let clock = if deployed {
-        fare_http::Clock::System
+    // pin only the isolated fixture to the audit clock
+    let clock = if configuration == Configuration::Fixture {
+        fare_http::Clock::fixture()?
     } else {
-        fare_http::Clock::Fixture
+        fare_http::Clock::System
     };
     fare_http::Fares::new(database, provider, clock).map(Some)
 }
@@ -3831,6 +4014,10 @@ async fn configure_terminal_seed(
 }
 
 /// Enable Home only with real public sources and the legacy measurement-disabled ad decision.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each public source has independent authority"
+)]
 fn configure_home(
     terminals: &Option<Arc<terminal_actor::TerminalActor>>,
     content: &Option<Arc<content_sql::Database>>,
@@ -3839,9 +4026,10 @@ fn configure_home(
     camera_line: Option<Arc<camera_line_read::CameraLineRead>>,
     fare_snapshots: Option<fare_http::Snapshot>,
     deployed: bool,
+    development_integrations: bool,
 ) -> io::Result<Option<browser_documents::HomeStores>> {
-    let enabled = match env::var("FERRY_LOCAL_SSR_HOME_NO_ADS") {
-        Err(env::VarError::NotPresent) => deployed,
+    let no_ads = match env::var("FERRY_LOCAL_SSR_HOME_NO_ADS") {
+        Err(env::VarError::NotPresent) => false,
         Ok(flag) if flag == "1" => true,
         _ => {
             return Err(io::Error::other(
@@ -3849,15 +4037,19 @@ fn configure_home(
             ));
         }
     };
-    // the candidate must not silently suppress a configured production ad decision
-    if enabled {
+    // preserve explicit no-ads SSR and admit configured dev ads only in the integrations lane
+    if deployed || development_integrations || no_ads {
         match (terminals, content, features) {
             (Some(terminals), Some(content), Some(features)) => {
                 Ok(Some(browser_documents::HomeStores::new(
                     Arc::clone(terminals),
                     Arc::clone(content),
                     Arc::clone(features),
-                    if deployed { ads.cloned() } else { None },
+                    if deployed || (development_integrations && !no_ads) {
+                        ads.cloned()
+                    } else {
+                        None
+                    },
                     camera_line,
                     fare_snapshots,
                 )))
@@ -3910,7 +4102,7 @@ fn configure_leaderboard_documents(
 
 /// Validate and start the SSR release before its browser routes can be admitted.
 async fn configure_browser(
-    tls: bool,
+    origin: browser_documents::BrowserOrigin,
     home: Option<browser_documents::HomeStores>,
     leaderboards: Option<leaderboard_documents::Stores>,
     deployment: Option<&deployment_profile::DeploymentProfile>,
@@ -3992,7 +4184,7 @@ async fn configure_browser(
             },
         ),
         renderer,
-        tls,
+        origin,
         home,
         leaderboards,
     );

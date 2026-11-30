@@ -11,6 +11,11 @@ type Auth0RedirectUriOptions = {
   redirectUri: string;
 };
 
+type Auth0AppState = {
+  redirectPath?: unknown;
+  returnTo?: unknown;
+};
+
 export const getAuth0RedirectUri = ({
   domain,
   // Native callers pass their platform from the browser runtime adapter.
@@ -55,6 +60,33 @@ export const isAuth0CallbackUrl = (
 export const isStaleAuth0CallbackError = (error: unknown): boolean =>
   error instanceof Error && error.message === "Invalid state";
 
+// resolve one safe in-app redirect target
+export const getAuth0ReturnPath = (
+  appState?: Auth0AppState,
+  fallback = "/"
+): string => {
+  const candidate = appState?.redirectPath ?? appState?.returnTo;
+  // internal path guard
+  if (
+    typeof candidate !== "string" ||
+    !candidate.startsWith("/") ||
+    candidate.startsWith("//") ||
+    candidate.includes("\\")
+  ) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(candidate, "https://ferry-fyi.invalid");
+    // browser normalization guard
+    if (parsed.origin !== "https://ferry-fyi.invalid") {
+      return fallback;
+    }
+  } catch {
+    return fallback;
+  }
+  return candidate;
+};
+
 // ios callback fallback
 export const getIosAuthFailurePath = (
   error: unknown,
@@ -70,7 +102,6 @@ type InteractiveLoginMethods = Pick<
 >;
 
 type LoginWithAppFlowOptions = InteractiveLoginMethods & {
-  environment?: string;
   framed?: boolean;
   options?: RedirectLoginOptions;
   popupRedirectUri?: string;
@@ -137,17 +168,17 @@ const getPopupLoginOptions = (
   };
 };
 
-// environment-aware login route
+// frame-aware login route
 export const loginWithAppFlow = async ({
-  environment = import.meta.env.MODE,
   framed = isWindowFramed(),
   loginWithPopup,
   loginWithRedirect,
   options,
-  popupRedirectUri = process.env.AUTH0_DEV_POPUP_REDIRECT,
+  popupRedirectUri = process.env.AUTH0_DEV_POPUP_REDIRECT ||
+    process.env.AUTH0_CLIENT_REDIRECT,
 }: LoginWithAppFlowOptions): Promise<void> => {
-  // development iframe guard
-  if (environment === "development" && framed) {
+  // iframe redirect guard
+  if (framed) {
     await loginWithPopup(getPopupLoginOptions(options, popupRedirectUri, true));
     return;
   }

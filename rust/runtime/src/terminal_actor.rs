@@ -951,6 +951,17 @@ fn run(
                     if reply.is_closed() {
                         continue;
                     }
+                    // serve explicit current-day requests from the same live cache as undated reads
+                    if let Some(response) = historical_schedule::dated_current(
+                        command.input(),
+                        &schedule_reads,
+                        &schedules,
+                        status.wsf_status(),
+                        epoch_millis() as f64,
+                    ) {
+                        let _ = reply.send(Some(response));
+                        continue;
+                    }
                     let active = forecast
                         .as_ref()
                         .filter(|forecast| forecast.runtime.is_admitted())
@@ -1149,9 +1160,9 @@ fn run(
                             force_bulletins,
                             terminals,
                             &mut bulletins,
-                            notifications.as_ref().map_or(f64::INFINITY, |runtime| {
-                                runtime.startup_time_seconds
-                            }),
+                            notifications
+                                .as_ref()
+                                .map(|runtime| runtime.startup_time_seconds),
                         )
                         .await;
                     let bulletin_notifications_ok = dispatch_bulletin_notifications(
@@ -1781,7 +1792,17 @@ async fn apply_live_short(
         Ok(WsfVesselStatusAsyncResult::Refreshed {
             provider_status, ..
         }) => !provider_status.offline(),
-        Ok(WsfVesselStatusAsyncResult::SkippedNoResponse { .. }) | Err(_) => false,
+        Ok(WsfVesselStatusAsyncResult::SkippedNoResponse { .. }) => {
+            eprintln!("WSF vessel locations unavailable");
+            false
+        }
+        Err(error) => {
+            eprintln!(
+                "WSF vessel locations failed at {:?}",
+                error.telemetry().phase
+            );
+            false
+        }
     };
     // do not start capacity after revocation while vessel work was draining
     if !fence.load(Ordering::Acquire) {
@@ -1798,7 +1819,14 @@ async fn apply_live_short(
                 provider_status,
                 ..
             }) => (!provider_status.offline(), affected_schedules.len()),
-            Ok(WsfCapacityRefreshAsyncResult::SkippedNoResponse { .. }) | Err(_) => (false, 0),
+            Ok(WsfCapacityRefreshAsyncResult::SkippedNoResponse { .. }) => {
+                eprintln!("WSF sailing capacity unavailable");
+                (false, 0)
+            }
+            Err(error) => {
+                eprintln!("WSF sailing capacity failed at {:?}", error.phase);
+                (false, 0)
+            }
         }
     };
     // a post-write lost owner makes the full short generation unknown
@@ -2384,12 +2412,12 @@ fn boot() -> io::Result<WsfSeedModels> {
         return Err(invalid());
     }
     let count = models.hydrated_terminal_count().ok_or_else(invalid)?;
-    // preserve closed seed validation before allowing novel WSF bulletin text
+    // preserve closed seed validation before allowing novel WSF text or camera titles
     models
         .ready_models()
         .ok_or_else(invalid)?
         .bulletin_authority
-        .enable_live_html();
+        .enable_live_provider();
     eprintln!("Hydrated WSF seed with {count} terminals: {provenance}");
     Ok(models)
 }

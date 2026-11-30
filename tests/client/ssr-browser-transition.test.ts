@@ -68,17 +68,12 @@ describe("server-to-browser app transition", () => {
   // the test; allow cold Vite transforms to finish under broad-suite load.
   it("preserves exact seeded markup and focus until the deferred browser phase is ready", async () => {
     let resolveBrowserApp:
-      | ((module: {
-          BrowserPhase: React.ComponentType<any>;
-          preloadBrowserRoute: () => Promise<void>;
-        }) => void)
+      | ((module: { BrowserPhase: React.ComponentType<any> }) => void)
       | undefined;
     let resolveBrowserRoute:
-      | ((module: { default: React.ComponentType }) => void)
-      | undefined;
+      ((module: { default: React.ComponentType }) => void) | undefined;
     const browserApp = new Promise<{
       BrowserPhase: React.ComponentType<any>;
-      preloadBrowserRoute: () => Promise<void>;
     }>((resolve) => {
       resolveBrowserApp = resolve;
     });
@@ -149,7 +144,8 @@ describe("server-to-browser app transition", () => {
     // The deferred module lets the test hold the handoff between hydration commit
     // and browser-only initialization without mocking auth, native, or API code.
     vi.doMock("~/AppRoot", () => ({ AppFrame }));
-    vi.doMock("~/routes", () => ({ UniversalRoutes }));
+    const preloadBrowserRoute = vi.fn(() => browserRoute.then(() => undefined));
+    vi.doMock("~/routes", () => ({ preloadBrowserRoute, UniversalRoutes }));
     vi.doMock("~/browserApp", () => {
       browserModuleStartedAfterSeededCommit = Boolean(
         document.querySelector("[data-phase=seeded]")
@@ -181,11 +177,11 @@ describe("server-to-browser app transition", () => {
     expect(document.querySelector("[data-phase=browser]")).toBeNull();
     expect(observedSnapshots).toHaveLength(1);
     expect(browserModuleStartedAfterSeededCommit).toBe(true);
+    expect(preloadBrowserRoute).toHaveBeenCalledOnce();
 
     await act(async () => {
       resolveBrowserApp!({
         BrowserPhase: BrowserDocument,
-        preloadBrowserRoute: () => browserRoute.then(() => undefined),
       });
       await browserApp;
     });

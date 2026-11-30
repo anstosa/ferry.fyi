@@ -139,6 +139,33 @@ impl ReadinessDatabase {
     /// Require the explicit disposable marker before a one-shot diagnostic may mutate state.
     pub(super) async fn verify_fixture(&self) -> io::Result<()> {
         self.require_fixture()?;
+        self.require_database_marker(
+            "ferry-runtime-disposable-v1",
+            "expected the disposable fixture database marker",
+        )
+        .await
+    }
+
+    /// Admit the development writer only on an explicitly marked loopback database.
+    pub(super) async fn verify_development_database(&self) -> io::Result<()> {
+        if self.config.provenance != DatabaseProvenance::Local {
+            return Err(io::Error::other(
+                "development writers require local PostgreSQL",
+            ));
+        }
+        self.require_database_marker(
+            "ferry-runtime-development-v1",
+            "expected the development runtime database marker",
+        )
+        .await
+    }
+
+    /// Read the database marker without modifying or borrowing an application session.
+    async fn require_database_marker(
+        &self,
+        expected: &str,
+        mismatch: &'static str,
+    ) -> io::Result<()> {
         let pool = self.pool(1);
         let result = timeout(Duration::from_secs(2), async {
             let lease = pool.checkout().await?;
@@ -151,11 +178,9 @@ impl ReadinessDatabase {
             marker
         }).await;
         pool.close().await;
-        // a database named fixture is insufficient without explicit disposable provenance
-        if result.ok().flatten().as_deref() != Some("ferry-runtime-disposable-v1") {
-            return Err(io::Error::other(
-                "expected the disposable fixture database marker",
-            ));
+        // fail closed if the intended database cannot be attested
+        if result.ok().flatten().as_deref() != Some(expected) {
+            return Err(io::Error::other(mismatch));
         }
         Ok(())
     }

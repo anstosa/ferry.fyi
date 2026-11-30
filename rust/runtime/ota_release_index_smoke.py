@@ -332,7 +332,9 @@ def check(binary: Path) -> None:
                 # wrong roots must fail during TLS without reaching HTTP
                 assert refused.returncode != 0 and not refused.stdout
                 with listener(binary, environment) as port:
-                    invalid_status, invalid_payload, _ = post_manifest(port, b"{}")
+                    invalid_status, invalid_payload, invalid_headers = post_manifest(
+                        port, b"{}"
+                    )
                     assert invalid_status == 200
                     assert json.loads(invalid_payload) == {
                         "error": "no_new_version_available",
@@ -358,13 +360,18 @@ def check(binary: Path) -> None:
                         port, manifest_request("1.0.0")
                     )
                     assert cached_status == 200 and cached_payload == payload
-                # no fixture variables means the unfinished physical owner stays unavailable
+                # an unconfigured source returns the normal no-update manifest
                 with listener(binary, {"LC_ALL": "C"}) as port:
                     status, payload, headers = post_manifest(
                         port, manifest_request("1.0.0")
                     )
-                    assert status == 503 and payload == b""
-                    assert headers["cache-control"] == "no-store"
+                    assert status == 200 and json.loads(payload) == json.loads(
+                        invalid_payload
+                    )
+                    assert headers["content-type"] == invalid_headers["content-type"]
+                    assert headers.get("cache-control") == invalid_headers.get(
+                        "cache-control"
+                    )
             finally:
                 server.shutdown()
                 credential_server.shutdown()

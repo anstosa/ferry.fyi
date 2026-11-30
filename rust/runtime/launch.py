@@ -15,6 +15,8 @@ from pathlib import Path
 
 DIRECTORY = Path(__file__).resolve().parent
 CHECKER = DIRECTORY.parent / "src/supporter_source_library_check.py"
+TIMEZONE_HORIZON = DIRECTORY / "timezone_build_horizon.py"
+PACIFIC_TRANSITIONS = DIRECTORY.parent / "src/ssr/refresh_window_transitions.rs"
 RUST_RELEASE = "1.97.1"
 
 
@@ -65,7 +67,29 @@ def compiler(toolchain: Path) -> Path:
 
 def build(scratch: Path, *, tests: bool = False, optimized: bool = False) -> Path:
     """Link the audited Rust application graph to the locked physical transport."""
+    # select checked-in rules or a trusted scratch continuation
+    transition_source = runpy.run_path(str(TIMEZONE_HORIZON))[
+        "prepare_build_transition_source"
+    ](scratch / "timezone" / "refresh_window_transitions.rs")
     graph = runpy.run_path(str(CHECKER))
+    application_source = graph["SOURCE"]
+    source_remap = ()
+    # compile a private source copy when the trusted continuation extends the table
+    if transition_source != PACIFIC_TRANSITIONS:
+        copy_root = scratch / "application-source"
+        rust_copy = copy_root / "rust"
+        source_copy = rust_copy / "src"
+        shutil.copytree(application_source.parent, source_copy)
+        shutil.copytree(DIRECTORY.parent / "spikes", rust_copy / "spikes")
+        shutil.copyfile(
+            transition_source, source_copy / "ssr/refresh_window_transitions.rs"
+        )
+        application_source = source_copy / application_source.name
+        # remove random scratch paths from the generated build input identity
+        source_remap = (
+            "--remap-path-prefix",
+            f"{copy_root}=/ferry-generated-source",
+        )
     rustc = compiler(graph["RUST"])
     optimization = "3" if optimized else "0"
     dep_args = graph["compile_internal_source_libraries"](
@@ -80,7 +104,8 @@ def build(scratch: Path, *, tests: bool = False, optimized: bool = False) -> Pat
         "-Dwarnings",
         "-C",
         f"opt-level={optimization}",
-        graph["SOURCE"],
+        *source_remap,
+        application_source,
         *dep_args,
         "-o",
         library,
@@ -464,6 +489,8 @@ def main() -> None:
                 "FERRY_LOCAL_ENABLE_CAMERA_CROP",
                 "FERRY_LOCAL_ENABLE_DEVELOPMENT_ALERT_FIXTURE",
                 "FERRY_LOCAL_ENABLE_CAMERA_OWNER",
+                "FERRY_LOCAL_ENABLE_DEVELOPMENT_HOST",
+                "FERRY_LOCAL_ENABLE_SCHEDULER",
                 "FERRY_LOCAL_CAMERA_EDITOR_FIXTURE_ROOT",
                 "FERRY_LOCAL_CAMERA_DEBUG_DETECT_FIXTURE",
                 "FERRY_LOCAL_ENABLE_WAVE2GO_FIXTURE",
@@ -475,6 +502,8 @@ def main() -> None:
                 "FERRY_LOCAL_CAMERA_AI_FIXTURE_CA",
                 "FERRY_LOCAL_ENABLE_ADS_FIXTURE",
                 "FERRY_LOCAL_ENABLE_ADMIN_FIXTURE",
+                "FERRY_LOCAL_ENABLE_ADMIN",
+                "FERRY_LOCAL_ENABLE_INTEGRATIONS",
                 "FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT",
                 "FERRY_LOCAL_FIREBASE_FIXTURE_CA",
                 "FERRY_LOCAL_ENABLE_NATIVE_FIXTURE",
@@ -485,15 +514,18 @@ def main() -> None:
                 "FERRY_LOCAL_ENABLE_WSF_SEED",
                 "FERRY_LOCAL_ENABLE_HISTORICAL_SCHEDULE",
                 "FERRY_LOCAL_ENABLE_CAMERA_LINE_READ",
+                "FERRY_LOCAL_ENABLE_CAMERA_FRAME_READ",
                 "FERRY_LOCAL_CAMERA_FRAME_FIXTURE",
                 "FERRY_LOCAL_CAMERA_FRAME_FIXTURE_ENDPOINT",
                 "FERRY_LOCAL_CAMERA_FRAME_FIXTURE_CA",
                 "FERRY_LOCAL_OTA_S3_FIXTURE_ENDPOINT",
                 "FERRY_LOCAL_OTA_S3_FIXTURE_CA",
+                "FERRY_LOCAL_OTA_RELEASES_URL",
                 "FERRY_LOCAL_ENABLE_REVENUECAT_SANDBOX_FIXTURE",
                 "FERRY_LOCAL_ENABLE_PAID_PLACES_FIXTURE",
                 "FERRY_LOCAL_ENABLE_PAID_ROUTES_FIXTURE",
                 "FERRY_LOCAL_ENABLE_FARES_FIXTURE",
+                "FERRY_LOCAL_ENABLE_FARES",
                 "FERRY_LOCAL_WSF_FARE_FIXTURE_ENDPOINT",
                 "FERRY_LOCAL_WSF_FARE_FIXTURE_CA",
                 "FERRY_LOCAL_GOOGLE_PLACES_FIXTURE_ENDPOINT",
@@ -515,13 +547,26 @@ def main() -> None:
                 if name in os.environ:
                     runtime_env[name] = os.environ[name]
             # never expose real credentials to a disposable issuer or provider harness
-            if runtime_env.get("FERRY_LOCAL_ENABLE_CAMERA_OWNER") == "1":
+            if any(
+                runtime_env.get(flag) == "1"
+                for flag in (
+                    "FERRY_LOCAL_ENABLE_CAMERA_OWNER",
+                    "FERRY_LOCAL_ENABLE_ADMIN",
+                    "FERRY_LOCAL_ENABLE_INTEGRATIONS",
+                )
+            ):
                 for name in (
                     "AUTH0_DOMAIN",
                     "AUTH0_CLIENT_AUDIENCE",
                     "AUTH0_SERVER_ID",
                     "AUTH0_SERVER_SECRET",
                     "AUTH0_SERVER_AUDIENCE",
+                ):
+                    if name in os.environ:
+                        runtime_env[name] = os.environ[name]
+            # camera keys belong only to the explicitly enabled camera tooling
+            if runtime_env.get("FERRY_LOCAL_ENABLE_CAMERA_OWNER") == "1":
+                for name in (
                     "OPENAI_CAMERA_ENABLED",
                     "OPENAI_CAMERA_API_KEY",
                     "OPENAI_CAMERA_MODEL",
@@ -530,6 +575,32 @@ def main() -> None:
                     "FERRY_DETECTOR_URL",
                     "CAR_DETECTION_ENDPOINT",
                 ):
+                    if name in os.environ:
+                        runtime_env[name] = os.environ[name]
+            # enable only the configured and budgeted local paid providers
+            if runtime_env.get("FERRY_LOCAL_ENABLE_INTEGRATIONS") == "1":
+                for name in (
+                    "GOOGLE_PLACES_ENABLED",
+                    "GOOGLE_PLACES_API_KEY",
+                    "GOOGLE_ROUTES_ENABLED",
+                    "GOOGLE_ROUTES_API_KEY",
+                    "API_PAID_PROVIDER_LIMIT",
+                    "AD_MEASUREMENT_ENABLED",
+                    "FIREBASE_PROJECT_ID",
+                    "FIREBASE_SERVICE_ACCOUNT",
+                    "REVENUECAT_PROJECT_ID",
+                    "REVENUECAT_V2_SECRET_API_KEY",
+                    "REVENUECAT_SANDBOX_WEBHOOK_AUTHORIZATION",
+                    "REVENUECAT_SANDBOX_WEBHOOK_HMAC_SECRET",
+                ):
+                    if name in os.environ:
+                        runtime_env[name] = os.environ[name]
+            # forward the existing WSF key only to opted-in development data owners
+            if any(
+                runtime_env.get(flag) == "1"
+                for flag in ("FERRY_LOCAL_ENABLE_SCHEDULER", "FERRY_LOCAL_ENABLE_FARES")
+            ):
+                for name in ("WSDOT_API_KEY", "WSF_TIMEOUT_MS"):
                     if name in os.environ:
                         runtime_env[name] = os.environ[name]
             process = subprocess.Popen([binary, args.address], env=runtime_env)

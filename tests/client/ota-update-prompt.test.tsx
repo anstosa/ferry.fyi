@@ -26,7 +26,7 @@ let root: Root | undefined;
 const renderPrompt = async (
   footerDocked = false,
   refreshError = false
-): Promise<HTMLDivElement> => {
+): Promise<HTMLElement> => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -37,13 +37,17 @@ const renderPrompt = async (
           Your device is offline
         </Prompt>
         {refreshError && (
-          <Prompt level="error">Could not refresh the schedule</Prompt>
+          <main style={{ willChange: "transform" }}>
+            <Prompt footerDocked level="error">
+              Could not refresh the schedule
+            </Prompt>
+          </main>
         )}
         <OtaUpdatePrompt footerDocked={footerDocked} />
       </>
     );
   });
-  return container;
+  return document.body;
 };
 
 // deliver the updater's public state callback
@@ -139,8 +143,8 @@ describe("OtaUpdatePrompt", () => {
     expect(container.textContent).not.toContain("could not be applied");
   });
 
-  // persistent notices must not obscure safety-relevant errors
-  it("keeps refresh errors visible alongside the update", async () => {
+  // escape the route scroll container without obscuring the error
+  it("docks route refresh errors alongside the update", async () => {
     const container = await renderPrompt(true, true);
     await reportState({ status: "ready", bundleId: "bundle-2" });
     expect(container.textContent).toContain("Could not refresh the schedule");
@@ -149,6 +153,11 @@ describe("OtaUpdatePrompt", () => {
     );
     expect(container.textContent).not.toContain("Your device is offline");
     expect(container.querySelectorAll(".alert")).toHaveLength(2);
+    const routeError = container.querySelector(".alert--error");
+    expect(routeError?.parentElement).toBe(document.body);
+    expect(routeError?.className).toContain(
+      "var(--route-footer-height)+var(--safe-area-inset-bottom)"
+    );
   });
 
   // failed transfers never masquerade as complete

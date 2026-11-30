@@ -1,4 +1,4 @@
-//! Serve public camera lines and explicitly enabled fixture frame reads.
+//! Serve public camera lines and verified live or fixture frame reads.
 
 #[path = "camera_frames_read.rs"]
 mod camera_frames_read;
@@ -7,7 +7,7 @@ use super::camera_line_runtime::{CacheEvent, ReadCache};
 use camera_frames_read::FrameRead;
 use ferry_application::{
     api::{
-        ordinary_api_dispatch::OrdinaryRuntimeEnvironment,
+        ordinary_api_dispatch::{OrdinaryApiResolutionKind, OrdinaryRuntimeEnvironment},
         ordinary_wsf_camera_application::{
             OrdinaryWsfCameraFrameObservation, OrdinaryWsfCameraLineObservation,
             OrdinaryWsfCameraLineStart, OrdinaryWsfCameraPorts, OrdinaryWsfCameraStart,
@@ -56,7 +56,7 @@ struct ColdLinePort;
 
 impl CameraLineRead {
     /// Configure frame transport independently from the fixture's empty line cache.
-    pub(super) fn configure(deployed: bool) -> io::Result<Option<Self>> {
+    pub(super) fn configure(deployed: bool, development_host: bool) -> io::Result<Option<Self>> {
         let line_enabled = match env::var("FERRY_LOCAL_ENABLE_CAMERA_LINE_READ") {
             Err(env::VarError::NotPresent) => false,
             Ok(flag) if flag == "1" => true,
@@ -66,11 +66,7 @@ impl CameraLineRead {
                 ));
             }
         };
-        let frames = if deployed {
-            Some(FrameRead::production()?)
-        } else {
-            FrameRead::configure()?
-        };
+        let frames = FrameRead::configure(deployed, development_host)?;
         // leave both routes unavailable unless their respective owner is configured
         if !line_enabled && frames.is_none() {
             return Ok(None);
@@ -114,9 +110,9 @@ impl CameraLineRead {
         })
     }
 
-    /// Lend only shared cache custody to the independently admitted detector producer.
-    pub(super) fn read_cache(&self) -> Arc<ReadCache> {
-        Arc::clone(&self.cache)
+    /// lend producer custody only when line detection is enabled
+    pub(super) fn detector_cache(&self) -> Option<Arc<ReadCache>> {
+        self.line_enabled.then(|| Arc::clone(&self.cache))
     }
 
     /// Lend the exact public frame service to admitted camera documents.
@@ -142,6 +138,16 @@ impl CameraLineRead {
         S: WsfPublicRouteStatusPort,
         O: BufferedResponseSink,
     {
+        // frames-only requests must not observe or wait for a line publication
+        if !self.line_enabled
+            && matches!(
+                request.resolution(environment).kind(),
+                OrdinaryApiResolutionKind::Endpoint(endpoint)
+                    if endpoint.id() == "getCameraLineDetection"
+            )
+        {
+            return Ok(CameraLineOutput::Unavailable);
+        }
         let mut port = ColdLinePort;
         let (selected, mut events) = self.cache.select(|cache| {
             begin_ordinary_wsf_camera_line(
@@ -156,10 +162,6 @@ impl CameraLineRead {
         });
         let request = match selected {
             OrdinaryWsfCameraLineStart::Response(response) => {
-                // retain opt-in isolation when the server enabled only frame reads
-                if !self.line_enabled {
-                    return Ok(CameraLineOutput::Unavailable);
-                }
                 response.write(freshness, output)?;
                 return Ok(CameraLineOutput::Completed);
             }
@@ -321,5 +323,14 @@ mod tests {
         assert_eq!(owner.configured_camera_ids.len(), 8);
         assert_eq!(owner.configured_camera_ids[0], "9174");
         assert_eq!(owner.configured_camera_ids[7], "9164");
+    }
+
+    /// a frames-only owner cannot supply a detector to the scheduler
+    #[test]
+    fn frames_only_owner_withholds_detector_cache() {
+        let mut owner = CameraLineRead::new().unwrap();
+        assert!(owner.detector_cache().is_some());
+        owner.line_enabled = false;
+        assert!(owner.detector_cache().is_none());
     }
 }

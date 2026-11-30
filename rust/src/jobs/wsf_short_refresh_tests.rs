@@ -181,7 +181,7 @@ fn capacity_fixture() -> (Fixture, Node) {
 /// Preserve terminal, departure, group, and arrival ordering from decoded JSON.
 #[test]
 fn capacity_projection_preserves_nested_physical_groups() {
-    let (json, root) = capacity_fixture();
+    let (mut json, root) = capacity_fixture();
     let terminals = project_wsf_capacity(&json, root)
         .expect("valid capacity shape")
         .expect("present capacity response");
@@ -202,6 +202,25 @@ fn capacity_projection_preserves_nested_physical_groups() {
         terminals[0].departures[0].spaces[1].arrival_terminal_ids,
         [4]
     );
+    // preserve both live null counts without fabricating available space
+    let terminal = json.array_item(root, 0).unwrap();
+    let departures = json.field(terminal, "DepartingSpaces").unwrap();
+    let departure = json.array_item(departures, 0).unwrap();
+    let spaces = json.field(departure, "SpaceForArrivalTerminals").unwrap();
+    let space = json.array_item(spaces, 0).unwrap();
+    let null = json.null();
+    // exercise both live nullable fields on one allocation group
+    let Value::Object(fields) = &mut json.values[space.0] else {
+        panic!("expected capacity group");
+    };
+    fields.insert("DriveUpSpaceCount".into(), null);
+    fields.insert("ReservableSpaceCount".into(), null);
+
+    let terminals = project_wsf_capacity(&json, root).unwrap().unwrap();
+    let spaces = &terminals[0].departures[0].spaces;
+    assert_eq!(spaces[0].drive_up_space_count, None);
+    assert_eq!(spaces[0].reservable_space_count, None);
+    assert_eq!(spaces[1].drive_up_space_count, Some(50.0));
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -135,6 +135,22 @@ pub(super) struct Runtime {
 }
 
 impl Runtime {
+    /// Use reviewed public camera sources and only the development loopback detector.
+    pub(super) fn development(
+        cache: Arc<ReadCache>,
+        roots: RootCertStore,
+    ) -> io::Result<Arc<Self>> {
+        let source = HttpsClient::production_camera(roots.clone(), Authority::WsdotCameraImages)
+            .map_err(|_| io::Error::other("invalid WSDOT camera authority"))?;
+        Self::configured(
+            cache,
+            source,
+            roots,
+            "http://127.0.0.1:8001/detect".to_owned(),
+            true,
+        )
+    }
+
     /// Disable scheduled transport when the deployment has no installed detector endpoint.
     pub(super) fn production(
         cache: Arc<ReadCache>,

@@ -13,7 +13,8 @@ use crate::wsf_fare_endpoint::{
     WsfFareEndpointField, WsfFareEndpointOutcome, WsfFareInvalidSource, WsfFareSourceFallback,
 };
 use crate::wsf_fare_policy::{
-    DEFAULT_WSF_FARE_COLLECTION_POLICY, WsfFarePolicyEntry, WsfFarePolicyError,
+    DEFAULT_WSF_FARE_COLLECTION_POLICY, WsfFarePolicyEntry,
+    default_wsf_fare_policy_reviewed_at_millis,
 };
 use crate::wsf_fare_source::WsfFareTotalsUrlError;
 use crate::wsf_job_json_provider::{
@@ -986,26 +987,21 @@ fn early_request_and_source_boundaries_keep_distinct_reasons() {
     assert!(total_effects.is_complete());
 }
 
-/// Reject the generated default policy at the current fixture date as stale.
+/// Accept the generated default policy years after its reviewed audit timestamp.
 #[test]
-fn default_policy_is_stale_while_current_fixture_policy_succeeds() {
-    let mut effects = ProviderEffects::new(context_steps("g1"), vec![POLICY_NOW]);
+fn default_policy_remains_valid_years_after_its_audit() {
+    let years_later = default_wsf_fare_policy_reviewed_at_millis().unwrap() + 10 * 365 * 86_400_000;
+    let mut effects = ProviderEffects::new(
+        catalog_steps("g1", "g1"),
+        vec![years_later, years_later + 1_000],
+    );
     let result = block_on(get_wsf_fare_catalog(
         &mut effects,
         DEFAULT_WSF_FARE_COLLECTION_POLICY,
         trip_request(),
     ))
-    .expect("stale default result");
-    let WsfFareAdapterCatalogResult::Unavailable(unavailable) = result else {
-        panic!("stale policy unavailable")
-    };
-    assert_eq!(unavailable.reason, WsfFareUnavailableReason::Policy);
-    assert!(matches!(
-        unavailable.evidence,
-        Some(WsfFareUnavailableEvidence::Policy(
-            WsfFarePolicyError::NotRecentlyAudited
-        ))
-    ));
+    .expect("permanent default policy result");
+    assert!(matches!(result, WsfFareAdapterCatalogResult::Catalog(_)));
     assert!(effects.is_complete());
 }
 

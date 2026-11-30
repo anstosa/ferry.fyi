@@ -22,7 +22,7 @@ import {
 } from "~/lib/clientRenderTelemetry";
 import type { AppRenderContextValue } from "~/lib/renderContext";
 import { readPublicSsrSeedResult } from "~/lib/ssrSeed";
-import { UniversalRoutes } from "~/routes";
+import { preloadBrowserRoute, UniversalRoutes } from "~/routes";
 
 export type {
   ClientRenderDiagnostic,
@@ -35,10 +35,6 @@ type BrowserPhase = React.ComponentType<{
 }>;
 type BrowserModule = {
   BrowserPhase: BrowserPhase;
-  preloadBrowserRoute: (
-    pathname: string,
-    hostProfile: PublicSsrHostProfile
-  ) => Promise<void>;
 };
 type LoadBrowserPhase = () => Promise<BrowserModule>;
 const loadDefaultBrowserPhase: LoadBrowserPhase = () => import("~/browserApp");
@@ -75,6 +71,7 @@ export const InitialDocumentApp = ({
   loadBrowserPhase = loadDefaultBrowserPhase,
   location = window.location,
   onCompatibleCommit,
+  preloadRoute = preloadBrowserRoute,
   runtime,
   snapshot,
 }: {
@@ -82,6 +79,7 @@ export const InitialDocumentApp = ({
   loadBrowserPhase?: LoadBrowserPhase;
   location?: ClientLocation;
   onCompatibleCommit?: () => void;
+  preloadRoute?: typeof preloadBrowserRoute;
   runtime: "browser" | "hydrate";
   snapshot?: PublicSsrSnapshot;
 }): React.ReactElement => {
@@ -118,15 +116,18 @@ export const InitialDocumentApp = ({
     if (isNotFoundSnapshot) {
       return;
     }
-    loadBrowserPhase()
-      .then(async ({ BrowserPhase, preloadBrowserRoute }) => {
-        await preloadBrowserRoute(location.pathname, hostProfile);
+    // load live providers and the selected route together without mounting either early
+    Promise.all([
+      loadBrowserPhase(),
+      preloadRoute(location.pathname, hostProfile),
+    ])
+      .then(([{ BrowserPhase }]) => {
         startTransition(() => setLivePhase(() => BrowserPhase));
       })
       .catch(() => {
         reportClientRenderDiagnostic({ category: "browser-phase-load-error" });
       });
-  }, [isNotFoundSnapshot, loadBrowserPhase]);
+  }, [isNotFoundSnapshot, loadBrowserPhase, preloadRoute]);
 
   const liveApp = LivePhase ? (
     <LivePhase hostProfile={hostProfile} suspendInitialRoute />

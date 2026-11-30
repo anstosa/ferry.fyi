@@ -11,6 +11,7 @@ const auth = vi.hoisted(() => ({
   ),
   isAuthenticated: true,
   isLoading: false,
+  loginWithPopup: vi.fn(() => Promise.resolve()),
   loginWithRedirect: vi.fn(() => Promise.resolve()),
 }));
 
@@ -35,7 +36,8 @@ describe("camera detection debugger authorization", () => {
   const renderAuthorization = async (
     navigate = vi.fn(),
     search = "?authorizeCameraDetectionDebugger=benchmarks",
-    recovery?: Record<string, unknown>
+    recovery?: Record<string, unknown>,
+    framed = false
   ): Promise<ReturnType<typeof vi.fn>> => {
     // seed one full-page recovery envelope
     if (recovery) {
@@ -53,6 +55,7 @@ describe("camera detection debugger authorization", () => {
       renderRoot.render(
         <CameraDetectionDebuggerAuthorization
           environment="development"
+          framed={framed}
           navigate={navigate}
           search={search}
         />
@@ -70,6 +73,8 @@ describe("camera detection debugger authorization", () => {
     auth.getAccessTokenSilently.mockResolvedValue("fresh-owner-token");
     auth.isAuthenticated = true;
     auth.isLoading = false;
+    auth.loginWithPopup.mockReset();
+    auth.loginWithPopup.mockResolvedValue(undefined);
     auth.loginWithRedirect.mockReset();
     auth.loginWithRedirect.mockResolvedValue(undefined);
     sessionStorage.clear();
@@ -263,6 +268,83 @@ describe("camera detection debugger authorization", () => {
         redirectPath: "/?authorizeCameraDetectionDebugger=benchmarks",
       },
     });
+  });
+
+  // framed popup gesture contract
+  it("waits for a click before opening framed owner login", async () => {
+    auth.isAuthenticated = false;
+    auth.getAccessTokenSilently.mockResolvedValueOnce("popup-owner-token");
+
+    const navigate = await renderAuthorization(
+      vi.fn(),
+      "?authorizeCameraDetectionDebugger=benchmarks",
+      undefined,
+      true
+    );
+
+    expect(auth.loginWithPopup).not.toHaveBeenCalled();
+    expect(auth.loginWithRedirect).not.toHaveBeenCalled();
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY)
+    ).toBeNull();
+    const button = document.querySelector("button") as HTMLButtonElement;
+    expect(button.textContent).toContain("Continue secure owner login");
+
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(auth.loginWithPopup).toHaveBeenCalledOnce();
+    expect(auth.loginWithRedirect).not.toHaveBeenCalled();
+    expect(auth.getAccessTokenSilently).toHaveBeenCalledWith({
+      cacheMode: "off",
+    });
+    expect(sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_TOKEN_KEY)).toBe(
+      "popup-owner-token"
+    );
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY)
+    ).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/dev/camera-detection/benchmarks");
+  });
+
+  // framed popup retry contract
+  it("does not consume the recovery attempt when framed popup login fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    auth.isAuthenticated = false;
+    auth.getAccessTokenSilently.mockRejectedValueOnce({
+      error: "login_required",
+    });
+
+    await renderAuthorization(
+      vi.fn(),
+      "?authorizeCameraDetectionDebugger=editor",
+      undefined,
+      true
+    );
+    const button = document.querySelector("button") as HTMLButtonElement;
+
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY)
+    ).toBeNull();
+    expect(auth.loginWithPopup).toHaveBeenCalledOnce();
+    expect(document.querySelector("button")?.textContent).toContain(
+      "Continue secure owner login"
+    );
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      "could not be renewed"
+    );
+    expect(consoleError).toHaveBeenCalledWith(
+      "Camera detector interactive authorization failed"
+    );
   });
 
   // fixed bridge url contract

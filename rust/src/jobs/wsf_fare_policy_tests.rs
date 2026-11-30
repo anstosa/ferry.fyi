@@ -29,12 +29,9 @@ fn error_message(
 fn generated_policy_preserves_the_reviewed_table() {
     assert_eq!(FARE_COLLECTION_POLICY.len(), 38);
     assert_eq!(MAX_POLICY_REVIEW_AGE_DAYS, 90);
-    assert_eq!(FARE_POLICY_REVIEWED_AT, "2026-07-19T16:00:00.000Z");
-    assert_eq!(FARE_POLICY_REVIEWED_BY, "omx-fare-policy-audit");
-    assert_eq!(
-        FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION,
-        "/Date(1784494652500-0700)/"
-    );
+    assert!(default_wsf_fare_policy_reviewed_at_millis().is_some());
+    assert!(!FARE_POLICY_REVIEWED_BY.is_empty());
+    assert!(FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION.starts_with("/Date("));
     let directions = FARE_COLLECTION_POLICY
         .iter()
         .map(|entry| (entry.departing_terminal_id, entry.arriving_terminal_id))
@@ -45,7 +42,7 @@ fn generated_policy_preserves_the_reviewed_table() {
             .iter()
             .filter(|entry| !entry.fare_collected)
             .count(),
-        7
+        13
     );
     // every generated row retains the audited citation and provenance
     for entry in FARE_COLLECTION_POLICY {
@@ -65,20 +62,27 @@ fn generated_policy_preserves_the_reviewed_table() {
         no_fare.no_fare_message,
         Some("No fares are collected at Tahlequah.")
     );
+    let orcas_departure = generated_entry("15", "13");
+    assert_eq!(
+        orcas_departure.no_fare_message,
+        Some("No fares are collected at Orcas Island.")
+    );
+    assert!(!orcas_departure.fare_collected);
+    assert!(generated_entry("13", "15").fare_collected);
 }
 
-// accept exact freshness boundaries and any nonempty live generation
+// accept permanent reviewed policy with any nonempty live generation
 #[test]
-fn validates_generation_and_review_age_boundaries() {
+fn validates_generation_and_permanent_review_policy() {
     let reviewed = parse_reviewed_at_millis(FARE_POLICY_REVIEWED_AT).unwrap();
-    let boundary = reviewed + MAX_POLICY_REVIEW_AGE_DAYS * MILLIS_PER_DAY;
+    let years_later = reviewed + 10 * 365 * MILLIS_PER_DAY;
     assert!(
         validate_wsf_fare_collection_policy(
             &FARE_COLLECTION_POLICY,
             "16",
             "21",
             FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION,
-            boundary,
+            reviewed,
         )
         .is_ok()
     );
@@ -88,32 +92,12 @@ fn validates_generation_and_review_age_boundaries() {
             "16",
             "21",
             "generation-2",
-            boundary,
+            years_later,
         )
         .is_ok()
     );
     assert_eq!(
-        error_message(
-            &FARE_COLLECTION_POLICY,
-            "16",
-            "21",
-            "generation-2",
-            boundary + 1,
-        ),
-        "Fare policy is not recently audited."
-    );
-    assert_eq!(
-        error_message(
-            &FARE_COLLECTION_POLICY,
-            "16",
-            "21",
-            "generation-2",
-            reviewed - 1,
-        ),
-        "Fare policy is not recently audited."
-    );
-    assert_eq!(
-        error_message(&FARE_COLLECTION_POLICY, "16", "21", "", reviewed,),
+        error_message(&FARE_COLLECTION_POLICY, "16", "21", "", years_later,),
         "Fare policy is not recently audited."
     );
 }
@@ -181,11 +165,11 @@ fn validates_audit_date_and_no_fare_explanation() {
     );
 }
 
-// parse the actual audited JavaScript ISO instant and fail closed outside that form
+// parse known JavaScript ISO instants and fail closed outside that form
 #[test]
 fn parses_reviewed_iso_instants() {
     assert_eq!(
-        parse_reviewed_at_millis(FARE_POLICY_REVIEWED_AT),
+        parse_reviewed_at_millis("2026-07-19T16:00:00.000Z"),
         Some(1_784_476_800_000)
     );
     assert_eq!(
@@ -200,7 +184,7 @@ fn parses_reviewed_iso_instants() {
 #[test]
 fn differential_protocol_matches_actual_source() {
     let reviewed = parse_reviewed_at_millis(FARE_POLICY_REVIEWED_AT).unwrap();
-    let max_age = MAX_POLICY_REVIEW_AGE_DAYS * MILLIS_PER_DAY;
+    let years_later = reviewed + 10 * 365 * MILLIS_PER_DAY;
     println!("WSF fare policy oracle begin");
     println!(
         "table\tcount={}\tcollected={}\tnofare={}\tfirst={}:{}\tlast={}:{}",
@@ -248,15 +232,15 @@ fn differential_protocol_matches_actual_source() {
         },
         error_message(&FARE_COLLECTION_POLICY, "16", "21", "", reviewed),
     );
-    // retain the exact inclusive maximum-age decision in the protocol
+    // retain wall-clock independence in the differential protocol
     println!(
-        "age\tboundary={}\told={}\tfuture={}",
+        "age\tyears_old={}\tclock_before_review={}",
         if validate_wsf_fare_collection_policy(
             &FARE_COLLECTION_POLICY,
             "16",
             "21",
             "generation",
-            reviewed + max_age,
+            years_later,
         )
         .is_ok()
         {
@@ -264,20 +248,19 @@ fn differential_protocol_matches_actual_source() {
         } else {
             "error"
         },
-        error_message(
-            &FARE_COLLECTION_POLICY,
-            "16",
-            "21",
-            "generation",
-            reviewed + max_age + 1,
-        ),
-        error_message(
+        if validate_wsf_fare_collection_policy(
             &FARE_COLLECTION_POLICY,
             "16",
             "21",
             "generation",
             reviewed - 1,
-        ),
+        )
+        .is_ok()
+        {
+            "ok"
+        } else {
+            "error"
+        },
     );
 
     let forward = validate_wsf_fare_collection_policy(

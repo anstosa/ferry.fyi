@@ -1,4 +1,4 @@
-//! Serve only the fixture sandbox webhook through the sealed application ingress.
+//! Serve RevenueCat webhooks through the sealed application ingress.
 
 use super::{
     InvalidOutput, Output, postgres::ReadinessDatabase, production_http,
@@ -92,6 +92,30 @@ impl RevenueCatHttp {
                 production,
                 runtime,
                 sandbox,
+            },
+        }))
+    }
+
+    /// install only sandbox webhooks on the explicitly marked dev database
+    pub(super) async fn development(
+        database: &ReadinessDatabase,
+        roots: RootCertStore,
+    ) -> io::Result<Option<Self>> {
+        database.verify_development_database().await?;
+        // require both configured sandbox signing credentials and a provider reader
+        let Some(sandbox) = environment_verifier("SANDBOX")? else {
+            return Ok(None);
+        };
+        let Some(runtime) = revenuecat_production::Runtime::production(database, roots)? else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            database: Database::new(database),
+            limiter: Mutex::new(MemoryLimiter::new(RATE_POLICY, None)),
+            profile: Profile::Production {
+                production: None,
+                runtime,
+                sandbox: Some(sandbox),
             },
         }))
     }

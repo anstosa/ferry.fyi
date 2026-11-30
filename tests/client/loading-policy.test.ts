@@ -48,6 +48,7 @@ describe("loading-state source policy", () => {
 
   it("keeps route view imports lazy while data resolution uses RouteLoadingState", () => {
     const route = source("client/views/Route.tsx");
+    const chunks = source("client/views/routeTabChunks.ts");
 
     const lazyViews = [
       ["AlertSubscription", "./AlertSubscription"],
@@ -55,15 +56,16 @@ describe("loading-state source policy", () => {
       ["Cameras", "./Cameras"],
       ["Fares", "./Fares"],
       ["Map", "./Map"],
+      ["Navigation", "./Navigation"],
       ["Schedule", "./Schedule"],
       ["TerminalDetails", "./TerminalDetails"],
     ];
 
     lazyViews.forEach(([view, module]) => {
-      expect(route).toContain(`const load${view} = () =>`);
-      expect(route).toContain(`const ${view} = React.lazy(load${view});`);
-      expect(route).toContain(`import("${module}")`);
-      expect(route).not.toMatch(
+      expect(chunks).toContain(`const load${view} = () =>`);
+      expect(chunks).toContain(`const ${view} = lazy(load${view});`);
+      expect(chunks).toContain(`import("${module}")`);
+      expect(chunks).not.toMatch(
         new RegExp(`^import\\s+.*${module.replace(".", "\\.")}`, "m")
       );
     });

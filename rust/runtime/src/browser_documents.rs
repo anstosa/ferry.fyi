@@ -95,6 +95,7 @@ impl HomeStores {
 }
 
 pub(super) struct Browser {
+    hostname: &'static str,
     origin: &'static str,
     cache: BrowserDocumentCache<'static>,
     status_origin: &'static str,
@@ -115,6 +116,29 @@ pub(super) struct EditorialRelease {
     pub published_at: Option<String>,
 }
 
+/// Select one primary browser origin before opening the listener.
+#[derive(Clone, Copy)]
+pub(super) enum BrowserOrigin {
+    PublicHttp,
+    PublicHttps,
+    DevelopmentHttps,
+}
+
+impl BrowserOrigin {
+    /// Preserve exact host matching and a separate cache for the selected origin.
+    const fn identity(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::PublicHttp => (HOST, "http://ferry.fyi", "http://howmanyboats.today"),
+            Self::PublicHttps => (HOST, "https://ferry.fyi", "https://howmanyboats.today"),
+            Self::DevelopmentHttps => (
+                super::CAMERA_DEVELOPMENT_HOST,
+                super::CAMERA_DEVELOPMENT_ORIGIN,
+                "https://howmanyboats.today",
+            ),
+        }
+    }
+}
+
 impl Browser {
     /// Bind one verified release, effective origin and optional home source owners.
     pub(super) fn new(
@@ -122,21 +146,13 @@ impl Browser {
         markers: PreparedSsrMarkers<'static>,
         editorial: EditorialRelease,
         renderer: RendererActor,
-        tls: bool,
+        selected_origin: BrowserOrigin,
         home: Option<HomeStores>,
         leaderboards: Option<leaderboard_documents::Stores>,
     ) -> Arc<Self> {
-        let origin = if tls {
-            "https://ferry.fyi"
-        } else {
-            "http://ferry.fyi"
-        };
-        let status_origin = if tls {
-            "https://howmanyboats.today"
-        } else {
-            "http://howmanyboats.today"
-        };
+        let (hostname, origin, status_origin) = selected_origin.identity();
         Arc::new(Self {
+            hostname,
             origin,
             cache: BrowserDocumentCache::with_owned_template(
                 RenderOrigin::from_normalized(origin).expect("fixed ferry origin"),
@@ -168,7 +184,8 @@ impl Browser {
     ) -> Result<bool, InvalidOutput> {
         let head = navigation.ingress().request();
         let (hostname, origin) = match head.hostname {
-            Some(host) if host.eq_ignore_ascii_case(HOST) => (HOST, self.origin),
+            // accept only the configured primary host for this listener
+            Some(host) if host.eq_ignore_ascii_case(self.hostname) => (self.hostname, self.origin),
             Some(host) if host.eq_ignore_ascii_case(STATUS_HOST) => {
                 (STATUS_HOST, self.status_origin)
             }

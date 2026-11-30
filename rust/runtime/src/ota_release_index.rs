@@ -90,6 +90,32 @@ pub(super) struct OtaReleaseIndexAdapter {
     timeout: Duration,
 }
 
+/// keep the manifest available even when no index source is installed
+pub(super) struct ManifestIndex<'a>(pub Option<&'a OtaReleaseIndexAdapter>);
+
+impl OtaManifestEffects for ManifestIndex<'_> {
+    type Error = OtaReleaseIndexError;
+
+    /// choose the installed source's fallback channel, if any
+    fn configured_default_channel(&self) -> Option<OtaChannel> {
+        self.0
+            .and_then(OtaManifestEffects::configured_default_channel)
+    }
+
+    /// present a missing source as normal no-update without reading the network
+    async fn load_release_index(&self) -> Result<OtaManifestJson, Self::Error> {
+        // missing configuration must not fall back to another environment
+        let source = self.0.ok_or(OtaReleaseIndexError::Configuration)?;
+        source.load_release_index().await
+    }
+
+    /// apply the installed provider's immutable bundle check
+    fn is_immutable_bundle_url(&self, value: &str) -> bool {
+        self.0
+            .is_some_and(|source| source.is_immutable_bundle_url(value))
+    }
+}
+
 /// Select the installed private S3 source or the existing public HTTPS fallback.
 enum ReleaseIndexSource {
     PrivateS3 {
@@ -250,6 +276,14 @@ impl OtaReleaseIndexAdapter {
             source: ReleaseIndexSource::PublicHttps { client },
             timeout: DEFAULT_TIMEOUT,
         })
+    }
+
+    /// read the explicitly configured dev index without private credentials
+    pub(super) fn development_public_https(
+        roots: RootCertStore,
+        releases_url: &str,
+    ) -> Result<Self, OtaReleaseIndexError> {
+        Self::production_public_https(roots, releases_url, Some(OtaChannel::Development))
     }
 
     /// Construct the production path with loopback-only transports for disposable verification.
@@ -1534,6 +1568,54 @@ fn require_no_update(body: OtaManifestRouteBody) -> Result<(), OtaReleaseIndexEr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// match the client-visible no-update response when no source is configured
+    #[test]
+    fn absent_index_returns_no_update_even_with_explicit_channel() {
+        // require a real selected channel so the missing index branch runs
+        let OtaManifestJson::Object(mut fields) = fixture_request("1.0.0") else {
+            unreachable!()
+        };
+        fields.push((
+            "defaultChannel".to_owned(),
+            OtaManifestJson::String("development".to_owned()),
+        ));
+        let request = OtaManifestJson::Object(fields);
+        let response = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(handle_post_ota_manifest(&request, &ManifestIndex(None)));
+        assert_eq!(response.metadata.status, 200);
+        require_no_update(response.body).unwrap();
+    }
+
+    /// make the dev index use verified HTTPS and default only to development
+    #[test]
+    fn development_index_uses_its_own_channel() {
+        use rustls::pki_types::{CertificateDer, pem::PemObject};
+
+        // use the checked-in test certificate without loading host trust
+        let pem = include_bytes!("../../../tests/e2e/certs/ferry-fyi.crt");
+        let certificate = CertificateDer::from_pem_slice(pem).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(certificate).unwrap();
+        let index = OtaReleaseIndexAdapter::development_public_https(
+            roots.clone(),
+            "https://ota.example.invalid/releases.json",
+        )
+        .unwrap();
+        assert_eq!(
+            ManifestIndex(Some(&index)).configured_default_channel(),
+            Some(OtaChannel::Development)
+        );
+        assert!(
+            OtaReleaseIndexAdapter::development_public_https(
+                roots,
+                "http://ota.example.invalid/releases.json",
+            )
+            .is_err()
+        );
+    }
 
     /// Verify the standalone checksum implementations against published standard vectors.
     #[test]

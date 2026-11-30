@@ -1,6 +1,6 @@
 //! Execute only the public optional-auth measurement routes over native persistence.
 
-use super::{Output, account_http, public_ads_sql};
+use super::{Output, account_http, deployment_profile, public_ads_sql};
 use ferry_application::{
     api::{
         ad_exposure_route::{
@@ -24,6 +24,53 @@ use ferry_application::{
     },
 };
 use serde_json::Value;
+use std::{ffi::OsStr, io};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Configuration {
+    Disabled,
+    Deployed,
+    Development,
+    Fixture,
+}
+
+impl Configuration {
+    /// Select exactly one ads owner without combining live development and fixture authority.
+    fn select(
+        deployed: bool,
+        local_authority: bool,
+        development_integrations: bool,
+        fixture_flag: Option<&OsStr>,
+    ) -> io::Result<Self> {
+        // deployment keeps its existing owner and cannot inherit a local integration selection
+        if deployed {
+            return if development_integrations {
+                Err(io::Error::other(
+                    "development ads cannot run in a deployment",
+                ))
+            } else {
+                Ok(Self::Deployed)
+            };
+        }
+        // live development requires the exact signed HTTPS account boundary without a fixture
+        if development_integrations {
+            return if local_authority && fixture_flag.is_none() {
+                Ok(Self::Development)
+            } else {
+                Err(io::Error::other(
+                    "development ads require signed local HTTPS without an ads fixture",
+                ))
+            };
+        }
+        match fixture_flag {
+            None => Ok(Self::Disabled),
+            Some(flag) if flag == "1" && local_authority => Ok(Self::Fixture),
+            _ => Err(io::Error::other(
+                "ads fixture requires the marked signed-auth TLS profile",
+            )),
+        }
+    }
+}
 
 struct Effects<'a> {
     database: &'a public_ads_sql::Database,
@@ -173,7 +220,7 @@ pub(super) async fn write_selected(
     context: super::PrivateRouteContext<'_>,
     output: &mut Output,
 ) -> Result<bool, super::InvalidOutput> {
-    use super::{deployment_profile, header_text, request_query};
+    use super::{header_text, request_query};
     use ferry_application::http::{
         api_policy::ChallengeHint,
         application_auth::{AuthFailure, AuthInput},
@@ -189,9 +236,10 @@ pub(super) async fn write_selected(
     };
     let head = request.ingress().request();
     // the optional token may not authorize an unrelated operation or authority
-    let request_origin = match (context.secure, head.authority) {
-        (true, Some(deployment_profile::BASE_AUTHORITY)) => deployment_profile::BASE_ORIGIN,
-        _ => return Ok(false),
+    let Some(request_origin) =
+        request_origin(context.secure, head.authority, state.development_host)
+    else {
+        return Ok(false);
     };
     let target = format!("{request_origin}{}", head.target);
     let query = head.target.split_once('?').map(|(_, query)| query);
@@ -258,24 +306,56 @@ pub(super) async fn write_selected(
     .map_err(|_| super::InvalidOutput)
 }
 
-/// Install production or the explicitly marked local signed-auth fixture, never both.
+/// Resolve only the configured browser authority to its fixed HTTPS proof origin.
+fn request_origin(
+    secure: bool,
+    authority: Option<&str>,
+    development_host: bool,
+) -> Option<&'static str> {
+    match (secure, development_host, authority) {
+        (true, true, Some(super::CAMERA_DEVELOPMENT_HOST)) => {
+            Some(super::CAMERA_DEVELOPMENT_ORIGIN)
+        }
+        (true, false, Some(deployment_profile::BASE_AUTHORITY)) => {
+            Some(deployment_profile::BASE_ORIGIN)
+        }
+        _ => None,
+    }
+}
+
+/// Install production, exact development, or disposable fixture ads without mixing owners.
 pub(super) async fn configure(
     database: Option<&super::postgres::ReadinessDatabase>,
     deployed: bool,
     local_authority: bool,
+    development_integrations: bool,
 ) -> std::io::Result<Option<public_ads_sql::Database>> {
-    use std::{env, io};
-    if deployed {
-        let database =
-            database.ok_or_else(|| io::Error::other("production ads require PostgreSQL"))?;
-        return Ok(Some(public_ads_sql::Database::new(
-            database,
-            env::var("AD_MEASUREMENT_ENABLED").ok(),
-        )));
-    }
-    match env::var("FERRY_LOCAL_ENABLE_ADS_FIXTURE").as_deref() {
-        Err(env::VarError::NotPresent) => Ok(None),
-        Ok("1") if local_authority => {
+    use std::env;
+    match Configuration::select(
+        deployed,
+        local_authority,
+        development_integrations,
+        env::var_os("FERRY_LOCAL_ENABLE_ADS_FIXTURE").as_deref(),
+    )? {
+        Configuration::Disabled => Ok(None),
+        Configuration::Deployed => {
+            let database =
+                database.ok_or_else(|| io::Error::other("production ads require PostgreSQL"))?;
+            Ok(Some(public_ads_sql::Database::new(
+                database,
+                env::var("AD_MEASUREMENT_ENABLED").ok(),
+            )))
+        }
+        Configuration::Development => {
+            let database =
+                database.ok_or_else(|| io::Error::other("development ads require PostgreSQL"))?;
+            database.verify_development_database().await?;
+            Ok(Some(public_ads_sql::Database::new(
+                database,
+                env::var("AD_MEASUREMENT_ENABLED").ok(),
+            )))
+        }
+        Configuration::Fixture => {
             let database =
                 database.ok_or_else(|| io::Error::other("ads fixture requires PostgreSQL"))?;
             database.verify_fixture().await?;
@@ -284,8 +364,62 @@ pub(super) async fn configure(
                 Some("true".to_owned()),
             )))
         }
-        _ => Err(io::Error::other(
-            "ads fixture requires the marked signed-auth TLS profile",
-        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Keep development ads behind one explicit signed owner and out of fixture mode.
+    #[test]
+    fn configuration_keeps_development_and_fixture_authority_separate() {
+        let fixture = Some(OsStr::new("1"));
+        assert_eq!(
+            Configuration::select(false, true, false, None).unwrap(),
+            Configuration::Disabled
+        );
+        assert_eq!(
+            Configuration::select(true, true, false, None).unwrap(),
+            Configuration::Deployed
+        );
+        assert_eq!(
+            Configuration::select(false, true, true, None).unwrap(),
+            Configuration::Development
+        );
+        assert_eq!(
+            Configuration::select(false, true, false, fixture).unwrap(),
+            Configuration::Fixture
+        );
+        assert!(Configuration::select(false, false, true, None).is_err());
+        assert!(Configuration::select(false, true, true, fixture).is_err());
+        assert!(Configuration::select(false, false, false, fixture).is_err());
+        assert!(Configuration::select(true, true, true, None).is_err());
+    }
+
+    /// Bind each runtime mode to exactly its configured secure browser authority.
+    #[test]
+    fn request_origin_rejects_cross_mode_and_insecure_authorities() {
+        assert_eq!(
+            request_origin(true, Some(deployment_profile::BASE_AUTHORITY), false),
+            Some(deployment_profile::BASE_ORIGIN)
+        );
+        assert_eq!(
+            request_origin(true, Some(super::super::CAMERA_DEVELOPMENT_HOST), true),
+            Some(super::super::CAMERA_DEVELOPMENT_ORIGIN)
+        );
+        assert_eq!(
+            request_origin(true, Some(deployment_profile::BASE_AUTHORITY), true),
+            None
+        );
+        assert_eq!(
+            request_origin(true, Some(super::super::CAMERA_DEVELOPMENT_HOST), false),
+            None
+        );
+        assert_eq!(
+            request_origin(false, Some(deployment_profile::BASE_AUTHORITY), false),
+            None
+        );
+        assert_eq!(request_origin(true, Some("evil.invalid"), true), None);
     }
 }

@@ -33,7 +33,7 @@ pub(super) struct SeedCatalog {
     camera_titles: HashMap<String, usize>,
     aliases: HashMap<String, String>,
     #[serde(skip)]
-    live_html: bool,
+    live_provider: bool,
 }
 
 impl SeedCatalog {
@@ -65,8 +65,8 @@ impl SeedCatalog {
     }
 
     /// Permit dynamic provider content only after the signed seed has been hydrated.
-    pub(super) fn enable_live_html(&mut self) {
-        self.live_html = true;
+    pub(super) fn enable_live_provider(&mut self) {
+        self.live_provider = true;
     }
 }
 
@@ -95,13 +95,24 @@ fn hash(bytes: &[u8]) -> String {
 impl WsfCameraTitleComparator for SeedCatalog {
     type Error = SeedCatalogError;
 
-    /// Preserve relative title order and exact ties from the installed JS runtime.
+    /// Retain configured collation and order new live titles after ranked titles.
     fn compare_camera_titles(
         &mut self,
         left: &str,
         right: &str,
     ) -> Result<Ordering, SeedCatalogError> {
-        compare(&self.camera_titles, left, right)
+        // seed validation still rejects unknown titles
+        if !self.live_provider {
+            return compare(&self.camera_titles, left, right);
+        }
+        Ok(
+            match (self.camera_titles.get(left), self.camera_titles.get(right)) {
+                (Some(left), Some(right)) => left.cmp(right),
+                (Some(_), None) => Ordering::Less,
+                (None, Some(_)) => Ordering::Greater,
+                (None, None) => left.cmp(right),
+            },
+        )
     }
 }
 
@@ -114,7 +125,7 @@ impl WsfBulletinNormalizationAuthority for SeedCatalog {
         if let Some(text) = self.html.get(&hash(html.as_bytes())) {
             return Ok(text.clone());
         }
-        if self.live_html {
+        if self.live_provider {
             return ferry_application::format_public_wsf_html(html, false)
                 .map_err(|_| SeedCatalogError);
         }
@@ -219,10 +230,36 @@ mod tests {
             Err(SeedCatalogError)
         );
         // live updates retain converter parity without expanding seed authority
-        catalog.enable_live_html();
+        catalog.enable_live_provider();
         assert_eq!(
             catalog.html_to_text("<p>Detour &amp; delays</p>").unwrap(),
             "Detour & delays"
+        );
+    }
+
+    /// Keep a new camera title from blocking terminal publication.
+    #[test]
+    fn live_camera_order_preserves_ranked_titles_and_accepts_new_titles() {
+        let mut catalog = SeedCatalog::bundled().expect("generated seed catalog");
+        let first = "WSF Seattle Ferry Bainbridge Holding";
+        let second = "WSF Seattle Ferry Bremerton Holding";
+        let ranked = "Holding";
+        assert_eq!(
+            catalog.compare_camera_titles(first, second),
+            Err(SeedCatalogError)
+        );
+        catalog.enable_live_provider();
+        assert_eq!(
+            catalog.compare_camera_titles(ranked, first),
+            Ok(Ordering::Less)
+        );
+        assert_eq!(
+            catalog.compare_camera_titles(first, second),
+            Ok(Ordering::Less)
+        );
+        assert_eq!(
+            catalog.compare_camera_titles(second, first),
+            Ok(Ordering::Greater)
         );
     }
 }

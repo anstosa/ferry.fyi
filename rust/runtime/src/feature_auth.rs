@@ -49,8 +49,11 @@ const FEATURE_TARGET: &str = "https://ferry.fyi/api/features/me";
 const CURRENT_USER_TARGET: &str = "https://ferry.fyi/api/user";
 const SUPPORTER_STATUS_TARGET: &str = "https://ferry.fyi/api/supporter";
 const TICKET_ORIGIN: &str = "https://ferry.fyi/api/tickets/";
+const DEVELOPMENT_TICKET_ORIGIN: &str = "https://dev.ferry.fyi/api/tickets/";
 const ADS_ORIGIN: &str = "https://ferry.fyi/api/ads/";
+const DEVELOPMENT_ADS_ORIGIN: &str = "https://dev.ferry.fyi/api/ads/";
 const LEADERBOARD_ORIGIN: &str = "https://ferry.fyi/api/leaderboards/";
+const DEVELOPMENT_LEADERBOARD_ORIGIN: &str = "https://dev.ferry.fyi/api/leaderboards/";
 const IOS_MIGRATION_ORIGIN: &str = "https://ferry.fyi/api/ios-migration/";
 const ADMIN_ORIGIN: &str = "https://ferry.fyi";
 const FIXTURE_REVOCATION_SECRET: &[u8] = b"disposable-revocation-fixture-only";
@@ -70,6 +73,7 @@ pub(super) struct FeatureAuth {
     management_client_id: Option<Arc<str>>,
     management_client_secret: Option<Arc<str>>,
     production_clock: bool,
+    development_host: bool,
     revocation_secret: Arc<[u8]>,
 }
 
@@ -87,6 +91,7 @@ impl FeatureAuth {
             management_client_id: Some(Arc::from(FIXTURE_MANAGEMENT_CLIENT_ID)),
             management_client_secret: Some(Arc::from(FIXTURE_MANAGEMENT_CLIENT_SECRET)),
             production_clock: false,
+            development_host: false,
             revocation_secret: Arc::from(FIXTURE_REVOCATION_SECRET),
         })
     }
@@ -129,8 +134,28 @@ impl FeatureAuth {
             management_client_id: management_client_id.map(Arc::from),
             management_client_secret: Some(Arc::from(secret.as_str())),
             production_clock: true,
+            development_host: false,
             revocation_secret: Arc::from(secret.into_bytes()),
         })
+    }
+
+    /// Bind the already gated development listener to its own browser proof origin.
+    pub(super) const fn with_development_host(mut self, enabled: bool) -> Self {
+        self.development_host = enabled;
+        self
+    }
+
+    /// Choose the fixed proof URL without deriving it from request headers.
+    const fn browser_target(
+        &self,
+        public: &'static str,
+        development: &'static str,
+    ) -> &'static str {
+        if self.development_host {
+            development
+        } else {
+            public
+        }
     }
 
     /// Run required auth and close the request-private revocation pool before returning.
@@ -139,7 +164,8 @@ impl FeatureAuth {
         database: &ReadinessDatabase,
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
-        self.authorize_target(database, input, FEATURE_TARGET, AuthMode::Required)
+        let target = self.browser_target(FEATURE_TARGET, "https://dev.ferry.fyi/api/features/me");
+        self.authorize_target(database, input, target, AuthMode::Required)
             .await
     }
 
@@ -149,7 +175,8 @@ impl FeatureAuth {
         database: &ReadinessDatabase,
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
-        self.authorize_target(database, input, CURRENT_USER_TARGET, AuthMode::Required)
+        let target = self.browser_target(CURRENT_USER_TARGET, "https://dev.ferry.fyi/api/user");
+        self.authorize_target(database, input, target, AuthMode::Required)
             .await
     }
 
@@ -159,7 +186,11 @@ impl FeatureAuth {
         database: &ReadinessDatabase,
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
-        self.authorize_target(database, input, SUPPORTER_STATUS_TARGET, AuthMode::Required)
+        let target = self.browser_target(
+            SUPPORTER_STATUS_TARGET,
+            "https://dev.ferry.fyi/api/supporter",
+        );
+        self.authorize_target(database, input, target, AuthMode::Required)
             .await
     }
 
@@ -171,7 +202,11 @@ impl FeatureAuth {
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let canonical_target = canonical_proof_target(input.request_url);
         // reject sibling supporter paths before verification or revocation SQL
-        if !approved_supporter_mutation_target(canonical_target) {
+        let origin = self.browser_target(
+            super::deployment_profile::BASE_ORIGIN,
+            super::CAMERA_DEVELOPMENT_ORIGIN,
+        );
+        if !approved_supporter_mutation_target(canonical_target, origin) {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
         }
         self.authorize_target(database, input, canonical_target, AuthMode::Required)
@@ -215,10 +250,11 @@ impl FeatureAuth {
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let canonical_target = canonical_proof_target(input.request_url);
         // reject neighboring or foreign routes before token verification or revocation SQL
-        if !approved_ad_target(canonical_target) {
+        let origin = self.browser_target(ADS_ORIGIN, DEVELOPMENT_ADS_ORIGIN);
+        if !approved_ad_target(canonical_target, origin) {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
         }
-        debug_assert!(canonical_target.starts_with(ADS_ORIGIN));
+        debug_assert!(canonical_target.starts_with(origin));
         self.authorize_target(database, input, canonical_target, AuthMode::Optional)
             .await
     }
@@ -230,9 +266,11 @@ impl FeatureAuth {
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let target = canonical_proof_target(input.request_url);
+        let ticket_origin = self.browser_target(TICKET_ORIGIN, DEVELOPMENT_TICKET_ORIGIN);
+        // bind a delete to the configured ticket origin and one encoded id
         if input.method != "DELETE"
             || !target
-                .strip_prefix("https://ferry.fyi/api/tickets/")
+                .strip_prefix(ticket_origin)
                 .is_some_and(canonical_encoded_path_component)
         {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
@@ -248,10 +286,11 @@ impl FeatureAuth {
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let target = canonical_proof_target(input.request_url);
+        let ticket_origin = self.browser_target(TICKET_ORIGIN, DEVELOPMENT_TICKET_ORIGIN);
         // refuse neighboring methods and malformed identifiers before opening auth effects
         if !matches!(input.method, "GET" | "HEAD")
             || !target
-                .strip_prefix(TICKET_ORIGIN)
+                .strip_prefix(ticket_origin)
                 .is_some_and(canonical_encoded_path_component)
         {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
@@ -268,10 +307,11 @@ impl FeatureAuth {
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let canonical_target = canonical_proof_target(input.request_url);
         // reject automatic, public, neighboring, and foreign routes before verification
-        if !approved_foreground_leaderboard_target(input.method, canonical_target) {
+        let origin = self.browser_target(LEADERBOARD_ORIGIN, DEVELOPMENT_LEADERBOARD_ORIGIN);
+        if !approved_foreground_leaderboard_target(input.method, canonical_target, origin) {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
         }
-        debug_assert!(canonical_target.starts_with(LEADERBOARD_ORIGIN));
+        debug_assert!(canonical_target.starts_with(origin));
         self.authorize_target(database, input, canonical_target, AuthMode::Required)
             .await
     }
@@ -299,8 +339,9 @@ impl FeatureAuth {
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let canonical_target = canonical_proof_target(input.request_url);
+        let admin_origin = self.browser_target(ADMIN_ORIGIN, super::CAMERA_DEVELOPMENT_ORIGIN);
         // refuse every empty, foreign-origin, or neighboring uninstalled admin target
-        if !approved_admin_target(canonical_target) {
+        if !approved_admin_target(canonical_target, admin_origin) {
             return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
         }
         self.authorize_target(database, input, canonical_target, AuthMode::Required)
@@ -589,18 +630,16 @@ impl FeatureAuth {
 }
 
 /// Admit only the three installed optional-auth ad action targets.
-fn approved_ad_target(target: &str) -> bool {
+fn approved_ad_target(target: &str, origin: &str) -> bool {
     matches!(
-        target,
-        "https://ferry.fyi/api/ads/exposures"
-            | "https://ferry.fyi/api/ads/measure"
-            | "https://ferry.fyi/api/ads/click"
+        target.strip_prefix(origin),
+        Some("exposures" | "measure" | "click")
     )
 }
 
 /// Admit only installed foreground leaderboard methods and bounded route parameters.
-fn approved_foreground_leaderboard_target(method: &str, target: &str) -> bool {
-    let Some(path) = target.strip_prefix(LEADERBOARD_ORIGIN) else {
+fn approved_foreground_leaderboard_target(method: &str, target: &str, origin: &str) -> bool {
+    let Some(path) = target.strip_prefix(origin) else {
         return false;
     };
     if matches!(
@@ -652,9 +691,10 @@ fn approved_automatic_leaderboard_target(method: &str, target: &str) -> bool {
     enrollment_id.is_some_and(canonical_uuid)
 }
 
-/// admit only exact production owner-admin paths implemented by `AdminHttp`
-fn approved_admin_target(target: &str) -> bool {
-    let Some(target) = target.strip_prefix(ADMIN_ORIGIN) else {
+/// admit only exact owner-admin paths at the configured origin
+fn approved_admin_target(target: &str, origin: &str) -> bool {
+    // foreign origins cannot authorize admin routes
+    let Some(target) = target.strip_prefix(origin) else {
         return false;
     };
     let path = target.split_once('?').map_or(target, |(path, _)| path);
@@ -672,6 +712,7 @@ fn approved_admin_target(target: &str) -> bool {
             | "/api/admin/content/settings"
             | "/api/admin/content/crawler-policy"
             | "/api/admin/content/leaderboard-discovery"
+            | "/api/admin/features"
             | "/api/admin/features/leaderboards"
             | "/api/admin/features/automaticLeaderboardCheckins"
             | "/api/admin/features/leaderboards/kill-switch"
@@ -856,13 +897,13 @@ fn hex_value(byte: u8) -> Option<u8> {
 }
 
 /// admit only the three exact supporter mutation targets with optional query text
-fn approved_supporter_mutation_target(target: &str) -> bool {
+fn approved_supporter_mutation_target(target: &str, origin: &str) -> bool {
     let path = target.split_once('?').map_or(target, |(path, _)| path);
     matches!(
-        path,
-        "https://ferry.fyi/api/supporter/preferences"
-            | "https://ferry.fyi/api/supporter/reconcile"
-            | "https://ferry.fyi/api/supporter/management"
+        path.strip_prefix(origin),
+        Some(
+            "/api/supporter/preferences" | "/api/supporter/reconcile" | "/api/supporter/management"
+        )
     )
 }
 
@@ -1854,6 +1895,7 @@ mod tests {
     /// keep dynamic owner targets inside the installed exact route set
     #[test]
     fn admin_target_allowlist_is_closed() {
+        let approved_admin_target = |target| super::approved_admin_target(target, ADMIN_ORIGIN);
         assert!(approved_admin_target(
             "https://ferry.fyi/api/admin/content/announcements/123e4567-e89b-12d3-a456-426614174000?draft=1"
         ));
@@ -1924,37 +1966,81 @@ mod tests {
         assert!(!approved_admin_target(
             "https://ferry.fyi/api/admin/users/auth0%2Fescaped"
         ));
+        assert!(super::approved_admin_target(
+            "https://dev.ferry.fyi/api/admin/features",
+            super::super::CAMERA_DEVELOPMENT_ORIGIN,
+        ));
+        assert!(!approved_admin_target(
+            "https://dev.ferry.fyi/api/admin/features"
+        ));
+        assert!(!super::approved_admin_target(
+            "https://dev.ferry.fyi.invalid/api/admin/features",
+            super::super::CAMERA_DEVELOPMENT_ORIGIN,
+        ));
     }
 
     /// keep supporter mutation auth out of neighboring paths
     #[test]
     fn supporter_mutation_target_allowlist_is_closed() {
+        let public = super::super::deployment_profile::BASE_ORIGIN;
+        let development = super::super::CAMERA_DEVELOPMENT_ORIGIN;
         assert!(approved_supporter_mutation_target(
-            "https://ferry.fyi/api/supporter/preferences?source=app"
+            "https://ferry.fyi/api/supporter/preferences?source=app",
+            public,
         ));
         assert!(approved_supporter_mutation_target(
-            "https://ferry.fyi/api/supporter/reconcile"
+            "https://ferry.fyi/api/supporter/reconcile",
+            public,
         ));
         assert!(approved_supporter_mutation_target(
-            "https://ferry.fyi/api/supporter/management"
+            "https://ferry.fyi/api/supporter/management",
+            public,
         ));
         assert!(!approved_supporter_mutation_target(
-            "https://ferry.fyi/api/supporter/management/extra"
+            "https://ferry.fyi/api/supporter/management/extra",
+            public,
+        ));
+        assert!(approved_supporter_mutation_target(
+            "https://dev.ferry.fyi/api/supporter/preferences",
+            development,
+        ));
+        assert!(!approved_supporter_mutation_target(
+            "https://dev.ferry.fyi/api/supporter/preferences",
+            public,
         ));
     }
 
     /// Keep optional ad authentication out of neighboring and foreign routes.
     #[test]
     fn ad_target_allowlist_is_closed() {
-        assert!(approved_ad_target("https://ferry.fyi/api/ads/exposures"));
-        assert!(approved_ad_target("https://ferry.fyi/api/ads/measure"));
-        assert!(approved_ad_target("https://ferry.fyi/api/ads/click"));
-        assert!(!approved_ad_target("https://ferry.fyi/api/ads"));
+        assert!(approved_ad_target(
+            "https://ferry.fyi/api/ads/exposures",
+            ADS_ORIGIN
+        ));
+        assert!(approved_ad_target(
+            "https://ferry.fyi/api/ads/measure",
+            ADS_ORIGIN
+        ));
+        assert!(approved_ad_target(
+            "https://ferry.fyi/api/ads/click",
+            ADS_ORIGIN
+        ));
+        assert!(approved_ad_target(
+            "https://dev.ferry.fyi/api/ads/exposures",
+            DEVELOPMENT_ADS_ORIGIN
+        ));
+        assert!(!approved_ad_target("https://ferry.fyi/api/ads", ADS_ORIGIN));
         assert!(!approved_ad_target(
-            "https://ferry.fyi/api/ads/exposures/extra"
+            "https://ferry.fyi/api/ads/exposures/extra",
+            ADS_ORIGIN
         ));
         assert!(!approved_ad_target(
-            "https://evil.invalid/api/ads/exposures"
+            "https://evil.invalid/api/ads/exposures",
+            ADS_ORIGIN
+        ));
+        assert!(!approved_ad_target(
+            "https://dev.ferry.fyi/api/ads/exposures",
+            ADS_ORIGIN
         ));
     }
 
@@ -1963,31 +2049,48 @@ mod tests {
     fn foreground_leaderboard_target_allowlist_is_closed() {
         assert!(approved_foreground_leaderboard_target(
             "GET",
-            "https://ferry.fyi/api/leaderboards/preferences"
+            "https://ferry.fyi/api/leaderboards/preferences",
+            LEADERBOARD_ORIGIN
         ));
         assert!(approved_foreground_leaderboard_target(
             "POST",
-            "https://ferry.fyi/api/leaderboards/checkins/terminals"
+            "https://ferry.fyi/api/leaderboards/checkins/terminals",
+            LEADERBOARD_ORIGIN
         ));
         assert!(approved_foreground_leaderboard_target(
             "HEAD",
-            "https://ferry.fyi/api/leaderboards/checkins/vessels/123/status"
+            "https://ferry.fyi/api/leaderboards/checkins/vessels/123/status",
+            LEADERBOARD_ORIGIN
+        ));
+        assert!(approved_foreground_leaderboard_target(
+            "PUT",
+            "https://dev.ferry.fyi/api/leaderboards/preferences",
+            DEVELOPMENT_LEADERBOARD_ORIGIN
         ));
         assert!(!approved_foreground_leaderboard_target(
             "POST",
-            "https://ferry.fyi/api/leaderboards/preferences"
+            "https://ferry.fyi/api/leaderboards/preferences",
+            LEADERBOARD_ORIGIN
         ));
         assert!(!approved_foreground_leaderboard_target(
             "GET",
-            "https://ferry.fyi/api/leaderboards/automatic/enrollments"
+            "https://ferry.fyi/api/leaderboards/automatic/enrollments",
+            LEADERBOARD_ORIGIN
         ));
         assert!(!approved_foreground_leaderboard_target(
             "GET",
-            "https://ferry.fyi/api/leaderboards/checkins/terminals/%2F/status"
+            "https://ferry.fyi/api/leaderboards/checkins/terminals/%2F/status",
+            LEADERBOARD_ORIGIN
         ));
         assert!(!approved_foreground_leaderboard_target(
             "GET",
-            "https://evil.invalid/api/leaderboards/preferences"
+            "https://evil.invalid/api/leaderboards/preferences",
+            LEADERBOARD_ORIGIN
+        ));
+        assert!(!approved_foreground_leaderboard_target(
+            "GET",
+            "https://dev.ferry.fyi/api/leaderboards/preferences",
+            LEADERBOARD_ORIGIN
         ));
     }
 }

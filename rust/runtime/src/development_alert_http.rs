@@ -70,7 +70,7 @@ impl DevelopmentAuthority {
     fn bundled() -> io::Result<Self> {
         let mut catalog = SeedCatalog::bundled()
             .map_err(|_| io::Error::other("invalid development alert catalog"))?;
-        catalog.enable_live_html();
+        catalog.enable_live_provider();
         Ok(Self { catalog })
     }
 }

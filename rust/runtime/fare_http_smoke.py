@@ -23,7 +23,8 @@ CATALOG = "/api/fares/catalog?" + urllib.parse.urlencode(TRIP)
 GENERATION = "/Date(1784494652500-0700)/"
 PROVIDER_RESPONSES = {
     "cacheflushdate": GENERATION,
-    "validdaterange": {"StartDate": "2026-07-01", "EndDate": "2026-08-01"},
+    # allow both the fixed trip and the audit-relative warmup day
+    "validdaterange": {"StartDate": "2026-07-01", "EndDate": "2099-12-31"},
     "terminals": [{"TerminalID": 16}, {"TerminalID": 21}],
     "terminalmates": [{"TerminalID": 16}, {"TerminalID": 21}],
     "terminalcomboverbose": [

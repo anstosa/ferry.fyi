@@ -314,6 +314,7 @@ const generateWsfFarePolicy = (sourcePath = defaultSource) => {
     "use super::WsfFarePolicyEntry;",
     "",
     `pub const WSF_FARE_POLICY_SOURCE_SHA256: &str = ${rustString(sha256(raw))};`,
+    "/// Retained for generated-contract compatibility; policy does not expire by age.",
     `pub const MAX_POLICY_REVIEW_AGE_DAYS: i64 = ${policy.MAX_POLICY_REVIEW_AGE_DAYS};`,
     `pub const FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION: &str = ${rustString(
       stringValue(

@@ -111,10 +111,23 @@ pub(super) const COVERED_JOBS: [&str; 24] = [
     "demand-events-refresh",
 ];
 
+pub(super) const DEVELOPMENT_JOBS: &[&str] = &[
+    "wsf-refresh",
+    "wsf-long-refresh",
+    "wsf-short-refresh",
+    "schedule-refresh",
+    "wsf-daily-refresh",
+    "forecast-estimate-refresh",
+    "weather-forecast-refresh",
+    "tide-forecast-refresh",
+    "camera-line-detection-refresh",
+];
+
 /// Reject every implicit, general, or partially acknowledged scheduler activation.
 pub(super) struct LiveSchedulerConfig {
     alerts: bool,
     cadence: Duration,
+    development: bool,
     idle_poll: Duration,
     noaa_application: String,
     quarantine: Duration,
@@ -147,6 +160,7 @@ impl LiveSchedulerConfig {
         Ok(Self {
             alerts: true,
             cadence: ENVIRONMENT_CADENCE,
+            development: false,
             idle_poll: QUARANTINE_POLL,
             noaa_application: noaa_application.to_owned(),
             quarantine: TAKEOVER_QUARANTINE,
@@ -159,10 +173,58 @@ impl LiveSchedulerConfig {
         Self {
             alerts: false,
             cadence: Duration::from_secs(60),
+            development: false,
             idle_poll: Duration::from_millis(50),
             noaa_application: "ferry_fyi/test".to_owned(),
             quarantine: Duration::ZERO,
             wsf_cadence: WSF_METADATA_CADENCE,
+        }
+    }
+
+    /// Keep only development data refreshes and retain physical ownership quarantine.
+    fn development() -> Self {
+        Self {
+            alerts: false,
+            cadence: ENVIRONMENT_CADENCE,
+            development: true,
+            idle_poll: QUARANTINE_POLL,
+            noaa_application: "ferry_fyi_dev".to_owned(),
+            quarantine: TAKEOVER_QUARANTINE,
+            wsf_cadence: WSF_METADATA_CADENCE,
+        }
+    }
+
+    /// Refuse paid, notifying and maintenance operations before any lease or effect starts.
+    const fn permits_operation(&self, operation: AdminOperationName) -> bool {
+        !self.development
+            || matches!(
+                operation,
+                AdminOperationName::WsfRefresh
+                    | AdminOperationName::WsfLongRefresh
+                    | AdminOperationName::WsfShortRefresh
+                    | AdminOperationName::ScheduleRefresh
+                    | AdminOperationName::WsfDailyRefresh
+                    | AdminOperationName::TideForecastRefresh
+                    | AdminOperationName::WeatherForecastRefresh
+                    | AdminOperationName::CameraLineDetectionRefresh
+            )
+    }
+
+    /// Pick the notification-free startup identity in development.
+    const fn wsf_startup(&self) -> AdminOperationName {
+        if self.development {
+            AdminOperationName::WsfRefresh
+        } else {
+            AdminOperationName::WsfNotifyingRefresh
+        }
+    }
+
+    /// Pick the notification-free minute refresh in development.
+    const fn wsf_short(&self) -> AdminOperationName {
+        if self.development {
+            AdminOperationName::WsfShortRefresh
+        } else {
+            AdminOperationName::WsfShortNotifyingRefresh
         }
     }
 
@@ -577,7 +639,7 @@ pub(super) fn launch(
     bulletins: Arc<BulletinPublication>,
 ) -> Result<LiveSchedulerHandle, LiveSchedulerError> {
     // active WSF notification ownership must never start on the inert default provider
-    if !push.provider_enabled() {
+    if config.development || !push.provider_enabled() {
         return Err(LiveSchedulerError::Configuration);
     }
     let base_url = push.base_url().ok_or(LiveSchedulerError::Configuration)?;
@@ -646,6 +708,58 @@ pub(super) fn launch(
         demand_events,
         Some(forecast),
         config,
+    )
+}
+
+/// Start live development refreshes without constructing notification or paid provider owners.
+pub(super) async fn launch_development(
+    database: &ReadinessDatabase,
+    roots: RootCertStore,
+    actor: Arc<TerminalActor>,
+    wsdot_access_code: String,
+    camera_line: Option<Arc<camera_line_runtime::Runtime>>,
+    bulletins: Arc<BulletinPublication>,
+) -> Result<LiveSchedulerHandle, LiveSchedulerError> {
+    database
+        .verify_development_database()
+        .await
+        .map_err(|_| LiveSchedulerError::Configuration)?;
+    let forecast = forecast_runtime::Runtime::production(database, roots.clone(), None, None)
+        .map_err(|_| LiveSchedulerError::Configuration)?;
+    let noaa = noaa_tide_https::production_client(roots.clone())?;
+    let open_meteo = open_meteo_https::production_client(roots.clone())?;
+    let short_transport =
+        wsf_https::Transport::production(roots).map_err(|_| LiveSchedulerError::Provider)?;
+    let provider =
+        wsf_live::WsfLiveProvider::new(short_transport.clone(), wsdot_access_code.clone())
+            .map_err(|()| LiveSchedulerError::Configuration)?;
+    // forecasts are admitted only after this development owner activates
+    if !actor.install_forecast(
+        Arc::clone(&forecast),
+        short_transport.clone(),
+        wsdot_access_code.clone(),
+    ) {
+        return Err(LiveSchedulerError::Runtime);
+    }
+    launch_with_clients(
+        database,
+        noaa,
+        open_meteo,
+        Some(WsfRuntime {
+            actor,
+            bulletins,
+            provider,
+            short_access_code: wsdot_access_code,
+            short_transport,
+        }),
+        None,
+        None,
+        camera_line,
+        None,
+        None,
+        None,
+        Some(forecast),
+        LiveSchedulerConfig::development(),
     )
 }
 
@@ -950,9 +1064,13 @@ impl Runtime {
             return Ok(());
         }
         self.evidence.set_phase(LiveSchedulerPhase::Active);
+        // distinguish the development owner from a healthy but passive web listener
+        if self.config.development {
+            eprintln!("development scheduler active");
+        }
         let ownership = RefCell::new(ownership);
         let stopping = shutdown.clone();
-        let mut jobs = Jobs::new(self.config.alerts);
+        let mut jobs = Jobs::new(self.config.alerts || self.config.development);
         // keep task custody separate from wall-clock registration
         macro_rules! schedule {
             ($operation:expr) => {
@@ -994,6 +1112,7 @@ impl Runtime {
         let mut next_wsf_purge = self
             .wsf
             .as_ref()
+            .filter(|_| !self.config.development)
             .map(|_| {
                 duration_to_next_wall_offset(Duration::from_secs(86_400), 4 * 3_600 * 1_000)
                     .map(|delay| Instant::now() + delay)
@@ -1059,20 +1178,30 @@ impl Runtime {
         } else {
             None
         };
-        let mut next_leaderboard_startup = Some(Instant::now() + STARTUP_MAINTENANCE_DELAY);
-        let mut next_leaderboard_daily = Some(
-            Instant::now()
-                + duration_to_next_wall_offset(
+        let retention = !self.config.development;
+        let mut next_leaderboard_startup =
+            retention.then(|| Instant::now() + STARTUP_MAINTENANCE_DELAY);
+        let mut next_leaderboard_daily = retention
+            .then(|| {
+                duration_to_next_wall_offset(
                     Duration::from_secs(86_400),
                     (3 * 3_600 + 30 * 60) * 1_000,
-                )?,
-        );
-        let mut next_capacity_retention =
-            Some(Instant::now() + duration_to_next_pacific_time(4 * 3_600 + 35 * 60)?);
-        let mut next_ad_exposure_cleanup = Some(
-            Instant::now()
-                + duration_to_next_wall_offset(Duration::from_secs(3_600), 45 * 60 * 1_000)?,
-        );
+                )
+                .map(|delay| Instant::now() + delay)
+            })
+            .transpose()?;
+        let mut next_capacity_retention = retention
+            .then(|| {
+                duration_to_next_pacific_time(4 * 3_600 + 35 * 60)
+                    .map(|delay| Instant::now() + delay)
+            })
+            .transpose()?;
+        let mut next_ad_exposure_cleanup = retention
+            .then(|| {
+                duration_to_next_wall_offset(Duration::from_secs(3_600), 45 * 60 * 1_000)
+                    .map(|delay| Instant::now() + delay)
+            })
+            .transpose()?;
         let mut next_demand_startup = self
             .demand_events
             .as_ref()
@@ -1126,9 +1255,9 @@ impl Runtime {
                             + duration_to_next_wall_offset(Duration::from_secs(60), 30 * 1_000)?,
                     );
                 }
-                // startup owns one notification-capable full refresh under a single WSF lease
+                // startup owns one full refresh under the shared WSF lease
                 if next_wsf_startup.is_some_and(|deadline| Instant::now() >= deadline) {
-                    schedule!(AdminOperationName::WsfNotifyingRefresh);
+                    schedule!(self.config.wsf_startup());
                     next_wsf_startup = None;
                 }
                 // every exact five-minute wall boundary owns the logical long refresh identity
@@ -1137,9 +1266,9 @@ impl Runtime {
                     next_wsf_long =
                         Some(Instant::now() + duration_to_next_wall(self.config.wsf_cadence)?);
                 }
-                // every exact minute boundary owns the notification-capable short identity
+                // every exact minute boundary owns the selected short refresh identity
                 if next_wsf_short.is_some_and(|deadline| Instant::now() >= deadline) {
-                    schedule!(AdminOperationName::WsfShortNotifyingRefresh);
+                    schedule!(self.config.wsf_short());
                     next_wsf_short =
                         Some(Instant::now() + duration_to_next_wall(Duration::from_secs(60))?);
                 }
@@ -1630,6 +1759,10 @@ impl Runtime {
         ownership: &RefCell<SchedulerOwnership>,
         shutdown: &watch::Receiver<bool>,
     ) -> Result<OperationWorkResult, LiveSchedulerError> {
+        // development never acquires leases for capabilities outside its fixed roster
+        if !self.config.permits_operation(operation) {
+            return Err(LiveSchedulerError::Verification);
+        }
         // a scheduled task can be polled after another job already observed loss
         if *shutdown.borrow() || !self.observe_owner(session, ownership)? {
             return Err(LiveSchedulerError::Ownership);
@@ -2385,6 +2518,10 @@ impl Runtime {
         ownership: &RefCell<SchedulerOwnership>,
         shutdown: &watch::Receiver<bool>,
     ) -> Result<(), LiveSchedulerError> {
+        // keep retention unavailable even if a future timer admits it
+        if self.config.development {
+            return Err(LiveSchedulerError::Verification);
+        }
         // shutdown closes cleanup admission before its first physical transaction
         if *shutdown.borrow() {
             self.mark_draining(session, ownership)?;
@@ -2428,6 +2565,10 @@ impl Runtime {
         ownership: &RefCell<SchedulerOwnership>,
         shutdown: &watch::Receiver<bool>,
     ) -> Result<(), LiveSchedulerError> {
+        // keep deletion unavailable even if a future timer admits it
+        if self.config.development {
+            return Err(LiveSchedulerError::Verification);
+        }
         // the direct source callback has no admin registry row
         if *shutdown.borrow() || !self.observe_owner(session, ownership)? {
             return Err(LiveSchedulerError::Ownership);
@@ -2763,7 +2904,7 @@ impl Runtime {
             .provider
             .fetch_cameras(Arc::clone(&admitted))
             .await
-            .map_err(classify_wsf_refresh)?;
+            .map_err(|result| report_wsf_stage("camera fetch", classify_wsf_refresh(result)))?;
         // camera identities must publish before the dependent terminal generation
         if !self.effect_fence(session, ownership, shutdown, run)? {
             admitted.store(false, Ordering::Release);
@@ -2775,7 +2916,7 @@ impl Runtime {
             .apply_live_cameras(camera_batch)
             .await
             .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(cameras)?;
+        require_online_wsf_result(cameras).map_err(|error| report_wsf_stage("camera", error))?;
         // reobserve both owners before starting the independent vessel source
         if !self.settle_write_fence(session, ownership, shutdown, run)? {
             admitted.store(false, Ordering::Release);
@@ -2789,7 +2930,7 @@ impl Runtime {
             .provider
             .fetch_vessels(Arc::clone(&admitted))
             .await
-            .map_err(classify_wsf_refresh)?;
+            .map_err(|result| report_wsf_stage("vessel fetch", classify_wsf_refresh(result)))?;
         let vessel_flush = vessel_batch.flush();
         // no fetched generation crosses the actor boundary without a renewed owner and lease
         if !self.effect_fence(session, ownership, shutdown, run)? {
@@ -2802,7 +2943,7 @@ impl Runtime {
             .apply_live_vessels(vessel_batch)
             .await
             .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(vessel)?;
+        require_online_wsf_result(vessel).map_err(|error| report_wsf_stage("vessel", error))?;
         // provider-side suppression advances only after the actor accepted the generation
         wsf.provider.commit_vessel_flush(vessel_flush);
         // an unobservable post-apply owner makes the actor mutation outcome unknown
@@ -2828,7 +2969,7 @@ impl Runtime {
                     .map_err(|_| ())
             })
             .await
-            .map_err(classify_wsf_refresh)?;
+            .map_err(|result| report_wsf_stage("route fetch", classify_wsf_refresh(result)))?;
         // route application is a separate fenced effect after every request has drained
         if !self.effect_fence(session, ownership, shutdown, run)? {
             admitted.store(false, Ordering::Release);
@@ -2840,7 +2981,7 @@ impl Runtime {
             .apply_live_routes(route_batch)
             .await
             .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(routes)?;
+        require_online_wsf_result(routes).map_err(|error| report_wsf_stage("route", error))?;
         // the route mutation may be claimed only after physical and token reobservation
         if !self.settle_write_fence(session, ownership, shutdown, run)? {
             admitted.store(false, Ordering::Release);
@@ -2859,7 +3000,7 @@ impl Runtime {
             .provider
             .fetch_terminals(Arc::clone(&admitted))
             .await
-            .map_err(classify_wsf_refresh)?;
+            .map_err(|result| report_wsf_stage("terminal fetch", classify_wsf_refresh(result)))?;
         let terminal_flush = terminal_batch.flush();
         // terminal cache and SQL work begin only after provider settlement and renewal
         if !self.effect_fence(session, ownership, shutdown, run)? {
@@ -2872,7 +3013,8 @@ impl Runtime {
             .apply_live_terminals(terminal_batch, false, Arc::clone(&admitted))
             .await
             .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(terminals)?;
+        require_online_wsf_result(terminals)
+            .map_err(|error| report_wsf_stage("terminal", error))?;
         wsf.provider.commit_terminal_flush(terminal_flush);
         admitted.store(false, Ordering::Release);
         // terminal cache and bulletin writes require a final physical and token observation
@@ -3683,6 +3825,12 @@ fn classify_wsf_refresh(result: wsf_live::WsfLiveRefreshResult) -> LiveScheduler
     }
 }
 
+/// Report only the fixed stage name and sanitized error kind.
+fn report_wsf_stage(stage: &'static str, error: LiveSchedulerError) -> LiveSchedulerError {
+    eprintln!("WSF metadata stage={stage} outcome={error:?}");
+    error
+}
+
 /// Require an online applied cache generation before marking its shared lease successful.
 fn require_online_wsf_result(
     result: wsf_live::WsfLiveRefreshResult,
@@ -3753,6 +3901,35 @@ mod tests {
                 Err(LiveSchedulerError::ActivationGate)
             ));
         }
+    }
+
+    /// Lock the development allowlist and prove both WSF paths suppress notifications.
+    #[test]
+    fn development_roster_is_non_notifying_and_excludes_paid_and_cleanup_work() {
+        let config = LiveSchedulerConfig::development();
+        let mut allowed: Vec<_> = AdminOperationName::ALL
+            .into_iter()
+            .filter(|&operation| config.permits_operation(operation))
+            .map(AdminOperationName::as_str)
+            .collect();
+        // scheduled capacity forecasts run inside the short WSF actor rather than an admin operation
+        allowed.push("forecast-estimate-refresh");
+        allowed.sort_unstable();
+        let mut expected = DEVELOPMENT_JOBS.to_vec();
+        expected.sort_unstable();
+        assert_eq!(allowed, expected);
+        assert_eq!(
+            wsf_operation_plan(config.wsf_startup(), OperationWork::Standard),
+            Some(WsfOperationPlan::Composite {
+                send_notifications: false
+            }),
+        );
+        assert_eq!(
+            wsf_operation_plan(config.wsf_short(), OperationWork::Standard),
+            Some(WsfOperationPlan::Short {
+                send_notifications: false
+            }),
+        );
     }
 
     /// Keep the provider service-date formatter stable across epoch and leap boundaries.

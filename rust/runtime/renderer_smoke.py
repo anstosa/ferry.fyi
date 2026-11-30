@@ -311,6 +311,9 @@ def check(binary: Path, *, check_home: bool = False) -> None:
                 time.sleep(0.04)
             assert b'"routeId":"privacy"' in document
 
+        # exercise the tunnel's exact authority without enabling live credentials
+        check_development_host(binary, env, context, private)
+
         # exercise dynamic Home only together with the disposable SQL suite
         if check_home:
             home_smoke = runpy.run_path(
@@ -338,3 +341,26 @@ def check(binary: Path, *, check_home: bool = False) -> None:
     print(
         "Rust SSR socket smoke: real AppRoot, cache/HEAD/304, descriptor closure, fallback/restart, and shutdown passed"
     )
+
+
+def check_development_host(
+    binary: Path, env: dict, context: ssl.SSLContext, private: Path
+) -> None:
+    """Render the HTTPS development host while rejecting the production host."""
+    development = env.copy()
+    development.pop("FERRY_LOCAL_PRODUCTION_HTTP", None)
+    development["FERRY_LOCAL_ENABLE_DEVELOPMENT_HOST"] = "1"
+    with (
+        private.open("rb") as sentinel,
+        listener(binary, development, sentinel.fileno()) as (port, _owner),
+        contextlib.closing(
+            http.client.HTTPSConnection("127.0.0.1", port, timeout=8, context=context)
+        ) as conn,
+    ):
+        conn.request("GET", "/about", headers={"Host": "dev.ferry.fyi"})
+        response = conn.getresponse()
+        assert response.status == 200 and b'"routeId":"about"' in response.read()
+        conn.request("GET", "/about", headers={"Host": "ferry.fyi"})
+        wrong_host = conn.getresponse()
+        assert wrong_host.status != 200
+        wrong_host.read()

@@ -206,15 +206,37 @@ fn project_capacity_space<J: Json>(
             "DisplayReservableSpace",
             space_path,
         )?,
-        drive_up_space_count: optional_number_field(json, space, "DriveUpSpaceCount", space_path)?,
+        drive_up_space_count: optional_capacity_count(
+            json,
+            space,
+            "DriveUpSpaceCount",
+            space_path,
+        )?,
         max_space_count: required_number_field(json, space, "MaxSpaceCount", space_path)?,
-        reservable_space_count: optional_number_field(
+        reservable_space_count: optional_capacity_count(
             json,
             space,
             "ReservableSpaceCount",
             space_path,
         )?,
     })
+}
+
+/// Treat explicit null capacity counts like omitted counts, never as zero.
+fn optional_capacity_count<J: Json>(
+    json: &J,
+    object: J::Node,
+    field: &str,
+    path: &str,
+) -> Result<Option<f64>, WsfJsonShapeError> {
+    // the live feed uses null for non-reservable sailings
+    match optional_field(json, object, field, path)? {
+        None => Ok(None),
+        Some(node) if matches!(json.kind(node), Kind::Null) => Ok(None),
+        Some(node) => {
+            with_field_error_path(required_number(json, node, path), path, field).map(Some)
+        }
+    }
 }
 
 /// Own one required string after the shared shape check succeeds.

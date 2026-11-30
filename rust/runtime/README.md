@@ -83,7 +83,15 @@ bundle supplied with `--secret id=rds_ca_bundle,src=/path/to/reviewed-rds-ca.pem
 Pass its recorded public digest with `--build-arg RDS_CA_BUNDLE_SHA256=<digest>`
 so a changed bundle cannot hit the previously installed trust layer. Build
 on the intended native architecture using the usual public browser build
-arguments. The default `runtime` target is still Node. The passive
+arguments. For a fresh Rust image, pass
+`--build-arg SOURCE_DATE_EPOCH="$(date -u +%s)"`; CI supplies and records this
+UTC epoch so a cached build cannot stand in for a newer horizon. The native
+launcher defaults to the UTC clock when no reproducible build epoch is supplied.
+Both builds require Pacific transition coverage through at least two calendar
+years after the build instant. If the checked-in table falls short, the build
+extends it in scratch from the reviewed IANA TZif file or fails if that source
+cannot supply verified coverage. Runtime host time-zone updates do not change
+the compiled table. The default `runtime` target is still Node. The passive
 candidate is not a traffic-cutover authorization; remaining coverage and
 operator gates are in the [cutover runbook](../../docs/rust-backend-cutover.md).
 
@@ -106,6 +114,45 @@ overlapping invocations of one job. HTTP readiness does not attest to any job.
 Terraform keeps this command off by default and requires an existing on-call
 alarm topic to opt in. Neither the option nor the local fixtures qualifies
 real providers or authorizes a cutover.
+
+### Development scheduler
+
+On the local HTTPS development origin, `FERRY_LOCAL_ENABLE_SCHEDULER=1`
+starts the Rust scheduler. It requires the WSF seed, the development
+`WSDOT_API_KEY`, and a loopback database marked with the comment
+`ferry-runtime-development-v1`. Keep the Node scheduler stopped.
+The development runtime uses the same owner lock and leases as the live
+scheduler, but only refreshes WSF data, forecasts, weather and tides. If
+the camera line cache is enabled, it scans reviewed cameras using the
+loopback detector on port 8001. Notification sends, OpenAI calls, billing
+reconciliation, usage export and periodic data cleanup are not installed
+by the development scheduler. Unset the flag and restart to go passive.
+
+Set `FERRY_LOCAL_ENABLE_FARES=1` to enable on-demand fare catalogs and quotes
+on the HTTPS development origin. This uses the same marked loopback database
+and development `WSDOT_API_KEY` for official WSF fare data. It is independent
+of the scheduler and does not start purchases or periodically refresh fares.
+
+For owner administration on the same HTTPS development origin, set
+`FERRY_LOCAL_ENABLE_ADMIN=1`. The marked development database and the normal
+signed Auth0 owner checks are required. Admin-triggered refreshes stay within
+the existing development scheduler's allowed operations.
+
+Set `FERRY_LOCAL_ENABLE_INTEGRATIONS=1` on that marked development database to
+enable first-party ads and foreground leaderboard check-ins, read-only
+Wave2Go lookups, and Google Places/Routes with the existing Google switches,
+credentials, budgets and rate limits. Firebase requires a separate `-dev` project and
+matching service account, remains subject to the notification pause and final
+recipient rules, and is not installed on the development scheduler. RevenueCat
+accepts only signed sandbox webhooks and does not enable production billing.
+This opt-in does not enable native background enrollment or OpenAI scans.
+
+OTA manifests are independent of the integrations switch. To read the public
+index on the dev HTTPS origin, set `FERRY_LOCAL_OTA_RELEASES_URL` to the
+repository's `OTA_RELEASES_URL` variable. This never imports private ECS
+credentials and defaults to the development channel.
+
+### Release qualification and benchmarks
 
 The [native verification workflow](../../.github/workflows/rust-candidate.yml)
 runs on pushes to `release/rust-candidate`, independently retests x86-64 and
@@ -433,7 +480,10 @@ camera line read. It uses only enabled and reviewed cameras with saved allowed
 areas. This local cache starts empty and has no detection producer. The
 `--check-camera` suite compares its response with the legacy public camera
 service without making detector calls.
-For `GET` and `HEAD /api/cameras/frames`, set
+For live `GET` and `HEAD /api/cameras/frames` on the local HTTPS development
+origin, set `FERRY_LOCAL_ENABLE_CAMERA_FRAME_READ=1`. This enables only
+verified metadata checks against the known WSDOT and Seattle camera hosts
+and does not require the scheduler or the detector. For offline tests, set
 `FERRY_LOCAL_CAMERA_FRAME_FIXTURE=1` and configure its
 `FERRY_LOCAL_CAMERA_FRAME_FIXTURE_ENDPOINT` and
 `FERRY_LOCAL_CAMERA_FRAME_FIXTURE_CA` for a loopback TLS fixture. The Rust
@@ -445,7 +495,10 @@ This reads frame status; it does not change reviewed-camera detection policy.
 The Rust development camera owner is separate from the production task. It
 can read/edit the saved camera documents, preview only the saved polygons,
 and retain isolated manual AI runs. For the signed local development origin
-`https://dev.ferry.fyi`, explicitly set `FERRY_LOCAL_ENABLE_CAMERA_OWNER=1`,
+`https://dev.ferry.fyi`, use `FERRY_LOCAL_ENABLE_DEVELOPMENT_HOST=1` to serve
+browser requests for that exact hostname with local HTTPS. Preserve `Host`
+on the tunnel's upstream hop. To enable signed camera tooling, explicitly set
+`FERRY_LOCAL_ENABLE_CAMERA_OWNER=1`,
 supply the local HTTPS certificate and numeric-loopback PostgreSQL URL plus
 the normal Auth0 settings, and enable crop previews with
 `FERRY_LOCAL_ENABLE_CAMERA_CROP=1`. To enable the AI tab's run and history

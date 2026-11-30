@@ -25,7 +25,7 @@ let root: Root | undefined;
 // render one flag state and settle toast registration
 const renderBanner = async (
   automaticLeaderboardCheckinsEnabled: boolean
-): Promise<HTMLDivElement> => {
+): Promise<HTMLElement> => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -46,7 +46,7 @@ const renderBanner = async (
     await Promise.resolve();
     await Promise.resolve();
   });
-  return container;
+  return document.body;
 };
 
 // reset one web visitor

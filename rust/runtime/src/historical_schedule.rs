@@ -151,6 +151,33 @@ pub(super) fn current(
     encode_public_schedule_response(&result, status).ok()
 }
 
+/// Serve the explicitly dated current service day without opening SQL or provider work.
+pub(super) fn dated_current(
+    input: PublicScheduleInput<'_>,
+    service: &PublicScheduleService,
+    schedules: &WsfPublicScheduleCache,
+    status: WsfStatus,
+    now_milliseconds: f64,
+) -> Option<PublicScheduleWireResponse> {
+    let service_date = ForecastPacificCalendar::project_service_date(now_milliseconds / 1_000.0)
+        .ok()
+        .flatten()?;
+    // keep completed history and future dates on their existing paths
+    if input.date != service_date {
+        return None;
+    }
+    let mut owner = WsfPublicScheduleRead {
+        cache: schedules,
+        clock: Clock(status),
+        effects: (),
+        history: (),
+        named_zones: (),
+    };
+    // use the existing retryable warming response while the scheduler fills the cache
+    let result = service.get_current_ssr_schedule(input, &mut owner);
+    encode_public_schedule_response(&result, status).ok()
+}
+
 /// Run forecast readiness only for a caller-proven current live cache hit.
 pub(super) async fn current_active<E>(
     route: WsfCurrentScheduleRoute,
@@ -275,4 +302,67 @@ pub(super) async fn read_passive<T: PublicScheduleHistoricalPostgresTransport>(
         .get_public_ssr_schedule(input, &mut owner)
         .await
         .map_err(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferry_application::jobs::wsf_schedule_pair_refresh::{
+        WsfSchedulePairData, wsf_schedule_key,
+    };
+
+    /// Verify the directed cache response and the 03:00 Pacific service-day change.
+    #[test]
+    fn explicitly_dated_current_schedule_uses_the_live_cache() {
+        const SERVICE_START: f64 = 1_796_036_400_000.0;
+        let service = PublicScheduleService::default();
+        let schedules = WsfPublicScheduleCache::default();
+        let status = WsfStatus {
+            core_ready: Some(true),
+            offline: false,
+            warming: Some(false),
+        };
+        // select the same directed schedule the browser requests
+        let current = |date, now| {
+            dated_current(
+                PublicScheduleInput {
+                    arriving_id: "14",
+                    date,
+                    departing_id: "5",
+                },
+                &service,
+                &schedules,
+                status,
+                now,
+            )
+        };
+
+        assert!(current("2026-11-30", SERVICE_START - 1.0).is_none());
+        assert!(current("2026-11-29", SERVICE_START).is_none());
+        assert!(current("2026-12-01", SERVICE_START).is_none());
+
+        let warming = current("2026-11-30", SERVICE_START).expect("retryable cache miss");
+        assert_eq!(warming.metadata.status, 503);
+        let body: serde_json::Value =
+            serde_json::from_slice(warming.representation()).expect("warming response");
+        assert_eq!(body["body"]["status"], "warming");
+
+        schedules.publish_owned(WsfSchedulePairData {
+            date: "2026-11-30".to_owned(),
+            forecast_source_updated_at: None,
+            key: wsf_schedule_key("5", "14", "2026-11-30"),
+            mate_id: "14".to_owned(),
+            slots: Vec::new(),
+            source_updated_at: SERVICE_START / 1_000.0,
+            terminal_id: "5".to_owned(),
+            valid_range: None,
+        });
+        let response = current("2026-11-30", SERVICE_START).expect("cached current schedule");
+        assert_eq!(response.metadata.status, 200);
+        let body: serde_json::Value =
+            serde_json::from_slice(response.representation()).expect("schedule response");
+        assert_eq!(body["body"]["schedule"]["date"], "2026-11-30");
+        assert_eq!(body["body"]["schedule"]["terminalId"], "5");
+        assert_eq!(body["body"]["schedule"]["mateId"], "14");
+    }
 }

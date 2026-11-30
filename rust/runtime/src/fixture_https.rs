@@ -24,6 +24,7 @@ pub(super) enum Authority {
     FirebaseFcm,
     OpenAi,
     Wsf,
+    WsfCameraFeed,
     Wave2Go,
     RevenueCat,
     OpenMeteoForecast,
@@ -49,6 +50,7 @@ impl Authority {
             Self::FirebaseFcm => "fcm.googleapis.com",
             Self::OpenAi => "api.openai.com",
             Self::Wsf => "www.wsdot.wa.gov",
+            Self::WsfCameraFeed => "wsdot.com",
             Self::Wave2Go => "wave2go.wsdot.com",
             Self::RevenueCat => "api.revenuecat.com",
             Self::OpenMeteoForecast => "api.open-meteo.com",
@@ -342,6 +344,17 @@ impl HttpsClient {
             return Err(FixtureHttpsError::Configuration);
         }
         Self::configure(None, roots, Authority::Wsf)
+    }
+
+    /// Bind the public camera metadata feed to its canonical WSDOT TLS identity.
+    pub(super) fn production_wsf_camera_feed(
+        roots: RootCertStore,
+    ) -> Result<Self, FixtureHttpsError> {
+        // require verified trust before admitting the fixed public feed
+        if roots.is_empty() {
+            return Err(FixtureHttpsError::Configuration);
+        }
+        Self::configure(None, roots, Authority::WsfCameraFeed)
     }
 
     /// Bind Wave2Go reads to its fixed public TLS authority without credentials or redirects.

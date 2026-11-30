@@ -23,7 +23,9 @@ use hyper::Uri;
 use serde::Deserialize;
 use std::{
     collections::HashMap,
-    env, io,
+    env,
+    ffi::OsStr,
+    io,
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -31,6 +33,8 @@ use tokio::{sync::broadcast, task::JoinSet, time::Instant};
 
 const MAX_SOURCES: usize = 128;
 const PUBLICATION_BUFFER: usize = 2 * MAX_SOURCES;
+const DEVELOPMENT_ENABLE: &str = "FERRY_LOCAL_ENABLE_CAMERA_FRAME_READ";
+const FIXTURE_ENABLE: &str = "FERRY_LOCAL_CAMERA_FRAME_FIXTURE";
 
 #[derive(Clone, Deserialize)]
 struct Image {
@@ -69,10 +73,25 @@ pub(super) struct FrameRead {
 }
 
 impl FrameRead {
+    /// Choose verified live sources or an explicitly isolated TLS fixture.
+    pub(super) fn configure(deployed: bool, development_host: bool) -> io::Result<Option<Self>> {
+        let flag = env::var_os(DEVELOPMENT_ENABLE);
+        // a local fixture must never silently use live provider DNS
+        if allows_live_frames(
+            deployed,
+            development_host,
+            flag.as_deref(),
+            env::var_os(FIXTURE_ENABLE).is_some(),
+        )? {
+            return Self::live().map(Some);
+        }
+        Self::fixture()
+    }
+
     /// Load bounded, seeded camera identities and explicit fixture trust roots.
-    pub(super) fn configure() -> io::Result<Option<Self>> {
+    fn fixture() -> io::Result<Option<Self>> {
         // neither a line read nor a frame query can enable network transport
-        match env::var("FERRY_LOCAL_CAMERA_FRAME_FIXTURE") {
+        match env::var(FIXTURE_ENABLE) {
             Err(env::VarError::NotPresent) => return Ok(None),
             Ok(flag) if flag == "1" => {}
             _ => {
@@ -94,8 +113,8 @@ impl FrameRead {
     }
 
     /// Bind standard verified TLS to the WSDOT and Seattle camera hosts.
-    pub(super) fn production() -> io::Result<Self> {
-        let invalid = || io::Error::other("invalid production camera certificate roots");
+    fn live() -> io::Result<Self> {
+        let invalid = || io::Error::other("invalid live camera certificate roots");
         let roots = crate::production_http::load_system_roots().map_err(|_| invalid())?;
         let wsdot = HttpsClient::production_camera(roots.clone(), Authority::WsdotCameraImages)
             .map_err(|_| invalid())?;
@@ -183,6 +202,24 @@ impl FrameRead {
     }
 }
 
+/// Require explicit local HTTPS opt-in without widening either production or fixture authority.
+fn allows_live_frames(
+    deployed: bool,
+    development_host: bool,
+    development_flag: Option<&OsStr>,
+    fixture_configured: bool,
+) -> io::Result<bool> {
+    match development_flag {
+        None => Ok(deployed),
+        Some(flag) if flag == "1" && development_host && !deployed && !fixture_configured => {
+            Ok(true)
+        }
+        _ => Err(io::Error::other(
+            "live local camera frame reads require the development HTTPS origin without a frame fixture",
+        )),
+    }
+}
+
 /// Resolve only the known seed image paths and the source's optional saved overrides.
 fn parse_sources() -> Option<HashMap<String, CameraFrameSource>> {
     let seed: Seed =
@@ -248,6 +285,24 @@ impl CameraFrameDateParseBoundary for FixtureHttpDate {
             HeaderDate::UtcMillis(milliseconds) => Some(milliseconds),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Prove live egress cannot be selected by a fixture or a passive local host.
+    #[test]
+    fn live_frame_reads_require_the_development_host_and_opt_in() {
+        let on = Some(OsStr::new("1"));
+        assert!(!allows_live_frames(false, true, None, false).unwrap());
+        assert!(allows_live_frames(false, true, on, false).unwrap());
+        assert!(allows_live_frames(false, false, on, false).is_err());
+        assert!(allows_live_frames(false, true, on, true).is_err());
+        assert!(allows_live_frames(false, true, Some(OsStr::new("0")), false).is_err());
+        assert!(allows_live_frames(true, false, None, false).unwrap());
+        assert!(allows_live_frames(true, false, on, false).is_err());
     }
 }
 

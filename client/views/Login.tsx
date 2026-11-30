@@ -7,12 +7,13 @@ import { getSeoMetadata } from "shared/lib/seo";
 
 import { AuthPageShell } from "~/components/AuthPageShell";
 import { SeoHelmet } from "~/components/SeoHelmet";
-import { getConfiguredAuth0RedirectUri } from "~/lib/auth";
+import { getConfiguredAuth0RedirectUri, loginWithAppFlow } from "~/lib/auth";
 import { useAppRenderContext } from "~/lib/renderContext";
 
 /** Presents the password-only login supported by the iOS Auth0 client. */
 export const Login = (): ReactElement => {
-  const { isAuthenticated, isLoading, loginWithRedirect } = useAuth0();
+  const { isAuthenticated, isLoading, loginWithPopup, loginWithRedirect } =
+    useAuth0();
   const { platform } = useAppRenderContext();
   const [error, setError] = useState<string>();
 
@@ -38,7 +39,11 @@ export const Login = (): ReactElement => {
         });
         return;
       }
-      await loginWithRedirect(options);
+      await loginWithAppFlow({
+        loginWithPopup,
+        loginWithRedirect,
+        options,
+      });
     } catch {
       setError("We could not open secure login. Please try again.");
     }

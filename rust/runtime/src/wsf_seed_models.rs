@@ -228,7 +228,7 @@ impl WsfSeedModels {
         force_bulletins: bool,
         terminals: Option<Vec<WsfVerboseTerminal>>,
         persistence: &mut wsf_bulletin_sql::Database,
-        startup_time_seconds: f64,
+        startup_time_seconds: Option<f64>,
     ) -> LiveTerminalRefresh {
         let mut async_effects = LiveTerminalAsyncEffects {
             flush: Some(flush),
@@ -682,7 +682,7 @@ struct LiveTerminalCacheEffects<'a> {
     catalog: &'a mut SeedCatalog,
     notifications: &'a mut Vec<WsfBulletinNotification>,
     routes: &'a mut WsfRouteModelCache<WsfRouteStaticMetadata>,
-    startup_time_seconds: f64,
+    startup_time_seconds: Option<f64>,
     terminals: &'a mut WsfSeedTerminalCache,
 }
 
@@ -741,10 +741,12 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
                 self.catalog,
             )
             .map_err(WsfSeedModelsError::Bulletin)?;
-        // constructor-created bulletins transfer prepared notification work exactly once
-        if let Some(creation) = update.creation_notification {
+        // a non-notifying runtime publishes the bulletin without preparing a send
+        if let (Some(creation), Some(startup_time_seconds)) =
+            (update.creation_notification, self.startup_time_seconds)
+        {
             let preparation = creation
-                .prepare(self.startup_time_seconds, self.catalog)
+                .prepare(startup_time_seconds, self.catalog)
                 .map_err(WsfSeedModelsError::BulletinDate)?;
             // only the ready branch may reach recipient SQL or the final push queue
             if let WsfBulletinCreationPreparation::Ready(notification) = preparation {
@@ -947,6 +949,38 @@ mod tests {
                 .body_text
                 .is_empty()
         );
+    }
+
+    /// Publish a live bulletin without preparing notifications on a muted actor.
+    #[test]
+    fn muted_bulletin_refresh_accepts_new_provider_bulletins() {
+        let input = WsfSeedInput::bundled().expect("typed bundled seed");
+        let catalog = SeedCatalog::bundled().expect("generated seed catalog");
+        let mut models = WsfSeedModels::new(input, catalog);
+        models.catalog.enable_live_provider();
+        let mut notifications = Vec::new();
+        let mut cache = LiveTerminalCacheEffects {
+            base_url: "https://ferry.fyi",
+            bulletins: &mut models.bulletins,
+            cameras: &models.cameras,
+            catalog: &mut models.catalog,
+            notifications: &mut notifications,
+            routes: &mut models.routes,
+            startup_time_seconds: None,
+            terminals: &mut models.terminals,
+        };
+        let bulletin = cache
+            .get_or_update_bulletin(&TerminalBulletinRecord {
+                body_html: "<p>Check the current schedule.</p>".to_owned(),
+                date: 1_796_064_601.0,
+                terminal_id: "1".to_owned(),
+                title: "Service alert".to_owned(),
+                url: "/terminals/ana".to_owned(),
+            })
+            .expect("muted live bulletin");
+        assert_eq!(bulletin.publication().terminal_id, "1");
+        assert!(notifications.is_empty());
+        assert_eq!(models.bulletins.ordered_handles().len(), 1);
     }
 
     /// Reject decoded route metadata drift before constructing any cache publication.

@@ -175,11 +175,17 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build ARM64 Rust and migration OCI archives
+        id: build_oci
         env:
           SENTRY_AUTH_TOKEN: ""
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/release-images"
+          # capture one utc instant for the rust layer
+          SOURCE_DATE_EPOCH="$(date -u +%s)"
+          case "$SOURCE_DATE_EPOCH" in ""|*[!0-9]*) exit 1;; esac
+          echo "source_date_epoch=${SOURCE_DATE_EPOCH}" >> "$GITHUB_OUTPUT"
+          echo "Rust build SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}"
           docker buildx build \
             --platform linux/arm64 \
             --provenance=false \
@@ -207,6 +213,7 @@ jobs:
             --build-arg REVENUECAT_IOS_PUBLIC_API_KEY="${REVENUECAT_IOS_PUBLIC_API_KEY}" \
             --build-arg REVENUECAT_WEB_PUBLIC_API_KEY="${REVENUECAT_WEB_PUBLIC_API_KEY}" \
             --build-arg SENTRY_DSN="${SENTRY_DSN}" \
+            --build-arg SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
             --secret id=rds_ca_bundle,src="${RUNNER_TEMP}/us-west-2-bundle.pem" \
             --output type=oci,dest="${RUNNER_TEMP}/release-images/rust-runtime-arm64.oci.tar" \
             .
@@ -220,9 +227,11 @@ jobs:
             .
 
       - name: Record and verify exact OCI manifest digests
+        env:
+          OCI_SOURCE_DATE_EPOCH: ${{ steps.build_oci.outputs.source_date_epoch }}
         run: |
           set -euo pipefail
-          python3 -I -B - "${RUNNER_TEMP}/release-images" "${GITHUB_SHA}" "${GITHUB_REF}" "${RDS_CA_BUNDLE_SHA256}" <<'PY'
+          python3 -I -B - "${RUNNER_TEMP}/release-images" "${GITHUB_SHA}" "${GITHUB_REF}" "${RDS_CA_BUNDLE_SHA256}" "${OCI_SOURCE_DATE_EPOCH}" <<'PY'
           import hashlib
           import json
           import re
@@ -234,6 +243,10 @@ jobs:
           source_commit = sys.argv[2]
           source_ref = sys.argv[3]
           ca_digest = sys.argv[4]
+          source_date_epoch = sys.argv[5]
+          # keep the rust build clock reproducible from the standalone receipt
+          if not re.fullmatch(r"[0-9]+", source_date_epoch):
+              raise ValueError("invalid Rust build epoch")
 
           # check one OCI descriptor against its exact archived bytes
           def verified_blob(layout, descriptor, *, decode=False):
@@ -300,6 +313,7 @@ jobs:
                   receipt_for(output_dir / "migration-runtime-arm64.oci.tar"),
               ],
               "source_commit": source_commit,
+              "source_date_epoch": source_date_epoch,
               "source_ref": source_ref,
           }
           (output_dir / "release-image-receipt.json").write_text(

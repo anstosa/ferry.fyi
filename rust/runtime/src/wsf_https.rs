@@ -30,6 +30,7 @@ use tokio::{sync::Semaphore, time::Instant};
 
 const MAX_BODY: usize = 16 * 1024 * 1024;
 const CONNECTIONS: usize = 8;
+const CAMERA_FEED_PATH: &str = "/ferries/vesselwatch/Cameras.ashx";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum WsfHttpError {
@@ -45,6 +46,7 @@ type BodyFuture = Pin<Box<dyn Future<Output = WsfJobJsonAsyncBodyDelivery<WsfHtt
 #[derive(Clone)]
 pub(super) struct Transport {
     client: HttpsClient,
+    camera_feed: Option<HttpsClient>,
     slots: Arc<Semaphore>,
 }
 
@@ -52,7 +54,10 @@ impl Transport {
     /// Bind WSF's exact production TLS identity to the system trust roots.
     pub(super) fn production(roots: RootCertStore) -> Result<Self, WsfHttpError> {
         Ok(Self {
-            client: HttpsClient::production_wsf(roots).map_err(WsfHttpError::Fixture)?,
+            client: HttpsClient::production_wsf(roots.clone()).map_err(WsfHttpError::Fixture)?,
+            camera_feed: Some(
+                HttpsClient::production_wsf_camera_feed(roots).map_err(WsfHttpError::Fixture)?,
+            ),
             slots: Arc::new(Semaphore::new(CONNECTIONS)),
         })
     }
@@ -62,6 +67,7 @@ impl Transport {
         Ok(Self {
             client: HttpsClient::new(endpoint, roots, Authority::Wsf)
                 .map_err(WsfHttpError::Fixture)?,
+            camera_feed: None,
             slots: Arc::new(Semaphore::new(CONNECTIONS)),
         })
     }
@@ -80,11 +86,16 @@ impl WsfJobJsonAsyncTransport for Transport {
         let deadline =
             Instant::now() + Duration::from_millis(u64::from(request.timeout().delay_ms()));
         let target = origin_target(&request).map_err(WsfHttpError::Fixture)?;
+        let (client, target) = self
+            .camera_feed
+            .as_ref()
+            .and_then(|client| public_camera_target(&target).map(|path| (client, path)))
+            .unwrap_or((&self.client, target));
         // acquire capacity before the first physical request
         let permit = Arc::clone(&self.slots)
             .try_acquire_owned()
             .map_err(|_| WsfHttpError::Admission)?;
-        let client = self.client.clone();
+        let client = client.clone();
         Ok(Box::pin(async move {
             let response = match client.get(target, request.accept(), deadline).await {
                 Ok(response) => response,
@@ -106,6 +117,32 @@ impl WsfJobJsonAsyncTransport for Transport {
             });
             WsfJobJsonAsyncHeaderDelivery::Response { status, body }
         }))
+    }
+}
+
+/// Use the canonical public feed without forwarding the WSF API credential.
+fn public_camera_target(target: &Uri) -> Option<Uri> {
+    (target.path() == CAMERA_FEED_PATH).then(|| Uri::from_static(CAMERA_FEED_PATH))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CAMERA_FEED_PATH, public_camera_target};
+    use hyper::Uri;
+
+    #[test]
+    // route only the exact feed without its legacy credential query
+    fn routes_only_the_public_camera_feed_without_credentials() {
+        let camera = Uri::from_static("/ferries/vesselwatch/Cameras.ashx?apiaccesscode=test");
+        let public = public_camera_target(&camera).expect("public camera feed");
+        assert_eq!(public.path(), CAMERA_FEED_PATH);
+        assert!(public.query().is_none());
+        assert!(
+            public_camera_target(&Uri::from_static(
+                "/ferries/api/vessels/rest/vessellocations?apiaccesscode=test"
+            ))
+            .is_none()
+        );
     }
 }
 

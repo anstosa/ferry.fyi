@@ -79,7 +79,9 @@ RUN yarn install --frozen-lockfile --network-timeout 600000
 # build the candidate against the same glibc family as the renderer image
 FROM rust:1.97.1-bookworm AS rust-native
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+ARG SOURCE_DATE_EPOCH
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 tzdata \
     && rm -rf /var/lib/apt/lists/*
 COPY . .
 # fetch only the locked dependency graph; the audited linker itself runs offline
@@ -88,6 +90,9 @@ set -eu
 toolchain="$(rustc --print sysroot)"
 export PATH="$toolchain/bin:$PATH"
 export CARGO_HOME=/root/.cargo
+# require one utc second in the cache key
+case "$SOURCE_DATE_EPOCH" in ""|*[!0-9]*) exit 1;; esac
+export SOURCE_DATE_EPOCH
 cargo fetch --locked --manifest-path rust/runtime/Cargo.toml
 python3 -I -B - <<'PY'
 import runpy

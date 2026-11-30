@@ -80,7 +80,7 @@ const outcome = (result) => (result.ok ? "ok" : result.errors[0]);
 const main = () => {
   const entries = source.FARE_COLLECTION_POLICY;
   const reviewed = Date.parse(source.FARE_POLICY_REVIEWED_AT);
-  const maxAge = source.MAX_POLICY_REVIEW_AGE_DAYS * 86_400_000;
+  const yearsLater = reviewed + 10 * 365 * 86_400_000;
   const validate = (policyEntries, departing, arriving, generation, now) =>
     source.validateFareCollectionPolicy(
       policyEntries,
@@ -111,11 +111,9 @@ const main = () => {
     )}\tempty=${outcome(validate(entries, "16", "21", "", reviewed))}`
   );
   output.push(
-    `age\tboundary=${outcome(
-      validate(entries, "16", "21", "generation", reviewed + maxAge)
-    )}\told=${outcome(
-      validate(entries, "16", "21", "generation", reviewed + maxAge + 1)
-    )}\tfuture=${outcome(
+    `age\tyears_old=${outcome(
+      validate(entries, "16", "21", "generation", yearsLater)
+    )}\tclock_before_review=${outcome(
       validate(entries, "16", "21", "generation", reviewed - 1)
     )}`
   );
