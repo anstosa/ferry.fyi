@@ -45,8 +45,21 @@ jobs:
           test "$(uname -m)" = "$NATIVE_ARCH"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap
-          # verify the cadence fixture can isolate network and process namespaces
-          bwrap --unshare-net --unshare-pid --ro-bind / / --dev /dev --proc /proc /bin/true
+          # probe the same namespaces the cadence fixture requires
+          sandbox=(--unshare-net --unshare-pid --ro-bind / / --dev /dev --proc /proc /bin/true)
+          # allow only the runner's root-owned test helper to create its user namespace
+          if ! bwrap "${sandbox[@]}"; then
+            sudo install -D -m 0755 /usr/bin/bwrap /opt/ferry-candidate/bin/bwrap
+            cat > "$RUNNER_TEMP/ferry-candidate-bwrap" <<'PROFILE'
+          abi <abi/4.0>,
+          profile ferry-candidate-bwrap /opt/ferry-candidate/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            sudo apparmor_parser -a "$RUNNER_TEMP/ferry-candidate-bwrap"
+            /opt/ferry-candidate/bin/bwrap "${sandbox[@]}"
+            printf '%s\n' /opt/ferry-candidate/bin >> "$GITHUB_PATH"
+          fi
           rustup toolchain install 1.97.1 --profile minimal
           toolchain="$(rustc +1.97.1 --print sysroot)"
           printf '%s\n' "$toolchain/bin" >> "$GITHUB_PATH"
