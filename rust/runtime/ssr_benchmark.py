@@ -116,7 +116,7 @@ def compare(
     rust_env = renderer["environment"](dist, node_executable) | secure
     with contextlib.ExitStack() as stack:
         node, node_port = bench["start"](
-            [str(node_executable), "../scripts/register-esbuild.js", str(NODE_OWNER)],
+            bench["node_command"](str(node_executable), NODE_OWNER, has_database=False),
             cwd=ROOT / "server",
             env=node_env,
         )
@@ -159,6 +159,7 @@ def compare(
         "request": {"path": PATH, "transport": "loopback TLS", "keep_alive": True},
         "identity": {
             "node_harness_sha256": bench["file_digest"](NODE_OWNER),
+            "node_no_database_sha256": bench["file_digest"](bench["NODE_NO_DATABASE"]),
             "rust_binary_sha256": bench["file_digest"](binary),
             "react_artifact_sha256": bench["file_digest"](
                 dist / "ssr/entry-server.mjs"

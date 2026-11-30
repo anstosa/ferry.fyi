@@ -19,6 +19,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_OWNER = Path(__file__).resolve().with_name("read_benchmark_node.ts")
+NODE_NO_DATABASE = NODE_OWNER.with_name("benchmark_no_database.cjs")
 PATH = "/api/terminals/bulletins/freshness"
 POSTGRES_PATHS = ("/api/features", "/api/leaderboards/terminals/fixture-terminal")
 STABLE_HEADERS = (
@@ -191,6 +192,7 @@ def source_digest(*, postgres: bool) -> str:
     for relative in (
         *NODE_SOURCE_INPUTS,
         NODE_OWNER.relative_to(ROOT),
+        *((NODE_NO_DATABASE.relative_to(ROOT),) if not postgres else ()),
         *additional_sources,
     ):
         digest.update(str(relative).encode())
@@ -366,7 +368,7 @@ def run(
         )
         paths = POSTGRES_PATHS
     node, node_port = start(
-        [node_executable, "../scripts/register-esbuild.js", str(NODE_OWNER)],
+        node_command(node_executable, NODE_OWNER, has_database=dsn is not None),
         cwd=ROOT / "server",
         env=common,
     )
@@ -433,6 +435,12 @@ def run(
                 cleanup_failure = cleanup_failure or error
         if failure is None and cleanup_failure is not None:
             raise cleanup_failure
+
+
+def node_command(executable: str, owner: Path, *, has_database: bool) -> list[str]:
+    """Keep eager Sequelize authentication out of database-free route owners."""
+    preload = [] if has_database else ["--require", str(NODE_NO_DATABASE)]
+    return [executable, *preload, "../scripts/register-esbuild.js", str(owner)]
 
 
 def run_postgres(binary: Path, warmups: int, samples: int) -> dict[str, Any]:
