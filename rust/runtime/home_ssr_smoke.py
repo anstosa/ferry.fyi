@@ -18,6 +18,7 @@ SNAPSHOT = re.compile(
     re.DOTALL,
 )
 ORACLE = """
+import { FARE_POLICY_REVIEWED_AT } from "shared/lib/fareCollectionPolicy";
 import { db, dbInit } from "~/lib/db";
 import { getWsfStatus, setWsfCoreReady } from "~/lib/wsf/api";
 import { hydrateWsfSeed } from "~/lib/wsf/seed";
@@ -56,7 +57,8 @@ const run = async () => {
           request,
         }),
       },
-      now: () => new Date(Number(process.env.FERRY_FARE_CLOCK_MS)),
+      // read the same audit-relative fixture clock as the Rust fare owner
+      now: () => new Date(FARE_POLICY_REVIEWED_AT),
     });
     const load = createPublicSsrSnapshotLoader({
       services: {
@@ -131,7 +133,6 @@ def node_snapshot(
             "FERRY_HOME_CLOCK": now,
             "FERRY_HOME_PATH": path,
             "FERRY_HOME_HOST": host,
-            "FERRY_FARE_CLOCK_MS": "1784649600000",
             "FERRY_HOME_CAMERA_FRAMES": json.dumps(frames) if frames else "",
         },
         capture_output=True,
