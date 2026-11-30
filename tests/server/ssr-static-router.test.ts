@@ -7,7 +7,15 @@ import express from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStaticRouter } from "../../server/controllers/static";
+import {
+  createStaticPolicyRouter,
+  createStaticRouter,
+} from "../../server/controllers/static";
+import { createBrowserRouter } from "../../server/controllers/static/browser";
+import {
+  DISCOVERY_CACHE_CONTROL,
+  httpCachePolicy,
+} from "../../server/lib/httpCachePolicy";
 
 const temporaryDirectories: string[] = [];
 const createDist = async (): Promise<string> => {
@@ -39,6 +47,44 @@ afterEach(async () => {
 });
 
 describe("SSR static router boundary", () => {
+  // distinguish the standalone redirect from the earlier static router registration
+  it("keeps the browser router's own index redirect with no-store and Vary Host", async () => {
+    const dist = await createDist();
+    const documentRuntime = vi.fn();
+    const app = express().use(createBrowserRouter(dist, { documentRuntime }));
+    await request(app)
+      .get("/index.html")
+      .expect(301)
+      .expect("Location", "/")
+      .expect("Cache-Control", "no-store")
+      .expect("CDN-Cache-Control", "no-store")
+      .expect("Surrogate-Control", "no-store")
+      .expect("Vary", "Host, Accept");
+    expect(documentRuntime).not.toHaveBeenCalled();
+  });
+
+  // preserve discovery body precedence and caching without loading app assets
+  it("serves the packaged OpenAPI bytes before the static-source copy", async () => {
+    const dist = await createDist();
+    const packaged = '{"openapi":"3.1.0","fixture":"packaged"}\n';
+    await mkdir(path.join(dist, "static"));
+    await writeFile(
+      path.join(dist, "static", "openapi.json"),
+      '{"fixture":"source"}\n'
+    );
+    await writeFile(path.join(dist, "openapi.json"), packaged);
+    const limiter = vi.fn((_request, _response, next) => next());
+    const app = express()
+      .use(httpCachePolicy)
+      .use(createStaticPolicyRouter(dist, { policyRateLimiter: limiter }));
+    await request(app)
+      .get("/openapi.json")
+      .expect(200, packaged)
+      .expect("Content-Type", /application\/json/)
+      .expect("Cache-Control", DISCOVERY_CACHE_CONTROL);
+    expect(limiter).toHaveBeenCalledOnce();
+  });
+
   it("redirects GET and HEAD index.html before the limiter with document headers", async () => {
     const dist = await createDist();
     const limiter = vi.fn((_request, _response, next) => next());
@@ -64,7 +110,7 @@ describe("SSR static router boundary", () => {
     const documentRuntime = vi.fn(async (absoluteUrl: string) => ({
       headers: { "X-SSR-Test": "yes" },
       html: `<html><body>${absoluteUrl}</body></html>`,
-      status: 200,
+      status: 200 as const,
     }));
     const app = express().use(
       createStaticRouter(dist, {

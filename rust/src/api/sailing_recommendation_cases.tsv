@@ -1,0 +1,14 @@
+case	path	admission	body	status	x_robots_tag	body_kind	envelope	compute_calls	mode	version	origin_value
+valid_address_v1	/api/sailing-recommendations	admitted	address	200	noindex, noarchive	recommendation	route	1	drive	v1	Synthetic origin
+valid_coordinates_v2	/api/sailing-recommendations/v2/	admitted	coordinates	200	noindex, noarchive	recommendation	route	1	walk	v2	47.95,-122.3
+valid_place_case_alias	/api/sailing-recommendations/V2	admitted	place	200	noindex, noarchive	recommendation	route	1	transit	v2	ChIJ_synthetic
+invalid_extra	/api/sailing-recommendations	admitted	extra	400	noindex, noarchive	invalid-request	route	0	-	-	-
+invalid_route	/api/sailing-recommendations	admitted	route	400	noindex, noarchive	invalid-request	route	0	-	-	-
+invalid_fractional_buffer	/api/sailing-recommendations	admitted	fractional-buffer	400	noindex, noarchive	invalid-request	route	0	-	-	-
+invalid_coordinates	/api/sailing-recommendations/v2	admitted	bad-coordinates	400	noindex, noarchive	invalid-request	route	0	-	-	-
+invalid_address_control	/api/sailing-recommendations	admitted	bad-address	400	noindex, noarchive	invalid-request	route	0	-	-	-
+invalid_place	/api/sailing-recommendations	admitted	bad-place	400	noindex, noarchive	invalid-request	route	0	-	-	-
+quota_valid_mode	/api/sailing-recommendations	limited	address-walk	429	noindex, noarchive	quota	route	0	walk	-	-
+quota_invalid_fallback	/api/sailing-recommendations/v2	limited	extra	429	noindex, noarchive	quota	route	0	drive	-	-
+limiter_error	/api/sailing-recommendations	limiter-error	address	500	noindex, noarchive	internal-error	error-handler	0	-	-	-
+compute_error	/api/sailing-recommendations/v2	admitted	address	500	noindex, noarchive	internal-error	error-handler	1	drive	v2	Synthetic origin

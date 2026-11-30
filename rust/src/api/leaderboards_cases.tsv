@@ -1,0 +1,11 @@
+case	method	path	kind	feature	rows	profiles	supporters	status	x_robots_tag	body_kind	envelope	feature_reads	ranking_reads	profile_reads	supporter_reads
+terminal_nominal	GET	/api/leaderboards/terminals/7	terminal	enabled	mixed	mixed	active	200	-	leaderboard	route	1	1	1	1
+vessel_month_head	HEAD	/api/leaderboards/vessels/8?period=month	vessel	enabled	simple	simple	active	200	-	leaderboard	route	1	1	1	1
+terminal_empty_week	GET	/api/leaderboards/terminals/unknown?period=week	terminal	enabled	empty	none	none	200	-	leaderboard	route	1	1	0	1
+invalid_period	GET	/api/leaderboards/vessels/8?period=today	vessel	enabled	unused	none	none	400	noindex, noarchive	invalid-period	route	1	0	0	0
+array_period	GET	/api/leaderboards/terminals/7?period=all&period=week	terminal	enabled	unused	none	none	400	noindex, noarchive	invalid-period	route	1	0	0	0
+disabled_before_query	GET	/api/leaderboards/vessels/8?period=today	vessel	disabled	unused	none	none	404	noindex, noarchive	resource-not-found	route	1	0	0	0
+feature_error	GET	/api/leaderboards/terminals/7	terminal	error	unused	none	none	500	noindex, noarchive	internal-error	error-handler	1	0	0	0
+ranking_error	GET	/api/leaderboards/vessels/8	vessel	enabled	error	none	none	500	noindex, noarchive	internal-error	error-handler	1	1	0	0
+profile_error	GET	/api/leaderboards/terminals/7	terminal	enabled	simple	error	none	500	noindex, noarchive	internal-error	error-handler	1	1	1	0
+supporter_error	GET	/api/leaderboards/vessels/8	vessel	enabled	simple	simple	error	500	noindex, noarchive	internal-error	error-handler	1	1	1	1

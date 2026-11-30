@@ -1,0 +1,9 @@
+malformed	denied:-	-
+runtime-fault	unavailable	prepare
+lookup-fault	unavailable	prepare,discover
+unknown	denied:-	prepare,discover
+unique	authenticated:7	prepare,discover,unique
+unique-revoked	revoked:9	prepare,discover,unique
+unique-fault	unavailable	prepare,discover,unique
+conflict	denied:14	prepare,discover,conflict
+conflict-fault	unavailable	prepare,discover,conflict

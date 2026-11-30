@@ -9,6 +9,7 @@ import {
   createStaticRouter,
 } from "~/controllers/static";
 import { db, dbInit } from "~/lib/db";
+import { getOpenaiCameraDiagnosticsService } from "~/lib/openaiCameraDiagnosticRuntime";
 import {
   attachProcessSignalHandlers,
   createServerLifecycle,
@@ -66,6 +67,9 @@ const startDevelopmentServer = async (): Promise<void> => {
 
   await dbInit;
   initializeWsfSeed();
+  const diagnostics = await getOpenaiCameraDiagnosticsService();
+  // an unavailable optional local root must not take down development
+  await diagnostics.initialize().catch(() => undefined);
   const readiness = createReadinessController({
     probe: async () => await db.query("SELECT 1"),
   });
@@ -100,7 +104,11 @@ const startDevelopmentServer = async (): Promise<void> => {
     createServerLifecycle({
       background: serverBackgroundRegistry,
       closeDatabase: async () => await db.close(),
-      closeDevelopmentServer: async () => await vite.close(),
+      closeDevelopmentServer: async () => {
+        // release private ownership only after tracked diagnostic work settles
+        await diagnostics.close();
+        await vite.close();
+      },
       exit: (code) => process.exit(code),
       readiness,
       restart: () => process.kill(process.pid, "SIGUSR2"),

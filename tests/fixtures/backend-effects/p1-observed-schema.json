@@ -1,0 +1,13 @@
+{
+  "algorithm": "sorted-public-columns-constraints-indexes-triggers-canonical-sha256",
+  "migrationCount": 57,
+  "postgresMajor": 16,
+  "provenance": [
+    ".omx/performance/backend/rust-rewrite-20261113/p1/harness/config/schema-expectation.json",
+    ".omx/performance/backend/rust-rewrite-20261113/p1/reports/P1-INDEPENDENT-AUDIT.md",
+    ".omx/performance/backend/rust-rewrite-20261113/p1/sandbox/receipts/build-safety.json"
+  ],
+  "publicRelationCount": 171,
+  "schemaFingerprint": "7d708393b29c9b48419e680fa0d5dc8eb1ef45e3ee1c7244185d4413f818530f",
+  "status": "p1-observed-runtime-evidence"
+}

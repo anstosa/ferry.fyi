@@ -1,3 +1,5 @@
+import type { JsonObject } from "./json";
+
 export type PublicApiAuthClass = "bearer" | "public" | "sensitive-id";
 export type PublicApiCacheClass = "live-no-store" | "private-no-store";
 export type PublicApiRateClass =
@@ -19,7 +21,7 @@ export interface PublicApiOperation {
   operationId: string;
   path: string;
   rate: PublicApiRateClass;
-  requestExample?: Record<string, unknown>;
+  requestExample?: JsonObject;
   responseClass: "collection" | "resource" | "status";
   summary: string;
 }

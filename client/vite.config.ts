@@ -32,6 +32,8 @@ const cameraDetectionDebuggerRoutes = new Set([
   "/dev/camera-detection/",
   "/dev/camera-detection/editor",
   "/dev/camera-detection/editor/",
+  "/dev/camera-detection/ai",
+  "/dev/camera-detection/ai/",
   "/dev/camera-detection/benchmarks",
   "/dev/camera-detection/benchmarks/",
   "/dev/camera-detection/capture",

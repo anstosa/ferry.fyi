@@ -1,0 +1,4 @@
+[toolchain]
+# match the exact compiler selected for the foundation review
+channel = "1.97.1"
+profile = "minimal"

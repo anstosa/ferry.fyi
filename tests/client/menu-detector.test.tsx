@@ -39,8 +39,11 @@ vi.mock("~/lib/featureFlags", () => ({
 import {
   CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_ATTEMPT_KEY,
   CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY,
+  CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY,
   CAMERA_DETECTION_DEBUGGER_PATH,
+  CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY,
   CAMERA_DETECTION_DEBUGGER_TOKEN_KEY,
+  clearCameraDetectionDebuggerAuthorization,
   getCameraDetectionDebuggerAuthorizationReturnPath,
   openCameraDetectionDebugger,
 } from "../../client/lib/cameraDetectionDebugger";
@@ -94,6 +97,77 @@ describe("Detector menu shortcut", () => {
         "?authorizeCameraDetectionDebugger=toString"
       )
     ).toBeNull();
+  });
+
+  // bounded recovery route validation
+  it.each([
+    "https://attacker.example/dev/camera-detection/editor",
+    "//attacker.example/dev/camera-detection/editor",
+    "/dev/camera-detection/editor/%2e%2e/ai",
+    "/dev/camera-detection/ai?camera=9172",
+  ])("rejects a forged editor recovery path %s", (returnPath) => {
+    const recovery = JSON.stringify({
+      createdAt: Date.now(),
+      mode: "editor",
+      nonce: "forged-editor-recovery",
+      returnPath,
+      version: 1,
+      workspace: {},
+    });
+
+    expect(
+      getCameraDetectionDebuggerAuthorizationReturnPath(
+        "?authorizeCameraDetectionDebugger=editor",
+        recovery
+      )
+    ).toBe("/dev/camera-detection/editor");
+  });
+
+  // exact recovery envelope contract
+  it("rejects mismatched and malformed recovery envelopes", () => {
+    const mismatched = JSON.stringify({
+      createdAt: Date.now(),
+      mode: "ai",
+      nonce: "mismatched-recovery",
+      returnPath: "/dev/camera-detection/ai?runId=17",
+      version: 1,
+      workspace: {},
+    });
+    const extraField = JSON.stringify({
+      createdAt: Date.now(),
+      extra: true,
+      mode: "editor",
+      nonce: "extra-field-recovery",
+      returnPath: "/dev/camera-detection/editor?camera=9172",
+      version: 1,
+      workspace: {},
+    });
+    const missingTimestamp = JSON.stringify({
+      mode: "editor",
+      nonce: "missing-timestamp-recovery",
+      returnPath: "/dev/camera-detection/editor?camera=9172",
+      version: 1,
+      workspace: {},
+    });
+
+    expect(
+      getCameraDetectionDebuggerAuthorizationReturnPath(
+        "?authorizeCameraDetectionDebugger=editor",
+        mismatched
+      )
+    ).toBe("/dev/camera-detection/editor");
+    expect(
+      getCameraDetectionDebuggerAuthorizationReturnPath(
+        "?authorizeCameraDetectionDebugger=editor",
+        extraField
+      )
+    ).toBe("/dev/camera-detection/editor");
+    expect(
+      getCameraDetectionDebuggerAuthorizationReturnPath(
+        "?authorizeCameraDetectionDebugger=editor",
+        missingTimestamp
+      )
+    ).toBe("/dev/camera-detection/editor");
   });
 
   // visibility boundary
@@ -185,6 +259,14 @@ describe("Detector menu shortcut", () => {
       CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY,
       "true"
     );
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY,
+      '{"stale":true}'
+    );
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY,
+      "legacy:benchmarks"
+    );
 
     await openCameraDetectionDebugger(getAccessToken, navigate);
 
@@ -204,6 +286,58 @@ describe("Detector menu shortcut", () => {
         CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY
       )
     ).toBeNull();
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY)
+    ).toBeNull();
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY)
+    ).toBeNull();
     expect(navigate).toHaveBeenCalledWith(CAMERA_DETECTION_DEBUGGER_PATH);
+  });
+
+  // account boundary cleanup
+  it("clears all detector authorization recovery state", () => {
+    sessionStorage.setItem(CAMERA_DETECTION_DEBUGGER_TOKEN_KEY, "owner-token");
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_ATTEMPT_KEY,
+      "true"
+    );
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY,
+      "recovery-nonce"
+    );
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY,
+      '{"workspace":{}}'
+    );
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY,
+      "legacy:benchmarks"
+    );
+
+    clearCameraDetectionDebuggerAuthorization();
+
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  // explicit launch token guard
+  it("does not navigate or store an empty launch token", async () => {
+    const navigate = vi.fn();
+    sessionStorage.setItem(
+      CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY,
+      '{"stale":true}'
+    );
+
+    await expect(
+      openCameraDetectionDebugger(() => Promise.resolve(""), navigate)
+    ).rejects.toThrow("returned no access token");
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_TOKEN_KEY)
+    ).toBeNull();
+    expect(
+      sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY)
+    ).toBeNull();
   });
 });

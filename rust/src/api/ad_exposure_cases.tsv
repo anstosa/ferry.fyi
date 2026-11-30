@@ -1,0 +1,38 @@
+case	auth	body	origin	request_origin	configured	production	supporter	issue	status	x_robots_tag	envelope	body_kind	trace	www_authenticate
+anonymous-creative	anonymous	object-schedule	-	http://api.invalid	-	true	unused	creative	200	noindex, noarchive, nofollow	route	creative	issue:schedule--3--7	-
+anonymous-empty	anonymous	object-home	-	http://api.invalid	-	true	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+same-origin	anonymous	object-home	http://api.invalid	http://api.invalid	-	true	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+configured-origin	anonymous	object-home	https://configured.invalid	http://api.invalid	https://configured.invalid/path	true	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-localhost	anonymous	object-home	http://localhost:5173	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-ipv6	anonymous	object-home	https://[::1]:4173	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-uppercase	anonymous	object-home	HTTP://LOCALHOST:5173	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-userinfo	anonymous	object-home	http://user@localhost:5173/path	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-special-scheme	anonymous	object-home	http:localhost	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-backslashes	anonymous	object-home	http:\\localhost	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-short-ipv4	anonymous	object-home	http://127.1	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-integer-ipv4	anonymous	object-home	http://2130706433	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-octal-ipv4	anonymous	object-home	http://0177.0.0.1	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-hex-ipv4	anonymous	object-home	http://0x7f000001	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-percent-host	anonymous	object-home	http://%6cocalhost	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-expanded-ipv6	anonymous	object-home	http://[0:0:0:0:0:0:0:1]	http://api.invalid	-	false	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+development-other-loopback	anonymous	object-home	http://127.0.0.2	http://api.invalid	-	false	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+development-invalid-port	anonymous	object-home	http://localhost:99999	http://api.invalid	-	false	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+production-loopback	anonymous	object-home	http://127.0.0.1:5173	http://api.invalid	-	true	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+opaque-origin	anonymous	object-home	null	http://api.invalid	-	false	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+cross-origin	anonymous	object-home	https://attacker.invalid	http://api.invalid	-	true	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+invalid-null-body	anonymous	null	-	http://api.invalid	-	true	unused	unused	400	noindex, noarchive	route	invalid-request	-	-
+invalid-missing-key	anonymous	object-missing	-	http://api.invalid	-	true	unused	unused	400	noindex, noarchive	route	invalid-request	-	-
+invalid-number-key	anonymous	object-number	-	http://api.invalid	-	true	unused	unused	400	noindex, noarchive	route	invalid-request	-	-
+empty-key-is-string	anonymous	object-empty	-	http://api.invalid	-	true	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:	-
+supporter-suppressed	authenticated	object-home	-	http://api.invalid	-	true	suppress	unused	200	noindex, noarchive, nofollow	route	empty	supporter:auth0|fixture	-
+supporter-opted-in	authenticated	object-home	-	http://api.invalid	-	true	enabled	creative	200	noindex, noarchive, nofollow	route	creative	supporter:auth0|fixture,issue:home	-
+inactive-supporter	authenticated	object-home	-	http://api.invalid	-	true	inactive	empty	200	noindex, noarchive, nofollow	route	empty	supporter:auth0|fixture,issue:home	-
+supporter-failure	authenticated	object-home	-	http://api.invalid	-	true	error	unused	500	noindex, noarchive	error-handler	internal-error	supporter:auth0|fixture	-
+issue-failure	anonymous	object-home	-	http://api.invalid	-	true	unused	error	500	noindex, noarchive	error-handler	internal-error	issue:home	-
+revoked	revoked	object-home	-	http://api.invalid	-	true	unused	unused	401	noindex, noarchive	route	unauthorized	-	-
+invalid-token	invalid	object-home	http://api.invalid	http://api.invalid	-	true	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"
+revocation-failure	revocation-error	object-home	-	http://api.invalid	-	true	unused	unused	500	noindex, noarchive	error-handler	internal-error	-	-
+subjectless-token	subjectless	object-home	-	http://api.invalid	-	true	unused	empty	200	noindex, noarchive, nofollow	route	empty	issue:home	-
+auth-before-origin	invalid	object-home	https://attacker.invalid	http://api.invalid	-	true	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"
+origin-before-supporter	authenticated	object-home	https://attacker.invalid	http://api.invalid	-	true	unused	unused	403	noindex, noarchive	route	origin-not-allowed	-	-
+validation-before-supporter	authenticated	object-missing	-	http://api.invalid	-	true	unused	unused	400	noindex, noarchive	route	invalid-request	-	-

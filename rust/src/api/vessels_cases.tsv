@@ -1,0 +1,11 @@
+case	method	path	operation	core_ready	service_state	status_times	expected_source	status	x_robots_tag	body_kind	envelope
+list-available	GET	/api/vessels	list	1	available	1800000000000,1799999000000	-	200	-	directory	route
+snapshot-minimum	GET	/api/vessels/snapshot	snapshot	1	available	1800000000000,1799999000000,nan,inf	1799999000	200	-	snapshot	route
+snapshot-null-source	GET	/api/vessels/snapshot	snapshot	1	available	missing,nan,inf	null	200	-	snapshot	route
+detail-available	GET	/api/vessels/8	detail	1	available	-	-	200	-	vessel	route
+detail-warming	GET	/api/vessels/8	detail	0	missing	-	-	503	noindex, noarchive	warming	route
+detail-not-found	GET	/api/vessels/missing	detail	1	missing	-	-	404	noindex, noarchive	not-found	route
+list-failed	GET	/api/vessels	list	1	error	-	-	500	noindex, noarchive	internal-error	error-handler
+snapshot-failed	GET	/api/vessels/snapshot	snapshot	1	error	-	-	500	noindex, noarchive	internal-error	error-handler
+detail-failed	GET	/api/vessels/8	detail	1	error	-	-	500	noindex, noarchive	internal-error	error-handler
+snapshot-head	HEAD	/api/vessels/snapshot	snapshot	1	available	1800000000000,1799999000000	1799999000	200	-	snapshot	route

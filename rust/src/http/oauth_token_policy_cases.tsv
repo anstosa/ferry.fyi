@@ -1,0 +1,34 @@
+missing	GET	-	-	-	no	-	missing
+header	GET	Bearer T	-	-	no	-	ok-header
+mixed-case	GET	bEaReR T	-	-	no	-	ok-header
+query	GET	-	T	-	no	-	ok-query
+form	POST	-	-	T	yes	-	ok-form
+body-not-form	POST	-	-	T	no	-	request
+body-ignored-with-header	POST	Bearer T	-	T	no	-	ok-header
+two-spaces	GET	Bearer  T	-	-	no	-	request
+tab-separator	GET	Bearer~TAB~T	-	-	no	-	request
+empty-header	GET	EMPTY	-	-	no	-	request
+empty-header-token-with-query	GET	Bearer~SP~	T	-	no	-	ok-query
+blank-scheme-with-query	GET	~SP~T	T	-	no	-	ok-query
+wrong-scheme-alone	GET	Basic T	-	-	no	-	request
+wrong-scheme-with-query	GET	Basic T	T	-	no	-	missing
+header-plus-query	GET	Bearer T	T	-	no	-	multi
+form-plus-query	POST	-	T	T	yes	-	multi
+all-locations	POST	DPoP T	T	T	yes	broken	multi
+proof-alone	GET	-	T	-	no	broken	request
+dpop-needs-proof	GET	DPoP T	-	-	no	-	request
+invalid-header-jwt	GET	Bearer X	-	-	no	-	bad-token
+invalid-query-jwt	GET	-	X	-	no	-	bad-token
+empty-query-jwt	GET	-	EMPTY	-	no	-	bad-token
+invalid-dpop-jwt	GET	DPoP X	-	-	no	broken	bad-token
+bound-bearer	GET	Bearer B	-	-	no	broken	bound-bearer
+proof-on-unbound-bearer	GET	Bearer T	-	-	no	broken	proof-requires-dpop
+dpop-empty-proof	GET	DPoP B	-	-	no	EMPTY	request
+dpop-multiple-proofs	GET	DPoP B	-	-	no	broken,twice	multiple-proofs
+dpop-missing-confirmation	GET	DPoP T	-	-	no	broken	missing-thumbprint
+dpop-missing-thumbprint	GET	DPoP O	-	-	no	broken	missing-thumbprint
+dpop-nonobject-confirmation	GET	DPoP C	-	-	no	broken	invalid-confirmation
+dpop-malformed-thumbprint	GET	DPoP J	-	-	no	broken	malformed-thumbprint
+dpop-empty-thumbprint	GET	DPoP E	-	-	no	broken	empty-thumbprint
+dpop-reaches-proof-verifier	GET	DPoP B	-	-	no	broken	invalid-native-proof
+empty-method	EMPTY	Bearer T	-	-	no	-	method

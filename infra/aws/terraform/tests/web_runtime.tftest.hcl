@@ -38,8 +38,16 @@ run "web_runtime_contract" {
   }
 
   assert {
-    condition     = strcontains(local.web_container_definition.healthCheck.command[1], "/healthz")
-    error_message = "Container liveness must remain on /healthz."
+    condition     = one([for item in local.web_environment : item.value if item.name == "RUN_SCHEDULER"]) == "true"
+    error_message = "The default Node task must keep its existing scheduler setting."
+  }
+
+  assert {
+    condition = tolist(local.web_container_definition.healthCheck.command) == tolist([
+      "CMD-SHELL",
+      "node -e \"fetch('http://127.0.0.1:4040/healthz').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))\""
+    ])
+    error_message = "The default Node task must retain its exact /healthz command."
   }
 
   assert {
@@ -90,6 +98,115 @@ run "web_runtime_contract" {
   assert {
     condition     = aws_iam_user_policy.auth0_ses.user != aws_iam_user_policy.auth0_ses_dev.user
     error_message = "Development and production Auth0 tenants must not share SES credentials."
+  }
+}
+
+run "rust_candidate_readiness_contract" {
+  command = plan
+
+  variables {
+    enable_public_alb               = false
+    enable_rust_candidate_readiness = true
+  }
+
+  assert {
+    condition = tolist(local.web_container_definition.healthCheck.command) == tolist([
+      "CMD",
+      "/app/bin/ferry-server",
+      "--probe-ready",
+      "127.0.0.1:4040"
+    ])
+    error_message = "The Rust candidate must use the native readiness probe without Node or a shell."
+  }
+
+  assert {
+    condition     = local.web_container_definition.essential && local.web_container_definition.healthCheck.interval == 10 && local.web_container_definition.healthCheck.retries == 6 && local.web_container_definition.healthCheck.startPeriod == 60 && local.web_container_definition.healthCheck.timeout == 5
+    error_message = "Candidate readiness must preserve essential-container and health timing policy."
+  }
+
+  assert {
+    condition     = one([for item in local.web_environment : item.value if item.name == "RUN_SCHEDULER"]) == "false"
+    error_message = "The native candidate must start in the passive web profile."
+  }
+
+  assert {
+    condition     = !contains(local.web_secret_keys, "OPENAI_CAMERA_API_KEY") && !contains([for item in local.web_environment : item.name], "OPENAI_CAMERA_ENABLED")
+    error_message = "An unqualified or absent model must not inject a key or enable paid classification."
+  }
+
+  assert {
+    condition = local.cloudflare_tunnel_container_definition.dependsOn == [
+      {
+        containerName = "web"
+        condition     = "HEALTHY"
+      }
+    ]
+    error_message = "cloudflared must continue waiting for the web container's HEALTHY state."
+  }
+}
+
+run "rust_candidate_refuses_direct_alb" {
+  command = plan
+
+  variables {
+    enable_public_alb               = true
+    enable_rust_candidate_readiness = true
+  }
+
+  expect_failures = [aws_ecs_task_definition.web]
+}
+
+# refuse an active command without a configured external alarm action
+run "rust_active_requires_alarm" {
+  command = plan
+
+  variables {
+    enable_rust_candidate_readiness        = true
+    rust_scheduler_quarantine_acknowledged = true
+  }
+
+  expect_failures = [aws_ecs_task_definition.web]
+}
+
+# preserve readiness ordering and allow a fully stopped singleton during maintenance
+run "rust_active_serial_cutover_contract" {
+  command = plan
+
+  variables {
+    enable_rust_candidate_readiness        = true
+    rust_scheduler_quarantine_acknowledged = true
+    rust_scheduler_alarm_topic_arn         = "arn:aws:sns:us-west-2:000000000000:ferry-test-oncall"
+    rust_camera_ai_model                   = "benchmark-qualified-model-fixture"
+    rust_camera_ai_image_detail            = "low"
+    web_desired_count                      = 0
+  }
+
+  assert {
+    condition = tolist(local.web_container_definition.command) == tolist([
+      "/app/bin/ferry-server",
+      "--serve-production-environment-scheduler",
+    ])
+    error_message = "The acknowledged task must use the explicit native active command."
+  }
+
+  assert {
+    condition     = aws_ecs_service.web.desired_count == 0 && aws_ecs_service.web.deployment_maximum_percent == 100
+    error_message = "The service must support a verified zero-task stop and prevent rolling overlap."
+  }
+
+  assert {
+    condition     = one([for item in local.web_environment : item.value if item.name == "FERRY_RUST_ENABLE_FIREBASE_SEND"]) == "1" && aws_cloudwatch_metric_alarm.rust_scheduler_fault[0].period == 60
+    error_message = "An active release must require the FCM owner and page independently of web readiness."
+  }
+
+  assert {
+    condition = (
+      contains(local.web_secret_keys, "OPENAI_CAMERA_API_KEY") &&
+      one([for item in local.web_environment : item.value if item.name == "OPENAI_CAMERA_ENABLED"]) == "true" &&
+      one([for item in local.web_environment : item.value if item.name == "OPENAI_CAMERA_MODEL"]) == "benchmark-qualified-model-fixture" &&
+      endswith(one([for item in local.web_environment : item.value if item.name == "OPENAI_CAMERA_PREPROCESSOR_ENDPOINT"]), "/prepare")
+    )
+    error_message = "The camera key must stay in Secrets Manager and preprocessing must use the fixed private detector endpoint."
   }
 }
 

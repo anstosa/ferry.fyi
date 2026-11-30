@@ -1,0 +1,36 @@
+[package]
+name = "ferry-local-server"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[workspace]
+
+[lib]
+name = "ferry_runtime_kernel"
+path = "src/renderer_kernel.rs"
+
+[dependencies]
+aws-credential-types = { version = "=1.3.1", default-features = false }
+aws-sigv4 = { version = "=1.6.5", default-features = false, features = ["sign-http", "http1"] }
+base64 = "=0.22.1"
+brotli-decompressor = { version = "=6.2.0", default-features = false, features = ["std"] }
+bytes = "=1.12.2"
+http-body-util = "=0.1.5"
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+hyper = { version = "=1.12.0", features = ["client", "http1", "server"] }
+hyper-util = { version = "=0.1.21", features = ["tokio"] }
+html5ever = { version = "=0.40.1", default-features = false }
+libc = "=0.2.191"
+tokio = { version = "=1.54.1", features = ["fs", "io-util", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-postgres = "=0.7.18"
+tokio-postgres-rustls = { version = "=0.14.0", default-features = false, features = ["ring"] }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12"] }
+ring = "=0.17.14"
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+sha2 = "=0.11.1"
+flate2 = { version = "=1.1.11", default-features = false, features = ["zlib-rs"] }
+zstd = { version = "=0.13.3", default-features = false }

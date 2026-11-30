@@ -1,0 +1,8 @@
+case	method	settings	metadata_changed	update	supporter	status	x_robots_tag	trace	expected
+existing	GET	existing	no	unused	inactive	200	-	settings,supporter	existing
+empty-defaults	GET	empty	no	unused	active	200	-	settings,supporter	empty
+legacy-migration	GET	legacy	yes	ok	inactive	200	-	settings,update,supporter	legacy
+update-failed	GET	legacy	yes	error	unused	500	noindex, noarchive	settings,update	error
+supporter-failed	GET	existing	no	unused	error	500	noindex, noarchive	settings,supporter	error
+settings-failed	GET	error	no	unused	unused	500	noindex, noarchive	settings	error
+head-existing	HEAD	existing	no	unused	inactive	200	-	settings,supporter	existing

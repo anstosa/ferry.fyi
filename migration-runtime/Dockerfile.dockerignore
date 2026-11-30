@@ -1,0 +1,12 @@
+*
+!.sequelizerc
+!sequelize.config.json
+!yarn.lock
+!migration-runtime
+!migration-runtime/package.json
+!server
+!server/migrations
+!server/migrations/**
+!shared
+!shared/data
+!shared/data/wsf-core.json

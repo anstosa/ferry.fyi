@@ -14,6 +14,9 @@ const operations = vi.hoisted(() => ({
   warmTodayFareCatalogs: vi.fn().mockResolvedValue(undefined),
   updateTideForecasts: vi.fn().mockResolvedValue(undefined),
   updateWeatherForecasts: vi.fn().mockResolvedValue(undefined),
+  cleanupProviderActionWindows: vi.fn().mockResolvedValue(0),
+  processPendingSupporterWork: vi.fn().mockResolvedValue(undefined),
+  rebuildLeaderboardAggregates: vi.fn().mockResolvedValue(undefined),
 }));
 const cacheModels = vi.hoisted(() => ({
   Route: { purge: vi.fn() },
@@ -48,8 +51,11 @@ vi.mock("~/lib/fareCache", () => ({
   warmTodayFareCatalogs: operations.warmTodayFareCatalogs,
 }));
 vi.mock("~/lib/supporter", () => ({
-  cleanupProviderActionWindows: vi.fn().mockResolvedValue(0),
-  processPendingSupporterWork: vi.fn().mockResolvedValue(undefined),
+  cleanupProviderActionWindows: operations.cleanupProviderActionWindows,
+  processPendingSupporterWork: operations.processPendingSupporterWork,
+}));
+vi.mock("~/lib/admin/leaderboardModeration", () => ({
+  rebuildLeaderboardAggregates: operations.rebuildLeaderboardAggregates,
 }));
 vi.mock("~/lib/tides/updateForecasts", () => ({
   updateTideForecasts: operations.updateTideForecasts,
@@ -317,5 +323,75 @@ describe("admin operation leases", () => {
       lastRunAt: null,
       trigger: expect.stringContaining("Hourly"),
     });
+  });
+
+  // preserve both collectors and the bounded failure result without automatic retry
+  it("runs both demand collectors once even when one fails", async () => {
+    operations.updateMajorSportsEvents.mockRejectedValueOnce(
+      new Error("private upstream detail")
+    );
+    const result = await runAdminOperation("demand-events-refresh");
+    expect(result).toMatchObject({
+      started: true,
+      operation: { error: "Operation failed", status: "failed" },
+    });
+    expect(operations.updateMajorSportsEvents).toHaveBeenCalledOnce();
+    expect(operations.updateSchoolBreakEvents).toHaveBeenCalledOnce();
+  });
+
+  // rebuild work must occur under the registry execution rather than only HTTP dispatch
+  it("executes the leaderboard rebuild body once through the registry", async () => {
+    await expect(
+      runAdminOperation("leaderboard-rebuild")
+    ).resolves.toMatchObject({
+      started: true,
+      operation: { status: "succeeded" },
+    });
+    expect(
+      operations.rebuildLeaderboardAggregates
+    ).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  // separate pending-work recovery from cleanup of expired action windows
+  it("dispatches supporter recovery and expired-window cleanup independently", async () => {
+    await expect(
+      runAdminOperation("supporter-entitlement-reconcile")
+    ).resolves.toMatchObject({
+      started: true,
+      operation: { status: "succeeded" },
+    });
+    expect(
+      operations.processPendingSupporterWork
+    ).toHaveBeenCalledExactlyOnceWith();
+    expect(operations.cleanupProviderActionWindows).not.toHaveBeenCalled();
+    await expect(
+      runAdminOperation("supporter-provider-action-window-cleanup")
+    ).resolves.toMatchObject({
+      started: true,
+      operation: { status: "succeeded" },
+    });
+    expect(
+      operations.cleanupProviderActionWindows
+    ).toHaveBeenCalledExactlyOnceWith();
+    expect(operations.processPendingSupporterWork).toHaveBeenCalledOnce();
+  });
+
+  // notifying startup must not accidentally use the web-only status branch
+  it("orders notifying WSF startup through long, short, and schedule work", async () => {
+    await expect(
+      runAdminOperation("wsf-notifying-refresh")
+    ).resolves.toMatchObject({
+      started: true,
+      operation: { status: "succeeded" },
+    });
+    expect(operations.updateLong).toHaveBeenCalledOnce();
+    expect(operations.updateShort).toHaveBeenCalledOnce();
+    expect(operations.updateScheduleCache).toHaveBeenCalledOnce();
+    expect(operations.updateUserFacingStatus).not.toHaveBeenCalled();
+    const [long] = operations.updateLong.mock.invocationCallOrder;
+    const [short] = operations.updateShort.mock.invocationCallOrder;
+    const [schedule] = operations.updateScheduleCache.mock.invocationCallOrder;
+    expect(long).toBeLessThan(short);
+    expect(short).toBeLessThan(schedule);
   });
 });

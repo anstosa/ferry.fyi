@@ -1,0 +1,14 @@
+optional-absent	optional	absent	query	present	13	ok	anonymous	-
+optional-empty	optional	empty	body	present	13	ok	anonymous	-
+optional-unrecognized	optional	header	-	absent	-	ok	anonymous	validate
+required-missing-subject	required	header	-	absent	-	ok	unauthorized	validate
+required-query	required	absent	query	present	13	ok	user:13	validate,revoke:13
+required-form	required	absent	body	present	6.25	ok	user:6.25	validate,revoke:6.25
+required-proof-handoff	required	header	dpop	present	4	ok	user:4	validate,revoke:4
+validation-error	required	header	-	present	13	jwt	error:jwt	validate
+revoked-required	required	header	-	present	13	revoked	unauthorized	validate,revoke:13
+revoked-optional	optional	header	-	present	13	revoked	unauthorized	validate,revoke:13
+optional-issuer-watermark	optional	header	-	present	13	ok	user:13	validate,revoke:13
+unknown-iat	required	header	-	present	-	ok	user:0	validate,revoke:0
+empty-subject	required	header	-	empty	7	ok	user:7	validate,revoke:7
+revocation-error	optional	header	-	present	2	revoke-error	error:revocation	validate,revoke:2

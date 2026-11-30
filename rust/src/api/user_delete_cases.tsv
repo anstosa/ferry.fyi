@@ -1,0 +1,10 @@
+case	confirmation	acknowledgement	effect	status	x_robots_tag	trace	expected
+missing-confirmation	missing	missing	unused	400	noindex, noarchive	-	confirmation_required
+wrong-confirmation	wrong	missing	unused	400	noindex, noarchive	-	confirmation_required
+nonscalar-confirmation	other	true	unused	400	noindex, noarchive	-	confirmation_required
+complete-missing-ack	valid	missing	complete	200	-	delete:false	complete
+complete-true-ack	valid	true	complete	200	-	delete:true	complete
+complete-false-ack	valid	false	complete	200	-	delete:false	complete
+complete-nonboolean-ack	valid	other	complete	200	-	delete:false	complete
+billing-ack-required	valid	false	billing	409	noindex, noarchive	delete:false	continuing_billing_acknowledgement_required
+unexpected-failure	valid	true	error	500	noindex, noarchive	delete:true	internal_error

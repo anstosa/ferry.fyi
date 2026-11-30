@@ -1,0 +1,46 @@
+// @generated from shared/data/terminals.json for canonical resolution.
+// checked by rust/tools/check-canonical-resolver.py; do not edit manually.
+
+pub(super) const CATALOG_BY_SLUG: &[(&str, &str)] = &[
+    ("anacortes", "1"),
+    ("bainbridge", "3"),
+    ("bremerton", "4"),
+    ("clinton", "5"),
+    ("coupeville", "11"),
+    ("defiance", "16"),
+    ("edmonds", "8"),
+    ("fauntleroy", "9"),
+    ("friday", "10"),
+    ("kingston", "12"),
+    ("lopez", "13"),
+    ("mukilteo", "14"),
+    ("orcas", "15"),
+    ("seattle", "7"),
+    ("shaw", "18"),
+    ("southworth", "20"),
+    ("tahlequah", "21"),
+    ("townsend", "17"),
+    ("vashon", "22"),
+];
+
+pub(super) const CATALOG_BY_ID: &[(&str, &str)] = &[
+    ("1", "anacortes"),
+    ("10", "friday"),
+    ("11", "coupeville"),
+    ("12", "kingston"),
+    ("13", "lopez"),
+    ("14", "mukilteo"),
+    ("15", "orcas"),
+    ("16", "defiance"),
+    ("17", "townsend"),
+    ("18", "shaw"),
+    ("20", "southworth"),
+    ("21", "tahlequah"),
+    ("22", "vashon"),
+    ("3", "bainbridge"),
+    ("4", "bremerton"),
+    ("5", "clinton"),
+    ("7", "seattle"),
+    ("8", "edmonds"),
+    ("9", "fauntleroy"),
+];

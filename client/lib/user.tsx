@@ -311,7 +311,12 @@ const _useUser = (): Response => {
     },
     getAccessToken,
     updateUser: async (data) => {
-      const nextUser = (await post("/user", data, accessToken)) as CurrentUser;
+      // adapt the closed payload to the existing JSON transport type
+      const nextUser = (await post(
+        "/user",
+        data as Record<string, unknown>,
+        accessToken
+      )) as CurrentUser;
       userPromise = Promise.resolve(nextUser);
       userPromiseSubject = auth0User?.sub ?? null;
       setUser({ ...nextUser });

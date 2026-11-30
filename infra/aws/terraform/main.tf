@@ -24,6 +24,13 @@ locals {
 
   detector_endpoint = "http://${aws_service_discovery_service.detector.name}.${local.service_discovery_namespace}:${var.detector_container_port}/detect"
 
+  # enable paid inference only with an explicitly qualified model
+  rust_camera_ai_configured = var.enable_rust_candidate_readiness && var.rust_camera_ai_model != null
+  web_secret_keys = distinct(concat(
+    var.app_secret_keys,
+    local.rust_camera_ai_configured ? ["OPENAI_CAMERA_API_KEY"] : []
+  ))
+
   web_environment = concat([
     { name = "AWS_REGION", value = var.aws_region },
     { name = "BASE_URL", value = var.base_url },
@@ -37,15 +44,26 @@ locals {
     { name = "OTA_DEFAULT_CHANNEL", value = var.ota_default_channel },
     { name = "PORT", value = tostring(var.container_port) },
     { name = "PROCESS_ROLE", value = "web" },
-    { name = "RUN_SCHEDULER", value = "true" }
+    # a candidate image starts passive; lock and quarantine are separate activation gates
+    { name = "RUN_SCHEDULER", value = var.enable_rust_candidate_readiness ? "false" : "true" }
     ], var.google_routes_operations_enabled ? [
     { name = "GOOGLE_MONITORING_PROJECT_ID", value = var.google_monitoring_project_id },
     { name = "GOOGLE_WORKLOAD_IDENTITY_PROVIDER", value = var.google_workload_identity_provider }
+    ] : [], var.rust_scheduler_quarantine_acknowledged ? [
+    # activate only the reviewed native generation and its final push provider
+    { name = "FERRY_RUST_SCHEDULER_LANE", value = "covered-jobs-v9" },
+    { name = "FERRY_RUST_SCHEDULER_QUARANTINE", value = "acknowledged" },
+    { name = "FERRY_RUST_ENABLE_FIREBASE_SEND", value = "1" }
+    ] : [], local.rust_camera_ai_configured ? [
+    { name = "OPENAI_CAMERA_ENABLED", value = "true" },
+    { name = "OPENAI_CAMERA_MODEL", value = var.rust_camera_ai_model },
+    { name = "OPENAI_CAMERA_IMAGE_DETAIL", value = var.rust_camera_ai_image_detail },
+    { name = "OPENAI_CAMERA_PREPROCESSOR_ENDPOINT", value = replace(local.detector_endpoint, "/detect", "/prepare") }
     ] : []
   )
 
   app_secret_references = [
-    for key in var.app_secret_keys : {
+    for key in local.web_secret_keys : {
       name      = key
       valueFrom = "${aws_secretsmanager_secret.app_config.arn}:${key}::"
     }
@@ -58,8 +76,19 @@ locals {
 
   container_secrets = concat(local.app_secret_references, [local.database_url_secret_reference])
 
+  # preserve the current Node probe unless an approved candidate image opts into the native binary
+  web_health_check_command = var.enable_rust_candidate_readiness ? [
+    "CMD",
+    "/app/bin/ferry-server",
+    "--probe-ready",
+    "127.0.0.1:${var.container_port}"
+    ] : [
+    "CMD-SHELL",
+    "node -e \"fetch('http://127.0.0.1:${var.container_port}/healthz').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))\""
+  ]
+
   # shared web container
-  web_container_definition = {
+  web_container_definition = merge({
     name        = "web"
     image       = local.image_uri
     essential   = true
@@ -74,10 +103,7 @@ locals {
     environment = local.web_environment
     secrets     = local.container_secrets
     healthCheck = {
-      command = [
-        "CMD-SHELL",
-        "node -e \"fetch('http://127.0.0.1:${var.container_port}/healthz').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))\""
-      ]
+      command     = local.web_health_check_command
       interval    = 10
       retries     = 6
       startPeriod = 60
@@ -91,7 +117,9 @@ locals {
         awslogs-stream-prefix = "ecs"
       }
     }
-  }
+    }, var.rust_scheduler_quarantine_acknowledged ? {
+    command = ["/app/bin/ferry-server", "--serve-production-environment-scheduler"]
+  } : {})
 
   # tunnel sidecar
   cloudflare_tunnel_container_definition = {
@@ -765,6 +793,57 @@ resource "aws_ecs_task_definition" "web" {
   }
 
   container_definitions = jsonencode(concat([local.web_container_definition], local.cloudflare_tunnel_container_definitions))
+
+  lifecycle {
+    precondition {
+      condition = !var.enable_rust_candidate_readiness || (
+        var.enable_cloudflare_tunnel &&
+        !var.enable_public_alb &&
+        trimsuffix(var.base_url, "/") == "https://ferry.fyi"
+      )
+      error_message = "The passive Rust candidate requires the canonical Cloudflare sidecar topology without a direct ALB listener."
+    }
+    precondition {
+      condition = !var.rust_scheduler_quarantine_acknowledged || (
+        var.enable_rust_candidate_readiness &&
+        var.rust_scheduler_alarm_topic_arn != null
+      )
+      error_message = "Active Rust requires native readiness and an existing scheduler alarm topic after legacy-owner and effect reconciliation."
+    }
+    precondition {
+      condition     = var.rust_camera_ai_model == null || var.enable_rust_candidate_readiness
+      error_message = "A qualified Rust camera model requires the native candidate task."
+    }
+  }
+}
+
+# page on loss or terminal failure independently of healthy web probes
+resource "aws_cloudwatch_log_metric_filter" "rust_scheduler_fault" {
+  count          = var.rust_scheduler_alarm_topic_arn == null ? 0 : 1
+  name           = "${local.name_prefix}-rust-scheduler-fault"
+  log_group_name = aws_cloudwatch_log_group.web.name
+  pattern        = "{ ($.component = \"ferry_scheduler\") && (($.phase = \"lost\") || ($.phase = \"failed\")) }"
+
+  metric_transformation {
+    name      = "SchedulerFault"
+    namespace = "${local.name_prefix}/RustBackend"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "rust_scheduler_fault" {
+  count               = length(aws_cloudwatch_log_metric_filter.rust_scheduler_fault)
+  alarm_name          = "${local.name_prefix}-rust-scheduler-fault"
+  alarm_description   = "Scheduler terminal loss or failure; keep web probes independent and follow the cold ownership runbook."
+  metric_name         = "SchedulerFault"
+  namespace           = "${local.name_prefix}/RustBackend"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.rust_scheduler_alarm_topic_arn]
 }
 
 resource "aws_ecs_task_definition" "detector" {
@@ -825,6 +904,10 @@ resource "aws_ecs_service" "web" {
   task_definition = aws_ecs_task_definition.web.arn
   desired_count   = var.web_desired_count
   launch_type     = "FARGATE"
+
+  # prevent ecs from launching a second rust task during an approved revision change
+  deployment_minimum_healthy_percent = var.enable_rust_candidate_readiness ? 0 : 100
+  deployment_maximum_percent         = var.enable_rust_candidate_readiness ? 100 : 200
 
   # alb-only grace
   health_check_grace_period_seconds = var.enable_public_alb ? 60 : null

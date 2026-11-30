@@ -1,0 +1,9 @@
+case	reason	result	provider	failure_stage	routes	schedules	observations	traffic_delay	traffic_level	revision	trace
+success	-	recommended	success	-	1	3	1	200	moderate	current:one	now,enabled,booth,schedule,admit,now,provider,now,now,schedule,now,observations,schedule,now
+disabled	configuration-unavailable	routing-unavailable	not-called	-	0	0	0	-	-	-	now,enabled
+quota	provider-quota-unavailable	routing-unavailable	not-called	-	0	1	0	-	-	-	now,enabled,booth,schedule,admit
+provider_failure	provider-timeout	routing-unavailable	failure	-	1	1	0	-	-	-	now,enabled,booth,schedule,admit,now,provider,now,now
+malformed_response	provider-unavailable	routing-unavailable	failure	provider	1	1	0	-	-	-	now,enabled,booth,schedule,admit,now,provider,now
+observation_fault	schedule-unavailable	schedule-unavailable	success	observations	1	2	1	-	-	-	now,enabled,booth,schedule,admit,now,provider,now,now,schedule,now,observations,now
+stale_revision	stale-result	routing-unavailable	success	-	1	3	1	-	-	-	now,enabled,booth,schedule,admit,now,provider,now,now,schedule,now,observations,schedule,now
+legacy	-	recommended	success	-	1	3	1	200	moderate	legacy:one	now,enabled,booth,schedule,admit,now,provider,now,now,schedule,now,observations,schedule,now

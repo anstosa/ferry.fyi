@@ -4,6 +4,7 @@ import type { OpenaiCameraPreparedFrame } from "../../server/lib/openaiCameraIma
 import {
   type OpenaiCameraDeparture,
   OpenaiCameraPipeline,
+  runOpenaiCameraDiagnosticRound,
 } from "../../server/lib/openaiCameraPipeline";
 import { getOpenaiCameraDefinitions } from "../../server/lib/openaiCameraPlanning";
 import type { OpenaiCameraStore } from "../../server/lib/openaiCameraStore";
@@ -302,6 +303,127 @@ const submittedIds = (mock: ReturnType<typeof vi.fn>): string[][] =>
   mock.mock.calls.map(([images]) =>
     (images as OpenaiCameraPromptImage[]).map(({ cameraId }) => cameraId)
   );
+
+// enforce the review boundary in both adapters even with raw supplied definitions
+describe.each(["production", "diagnostic"] as const)(
+  "OpenAI camera reviewed selection in %s runs",
+  (mode) => {
+    // exercise the common engine without external effects
+    const run = (
+      context: ReturnType<typeof harness>,
+      state: OpenaiCameraPipelineState = emptyState()
+    ) =>
+      mode === "production"
+        ? context.createPipeline().run()
+        : runOpenaiCameraDiagnosticRound({
+            state,
+            definitions: context.definitions,
+            inferenceKey: "model-a:prompt-a",
+            prepare: context.prepare,
+            classify: context.classify,
+            getDepartures: () => [],
+            getNow: () => BASE,
+            signal: new AbortController().signal,
+            save: () => Promise.resolve(),
+            isCurrent: () => true,
+          });
+
+    // exclude unreviewed and missing-review cameras before fetching or inference
+    it("only prepares and submits explicitly reviewed cameras in full scans", async () => {
+      const definitions = structuredClone(clinton.slice(0, 3));
+      definitions[1].config.reviewed = false;
+      Reflect.deleteProperty(definitions[2].config, "reviewed");
+      const context = harness({ definitions });
+
+      const state = await run(context);
+
+      expect(
+        context.prepare.mock.calls.map(([entry]) => entry.cameraId)
+      ).toEqual([definitions[0].cameraId]);
+      expect(submittedIds(context.classify)).toEqual([
+        [definitions[0].cameraId],
+      ]);
+      expect(Object.keys(state!.cameras)).toEqual([definitions[0].cameraId]);
+      expect(
+        state!.terminals[definitions[0].terminalId].coveredCameraIds
+      ).toEqual([definitions[0].cameraId]);
+    });
+
+    // an empty eligible set must never contact cameras or the provider
+    it("does no image or model work when every camera is unreviewed", async () => {
+      const definitions = structuredClone(clinton);
+      // remove review approval from every supplied definition
+      for (const definition of definitions) {
+        definition.config.reviewed = false;
+      }
+      const context = harness({ definitions });
+
+      const state = await run(context);
+
+      expect(context.prepare).not.toHaveBeenCalled();
+      expect(context.classify).not.toHaveBeenCalled();
+      expect(state!.cameras).toEqual({});
+      expect(state!.terminals).toEqual({});
+    });
+
+    // retained history must not reactivate an unreviewed queue tail or follow-up
+    it("skips unreviewed cached cameras during queue-tail searches", async () => {
+      const definitions = structuredClone(clinton.slice(0, 4));
+      const initial = seededState(definitions, BASE, definitions[1].cameraId, {
+        [definitions[0].cameraId]: "high",
+        [definitions[1].cameraId]: "high",
+      });
+      definitions[1].config.reviewed = false;
+      definitions[3].config.reviewed = false;
+      const before = clone(initial);
+      const context = harness({ definitions, initial });
+      context.setResult(definitions[0], "high");
+      context.setResult(definitions[2], "empty");
+
+      const state = await run(context, initial);
+
+      expect(submittedIds(context.classify)).toEqual([
+        [definitions[0].cameraId],
+        [definitions[2].cameraId],
+      ]);
+      expect(context.prepare).toHaveBeenCalledTimes(2);
+      expect(state!.cameras[definitions[1].cameraId]).toEqual(
+        before.cameras[definitions[1].cameraId]
+      );
+      expect(state!.cameras[definitions[3].cameraId]).toEqual(
+        before.cameras[definitions[3].cameraId]
+      );
+      expect(state!.terminals[definitions[0].terminalId]).toMatchObject({
+        tailCameraId: definitions[0].cameraId,
+        coveredCameraIds: [definitions[0].cameraId, definitions[2].cameraId],
+      });
+    });
+
+    // unknown reviewed evidence cannot revive an unreviewed historical tail
+    it("does not retain an unreviewed tail after visibility failures", async () => {
+      const definitions = structuredClone(clinton.slice(0, 2));
+      const initial = seededState(
+        definitions,
+        BASE,
+        definitions[1].cameraId,
+        {}
+      );
+      definitions[1].config.reviewed = false;
+      const context = harness({ definitions, initial });
+      context.setResult(definitions[0], null, false, true);
+
+      const state = await run(context, initial);
+
+      expect(submittedIds(context.classify)).toEqual([
+        [definitions[0].cameraId],
+      ]);
+      expect(state!.terminals[definitions[0].terminalId]).toMatchObject({
+        tailCameraId: null,
+        uncertain: true,
+      });
+    });
+  }
+);
 
 describe("OpenAI camera pipeline", () => {
   // prove one initial paid batch spans every due terminal
@@ -903,5 +1025,176 @@ describe("OpenAI camera pipeline", () => {
 
     expect(context.prepare).not.toHaveBeenCalled();
     expect(context.classify).toHaveBeenCalledTimes(1);
+  });
+});
+
+// verify isolated diagnostics use the shared algorithm without scheduler gates
+describe("OpenAI camera diagnostic round", () => {
+  // bypass off-tick, service and same-slot gates while retaining fresh work
+  it("runs immediately and repeats changed images in the same slot", async () => {
+    const definitions = clinton.slice(0, 1);
+    const context = harness({ definitions, now: BASE + 60_000 });
+    context.setDepartures([]);
+    let state = emptyState();
+    const save = vi.fn((current: OpenaiCameraPipelineState) => {
+      state = clone(current);
+      return Promise.resolve();
+    });
+    const run = () =>
+      runOpenaiCameraDiagnosticRound({
+        state,
+        definitions,
+        inferenceKey: "model-a:prompt-a",
+        prepare: context.prepare,
+        classify: context.classify,
+        getDepartures: () => [],
+        getNow: () => BASE + 60_000,
+        signal: new AbortController().signal,
+        save,
+        isCurrent: () => true,
+      });
+
+    state = await run();
+    Object.assign(context.fingerprints, {
+      [definitions[0].cameraId]: "same-slot-change",
+    });
+    state = await run();
+
+    expect(context.prepare).toHaveBeenCalledTimes(2);
+    expect(context.classify).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenCalled();
+    expect(state.cameras[definitions[0].cameraId].fingerprint).toBe(
+      "same-slot-change"
+    );
+  });
+
+  // reuse diagnostic classifications when native lane pixels are unchanged
+  it("reuses unchanged diagnostic classifications", async () => {
+    const definitions = clinton.slice(0, 1);
+    const context = harness({ definitions, now: BASE + 60_000 });
+    const initial = emptyState();
+    const save = vi.fn(() => Promise.resolve());
+    const options = {
+      definitions,
+      inferenceKey: "model-a:prompt-a",
+      prepare: context.prepare,
+      classify: context.classify,
+      getDepartures: () => [],
+      getNow: () => BASE + 60_000,
+      signal: new AbortController().signal,
+      save,
+      isCurrent: () => true,
+    };
+
+    const first = await runOpenaiCameraDiagnosticRound({
+      ...options,
+      state: initial,
+    });
+    context.classify.mockClear();
+    const second = await runOpenaiCameraDiagnosticRound({
+      ...options,
+      state: first,
+    });
+
+    expect(context.classify).not.toHaveBeenCalled();
+    expect(second.cameras[definitions[0].cameraId].reused).toBe(true);
+  });
+
+  // retain serial queue-tail traversal without active service departures
+  it("searches from the retained tail without service-window eligibility", async () => {
+    const definitions = clinton.slice(0, 4);
+    const state = seededState(definitions, BASE, definitions[1].cameraId, {
+      [definitions[0].cameraId]: "high",
+      [definitions[1].cameraId]: "high",
+      [definitions[2].cameraId]: "empty",
+      [definitions[3].cameraId]: "empty",
+    });
+    const context = harness({
+      definitions,
+      initial: state,
+      now: BASE + 60_000,
+    });
+    context.setResult(definitions[1], "high");
+    context.setResult(definitions[2], "high");
+    context.setResult(definitions[3], "empty");
+
+    const current = await runOpenaiCameraDiagnosticRound({
+      state,
+      definitions,
+      inferenceKey: "model-a:prompt-a",
+      prepare: context.prepare,
+      classify: context.classify,
+      getDepartures: () => [],
+      getNow: () => BASE + 60_000,
+      signal: new AbortController().signal,
+      save: () => Promise.resolve(),
+      isCurrent: () => true,
+    });
+
+    expect(submittedIds(context.classify)).toEqual([
+      [definitions[1].cameraId],
+      [definitions[2].cameraId],
+      [definitions[3].cameraId],
+    ]);
+    expect(current.terminals[definitions[0].terminalId].tailCameraId).toBe(
+      definitions[2].cameraId
+    );
+  });
+
+  // fence results at the diagnostic four-minute-thirty deadline
+  it("rejects classifications completing at the diagnostic deadline", async () => {
+    const definitions = clinton.slice(0, 1);
+    const context = harness({ definitions, now: BASE + 60_000 });
+    let now = BASE + 60_000;
+    context.classify.mockImplementationOnce((images) => {
+      now += SLOT - 30_000;
+      return Promise.resolve(
+        images.map(
+          (image) =>
+            context.results[image.cameraId] ?? resultFor(definitions[0])
+        )
+      );
+    });
+
+    const state = await runOpenaiCameraDiagnosticRound({
+      state: emptyState(),
+      definitions,
+      inferenceKey: "model-a:prompt-a",
+      prepare: context.prepare,
+      classify: context.classify,
+      getDepartures: () => [],
+      getNow: () => now,
+      signal: new AbortController().signal,
+      save: () => Promise.resolve(),
+      isCurrent: () => true,
+    });
+
+    expect(state.cameras[definitions[0].cameraId]).toMatchObject({
+      result: null,
+      error: "Camera round expired",
+    });
+  });
+
+  // stop before mutation when reset has already invalidated the generation
+  it("rejects cancelled or non-current diagnostics before preparation", async () => {
+    const definitions = clinton.slice(0, 1);
+    const context = harness({ definitions });
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      runOpenaiCameraDiagnosticRound({
+        state: emptyState(),
+        definitions,
+        inferenceKey: "model-a:prompt-a",
+        prepare: context.prepare,
+        classify: context.classify,
+        getDepartures: () => [],
+        signal: controller.signal,
+        save: () => Promise.resolve(),
+        isCurrent: () => true,
+      })
+    ).rejects.toThrow("no longer current");
+    expect(context.prepare).not.toHaveBeenCalled();
   });
 });

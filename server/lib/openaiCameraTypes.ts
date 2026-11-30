@@ -1,4 +1,5 @@
 import type { CameraDetectionCameraConfig } from "shared/contracts/cameraDetection";
+import type { OpenaiCameraPreparedSection } from "shared/contracts/openaiCameraDiagnostics";
 
 export type OpenaiCameraOccupancy = "empty" | "low" | "high" | "full";
 
@@ -33,6 +34,7 @@ export interface PreparedOpenaiCameraImage extends OpenaiCameraPromptImage {
   sourceWidth: number;
   sourceHeight: number;
   rotationDegrees: number;
+  sections?: OpenaiCameraPreparedSection[];
 }
 
 // map section ids explicitly to physical lanes

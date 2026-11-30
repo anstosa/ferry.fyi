@@ -1,0 +1,10 @@
+case	minimum	maximum	result	sailing_id	capacity	skipped
+drive_no_forecast	0	13	recommended	14-5-2026-01-01:2600:vessel-2600:1	available	2000:capacity-unavailable
+drive_no_forecast	14	23	recommended	14-5-2026-01-01:2600:vessel-2600:1	available	2000:too-late
+drive_no_forecast	24	60	no-catchable-sailing	-	-	2000:too-late,2600:too-late
+drive_forecast	0	13	timing-only	14-5-2026-01-01:2000:vessel-2000:0	unavailable	-
+drive_forecast	14	23	recommended	14-5-2026-01-01:2600:vessel-2600:1	available	2000:too-late
+drive_forecast	24	60	no-catchable-sailing	-	-	2000:too-late,2600:too-late
+walk	0	13	recommended	14-5-2026-01-01:2000:vessel-2000:0	null	-
+walk	14	23	recommended	14-5-2026-01-01:2600:vessel-2600:1	null	2000:too-late
+walk	24	60	no-catchable-sailing	-	-	2000:too-late,2600:too-late

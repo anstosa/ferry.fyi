@@ -1,0 +1,1332 @@
+{
+  "algorithm": "sha256",
+  "formatVersion": 2,
+  "provenance": "explicit static review authority for every server and shared TypeScript source, including effect-free and newly added files",
+  "sourceHashes": [
+    {
+      "path": "server/contracts/backendEffects.ts",
+      "hash": "d335f570697e3ad472763f5dfd7cc181e51aa09e53296e696150c6c7ed51c829"
+    },
+    {
+      "hash": "94c9600e1964479e6a28287bb1a4216b7344ff89cc7d7b6d64a50104275a27e1",
+      "path": "server/controllers/api/addressSuggestions.ts"
+    },
+    {
+      "hash": "ba2326057dc2f15352c4b79836760d8445c5517928793c2a10018a1a7cb8b248",
+      "path": "server/controllers/api/admin.ts"
+    },
+    {
+      "hash": "99a0b42796fd15eeaa7e91cc1c65df2c079a0983002e1d96f51827314263275b",
+      "path": "server/controllers/api/admin/ads.ts"
+    },
+    {
+      "hash": "05b8904611ce3bcbd82d7edac045162e1d77e355328204f3f33c5747205e4093",
+      "path": "server/controllers/api/admin/authorization.ts"
+    },
+    {
+      "hash": "1819e8425b58174b39305a3b4534d39416a9a2a920372170c36c3b22a3fdcda9",
+      "path": "server/controllers/api/admin/cameraDetectionAi.ts"
+    },
+    {
+      "hash": "9b0a2ea367e81d9cc22b2e02ddb26deb0f997971bfca9dba7787fbb0c55239b0",
+      "path": "server/controllers/api/admin/confirmation.ts"
+    },
+    {
+      "hash": "31dac0baa349dc0aa991f880a0eeeed1c9bd26523de46c61d96e64cad511f394",
+      "path": "server/controllers/api/admin/content.ts"
+    },
+    {
+      "hash": "a2dc15d32e0fdf22018e3ca76fd5e8ec401840aa3cd8bf47db499d51292e496b",
+      "path": "server/controllers/api/admin/features.ts"
+    },
+    {
+      "hash": "e82efa51563eb6b8ea557c89df3b29892e634824bcdb81eb4efa75a93693973b",
+      "path": "server/controllers/api/admin/leaderboards.ts"
+    },
+    {
+      "hash": "379f7a16fa14a9633be83029d22ebe778624fc2f541c510b15b70f3002439408",
+      "path": "server/controllers/api/admin/notifications.ts"
+    },
+    {
+      "hash": "7766f2293c76eccd65b1e8b82219de03ed091f040c9d9f3b20b7f356515acfa6",
+      "path": "server/controllers/api/admin/openaiCameras.ts"
+    },
+    {
+      "hash": "ccf512ff0c96c3f23a5951d0557954b9d19bb263f03ff75015e3fe0ad363d740",
+      "path": "server/controllers/api/admin/operations.ts"
+    },
+    {
+      "hash": "b2394529672407edad3364d8f8cc0c7c43a829dfc1d256016eefb8e0bf8cace7",
+      "path": "server/controllers/api/admin/terminalLocations.ts"
+    },
+    {
+      "hash": "7522ac5878d54848b7356e47467ee147b3897e555f893d6be054f0e39b5e7d29",
+      "path": "server/controllers/api/admin/tickets.ts"
+    },
+    {
+      "hash": "4375c591e771add0e3f2bb3299b99d80e285c849f754a1123e40819e7b622c57",
+      "path": "server/controllers/api/admin/users.ts"
+    },
+    {
+      "hash": "076d940007df7f0d74ec185a4d29755f49dee270ba1078cefa806b25021ad25b",
+      "path": "server/controllers/api/ads.ts"
+    },
+    {
+      "hash": "eff4c45c13d78dd91403b867fe9e95efd8cc3082a5522b02e4f663ad7246c006",
+      "path": "server/controllers/api/auth.ts"
+    },
+    {
+      "hash": "83ae40846c5bb4843585bbd93c49b438ceaa43bb4579140db338886f185670fd",
+      "path": "server/controllers/api/cameraDetectionDebugger.ts"
+    },
+    {
+      "hash": "4a3b3f04dd6b17b82d848181b883819aebd9a76312159c7879a21c96d0d40dd4",
+      "path": "server/controllers/api/cameras.ts"
+    },
+    {
+      "hash": "0f072fa1bd0f8889c75154bbaaaeeb482062f8943dfcdeced0ad1531a739c49e",
+      "path": "server/controllers/api/debug.ts"
+    },
+    {
+      "hash": "3744e0df9a7d10fa8705a1553d33d1ad07813c901b55a6a4300e1b4f44c69910",
+      "path": "server/controllers/api/fares.ts"
+    },
+    {
+      "hash": "f9a14f3e2f50088c8b8ce2383484376db5383f23ff46d7134ec080884d325e76",
+      "path": "server/controllers/api/features.ts"
+    },
+    {
+      "hash": "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+      "path": "server/controllers/api/index.ts"
+    },
+    {
+      "hash": "4a9e0a9aa046bf88578c66c4d9409b84c46d68202c382f4f10d3607fb18cfa1f",
+      "path": "server/controllers/api/iosMigration.ts"
+    },
+    {
+      "hash": "9b866c51f5270495077c6692562ad4617bc9523f38c99620c71636eabc722124",
+      "path": "server/controllers/api/leaderboardAutomaticNative.ts"
+    },
+    {
+      "hash": "b496157fcd2824d59b57491b1165da0ad9be560008adc3a03c15f8d5310be216",
+      "path": "server/controllers/api/leaderboards.ts"
+    },
+    {
+      "hash": "4f1f78e034248a8dde979621b9e25821b118415976fffa8f594cb41a162b9b6b",
+      "path": "server/controllers/api/ota.ts"
+    },
+    {
+      "hash": "b7dbf571effb272868665c25f4361a56badd060f26d4e7d0985d14cfcda264ad",
+      "path": "server/controllers/api/sailingRecommendations.ts"
+    },
+    {
+      "hash": "8b74506fad1204612b2cc86b372189661ac6c76abaccfda4a005317bbac5b129",
+      "path": "server/controllers/api/schedule.ts"
+    },
+    {
+      "hash": "dee0219a9ec8b48f18ab4af1e095dda590b33edaacdedacb49248a8ca200fdcb",
+      "path": "server/controllers/api/supporter.ts"
+    },
+    {
+      "hash": "3c1e01142dd42ec39a1dd2d339821a7948f9f486e8141e6c72ce09437d20ad8c",
+      "path": "server/controllers/api/terminals.ts"
+    },
+    {
+      "hash": "ba517abdf38c7252175b8fef563d89a7348c48a993bf67fe3eda4a8a541891ca",
+      "path": "server/controllers/api/tickets.ts"
+    },
+    {
+      "hash": "33714ad82ba3e17a9a6d61459a1c825370ef33c0ab7d2cfc66dbce07d45b35c9",
+      "path": "server/controllers/api/user.ts"
+    },
+    {
+      "hash": "2ae226d07f8de5b0df57112b32d5dea9b6c32887f2477c9cde771ff3c6880b31",
+      "path": "server/controllers/api/vessels.ts"
+    },
+    {
+      "hash": "a1e269d5dd08e9e975952e521bf350e1f6da88bdeeb2432154d6ce85e1875800",
+      "path": "server/controllers/revenueCatWebhook.ts"
+    },
+    {
+      "hash": "1ff3c7a9c893dc6e7821f2c365d042b7e4f1d7789e3db7f3a369320d068ff46d",
+      "path": "server/controllers/static/adReports.ts"
+    },
+    {
+      "hash": "7685dc7cc2ef6b9b30a23197a84bac4acdd57112d1f9e7cacae0c635f54cfe07",
+      "path": "server/controllers/static/browser.ts"
+    },
+    {
+      "hash": "c06e1aece7c4518cd0af50014c05302349a9634a8c19894daa2e6f4e18acf93e",
+      "path": "server/controllers/static/index.ts"
+    },
+    {
+      "hash": "14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
+      "path": "server/devServer.ts"
+    },
+    {
+      "hash": "896824d9af005f6004bf006030a21e914b2ba4bd6c396dd99c3fe7be1b15de0b",
+      "path": "server/development.ts"
+    },
+    {
+      "hash": "6e9a42cdfe9726ae8c54cb05cb6591385652c6d56f554d23527c4de12413c4cd",
+      "path": "server/forecastWorkerEntry.ts"
+    },
+    {
+      "hash": "513f0b9fba5afb431a427e0167e1a08a0528fdbb5795b836d2853c870de9add7",
+      "path": "server/getSitemap.ts"
+    },
+    {
+      "hash": "93d1b654a2c249c950bd993f965c239cc60cf974ecdca3911fb1a191e9b31f1f",
+      "path": "server/lib/accountDeletion.ts"
+    },
+    {
+      "hash": "75d5d64c9790dc3e55ca79548c7bdc0b1f7c46f3deb326a33ae96522b4aa6366",
+      "path": "server/lib/adOrigin.ts"
+    },
+    {
+      "hash": "8d11603aeeb726c96288d97037bf69ddd980351fddec4105951903c8d9f52d0f",
+      "path": "server/lib/admin/adCampaigns.ts"
+    },
+    {
+      "hash": "5cbd8cba0c41d1966a8a04c8661ea0994970fb141147ef7108f967ca5635a8b1",
+      "path": "server/lib/admin/ads.ts"
+    },
+    {
+      "hash": "51c4ef4d4a92f698bd99227a0c979ed10b0f8901dc20a3eb8ddf1efdf3e6cee2",
+      "path": "server/lib/admin/content.ts"
+    },
+    {
+      "hash": "415ec5088ce716e6a7624a8592fb8194bf128e1a057ce74d1a7d658d8deb4524",
+      "path": "server/lib/admin/leaderboardModeration.ts"
+    },
+    {
+      "hash": "fc0e3d24babae68e58e70b0056496832f7cdaf27cf7587023d83eb05babcc9e3",
+      "path": "server/lib/admin/notificationPolicy.ts"
+    },
+    {
+      "hash": "7998c39b9e31ade4666416572a31a1dc5494f8d6df69ff7eda2dac590b99ead2",
+      "path": "server/lib/admin/notificationSend.ts"
+    },
+    {
+      "hash": "aea9ce9cacc36bf8a8df8af611e329d786c73e02790004573b7796feaa4edb39",
+      "path": "server/lib/admin/notificationStatus.ts"
+    },
+    {
+      "hash": "fd9386510dd2e20ed0d872d188fe2fc0ceb8808ea81bcdfb63164b15163e9590",
+      "path": "server/lib/admin/operations.ts"
+    },
+    {
+      "hash": "d3c50581ab3d1dac86db96469309c2519c71367896d9af8a764576e311c1a5f8",
+      "path": "server/lib/admin/sessionRevocation.ts"
+    },
+    {
+      "hash": "eb2b6b27d5292dfe5820f41c4095feb933f5708542685a9f99fa7b6e32703a5b",
+      "path": "server/lib/admin/users.ts"
+    },
+    {
+      "hash": "c8279a68867946c9fce46a0d09cf30c896730d352fb24a9e221277f550328980",
+      "path": "server/lib/alertMetadata.ts"
+    },
+    {
+      "hash": "7511a9bc5cc7d765a942c09d5c42090ddb75af449431a727b7017898cc34e332",
+      "path": "server/lib/api.ts"
+    },
+    {
+      "hash": "e73393eb56345276f4844e801bd56e129b8c61d370101c72ddc95983c2712261",
+      "path": "server/lib/auth0Admin.ts"
+    },
+    {
+      "hash": "218a4a3fe546219ab1d403f87f3d0741a471e742afe0eb65803cccae1f2b3785",
+      "path": "server/lib/auth0Config.ts"
+    },
+    {
+      "hash": "e1e557aa2050fa22fdb185b098eb94444029221bf59efd9cd7f6f8c52753ae8e",
+      "path": "server/lib/cameraDetectionCaptureRuns.ts"
+    },
+    {
+      "hash": "219e61ef32676ef642c76dcc926e34ba48dd72f8022315a44892ea0b39a08242",
+      "path": "server/lib/cameraFrames.ts"
+    },
+    {
+      "hash": "6eae835d62cda73ef408fb21a359083be4258a88320b36fbdf56050a9a7f5d1f",
+      "path": "server/lib/cameraLineDetection.ts"
+    },
+    {
+      "hash": "e66b1183eea55b7b5cd37217b49240067c52d7df2344ee906674853483d7817c",
+      "path": "server/lib/cancellationNotifications.ts"
+    },
+    {
+      "hash": "f85e0b99111f4417c7bc89e628980c485befc19ae87b0ace9ecf113226dfa8ab",
+      "path": "server/lib/capacityObservations.ts"
+    },
+    {
+      "hash": "b435ba74141b65b02d9c7cd9656349c9df1fadf3a3c7eba488f195b329a08e78",
+      "path": "server/lib/capacityObservationsEvaluation.ts"
+    },
+    {
+      "hash": "535fe249f34445ec447f4ba9e98153550b97178ff3020ebbdf7c534ef80e853b",
+      "path": "server/lib/db.ts"
+    },
+    {
+      "hash": "75d705d1f9894aac4b3e7daff276be7d4827c930f8228d4dce353e6b08715157",
+      "path": "server/lib/delayNotifications.ts"
+    },
+    {
+      "hash": "a94c36a7901cfb3852326b4123a0671d4acc10a2dde94fac76cfff9c649316ec",
+      "path": "server/lib/demandCalendar.ts"
+    },
+    {
+      "hash": "d62169a112f59f3ce70eda3b09c25f1c0c9bbe71d7433c50294b25c696e610ff",
+      "path": "server/lib/demandEvents/persistDemandEvents.ts"
+    },
+    {
+      "hash": "c1c6b6f303ae730ca10fe6287a0943e1ba6ff900d6e0d171538798dbc6dc14c7",
+      "path": "server/lib/demandEvents/updateMajorSportsEvents.ts"
+    },
+    {
+      "hash": "e370215a3fd449b7347de48279a8053d152121f04faf5e9aa85d7cef851f4819",
+      "path": "server/lib/demandEvents/updateSchoolBreakEvents.ts"
+    },
+    {
+      "hash": "009eb9360b822aea6afc4e75a1fa597d119cfb3d0244b35a83cc582a3eb56b1f",
+      "path": "server/lib/errors.ts"
+    },
+    {
+      "hash": "9fc1a57f546aaaa1073f4d822c5546c27c632a1dd6499fa4c82345d9a8547ad7",
+      "path": "server/lib/fareCache.ts"
+    },
+    {
+      "hash": "6b21f5707904197558c335c72ec5acb53018d79b9d45aa4a0156a4c27df7f751",
+      "path": "server/lib/fares.ts"
+    },
+    {
+      "hash": "671ad23239a565171383de61c71a156537919e7fa967850836ff97997ffcb992",
+      "path": "server/lib/fillTiming.ts"
+    },
+    {
+      "hash": "62f007f4d96beb916bcb59437a257b31a741fc78dc7a9cb15737cb807fa75d51",
+      "path": "server/lib/firebase.ts"
+    },
+    {
+      "hash": "6b2caf436f645e5c52d3058e7a70467a28d5c47e8d8a8da63f35f754eb763e77",
+      "path": "server/lib/forecast.ts"
+    },
+    {
+      "hash": "1e486de601b36fca040e6baeebec586b8e3922e3f044d6412c9feb6ab901bd7e",
+      "path": "server/lib/forecastBacktest.ts"
+    },
+    {
+      "hash": "70e7a1e9a6ac5ade6f92baf91fa31496a694c15db0ce4581dc291924212f1aca",
+      "path": "server/lib/forecastDaypart.ts"
+    },
+    {
+      "hash": "a7d89d65abf2630ed5c348b07a684f023fc2aae94c4365f042b34c72ee77599f",
+      "path": "server/lib/forecastDemandShock.ts"
+    },
+    {
+      "hash": "074684c7919c5a86ad382dac1512b63b5648a778ca4969cc11fb58454d6b8cab",
+      "path": "server/lib/forecastIsolation.ts"
+    },
+    {
+      "hash": "c90bdab9d9f2f0de30ad73f6c5f7d1bb114575744faadb0cd454f62b9b6719ed",
+      "path": "server/lib/forecastRegressionThresholds.ts"
+    },
+    {
+      "hash": "e3e678ba4257d0723b62f13472605bc27d60455331d79d9e5d5d8cbb7f5c11ae",
+      "path": "server/lib/googleCloud/awsWif.ts"
+    },
+    {
+      "hash": "c4cc9c170c56630d46f5b685ebc4df5656d372b524b63bd5bf94cf39dbf88df4",
+      "path": "server/lib/googleCloud/googleRoutesMonitoring.ts"
+    },
+    {
+      "hash": "723b9e67693e7417192ed3414bedf0693b50cf66360bd2ea3fb358339ee5b2b1",
+      "path": "server/lib/googleCloud/monitoring.ts"
+    },
+    {
+      "hash": "0ee48ccf41bb76acd253d33522b0d72ed2bb72555d6eccccd12780b9b36acf0e",
+      "path": "server/lib/googleCloud/requestTimeout.ts"
+    },
+    {
+      "hash": "4474d5464c44dcd4852042b95944511b599c81b07d1b12f1382d3e89083f08b7",
+      "path": "server/lib/googlePlaces.ts"
+    },
+    {
+      "hash": "842f32ef9673db9f4b1ee78d64da3becdfa092f67e7a001fe51be79cee432545",
+      "path": "server/lib/googleRoutes.ts"
+    },
+    {
+      "hash": "415ff79eba90a724d9b5cc5b2fe59a8baac93d68c7f4c0185d18e97e28d9802b",
+      "path": "server/lib/googleRoutesUsage.ts"
+    },
+    {
+      "hash": "71d491c77ee19b5b4a19e81d1bb4f2c0dd25c82bfbebc90a545570df63df466f",
+      "path": "server/lib/holidays.ts"
+    },
+    {
+      "hash": "f4f22e41f6f2bc8429f2d745108772bfddb873d2a2125531bf425b3af65d8419",
+      "path": "server/lib/httpApiPolicy.ts"
+    },
+    {
+      "hash": "9647e0e92709d0c3b0f65bb5dc0004cb8583748113806ac7a0dd8d759bd2d7ad",
+      "path": "server/lib/httpCachePolicy.ts"
+    },
+    {
+      "hash": "3d64360cfd44ff8520ce8aae07d54a72627514576565c3255646dbb22a69f01a",
+      "path": "server/lib/httpSecurity.ts"
+    },
+    {
+      "hash": "f426c5c3cfba6c85ec08fef4467dc21da16d1554a7aba40a2e82f06cc9de72f6",
+      "path": "server/lib/httpTelemetry.ts"
+    },
+    {
+      "hash": "87cf5a82900d7d119a60cb1edbb8a17c2018c539634309904855a7c02b2333ee",
+      "path": "server/lib/leaderboardAutomaticPolicy.ts"
+    },
+    {
+      "hash": "cccb6c73c2dfa1a956b8d4b745eb8e83e13447733298f5d5d87d91971374bf9d",
+      "path": "server/lib/leaderboardFlags.ts"
+    },
+    {
+      "hash": "9fdefee24c703c58391a09d7a5d72e947ae7361f5f090e071c1c063f067f64ff",
+      "path": "server/lib/leaderboardPrivacy.ts"
+    },
+    {
+      "hash": "b88d381eb1c7c8c360f0811ae0d4ed9b85e15a790d7fc7551cee1c7746997e10",
+      "path": "server/lib/leaderboardSeo.ts"
+    },
+    {
+      "hash": "1d468fe2d326eb86c4a9a91e10fe06de7142d7fc199dda058ee877faff9032cb",
+      "path": "server/lib/leaderboards.ts"
+    },
+    {
+      "hash": "a8aa8ac40e6df3e153bb14eb97dedc06f14a41f5561381c27d20e103b86b1158",
+      "path": "server/lib/logger.ts"
+    },
+    {
+      "hash": "0649a91ca5858d1e2befe57dea0a5c43080ce8ca361236863c1625631a7bd02c",
+      "path": "server/lib/logging.ts"
+    },
+    {
+      "hash": "8279e88b8612ccbe27fc6bddc6f1130b56836462a9fbf41169c4c9f7a1cd8c0e",
+      "path": "server/lib/noaaCoastline.ts"
+    },
+    {
+      "hash": "9002346d2db13f4362bb51e5ed4075bebc6c89c1885e1f9a291997d97db09f04",
+      "path": "server/lib/openaiCameraConfiguration.ts"
+    },
+    {
+      "hash": "b838120030aa61a61a09edd1d1a5d40e9c2a810caac63856ee6a967d878921f4",
+      "path": "server/lib/openaiCameraDiagnosticRuntime.ts"
+    },
+    {
+      "hash": "3a1a066b05f53989a1fec65c4fd2b5c97f650986c3b263bab7852661ccc93ce5",
+      "path": "server/lib/openaiCameraDiagnosticStore.ts"
+    },
+    {
+      "hash": "e36346cfedb70a5aed6cdd6a071dedac2d6898862b39102dff701c174071b8fd",
+      "path": "server/lib/openaiCameraDiagnostics.ts"
+    },
+    {
+      "hash": "8f15a6bdf411963049b26440fb3e5fbe399e403f128e7873ba302f4c94f07cee",
+      "path": "server/lib/openaiCameraImages.ts"
+    },
+    {
+      "hash": "658201820258d104950128c01bb1cbd8983ba70bd42af7fa76a5495fd6905be2",
+      "path": "server/lib/openaiCameraPipeline.ts"
+    },
+    {
+      "hash": "6cd14fe0b919057584f4614f7738e5f4b882201189d497f3fdc5122981a2bfbc",
+      "path": "server/lib/openaiCameraPlanning.ts"
+    },
+    {
+      "hash": "d765b9d1aa4fce88c76ce88639ea5f3e6c8ecd25e6819ebfbbc073edbaa6b6bd",
+      "path": "server/lib/openaiCameraPrompt.ts"
+    },
+    {
+      "hash": "496d9773b50fd642540d00038eb21da36e322eca74b011a59e6020939ec55acc",
+      "path": "server/lib/openaiCameraProvider.ts"
+    },
+    {
+      "hash": "0651fcea7a72f2a89984f728bad121aca53f73bc78165466d14a83a03b1ef0bd",
+      "path": "server/lib/openaiCameraRoundEngine.ts"
+    },
+    {
+      "hash": "002de8da50ecdc78614d65cdac64437c541cd1deee60f6d78b63dabad9e15490",
+      "path": "server/lib/openaiCameraRuntime.ts"
+    },
+    {
+      "hash": "1bbec9021298392a6da86877aa63cee665088faa9f66b0eea057b9e2d1828046",
+      "path": "server/lib/openaiCameraSchedule.ts"
+    },
+    {
+      "hash": "17c936afe6c68082c1d34ee7d29e7cdb42de1a8e1e34b1509a220af8c9e3cd87",
+      "path": "server/lib/openaiCameraStore.ts"
+    },
+    {
+      "hash": "41cc2852eb6d26cc16a113d966b897dd1feb16a0b6d57e1a2db1b7848128fd9c",
+      "path": "server/lib/openaiCameraTypes.ts"
+    },
+    {
+      "hash": "2298d8e722dbe7e3d70cc3ef3e391ee40afda939dafe008810a7ed356fd54468",
+      "path": "server/lib/operationTelemetry.ts"
+    },
+    {
+      "hash": "817b59c3cbb41cbf87adb647be8a93d957b2114d7f5613e75b87877f63019d38",
+      "path": "server/lib/ota.ts"
+    },
+    {
+      "hash": "9a6e3700862de42312a2f52f45502c4b3a411bffe481545c351f0829b8079a38",
+      "path": "server/lib/publicScheduleProjection.ts"
+    },
+    {
+      "hash": "4e0dba1ba9d18d8810c3eb1b9e33c04e4930a73940deb3dd0b73bea5f7ef7d1a",
+      "path": "server/lib/push.ts"
+    },
+    {
+      "hash": "9a663e13c1ed1faae6d7f4c5e3d632e2c089e389fc10c7c93e2c27f4c536e782",
+      "path": "server/lib/pushMessage.ts"
+    },
+    {
+      "hash": "dae37438d63f77378a1d5c9d5b42955c0cacf76b9d656ee341c8f68adc4db3a8",
+      "path": "server/lib/pushSubscriptions.ts"
+    },
+    {
+      "hash": "42dc6745d26572594d8a98fbd5678749270d748f32d6cbb8241d1f1087f61bdc",
+      "path": "server/lib/revenueCat.ts"
+    },
+    {
+      "hash": "eb87c0f7aac195fd1d8bffad49bc2f7c747b90f4343420222116c3c906486ef9",
+      "path": "server/lib/safeScheduledJob.ts"
+    },
+    {
+      "hash": "c70e4a2f2425af26afc5f377b50bef1ee3674216a434f8df5ee1b21f4f748bf7",
+      "path": "server/lib/sailingChance.ts"
+    },
+    {
+      "hash": "ca56799195527ce5a01341f250cf11940c834b1ad82aaf1ce70c671d5feea45c",
+      "path": "server/lib/sailingLifecycleNotifications.ts"
+    },
+    {
+      "hash": "45c4ee230a713aa0556441ee7fd7583e54d977abed6723423b50b3a1bd1b69cd",
+      "path": "server/lib/sailingRecommendations.ts"
+    },
+    {
+      "hash": "7ccc648ed207c0b4c25940e2853cdfa4a2cb1fc40ac4e36216f36b2053ebf23d",
+      "path": "server/lib/serverLifecycle.ts"
+    },
+    {
+      "hash": "ceb21bfaa08eb8c01ab474f4fd8b9c3360571c19c77f5553a8ec1ac65923ab5f",
+      "path": "server/lib/serverRuntime.ts"
+    },
+    {
+      "hash": "4f337ddfc93ba4f0159dc8409a770e31ab39e44abb387e445cc9ca66bf1894ba",
+      "path": "server/lib/supporter.ts"
+    },
+    {
+      "hash": "bf319f25b69c4854a5b54c7cbb12aaf9be381dcd8e42ba12f1e949f06cca3f94",
+      "path": "server/lib/terminalLocations.ts"
+    },
+    {
+      "hash": "e57fa15c120bb68560cf52c01d7ee9e0f7b33c3fa2fe3033473b6ca25e87013f",
+      "path": "server/lib/tides/backfill.ts"
+    },
+    {
+      "hash": "777714b06f9d0a579ef46ac61bca8e8c96d93ba1e1eab2340b5fc425d1f570e5",
+      "path": "server/lib/tides/context.ts"
+    },
+    {
+      "hash": "3afbb06f10646d79244412b5e361320f01d78fa3ebbe6f630775b5189faabb1b",
+      "path": "server/lib/tides/noaa.ts"
+    },
+    {
+      "hash": "a89d196f709d0c69c64a24a017c33fb1d4a4cd0f41559441893f5eb464d047eb",
+      "path": "server/lib/tides/stations.ts"
+    },
+    {
+      "hash": "d703b8595971cd86a504661c546a53075208091eab372f6650b841331ab2613c",
+      "path": "server/lib/tides/updateForecasts.ts"
+    },
+    {
+      "hash": "054611badaea601aec6061fcb89d357a786dffe669d573a0af23ceb120ea9d61",
+      "path": "server/lib/time.ts"
+    },
+    {
+      "hash": "021cd703b78ebba144e22e3c81549a9c5f76e975f5763082ff5a6d9dbf55280e",
+      "path": "server/lib/weather/backfill.ts"
+    },
+    {
+      "hash": "8800d332611e3b9a22e4597a566d00a81612e7f7d940f53460632eeaa1b572e4",
+      "path": "server/lib/weather/calculateCapacityAdjustments.ts"
+    },
+    {
+      "hash": "4382cdb494921d25d129e74dad9533a9cf98da57279112503a104c7d2e998371",
+      "path": "server/lib/weather/capacityAdjustment.ts"
+    },
+    {
+      "hash": "1d6e59c3ddde0f2c73973a651920b1da12564ae6db4517f1752040f00e00d848",
+      "path": "server/lib/weather/dates.ts"
+    },
+    {
+      "hash": "4e5ffca4906fe2b3bca76b14cbf932441ce5a1ae70de0678bf285e860a3caee8",
+      "path": "server/lib/weather/openMeteo.ts"
+    },
+    {
+      "hash": "b54004f2ae3974f16a1f987c3031426ab3e1a57c69c6bcf8b84afdd50975a13e",
+      "path": "server/lib/weather/updateForecasts.ts"
+    },
+    {
+      "hash": "f40000c50906a1e70a027c58e23987defd25a9336bf5ef9fd5e3eab630c4da6f",
+      "path": "server/lib/wsf/api.ts"
+    },
+    {
+      "hash": "327a6dc5c1582a6d8b3bc730a79e6ac3ea95fd219c67643f641b9ad7b3bcdca1",
+      "path": "server/lib/wsf/date.ts"
+    },
+    {
+      "hash": "613447e77d1a81b2ad67155ea8dece0da7fee4e07d0bf3d2436b89a5d75e13ca",
+      "path": "server/lib/wsf/fares.ts"
+    },
+    {
+      "hash": "a2b2d8fb15342dc2a7046a52f12ffd09a4511cd9feb51f8c4fafb2271291cd38",
+      "path": "server/lib/wsf/gpsDelay.ts"
+    },
+    {
+      "hash": "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
+      "path": "server/lib/wsf/index.ts"
+    },
+    {
+      "hash": "4dd6d58fb4493f9a6f9a25798c0a5510661531d2ab7bbbd7595c18d95a044e4e",
+      "path": "server/lib/wsf/removedTerminals.ts"
+    },
+    {
+      "hash": "e3898963c746ac0ef9febebab3c3b0105f9caf0df2cc77a0c9f8705d1010125a",
+      "path": "server/lib/wsf/seed.ts"
+    },
+    {
+      "hash": "b4aa796f03cb9f13c86110469fd6adbc3404659cc6c5ee787b3a4f6374275c6c",
+      "path": "server/lib/wsf/ticket.ts"
+    },
+    {
+      "hash": "eae13674cb4347ae2fa40c41820d54bf48b5ca70ff99873bc012980a6adaae1e",
+      "path": "server/lib/wsf/ticketLookup.ts"
+    },
+    {
+      "hash": "628f8358f47394d4183cb2ea81c342ad6dfb1ef9ad26c697bae71791a7821600",
+      "path": "server/lib/wsf/ticketSettings.ts"
+    },
+    {
+      "hash": "f4f396431edb8e811233ab95a47e591a5e50cfe3f18d0a1e35888dba3faf8112",
+      "path": "server/lib/wsf/tidalCancellations.ts"
+    },
+    {
+      "hash": "ad5d5161fc8750320b5a7a73aea440a47893fbabe2230925c33cc08e5621f9e4",
+      "path": "server/lib/wsf/updateCameras.ts"
+    },
+    {
+      "hash": "6470594f93866f78a03bf81274bfb4e83a55348233b20ae69c02a5de330f5fe8",
+      "path": "server/lib/wsf/updateCapacity.ts"
+    },
+    {
+      "hash": "c282903387095ed26a9a97b8ca146e7d19339574b36fde69be41237c395eb5bf",
+      "path": "server/lib/wsf/updateNormalRouteVessels.ts"
+    },
+    {
+      "hash": "85dfb1a344dbf542302eba35dccf94e20903b08de8156cc02ecfefff4996a7d1",
+      "path": "server/lib/wsf/updateRoutes.ts"
+    },
+    {
+      "hash": "c25279bb19da24e5bceb540f963bd1b371aa6783b0aa64e7f84431ed535479e2",
+      "path": "server/lib/wsf/updateSchedules.ts"
+    },
+    {
+      "hash": "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
+      "path": "server/lib/wsf/updateTerminals.ts"
+    },
+    {
+      "hash": "73ef0d38c888eab1a731502d6f23f284f9582eec47ad750d4ec12de6f45c3be4",
+      "path": "server/lib/wsf/updateVessels.ts"
+    },
+    {
+      "hash": "071c48547ca4be669c8c52d0d047ee2ed9629ea39f7761ccd7f4e16d77c38bdd",
+      "path": "server/lib/wsf/userTicketCache.ts"
+    },
+    {
+      "hash": "f55b67b17e0b97cf5117e74b37f21dbfe6754a76c8b58a3416c952316f81159e",
+      "path": "server/main.ts"
+    },
+    {
+      "hash": "f4dc3012ccf736e991be28be25eddd17653e83e9370c253be390504c44f30799",
+      "path": "server/models/AdCampaign.ts"
+    },
+    {
+      "hash": "58c62fd702d34f9c2482b9b397348f2693edcd1d0fddcf676862cc0565b7bc84",
+      "path": "server/models/AdCampaignDailyMetric.ts"
+    },
+    {
+      "hash": "3459219c09aab02976432e58aa537cb6ee42aff4cd7c4b14faf83588808b875e",
+      "path": "server/models/AdMeasurementExposure.ts"
+    },
+    {
+      "hash": "74cd56f2fe4292110993d5dabc82ff68db97f11cc66a7a71e8e5a9cefa9d2f96",
+      "path": "server/models/AdPlacement.ts"
+    },
+    {
+      "hash": "e8b5e857dd3470d7bb029d00cf44fed94ebcacddc1887930c11cf4f6773ab958",
+      "path": "server/models/AdPlacementDailyMetric.ts"
+    },
+    {
+      "hash": "f6ae4655d9b8934df33def7621e32c5877ce0928111a21ce7ae6b799c03d7f73",
+      "path": "server/models/AdPlacementHourlyMetric.ts"
+    },
+    {
+      "hash": "c43ddab27e02a50f762b3d94b099563473f582be268d7dcf667f09833e54e114",
+      "path": "server/models/AdReportShare.ts"
+    },
+    {
+      "hash": "2aed0806a24f331df07fc23079a921c8afb7766af1701c05652af1fcc7b47678",
+      "path": "server/models/AdminOperationStatus.ts"
+    },
+    {
+      "hash": "5137d744f838853b1b5a914ba98637ebae0abed401b4a7b41e7690bb6af0f5d8",
+      "path": "server/models/AdminSessionRevocation.ts"
+    },
+    {
+      "hash": "c0b040f6596e0d1c58b2f8a67b0a43a337cccbda6695b71a1ba3d15d46e0cab2",
+      "path": "server/models/Announcement.ts"
+    },
+    {
+      "hash": "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
+      "path": "server/models/Bulletin.ts"
+    },
+    {
+      "hash": "65eb26afe697c279596c14206e7204c541809b0b1a1af5ad96faf4876e784f75",
+      "path": "server/models/CacheableModel.ts"
+    },
+    {
+      "hash": "41cb64d5ece723d1c261fa71274682a094d22652c7c0610d5245fc0eba1fdba3",
+      "path": "server/models/Camera.ts"
+    },
+    {
+      "hash": "6c16e5e867e40899385e81e2dc6686e8201ed4b2fc34a32cc998175d451f7afb",
+      "path": "server/models/CapacityObservation.ts"
+    },
+    {
+      "hash": "990666b3cc643c3ab70c7831e68ccf75968b34b1313a97d20d3a556ae0a402d1",
+      "path": "server/models/Crossing.ts"
+    },
+    {
+      "hash": "c1a54a7df616adaa9229264d722eea7969bddd1baf14428c474955c0f77ba798",
+      "path": "server/models/DemandEvent.ts"
+    },
+    {
+      "hash": "e808077aafe2fca8c4f8e173a1a3b8cb6207a873498670f36f5677fc9dec78ae",
+      "path": "server/models/FeatureFlag.ts"
+    },
+    {
+      "hash": "6af5c2e3843889fbe832a38178ec2b46e13542070d45bf881a48c28c472a792b",
+      "path": "server/models/FeatureFlagAllowlist.ts"
+    },
+    {
+      "hash": "76c27833ccb099f6fb36e9131cdb77891d1f882d30a418bfc72ec0661fb17d07",
+      "path": "server/models/ForecastCalibration.ts"
+    },
+    {
+      "hash": "66e5ba565c28d4504cb962cd6596be748a5eae9037f2cce1700816e42dd6aae9",
+      "path": "server/models/GoogleRoutesUsageMonth.ts"
+    },
+    {
+      "hash": "7ff0b04759ec8db383b013a0d7d5dd55d14d6a2e9c5e40c1c500df0dac1e7dcd",
+      "path": "server/models/LeaderboardAutomaticCandidateReceipt.ts"
+    },
+    {
+      "hash": "a81966cd8e9d058c43553e179def1d88ae82a38b994f9321154c1b6e0f399813",
+      "path": "server/models/LeaderboardAutomaticEnrollment.ts"
+    },
+    {
+      "hash": "88ad284508a887808b887af0458ecd6c2d50d245c2df5660602306330a8fbac7",
+      "path": "server/models/LeaderboardAutomaticTerminalConfig.ts"
+    },
+    {
+      "hash": "c4b448763a5245aea897a7993413598fee8d78ba552c98643ac5350964801f06",
+      "path": "server/models/LeaderboardCheckin.ts"
+    },
+    {
+      "hash": "21e41f0bb216d81a7178f14d32a62b0fdda344fe433b774b43b7677fea6fa683",
+      "path": "server/models/LeaderboardProfile.ts"
+    },
+    {
+      "hash": "eaf873ce74a3bc5c03dde99a660f9ceede10fac9a1d194ca62d2ab29c5424556",
+      "path": "server/models/LeaderboardTerminalPresence.ts"
+    },
+    {
+      "hash": "2523ac29704708b90f2b09ef9ae5caa6b4f4b6a0d493a84ff99b368c896a67f2",
+      "path": "server/models/LeaderboardVesselVerificationSnapshot.ts"
+    },
+    {
+      "hash": "2d66cef45a1c3cd119aa78dfbfd7382323c4ad17cc9dd02c0eeb92b03d5b28e6",
+      "path": "server/models/NormalRouteVessel.ts"
+    },
+    {
+      "hash": "edf8d37720eeff3ecbb4031c574678af5fa9ddbc017197173f77d46db57af61e",
+      "path": "server/models/NotificationControl.ts"
+    },
+    {
+      "hash": "af88017e64e634d87546a906acf08ed875e49bc9794583ee65541e1094a4c01a",
+      "path": "server/models/NotificationRuntimeStatus.ts"
+    },
+    {
+      "hash": "f71b9002dbe5e783a6b93bbb991bd1c64438343facde1f64b78839a4b5f24016",
+      "path": "server/models/OpenaiCameraPipelineState.ts"
+    },
+    {
+      "hash": "8c12f909cbd75cd6c8880fbef887d00593c2ede0b79cbe642ac803e61fba6edb",
+      "path": "server/models/PersistedBulletin.ts"
+    },
+    {
+      "hash": "87f9bc7e9ff109e41ec34602daf2539bb5a7c883d4d04058393e7c3ab2199e5b",
+      "path": "server/models/PersistedFareCatalog.ts"
+    },
+    {
+      "hash": "e9cbf75ac79f60c7e838a1961603f443ae589a6e72dcd7c1c3e66c21a6581b0f",
+      "path": "server/models/PersistedFareQuote.ts"
+    },
+    {
+      "hash": "5191b4a9aae8713c888065018c94921c2098e4218a5c47f8cf7a9be8927a2cac",
+      "path": "server/models/ProviderActionWindow.ts"
+    },
+    {
+      "hash": "f58c3f4e8c196cafc17842611b0ee0b4e03e7206432e8fa720cba36ca1bbde66",
+      "path": "server/models/RevenueCatWebhookEvent.ts"
+    },
+    {
+      "hash": "08ce2a42a105c7b3deeb09e19d4534293341f16efe57ce6965432d3977b9e379",
+      "path": "server/models/RevenueCatWebhookEventTarget.ts"
+    },
+    {
+      "hash": "d0f191f5d9077535489c559bf17e64ba4361afd5c688dda98911308082ba4a62",
+      "path": "server/models/Route.ts"
+    },
+    {
+      "hash": "614897613aeb9f9268ec47b862764f194b20fba763b34f145c19cdab5bfa45ac",
+      "path": "server/models/Schedule.ts"
+    },
+    {
+      "hash": "88c74d172e9eff25bdc77a6edcd4493cdcf451998b4395575cc3495b1e705df1",
+      "path": "server/models/SiteControl.ts"
+    },
+    {
+      "hash": "311cc264c8719497778bd684bdac38f343ceb0a26f29f0152215c4dfce68b97a",
+      "path": "server/models/SupporterAuthorityPolicy.ts"
+    },
+    {
+      "hash": "9a56de4efdbd56b242e41f3e1469b7c9868f43ba098b66e20a9ce3f5dbb087c9",
+      "path": "server/models/SupporterCustomer.ts"
+    },
+    {
+      "hash": "a07c779b6e4598283a0c6745218bf1efd4d00c8dae6e7c068514308320186275",
+      "path": "server/models/SupporterEntitlement.ts"
+    },
+    {
+      "hash": "ffaeace535b941519dc9aef9207a36e149058cb4324bf3c428e75c99ececc5b4",
+      "path": "server/models/SupporterReconcileWork.ts"
+    },
+    {
+      "hash": "11c919ae551fdb178abbcd30694f4a837aff547cc59b7f3c951c8a342fb684c0",
+      "path": "server/models/SupporterSubscription.ts"
+    },
+    {
+      "hash": "a6a216a920ffb460d022d0ce151a8cb71b688d4f36048c49afd04d42d4cc5219",
+      "path": "server/models/Terminal.ts"
+    },
+    {
+      "hash": "c76bf08a41bc856dd2e946a77e381e4524240106120eee2b7eaf7a3e94176abd",
+      "path": "server/models/TerminalLocationSetting.ts"
+    },
+    {
+      "hash": "36ad11db427b0c38c03e4b99c69bd774090152b2acce0bf74f488b1f5f07f4ff",
+      "path": "server/models/TicketLookupControl.ts"
+    },
+    {
+      "hash": "e3f96fd41e1e83de304621be175b65107f748ea38886c58e4c249fbe88fda646",
+      "path": "server/models/TideForecast.ts"
+    },
+    {
+      "hash": "1896b65a28d340e4343489719d650dc1716b6757e06b67ed26217c630832f394",
+      "path": "server/models/TideObservation.ts"
+    },
+    {
+      "hash": "7209240569f608e3470d13ca2d65a13586773e174d97c5a47550a80b95c7c800",
+      "path": "server/models/UserSettings.ts"
+    },
+    {
+      "hash": "81461f563f8c05984f78066cc89ad48d8bbf5671afbdc0188384caa78fa4fe3c",
+      "path": "server/models/UserTicket.ts"
+    },
+    {
+      "hash": "3777624733295d6ca9e75432358a773156b4a55c212b8a0874ae28ed5c9949df",
+      "path": "server/models/Vessel.ts"
+    },
+    {
+      "hash": "7234a3e7ba145a4e5a5a310713e493f42f19cee2485ea603191b5ff46ebb8789",
+      "path": "server/models/WeatherCapacityAdjustment.ts"
+    },
+    {
+      "hash": "c4c6d3bad2f16b654acdf83181375a4b7d5db063e7c61eafa5fba4383fa411e3",
+      "path": "server/models/WeatherForecast.ts"
+    },
+    {
+      "hash": "0d065c673dae66a124b380c4dc8c4856bddb2f4dd6bf930a00997c9fa2f323aa",
+      "path": "server/models/WeatherObservation.ts"
+    },
+    {
+      "hash": "117f7bb14e584359a8aa7a368ed5c483e65b24b559c4b41a02957314cae7a528",
+      "path": "server/scripts/backfillTides.ts"
+    },
+    {
+      "hash": "708ed360fef78414cc9676d47ef75307a2ed477ae49bfe63129d67439eddd409",
+      "path": "server/scripts/backfillWeather.ts"
+    },
+    {
+      "hash": "b711f73bfacb83905503d5709516b63756d4c0141a58bf103ee2609d5e15e135",
+      "path": "server/scripts/backtestFillTiming.ts"
+    },
+    {
+      "hash": "cd844fbf5bd60033a19d665266e7437c8fd3d55a9eb84cab8001d4e2dd4b47a7",
+      "path": "server/scripts/backtestForecasts.ts"
+    },
+    {
+      "hash": "3fa2a59ad8ecace6d861bbccbc45e9c6433dc421d8078b1198e67d1fdd96ab26",
+      "path": "server/scripts/calculateWeatherAdjustments.ts"
+    },
+    {
+      "hash": "3c777a6fcb5a55ed3a772ad7b0f0392dd40b5cd974c135ed0bb527ba408c1bbe",
+      "path": "server/scripts/generatePublicApiContract.ts"
+    },
+    {
+      "hash": "7f3f9ea34cfbb399eee8b7198f1c82d35d513c342d25bc400b2c2c3848a5eee9",
+      "path": "server/scripts/migrateAuth0UserSettings.ts"
+    },
+    {
+      "hash": "e989d7ed45c4fb1d5e4e1678f7080e0899de269332853d98d9001d7a9da0945c",
+      "path": "server/scripts/prepareOtaRelease.ts"
+    },
+    {
+      "hash": "abad800005890bedf38ab9b21d32c094750f4882de512f4c0cac4d06eddfb934",
+      "path": "server/scripts/publishedAppVersion.ts"
+    },
+    {
+      "hash": "c3f455069c95bd1a796989532c61426c394b13e41f37f46ff4e9b9d63d3ad47b",
+      "path": "server/scripts/updateMajorSportsEvents.ts"
+    },
+    {
+      "hash": "502571a98fdeaee4a8e9f005b9a4f491169599adb3b972585e079e3524bd8054",
+      "path": "server/scripts/updateSchoolBreakEvents.ts"
+    },
+    {
+      "hash": "287ca0f485aa1091afc4dacf45b66188a91642b0cc20f764f99bf8bffd5b908f",
+      "path": "server/scripts/updateTideForecasts.ts"
+    },
+    {
+      "hash": "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+      "path": "server/server.ts"
+    },
+    {
+      "hash": "87510b02a9bae847d412577ffe3af2ce743bb13f35db63c50812853428860a86",
+      "path": "server/services/leaderboardAutomaticCandidateReceipts.ts"
+    },
+    {
+      "hash": "2ec197a69a1e72a8eeac41ac17ac8b8aeb580d1f88aa1eb4c2f93bd96749a6e6",
+      "path": "server/services/leaderboardAutomaticEnrollment.ts"
+    },
+    {
+      "hash": "cc25b01b46d7dcc0cb3f3b0bcbf4cb30764149cbc9a634d14236856ca171293a",
+      "path": "server/services/leaderboardAutomaticNativeConfig.ts"
+    },
+    {
+      "hash": "971e31332bad18ab4b547222a53566f89ebec9f735ac44cbf8a8ee1500683a72",
+      "path": "server/services/leaderboardAutomaticTerminalProof.ts"
+    },
+    {
+      "hash": "ee2431b6bf66855b4f83cd1dc708775fa6c3c30175d054a1ad82eb3cafb0cb86",
+      "path": "server/services/leaderboardVesselSnapshotIngestion.ts"
+    },
+    {
+      "hash": "889470730c366ffabc727e5d1664465ad70041cd3befaa916265e899f9079c2b",
+      "path": "server/services/public/adTracking.ts"
+    },
+    {
+      "hash": "633c946778540083d13381e63f36626331baeb8f02a07ab0b6337f4f34a10122",
+      "path": "server/services/public/bulletins.ts"
+    },
+    {
+      "hash": "ea6703787d94efec14dbb3f5a97c9ff5daea63ed8f3917673e4b770c6c48eb8d",
+      "path": "server/services/public/cameras.ts"
+    },
+    {
+      "hash": "f899b9f20e58592b0991a1a68ea65c60ba42a410315cf041b1f1dc133d063865",
+      "path": "server/services/public/content.ts"
+    },
+    {
+      "hash": "b43b8ad6a08cace1d15fa6d65260002ee1b7a6551a83da6dc2a51680aadba086",
+      "path": "server/services/public/fares.ts"
+    },
+    {
+      "hash": "e39eade110adf70e68b70cd1b5ccf0809781eecf519bd84164712253b3ab4048",
+      "path": "server/services/public/leaderboards.ts"
+    },
+    {
+      "hash": "c010dfdd56c20693de55b62c5f6869f2e36519fb65d2cf2056ccbc41d6878ad1",
+      "path": "server/services/public/sailingRecommendations.ts"
+    },
+    {
+      "hash": "28cec284a63cb2032d4c9685e794ee851744237ce50ea9b8f879183b1cefeeeb",
+      "path": "server/services/public/schedules.ts"
+    },
+    {
+      "hash": "b83d761bb616f835e3aa42e893dd67e6c404879f961c230db4be832d7d4edc0d",
+      "path": "server/services/public/terminals.ts"
+    },
+    {
+      "hash": "792aef37b15142e514d33bc554b065e33af86eb2728757ab2d625976271feffb",
+      "path": "server/services/public/vessels.ts"
+    },
+    {
+      "hash": "18fdde5fa64b042607c96363f7204f808f92b952d9cda54cee85650bc044e06e",
+      "path": "server/ssr/artifactSmokeEntry.ts"
+    },
+    {
+      "hash": "2e8cf4543b222760220293fe977757d34ed562757fe766829cb2ba0e106e58c2",
+      "path": "server/ssr/artifacts.ts"
+    },
+    {
+      "hash": "52e73477ee921e56e2ae98d144237653b7b7f998b92bfcd9fbbbb37c12d07cf7",
+      "path": "server/ssr/composition.ts"
+    },
+    {
+      "hash": "c19862f05a69b8d82f5c6cb622c62e0faa4588f55ac0b35e3e9f7d0a04edfc06",
+      "path": "server/ssr/config.ts"
+    },
+    {
+      "hash": "d77df87941cb2a7afcaa4dbcf86e3f2133779fd164559146b822e13a1861e785",
+      "path": "server/ssr/document.ts"
+    },
+    {
+      "hash": "1440269c66eb065ebf5f7f92f64b558dbf0f4e92ccd0d578111786ef082a9ab6",
+      "path": "server/ssr/documentCache.ts"
+    },
+    {
+      "hash": "2b8ae25f1a6db8734116359830c6a2985042b1c50a51e305f929206360ea9354",
+      "path": "server/ssr/documentRuntime.ts"
+    },
+    {
+      "hash": "7c6466f5c01b440a6a7721fc2a9531957ace287704b6f09f46f56ff03eb24f11",
+      "path": "server/ssr/publicSnapshot.ts"
+    },
+    {
+      "path": "server/ssr/renderer/process.ts",
+      "hash": "84f522577c877eb72b9fe2c72ec93cbf9f8f1c300c13eea952dd57f2521f14e3"
+    },
+    {
+      "path": "server/ssr/renderer/protocol.ts",
+      "hash": "ca67751dfa2161c38ddd6d47d9ae7046cd460c20f5a4b6aa38b903c23d6567ac"
+    },
+    {
+      "path": "server/ssr/renderer/rendererProcess.test.ts",
+      "hash": "d924b92cffa8d4cee29da48420810aaf3b2eee997c532beb2a79dd53e58af0ab"
+    },
+    {
+      "path": "server/ssr/renderer/rendererProcess.ts",
+      "hash": "98847b45239021966a69729f3fb02861bc27b320881d83297d3d38e276fc2395"
+    },
+    {
+      "path": "server/ssr/renderer/testProcessEntry.ts",
+      "hash": "7331215bacbacd801867eec46b6cd755f8a6145e94289ba69d26f1a41184104e"
+    },
+    {
+      "path": "server/ssr/renderer/testRendererArtifact.ts",
+      "hash": "0edd7b95edaaa06b05c0cb1bf3d59bce9c98d129145c231c88936a98e5ff53de"
+    },
+    {
+      "hash": "32000694029356fa766f3ddc88862a0d4d21525b41d568c6dd3b4e8d3296b26b",
+      "path": "server/ssr/telemetry.ts"
+    },
+    {
+      "hash": "4f706d9285bfe4810c21aa5886026b1589c1cc5b3e8db5235062a6d236348ccf",
+      "path": "server/typings/wsf.ts"
+    },
+    {
+      "hash": "d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
+      "path": "server/vite.config.ts"
+    },
+    {
+      "hash": "3bdfce792293f65bad7d02c6f8f0b1795dbf177e7e11c1bd210fb5128d13477d",
+      "path": "server/vite.renderer.config.ts"
+    },
+    {
+      "hash": "4bb0a66f33cc1d0304740497700fbf1ca4ffdf4f9fc5b3f81a8f171c35d0d37a",
+      "path": "shared/api/schedules.ts"
+    },
+    {
+      "hash": "f76f96c7b599afae52dd62b71b67b7cd07b098a44838dc97d8369ed00514cd5b",
+      "path": "shared/contracts/addressSuggestions.ts"
+    },
+    {
+      "hash": "8fcfe155cfc7e929923f94c018adea8ca2972e658ba792dbe0329c6bce971d55",
+      "path": "shared/contracts/admin.ts"
+    },
+    {
+      "hash": "6c8b960ce6968f683c40d61fbd32182b78124215fba16b066ff19eec67e322bf",
+      "path": "shared/contracts/ads.ts"
+    },
+    {
+      "hash": "fdd3990c8a35037a52bafd41f61dd9dcef6d9ac6a02289c4f70808c631a35cc4",
+      "path": "shared/contracts/api.ts"
+    },
+    {
+      "path": "shared/contracts/backendOperations.ts",
+      "hash": "132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591"
+    },
+    {
+      "hash": "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
+      "path": "shared/contracts/bulletins.ts"
+    },
+    {
+      "hash": "b6c8dafc686f46ba501a1c0473266222e47e8856b4e8a002ddd602a770969277",
+      "path": "shared/contracts/cameraDetection.ts"
+    },
+    {
+      "hash": "d55483adec5177f1956d9d711d88d83d7e1f9dabafb65d916fb410208d2fecd1",
+      "path": "shared/contracts/cameraFrames.ts"
+    },
+    {
+      "hash": "3254e8262ff3546a0407e1c5dd53ca890f99bdad13bd97ea3c3e82e957abbbd4",
+      "path": "shared/contracts/cameras.ts"
+    },
+    {
+      "hash": "b8ad6d3e22c6d619fe17ed4d57ce9f846697cab4771109c58843f05e800ad182",
+      "path": "shared/contracts/fares.ts"
+    },
+    {
+      "hash": "387507d34e5c8782cfdd52b1df52e5ca351f8c47619d367517e422461126447c",
+      "path": "shared/contracts/iosMigration.ts"
+    },
+    {
+      "hash": "02cdcd0e7af7e3bc731a59bc14e313b72c98c0df1e325cffe8ba1aba6306f11f",
+      "path": "shared/contracts/json.ts"
+    },
+    {
+      "hash": "194e4f8642ebe0f0513b406fd5cabe48fcb5f23bbec6b3caee01f2a4a4dbceea",
+      "path": "shared/contracts/leaderboards.ts"
+    },
+    {
+      "hash": "e01e3b3a7fc22cbf97611fd86c49c445c2ac05470ab69b4ae1ac7a738d310b6c",
+      "path": "shared/contracts/openaiCameraDiagnostics.ts"
+    },
+    {
+      "hash": "b5c216936ab95d3acdc345333d65ac584c123eac71d1c26dddcb0f0698341129",
+      "path": "shared/contracts/ota.ts"
+    },
+    {
+      "hash": "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+      "path": "shared/contracts/publicApiOperations.ts"
+    },
+    {
+      "hash": "d15234747ff33c760994c4937f36f1537f104ccb396ecf60d3c13a1a9fa92ef7",
+      "path": "shared/contracts/routes.ts"
+    },
+    {
+      "hash": "c9d013ad202c33694ea33651ab6b8721f60a36416a2c1f5a8bdc1941e9821194",
+      "path": "shared/contracts/sailingRecommendations.ts"
+    },
+    {
+      "hash": "20e299a15d0f4eba33a7ecda5afb33d2866d8619c176056f55ad8ccdde141faf",
+      "path": "shared/contracts/schedules.ts"
+    },
+    {
+      "hash": "bcf81bf4dc6f2d134559a120a967f14ae953d53e40660ea54e58c59c12324825",
+      "path": "shared/contracts/ssr.ts"
+    },
+    {
+      "hash": "6c6a4f282d12417a004e6d24cb4f01a67cd54bc3ebb88847e037c0b354478b7b",
+      "path": "shared/contracts/ssrDocument.ts"
+    },
+    {
+      "hash": "444698e76d60d607d94153d0c2b869f8b1170d9321fcf217239c541df581a832",
+      "path": "shared/contracts/ssrRenderer.ts"
+    },
+    {
+      "hash": "ec359ce2277bcb31d7c7b3d0b1b2271b3607d4e595bbbcaee7b48abd00250a76",
+      "path": "shared/contracts/ssrRouting.ts"
+    },
+    {
+      "hash": "f74633bfbfffec2e64157ad75c3cc71e0386e5c86d44d6cf09657cc23556469c",
+      "path": "shared/contracts/supporter.ts"
+    },
+    {
+      "hash": "62f617944d1feddd4f4e8f8d9988d153c28f7cb060e4df0b174fc7e7f4168d7c",
+      "path": "shared/contracts/terminalLocations.ts"
+    },
+    {
+      "hash": "f748a28f1ae76a1e838730d5b05b43df956330869c1522cc87a94e42b93cce59",
+      "path": "shared/contracts/terminals.ts"
+    },
+    {
+      "hash": "f246df2341cead39534589f1b9e44572c069d414bfcd5b5fc059753a0617b563",
+      "path": "shared/contracts/tickets.ts"
+    },
+    {
+      "hash": "cc97070ee0ec110c0c178a996eadf98b29625a069d4168572aeca36d1913b45c",
+      "path": "shared/contracts/user.ts"
+    },
+    {
+      "hash": "c9130a679a4dc58a029f373171b1a48b2bab56e37d9b8a33facae3cd4c5aeae9",
+      "path": "shared/contracts/vessels.ts"
+    },
+    {
+      "hash": "f549aa3d31c74ca42b427db3c92c361ed9f8b9e4021794ab2f7f8b473e5bfb9b",
+      "path": "shared/data/boardingRules.ts"
+    },
+    {
+      "hash": "e86ca26ec9c3b4f05f8e935658dcf5ee92dfc90a8c463a62cb4eb9b710cd2127",
+      "path": "shared/lib/alertSubscriptions.ts"
+    },
+    {
+      "hash": "52bbacd87821378d54eca38d7cc96abb393821702726fb3cefcb07b9b2533ffa",
+      "path": "shared/lib/arrays.ts"
+    },
+    {
+      "hash": "5e25ca5e8cfaebbe91a359a505e2718926dfeab4dd3da7147e925e38572ed783",
+      "path": "shared/lib/bulletins.ts"
+    },
+    {
+      "hash": "ea8f4af053445baa7dba93e2a4a15ea6d3a270d8f8c5b8c3bfa09422b711f040",
+      "path": "shared/lib/cameraDetection.ts"
+    },
+    {
+      "hash": "947d3cdcbe6d05bd0021b158e177b61238966f86739a9f06f776ed8d22567e2c",
+      "path": "shared/lib/cameraDetectionConfig.ts"
+    },
+    {
+      "hash": "049dd33987cfb6e4f93f374f2201bf22ce112f337591647c2189988071ddd4de",
+      "path": "shared/lib/fareCollectionPolicy.ts"
+    },
+    {
+      "hash": "7d1775f2c7105bff9daab4918ea2a0a551651733b924dd160b6d0c24eb78f833",
+      "path": "shared/lib/fareDefaults.ts"
+    },
+    {
+      "hash": "453ab024dcbf7ce1f4c98f51186fb28d620d0006660d30df41bd9cf27a8d9ba2",
+      "path": "shared/lib/fares.ts"
+    },
+    {
+      "hash": "6d20ab83f0bd0190a1d91b11cb6bffb17ba5be55dd8d3c5287728ee4cf916318",
+      "path": "shared/lib/freshness.ts"
+    },
+    {
+      "hash": "f6d0feb4698695742310d790f125121884752946c37ba5a6bb7ff86c6029574b",
+      "path": "shared/lib/identity.ts"
+    },
+    {
+      "hash": "e9e682ebd9dde8b852f9e83510b9df84cb433fc43b666139d9a6a3a675aa1cd0",
+      "path": "shared/lib/leaderboardAutomaticClock.ts"
+    },
+    {
+      "hash": "0a66a44118ab2ae9fb69b399a14531dec38c6cb7bed6eb92cd04b2c272b09d1b",
+      "path": "shared/lib/leaderboardAutomaticContracts.ts"
+    },
+    {
+      "hash": "1e08cd95628614ed2bd8734faf6acc1f60b459782d3dadc322f45b93c4413570",
+      "path": "shared/lib/math.ts"
+    },
+    {
+      "hash": "6d04f60652d641533e50b65ebcdf45f65dec556ebf85c0db4fbeea490effe36a",
+      "path": "shared/lib/objects.ts"
+    },
+    {
+      "hash": "5bf53b3553c3c054f672c9c0edbb598e2fdc03e8fb66a33b2cfc7eace5cb61bd",
+      "path": "shared/lib/observability.ts"
+    },
+    {
+      "hash": "92c845146dcf0bd944f211d03ee97267d7f58cd45ec3e07d8b1e79d19f613130",
+      "path": "shared/lib/ota.ts"
+    },
+    {
+      "hash": "8fe145fb643dbea2e3c5e53668949a56e0b87e0c8337077e212f5e4bd347ec2e",
+      "path": "shared/lib/projectedTiming.ts"
+    },
+    {
+      "hash": "b3fff7b42bab5c17913bdea25668b058bf9dc66868140bfbb5bed81f342af750",
+      "path": "shared/lib/sailingRecommendationResponse.ts"
+    },
+    {
+      "hash": "ad45087a750c1655c2230910aead98bb25bd7402f9c0b5fb7c2dca43ae89145b",
+      "path": "shared/lib/sailingRecommendationRevision.ts"
+    },
+    {
+      "hash": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+      "path": "shared/lib/seo.ts"
+    },
+    {
+      "hash": "4801f2df2b3081940162d41aeaa29bebddcfb9f85de5f8a9ec2b841f3d1bfd81",
+      "path": "shared/lib/ssrAdPlacement.ts"
+    },
+    {
+      "hash": "907d7b75140c3fd3698ad2dc9c7882f3afdbd8eeb4a338011a7ce8b1fc91779b",
+      "path": "shared/lib/ssrCachePolicy.ts"
+    },
+    {
+      "hash": "46503d1ae6910183faaedff397a41987d1da124252692e76e0aab80ce427ecdb",
+      "path": "shared/lib/ssrDocumentTemplate.ts"
+    },
+    {
+      "hash": "8980314909a8bbf55a65ebc4e3264fedbe33b53bd1b231b70e9da7a5053d7343",
+      "path": "shared/lib/ssrQueryPolicy.ts"
+    },
+    {
+      "hash": "3fc876411d13996c7452c0db93bc375b0e7b942b8c674e350320eccc4c605f0a",
+      "path": "shared/lib/ssrRefreshWindow.ts"
+    },
+    {
+      "hash": "dd3cce8d0ecdb84d162cd1c65423c40c7b5c3817608fad0cc4281aa4b90d9a9f",
+      "path": "shared/lib/ssrRouteMatch.ts"
+    },
+    {
+      "hash": "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+      "path": "shared/lib/ssrRoutes.ts"
+    },
+    {
+      "hash": "887c3c5db2cd3e0a2b84391c93ffad848af47bcb6a3c66975fb5849716ecdc0b",
+      "path": "shared/lib/ssrSailingDay.ts"
+    },
+    {
+      "hash": "99fd289dbd812145331fd8b0a49bd2da6915c87c6345ccada2a2fb1e8490d652",
+      "path": "shared/lib/ssrStream.ts"
+    },
+    {
+      "hash": "c2bd5072843a6051a135e9acb78c5e4096404f8d3c8bfd83163d6d798eb3d6c7",
+      "path": "shared/lib/ssrValidation.ts"
+    },
+    {
+      "hash": "a32fb78ea3c89730ee8a9879878c9cbc9ae6c51ac0841dcf611d01ad635ed827",
+      "path": "shared/lib/strings.ts"
+    },
+    {
+      "hash": "c378ce750b2e0b49a599f257637846a0709a3135dd273b07968538129f191e6f",
+      "path": "shared/lib/terminalSorting.ts"
+    },
+    {
+      "hash": "cd5c74f180d92e5b0acfbf66cab06b7bd0b90a32cfed11d75975880ef6ad8310",
+      "path": "shared/lib/tickets.ts"
+    },
+    {
+      "hash": "b1c51a025c13a145d5d073ebcbd743ca21212c33288013ecba26eabb5a05a7e1",
+      "path": "shared/lib/tidalCancellationRisk.ts"
+    },
+    {
+      "hash": "bb8f164a510bd758c33179282029cb4be4bfe2bb325bd60085c256f0f0fd2ac0",
+      "path": "shared/lib/timing.ts"
+    }
+  ],
+  "warning": "updating this fixture is a semantic backend source review action; normal inventory writes never update it"
+}

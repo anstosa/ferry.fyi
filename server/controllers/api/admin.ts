@@ -3,6 +3,7 @@ import { isObject } from "shared/lib/objects";
 
 import { adminAdsRouter } from "./admin/ads";
 import { requireOwnerAdmin } from "./admin/authorization";
+import { createCameraDetectionAiRouter } from "./admin/cameraDetectionAi";
 import { requireTypedConfirmation } from "./admin/confirmation";
 import { adminContentRouter } from "./admin/content";
 import { adminFeaturesRouter } from "./admin/features";
@@ -44,7 +45,9 @@ adminRouter.use("/content", adminContentRouter);
 adminRouter.use("/tickets", adminTicketsRouter);
 adminRouter.use("/terminal-locations", adminTerminalLocationsRouter);
 adminRouter.use("/features", adminFeaturesRouter);
+// keep private diagnostics out of the public debug router and production
 if (process.env.NODE_ENV === "development") {
+  adminRouter.use("/camera-detection", createCameraDetectionAiRouter());
   adminRouter.use("/camera-detection", createCameraDetectionDebuggerRouter());
 }
 

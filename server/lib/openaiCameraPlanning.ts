@@ -13,6 +13,11 @@ import type {
 export { OPENAI_CAMERA_SLOT_MS };
 export const OPENAI_CAMERA_VALIDATION_MS = 15 * 60_000;
 
+export type OpenaiCameraMetadata = Record<
+  string,
+  { orderFromTerminal: number }
+>;
+
 const occupancyScores: Record<OpenaiCameraOccupancy, number> = {
   empty: 0,
   low: 0.25,
@@ -83,20 +88,18 @@ export const getOpenaiCameraSlot = (now: number): number =>
 export const getOpenaiPredepartureSlot = (departureAt: number): number =>
   (Math.ceil(departureAt / OPENAI_CAMERA_SLOT_MS) - 1) * OPENAI_CAMERA_SLOT_MS;
 
-// derive the reviewed scan set without changing the public detector
-export const getOpenaiCameraDefinitions = (): OpenaiCameraDefinition[] => {
-  const data = detectionData as unknown as CameraDetectionAreasConfig;
-  const metadata = cameraMetadata as Record<
-    string,
-    { orderFromTerminal: number }
-  >;
+// derive reviewed scan definitions from an explicit canonical snapshot
+export const buildOpenaiCameraDefinitions = (
+  data: CameraDetectionAreasConfig,
+  metadata: OpenaiCameraMetadata = cameraMetadata as OpenaiCameraMetadata
+): OpenaiCameraDefinition[] => {
   const definitions: OpenaiCameraDefinition[] = [];
   // preserve explicit enablement and reviewed regions
   for (const cameraId of data.cameraIds) {
     const config = data.cameras[cameraId];
     // never silently activate unreviewed cameras
     if (
-      !config.reviewed ||
+      config.reviewed !== true ||
       config.detectionEnabled === false ||
       !config.allowedAreas.length
     ) {
@@ -145,6 +148,12 @@ export const getOpenaiCameraDefinitions = (): OpenaiCameraDefinition[] => {
       left.order - right.order
   );
 };
+
+// retain the static scheduled compatibility wrapper
+export const getOpenaiCameraDefinitions = (): OpenaiCameraDefinition[] =>
+  buildOpenaiCameraDefinitions(
+    detectionData as unknown as CameraDetectionAreasConfig
+  );
 
 // aggregate coarse occupancy without inventing merged motion measurements
 export const aggregateOpenaiCameraLanes = (

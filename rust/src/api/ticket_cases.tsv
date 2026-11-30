@@ -1,0 +1,12 @@
+case	method	path	auth	lookup	status	x_robots_tag	www_authenticate	envelope	body_kind	lookup_calls	subject	ticket_id
+anonymous_success	GET	/api/tickets/opaque-fixture	anonymous	found	200	-	-	route	ticket	1	-	opaque-fixture
+authenticated_success	GET	/api/tickets/opaque-fixture	authenticated	found	200	-	-	route	ticket	1	auth0|fixture	opaque-fixture
+subjectless_is_anonymous	GET	/api/tickets/opaque-fixture	subjectless	found	200	-	-	route	ticket	1	-	opaque-fixture
+head_alias	HEAD	/api/tickets/opaque%2Dfixture/	anonymous	found	200	-	-	route	ticket	1	-	opaque-fixture
+missing_ticket	GET	/api/tickets/missing-fixture	anonymous	missing	404	noindex, noarchive	-	route	not-found	1	-	missing-fixture
+upstream_unavailable	GET	/api/tickets/opaque-fixture	anonymous	unavailable	503	noindex, noarchive	-	route	unavailable	1	-	opaque-fixture
+upstream_without_status	GET	/api/tickets/opaque-fixture	anonymous	unavailable-no-status	503	noindex, noarchive	-	route	unavailable-no-status	1	-	opaque-fixture
+lookup_error	GET	/api/tickets/opaque-fixture	anonymous	error	500	noindex, noarchive	-	error-handler	internal-error	1	-	opaque-fixture
+invalid_bearer	GET	/api/tickets/opaque-fixture	invalid	unused	401	noindex, noarchive	Bearer realm="fixture"	error-handler	unauthorized	0	-	-
+revoked_bearer	GET	/api/tickets/opaque-fixture	revoked	unused	401	noindex, noarchive	-	route	unauthorized	0	-	-
+revocation_error	GET	/api/tickets/opaque-fixture	revocation-error	unused	500	noindex, noarchive	-	error-handler	internal-error	0	-	-

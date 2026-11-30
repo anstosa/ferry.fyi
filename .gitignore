@@ -9,9 +9,13 @@ node_modules/
 # build
 dist/
 .cache/
+/rust/target/
+/rust/runtime/target/
 
 # testing
 latest.dump
+/core
+/core.*
 .pytest_cache/
 test-results/
 .omx/performance/

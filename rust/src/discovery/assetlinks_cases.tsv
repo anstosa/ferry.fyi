@@ -1,0 +1,3 @@
+assetlinks-get	GET	/.well-known/assetlinks.json
+assetlinks-head	HEAD	/.well-known/assetlinks.json?source=fixture
+assetlinks-alias	GET	/.WELL-KNOWN/ASSETLINKS.JSON/

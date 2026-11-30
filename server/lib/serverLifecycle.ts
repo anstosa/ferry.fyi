@@ -7,6 +7,7 @@ import type { ReadinessController } from "./serverRuntime";
 export const APPLICATION_DRAIN_TIMEOUT_MS = 25_000;
 
 export class BackgroundRegistry {
+  private readonly abortableControllers = new Set<AbortController>();
   private readonly jobs = new Set<Pick<Job, "cancel">>();
   private readonly promises = new Set<Promise<unknown>>();
   private readonly timers = new Set<NodeJS.Timeout>();
@@ -42,6 +43,28 @@ export class BackgroundRegistry {
     return this.trackPromise(task());
   }
 
+  // register one task with a drain-owned abort signal
+  runAbortableTask<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    // reject without invoking work after drain starts
+    if (this.stopping) {
+      return Promise.reject(new Error("server_draining"));
+    }
+    const controller = new AbortController();
+    this.abortableControllers.add(controller);
+    let started: Promise<T>;
+    try {
+      started = Promise.resolve(task(controller.signal));
+    } catch (error) {
+      // normalize synchronous task failures as tracked rejections
+      started = Promise.reject(error);
+    }
+    const promise = this.trackPromise(started);
+    promise
+      .finally(() => this.abortableControllers.delete(controller))
+      .catch(() => undefined);
+    return promise;
+  }
+
   trackTimer(timer: NodeJS.Timeout): NodeJS.Timeout {
     if (this.stopping) {
       clearTimeout(timer);
@@ -53,6 +76,10 @@ export class BackgroundRegistry {
 
   async stop(deadlineAt: number): Promise<boolean> {
     this.stopping = true;
+    // notify tracked cooperative tasks before awaiting them
+    for (const controller of this.abortableControllers) {
+      controller.abort(new Error("server_draining"));
+    }
     for (const timer of this.timers) {
       clearTimeout(timer);
     }

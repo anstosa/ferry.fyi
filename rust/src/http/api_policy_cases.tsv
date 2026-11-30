@@ -1,0 +1,54 @@
+ads-head-direct	direct	hEaD	/API/ADS/click	-	-	-	-	-
+ads-options-direct	direct	OPTIONS	/api/ads	-	-	-	-	-
+ads-lookalike	direct	GET	/api/adspace	-	-	-	-	-
+paid-descendant	direct	PATCH	/api/Sailing-Recommendations/address-suggestions	-	-	-	-	-
+paid-lookalike	direct	GET	/API/Sailing-RecommendationsExtra	-	-	-	-	-
+native-descendant	direct	DELETE	/API/Leaderboards/Native/candidates	-	-	-	-	-
+native-lookalike	direct	GET	/api/leaderboards/natives	-	-	-	-	-
+ota-case-query	class	POST	/API/OTA/check?version=test	-	-	-	-	-
+ota-repeat-mount	class	POST	/API/api/OTA/check	-	-	-	-	-
+ota-repeat-direct	direct	POST	/API/api/OTA/check	-	-	-	-	-
+ota-fallback	class	POST	-	/OTA/check?version=test	-	-	-	-
+ota-old-path-shadow	class	POST	/api/features	/ota	-	-	-	-
+ota-lookalike	class	POST	/api/ota-info	-	-	-	-	-
+ota-no-decoding	class	POST	/api/%6fta	-	-	-	-	-
+refresh-post	direct	pOsT	/api/Vessels/refresh	-	-	-	-	-
+refresh-get	direct	GET	/api/vessels/refresh	-	-	-	-	-
+bulletin-refresh	direct	POST	/api/terminals/bulletins/refresh	-	-	-	-	-
+bulletin-slash	direct	POST	/api/terminals/bulletins/refresh/	-	-	-	-	-
+ticket-history	direct	GET	/api/TICKETS/lookup	-	-	-	-	-
+ticket-unicode-fold	direct	POST	/api/ticKets	-	-	-	-	-
+migration	direct	POST	/ios-migration/claim	-	-	-	-	-
+report	direct	GET	/ad-reports/claim	-	-	-	-	-
+user-delete	direct	DELETE	/api/user	-	-	-	-	-
+user-delete-child	direct	DELETE	/api/user/profile	-	-	-	-	-
+admin	direct	GET	/api/admin	-	-	-	-	-
+features-self	direct	GET	/api/features/me	-	-	-	-	-
+features-self-slash	direct	GET	/api/features/me/	-	-	-	-	-
+checkins-descendant	direct	GET	/api/leaderboards/checkins/42	-	-	-	-	-
+checkins-exact	direct	GET	/api/leaderboards/checkins	-	-	-	-	-
+preferences-prefix	direct	GET	/api/leaderboards/preferencesExtra	-	-	-	-	-
+account	direct	OPTIONS	/api/leaderboards/account	-	-	-	-	-
+schedule-post	direct	POST	/api/schedule	-	-	-	-	-
+schedule-patch	direct	PATCH	/api/schedule	-	-	-	-	-
+unknown-doubleslash	direct	GET	/api//ota	-	-	-	-	-
+root-mount	direct	GET	/API	-	-	-	-	-
+body-invalid	early-error	POST	/api/ads/events	-	400	-	-	-
+body-oversize	early-error	POST	/api/schedule	-	413	-	Bearer	Other
+body-media-ota	early-error	POST	/API/OTA/check?version=test	-	415	-	-	-
+ota-forwarded-handler-error	early-error	POST	/API/OTA/manifest?version=test	-	415	-	-	-
+webhook-oversize	early-error	POST	/api/supporter/revenuecat/webhook/sandbox	-	413	-	-	-
+unauthorized-exact	late-error	GET	/api/user	-	401	-	Bearer fixture	Basic fixture
+unauthorized-lowercase	late-error	GET	/api/user	-	401	-	NULL	Basic fixture
+unauthorized-nonstring	late-error	GET	/api/user	-	401	-	NONSTRING	Basic fixture
+unauthorized-empty	late-error	GET	/api/user	-	401	-	EMPTY	Basic fixture
+unauthorized-ota	early-error	GET	/api/ota	-	401	-	-	Bearer fixture
+numeric-fallback	late-error	GET	/api/user	-	STRING	413	-	-
+unknown-status-primary	early-error	GET	/api/user	-	402	413	-	-
+invalid-status-primary	early-error	GET	/api/user	-	NaN	400	-	-
+unlisted-forbidden	late-error	DELETE	/api/user	-	403	-	-	-
+unlisted-not-found	late-error	GET	/api/user	-	404	-	-	-
+no-error-object	early-error	GET	/api/user	-	-	-	-	-
+terminal-not-found	late-notfound	GET	/api/unknown	-	-	-	-	-
+ota-root-miss-after-wrap	late-notfound	GET	/api/ota	-	-	-	-	-
+ota-not-found-after-wrap	late-notfound	GET	/api/ota/unknown	-	-	-	-	-

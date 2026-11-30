@@ -76,6 +76,69 @@ RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --network-timeout 600000
 
+# build the candidate against the same glibc family as the renderer image
+FROM rust:1.97.1-bookworm AS rust-native
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY . .
+# fetch only the locked dependency graph; the audited linker itself runs offline
+RUN <<'BUILD_RUST'
+set -eu
+toolchain="$(rustc --print sysroot)"
+export PATH="$toolchain/bin:$PATH"
+export CARGO_HOME=/root/.cargo
+cargo fetch --locked --manifest-path rust/runtime/Cargo.toml
+python3 -I -B - <<'PY'
+import runpy
+import shutil
+import tempfile
+from pathlib import Path
+
+output = Path("/out")
+output.mkdir()
+with tempfile.TemporaryDirectory(prefix="ferry-rust-build-") as scratch:
+    binary = runpy.run_path("/app/rust/runtime/launch.py")["build"](
+        Path(scratch), optimized=True
+    )
+    shutil.copyfile(binary, output / "ferry-server")
+    (output / "ferry-server").chmod(0o755)
+PY
+BUILD_RUST
+
+# explicitly selected passive candidate; do not change the legacy default stage
+FROM node:24-bookworm-slim AS rust-runtime
+WORKDIR /app
+ARG RELEASE_VERSION=UNKNOWN
+ARG RDS_CA_BUNDLE_SHA256
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+# include the public digest in the cache key so trust rotation cannot reuse stale roots
+RUN --mount=type=secret,id=rds_ca_bundle,required=true \
+    set -eu; \
+    case "$RDS_CA_BUNDLE_SHA256" in *[!0-9a-f]*) exit 1;; esac; \
+    test "${#RDS_CA_BUNDLE_SHA256}" -eq 64; \
+    printf '%s  %s\n' "$RDS_CA_BUNDLE_SHA256" /run/secrets/rds_ca_bundle | sha256sum -c -; \
+    install -m 0644 /run/secrets/rds_ca_bundle /etc/ssl/certs/ferry-rds-ca.pem
+COPY --from=rust-native /out/ferry-server ./bin/ferry-server
+COPY --from=build /app/dist/client ./dist/client
+COPY --from=build /app/dist/ssr/entry-server.mjs ./dist/ssr/entry-server.mjs
+COPY --from=build /app/dist/server/renderer-process.mjs ./dist/server/renderer-process.mjs
+COPY --from=build /app/dist/server/renderer-process.json ./dist/server/renderer-process.json
+ENV NODE_ENV=production \
+    PROCESS_ROLE=web \
+    RUN_SCHEDULER=false \
+    PORT=4040 \
+    BASE_URL=https://ferry.fyi \
+    RELEASE_VERSION=${RELEASE_VERSION} \
+    FERRY_RDS_CA_BUNDLE=/etc/ssl/certs/ferry-rds-ca.pem \
+    FERRY_RELEASE_ROOT=/app/dist \
+    FERRY_RENDERER_NODE=/usr/local/bin/node
+USER node
+RUN --network=none /app/bin/ferry-server --verify-disposable-forecast-compute
+EXPOSE 4040
+CMD ["/app/bin/ferry-server", "--serve-production"]
+
 FROM node:24-bookworm-slim AS runtime
 
 WORKDIR /app

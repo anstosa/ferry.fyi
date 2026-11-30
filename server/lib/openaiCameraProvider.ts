@@ -11,6 +11,7 @@ const DEFAULT_MAX_OUTPUT_TOKENS = 4_000;
 const MAX_IMAGES = 32;
 const MAX_LANES_PER_IMAGE = 64;
 const MAX_BASE64_CHARACTERS = 40_000_000;
+const DEFAULT_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const OCCUPANCY_STATES = ["empty", "low", "high", "full"] as const;
 const IMAGE_DETAILS = ["auto", "low", "high", "original"] as const;
@@ -24,6 +25,16 @@ export interface OpenaiCameraProviderOptions {
   timeoutMs?: number;
   detail?: ImageDetail;
   maxOutputTokens?: number;
+  maxResponseBytes?: number;
+}
+
+export interface OpenaiCameraProviderTrace {
+  beforeRequest: (body: Buffer) => Promise<void>;
+  onResponse: (
+    evidence: string,
+    httpStatus: number,
+    complete?: boolean
+  ) => Promise<void>;
 }
 
 interface OpenaiResponseEnvelope {
@@ -87,6 +98,8 @@ function validateOptions(options: OpenaiCameraProviderOptions): void {
   }
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxOutputTokens = options.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+  const maxResponseBytes =
+    options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   // keep local resource settings finite and positive
   if (
     !Number.isSafeInteger(timeoutMs) ||
@@ -95,10 +108,128 @@ function validateOptions(options: OpenaiCameraProviderOptions): void {
     !Number.isSafeInteger(maxOutputTokens) ||
     maxOutputTokens <= 0 ||
     maxOutputTokens > 100_000 ||
+    !Number.isSafeInteger(maxResponseBytes) ||
+    maxResponseBytes <= 0 ||
+    maxResponseBytes > DEFAULT_MAX_RESPONSE_BYTES ||
     !IMAGE_DETAILS.includes(options.detail ?? "auto")
   ) {
     throw new Error("OpenAI camera provider configuration is unavailable");
   }
+}
+
+// recognize response properties that can carry credentials
+function isSecretKey(key: string): boolean {
+  return /authorization|api.?key|token|password|secret/i.test(key);
+}
+
+// recursively remove secret-shaped response fields and configured key values
+function sanitizeEvidenceValue(value: unknown, apiKey: string): unknown {
+  // redact configured key occurrences from provider strings
+  if (typeof value === "string") {
+    return value.split(apiKey).join("[redacted]");
+  }
+  // sanitize every array member
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeEvidenceValue(item, apiKey));
+  }
+  // retain scalar json values unchanged
+  if (!isRecord(value)) {
+    return value;
+  }
+  const sanitized: Record<string, unknown> = {};
+  // omit values from credential-shaped fields
+  for (const [key, child] of Object.entries(value)) {
+    sanitized[key] = isSecretKey(key)
+      ? "[redacted]"
+      : sanitizeEvidenceValue(child, apiKey);
+  }
+  return sanitized;
+}
+
+// produce inert bounded trace evidence from the one response byte array
+function sanitizeResponseEvidence(bytes: Buffer, apiKey: string): string {
+  const text = bytes.toString("utf8").split(apiKey).join("[redacted]");
+  try {
+    return JSON.stringify(sanitizeEvidenceValue(JSON.parse(text), apiKey));
+  } catch {
+    // redact common secret assignments in malformed text
+    return text.replace(
+      /((?:authorization|api.?key|token|password|secret)\s*[=:]\s*)[^\s,;]+/gi,
+      "$1[redacted]"
+    );
+  }
+}
+
+// cancel a reader without allowing cleanup failures to replace the result
+function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>): void {
+  reader.cancel().catch(() => undefined);
+}
+
+// race one stream read against caller and timeout cancellation
+function readResponseChunk(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  signal: AbortSignal
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  // fail before allocating a listener for cancelled work
+  if (signal.aborted) {
+    return Promise.reject(new Error("response read cancelled"));
+  }
+  return new Promise((resolve, reject) => {
+    // reject the pending read when the composed signal aborts
+    const cancel = () => {
+      reject(new Error("response read cancelled"));
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    reader.read().then(
+      // detach the listener after a successful read
+      (result) => {
+        signal.removeEventListener("abort", cancel);
+        resolve(result);
+      },
+      // detach the listener after a failed read
+      (error: unknown) => {
+        signal.removeEventListener("abort", cancel);
+        reject(error);
+      }
+    );
+  });
+}
+
+// read one provider body with declared and streaming byte limits
+async function readBoundedResponse(
+  response: Response,
+  limit: number,
+  signal: AbortSignal
+): Promise<Buffer> {
+  const declared = Number(response.headers.get("content-length"));
+  // reject a declared oversize before accumulating bytes
+  if (Number.isFinite(declared) && declared > limit) {
+    await response.body?.cancel();
+    throw new Error("provider response exceeds the size limit");
+  }
+  // require one readable response body for every status
+  if (!response.body) {
+    throw new Error("provider response body is unavailable");
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // enforce the byte limit without trusting content length
+  while (true) {
+    const { done, value } = await readResponseChunk(reader, signal);
+    // finish only after the stream closes
+    if (done) {
+      break;
+    }
+    size += value.length;
+    // stop a chunked response at the first oversized chunk
+    if (size > limit) {
+      cancelReader(reader);
+      throw new Error("provider response exceeds the size limit");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, size);
 }
 
 // validate prompt cardinality before any paid request
@@ -438,6 +569,7 @@ export class OpenaiCameraProvider {
   private readonly timeoutMs: number;
   private readonly detail: ImageDetail;
   private readonly maxOutputTokens: number;
+  private readonly maxResponseBytes: number;
 
   // capture an explicit server-only provider configuration
   constructor(options: OpenaiCameraProviderOptions) {
@@ -448,12 +580,15 @@ export class OpenaiCameraProvider {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.detail = options.detail ?? "auto";
     this.maxOutputTokens = options.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+    this.maxResponseBytes =
+      options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   }
 
   // submit one bounded no-retry classification request
   async classify(
     images: OpenaiCameraPromptImage[],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    trace?: OpenaiCameraProviderTrace
   ): Promise<OpenaiCameraImageResult[]> {
     validateImages(images);
     // reject already-cancelled work before network access
@@ -480,6 +615,32 @@ export class OpenaiCameraProvider {
       clearTimeout(timeout);
       signal?.removeEventListener("abort", cancel);
     };
+    const requestBody = Buffer.from(
+      JSON.stringify(
+        buildRequestBody(this.model, images, this.detail, this.maxOutputTokens)
+      ),
+      "utf8"
+    );
+    // persist the exact immutable bytes before any provider dispatch
+    try {
+      // avoid an extra scheduling boundary for untraced scheduled calls
+      if (trace) {
+        await trace.beforeRequest(requestBody);
+      }
+    } catch {
+      cleanup();
+      throw new Error("OpenAI camera request failed");
+    }
+    // hook latency cannot bypass the configured request deadline
+    if (timedOut) {
+      cleanup();
+      throw new Error("OpenAI camera request timed out");
+    }
+    // reset or cancellation after persistence still prevents dispatch
+    if (signal?.aborted) {
+      cleanup();
+      throw new Error("OpenAI camera request was cancelled");
+    }
     let response: Response;
     // isolate transport failures from provider details
     try {
@@ -489,14 +650,7 @@ export class OpenaiCameraProvider {
           Authorization: `Bearer ${this.apiKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(
-          buildRequestBody(
-            this.model,
-            images,
-            this.detail,
-            this.maxOutputTokens
-          )
-        ),
+        body: requestBody,
         signal: abortController.signal,
       });
     } catch {
@@ -521,17 +675,28 @@ export class OpenaiCameraProvider {
       cleanup();
       throw new Error("OpenAI camera request was cancelled");
     }
-    // reject non-success status without reading or echoing its body
-    if (!response.ok) {
-      cleanup();
-      throw new Error("OpenAI camera request failed");
-    }
-    let payload: OpenaiResponseEnvelope;
-    // parse response json without retaining parser or body details
+    let responseBytes: Buffer;
+    // read every response status through the same bounded stream
     try {
-      payload = (await response.json()) as OpenaiResponseEnvelope;
+      responseBytes = await readBoundedResponse(
+        response,
+        this.maxResponseBytes,
+        abortController.signal
+      );
     } catch {
-      // distinguish a body-read timeout from malformed json
+      const evidence = JSON.stringify({ error: "response_read_failed" });
+      // retain a bounded status event without raw transport details
+      try {
+        // persist response evidence only for traced diagnostics
+        if (trace) {
+          await trace.onResponse(evidence, response.status, false);
+        }
+      } catch {
+        cleanup();
+        throw new Error("OpenAI camera request failed");
+      }
+      cleanup();
+      // distinguish a body-read timeout from an invalid response
       if (timedOut) {
         throw new Error("OpenAI camera request timed out");
       }
@@ -540,9 +705,19 @@ export class OpenaiCameraProvider {
         throw new Error("OpenAI camera request was cancelled");
       }
       throw new Error("OpenAI camera response is invalid");
-    } finally {
-      cleanup();
     }
+    const evidence = sanitizeResponseEvidence(responseBytes, this.apiKey);
+    // publish sanitized evidence derived from the same bounded bytes
+    try {
+      // persist response evidence only for traced diagnostics
+      if (trace) {
+        await trace.onResponse(evidence, response.status, true);
+      }
+    } catch {
+      cleanup();
+      throw new Error("OpenAI camera request failed");
+    }
+    cleanup();
     // reject a body read that completed after its deadline
     if (timedOut) {
       throw new Error("OpenAI camera request timed out");
@@ -550,6 +725,19 @@ export class OpenaiCameraProvider {
     // reject body data returned after caller cancellation
     if (signal?.aborted) {
       throw new Error("OpenAI camera request was cancelled");
+    }
+    // reject non-success only after retaining bounded sanitized evidence
+    if (!response.ok) {
+      throw new Error("OpenAI camera request failed");
+    }
+    let payload: OpenaiResponseEnvelope;
+    // parse strict provider json from the same response bytes
+    try {
+      payload = JSON.parse(
+        responseBytes.toString("utf8")
+      ) as OpenaiResponseEnvelope;
+    } catch {
+      throw new Error("OpenAI camera response is invalid");
     }
     let parsed: unknown;
     // parse the strict model output without exposing raw output

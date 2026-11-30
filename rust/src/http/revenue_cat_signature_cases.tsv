@@ -1,0 +1,25 @@
+normal	1700000000123	1700000000	t=1700000000,v1=TAG	valid	exact	yes
+uppercase	1700000000123	1700000000	t=1700000000,v1=UP	valid	exact	yes
+duplicate-last	1700000000123	1700000000	t=0,t=1700000000,v1=bad,v1=TAG	valid	exact	yes
+duplicate-last-invalid	1700000000123	1700000000	t=1700000000,v1=TAG,v1=bad	valid	exact	no
+ignored-assignment-tail	1700000000123	1700000000	t=1700000000=ignored,v1=TAG=ignored	valid	exact	yes
+codec-representation	1700000000123	1700000000	t=1700000000,v1=TAG	valid	changed	no
+past-inclusive	1700000300999	1700000000	t=1700000000,v1=TAG	valid	exact	yes
+past-expired	1700000301000	1700000000	t=1700000000,v1=TAG	valid	exact	no
+future-inclusive	1699999700000	1700000000	t=1700000000,v1=TAG	valid	exact	yes
+future-expired	1699999699999	1700000000	t=1700000000,v1=TAG	valid	exact	no
+exponent	1700000000000	1700000000	t=1.7e9,v1=TAG	valid	exact	yes
+hex-seconds	1700000000000	1700000000	t=0x6553f100,v1=TAG	valid	exact	yes
+hex-sign-forbidden	1700000000000	1700000000	t=+0x6553f100,v1=TAG	valid	exact	no
+part-and-number-trim	1700000000123	1700000000	 t= 1700000000 , v1=TAG 	valid	exact	yes
+tag-not-trimmed	1700000000123	1700000000	t=1700000000,v1= TAG	valid	exact	no
+key-not-trimmed	1700000000123	1700000000	t =1700000000,v1=TAG	valid	exact	no
+fraction	1700000000000	1700000000	t=1700000000.5,v1=TAG	valid	exact	no
+absent-timestamp	0	0	v1=TAG	valid	exact	no
+present-empty-timestamp	0	0	t=,v1=TAG	valid	exact	yes
+negative-zero	0	0	t=-0,v1=TAG	valid	exact	yes
+negative-floor-valid	-1	-301	t=-301,v1=TAG	valid	exact	yes
+negative-floor-stale	-1	300	t=300,v1=TAG	valid	exact	no
+oversized-integer	1700000000000	1700000000	t=9007199254740992,v1=TAG	valid	exact	no
+absent-authorization	1700000000000	1700000000	t=1700000000,v1=TAG	none	exact	no
+same-length-wrong-authorization	1700000000000	1700000000	t=1700000000,v1=TAG	wrong	exact	no

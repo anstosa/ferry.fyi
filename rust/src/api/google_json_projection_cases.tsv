@@ -1,0 +1,23 @@
+routes-primitive-root	{"ok":false,"reason":"no-route"}
+routes-scalar-steps	{"ok":true,"value":{"durationSeconds":601,"partialMatch":false,"routeRequestedAt":1790985600,"staticDurationSeconds":540,"trafficAware":true,"warnings":["Use caution"]}}
+routes-object-step-ferry	{"ok":false,"reason":"ferry-route-recursion"}
+routes-null-root	throws:TypeError
+routes-manual-before-null-route	{"ok":false,"reason":"origin-needs-correction"}
+routes-land-before-null-route	{"ok":true,"value":{"durationSeconds":601,"partialMatch":false,"routeRequestedAt":1790985600,"staticDurationSeconds":540,"trafficAware":true,"warnings":["Use caution"]}}
+routes-manual-empty-status	{"ok":true,"value":{"durationSeconds":601,"partialMatch":false,"routeRequestedAt":1790985600,"staticDurationSeconds":540,"trafficAware":true,"warnings":["Use caution"]}}
+routes-manual-null-code	{"ok":false,"reason":"origin-needs-correction"}
+routes-null-step	throws:TypeError
+routes-ferry-before-null-step	{"ok":false,"reason":"ferry-route-recursion"}
+places-normal	{"available":true,"suggestions":[{"address":"Synthetic address, Seattle, WA","placeId":"ChIJ_synthetic","primaryText":"Synthetic address","secondaryText":"Seattle, WA"}]}
+places-null-suggestions	{"available":true,"suggestions":[]}
+places-null-secondary	{"available":true,"suggestions":[{"address":"Synthetic address, Seattle, WA","placeId":"ChIJ_synthetic","primaryText":"Synthetic address","secondaryText":""}]}
+places-wrong-secondary	{"available":true,"suggestions":[]}
+places-over-limit	{"available":false,"suggestions":[]}
+places-scalar-root	{"available":false,"suggestions":[]}
+address-exact	"Seattle"
+address-expanded	null
+address-null	null
+sailing-coordinate	{"arrivingTerminalId":"5","bufferMinutes":15,"departingTerminalId":"14","mode":"drive","origin":{"kind":"coordinates","latitude":47.6,"longitude":-122.3}}
+sailing-address	{"arrivingTerminalId":"5","bufferMinutes":15,"departingTerminalId":"14","mode":"drive","origin":{"kind":"address","address":"Synthetic origin"}}
+sailing-expanded-origin	null
+sailing-wrong-buffer-type	null

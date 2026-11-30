@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const cancellationNotificationModel = vi.hoisted(() => ({
+const cancellationModel = vi.hoisted(() => ({
   sendCancellationNotifications: vi.fn(),
 }));
 
@@ -12,7 +12,7 @@ const forecastModel = vi.hoisted(() => ({
   updateEstimates: vi.fn(),
 }));
 
-const lifecycleNotificationModel = vi.hoisted(() => ({
+const lifecycleModel = vi.hoisted(() => ({
   sendSailingLifecycleNotifications: vi.fn(),
 }));
 
@@ -71,7 +71,7 @@ vi.mock("~/lib/logger", () => ({
   default: loggerModel,
 }));
 
-vi.mock("~/lib/cancellationNotifications", () => cancellationNotificationModel);
+vi.mock("~/lib/cancellationNotifications", () => cancellationModel);
 
 vi.mock("~/lib/delayNotifications", () => delayNotificationModel);
 
@@ -79,10 +79,7 @@ vi.mock("../../server/lib/forecastIsolation", () => ({
   updateEstimatesIsolated: forecastModel.updateEstimates,
 }));
 
-vi.mock(
-  "~/lib/sailingLifecycleNotifications",
-  () => lifecycleNotificationModel
-);
+vi.mock("~/lib/sailingLifecycleNotifications", () => lifecycleModel);
 
 vi.mock("~/lib/tides/updateForecasts", () => tideRefreshModel);
 
@@ -107,6 +104,7 @@ vi.mock("~/lib/wsf/updateTerminals", () => terminalModel);
 vi.mock("~/lib/wsf/updateVessels", () => vesselModel);
 
 const {
+  initializeWsfSeed,
   updateDaily,
   updateLong,
   updateScheduleCache,
@@ -118,11 +116,11 @@ describe("WSF refresh", () => {
   // reset mocks
   beforeEach(() => {
     vi.clearAllMocks();
-    cancellationNotificationModel.sendCancellationNotifications.mockResolvedValue(
+    cancellationModel.sendCancellationNotifications.mockResolvedValue(
       undefined
     );
     delayNotificationModel.sendDelayNotifications.mockResolvedValue(undefined);
-    lifecycleNotificationModel.sendSailingLifecycleNotifications.mockResolvedValue(
+    lifecycleModel.sendSailingLifecycleNotifications.mockResolvedValue(
       undefined
     );
     scheduleRefreshModel.updateSchedules.mockResolvedValue(undefined);
@@ -145,6 +143,69 @@ describe("WSF refresh", () => {
 
     expect(weatherRefreshModel.updateWeatherForecasts).toHaveBeenCalled();
     expect(forecastModel.updateEstimates).not.toHaveBeenCalled();
+  });
+
+  // verify the independent forecast overlap and start-rate guards
+  it("starts estimates without blocking short refresh and admits the next run at five minutes", async () => {
+    const schedules = [{ id: "fixture-sailing" }];
+    const estimate = Promise.withResolvers<void>();
+    const startedAt = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+    vesselModel.updateVesselStatus.mockResolvedValue(undefined);
+    capacityModel.updateCapacity.mockResolvedValue(schedules);
+    forecastModel.updateEstimates
+      .mockReturnValueOnce(estimate.promise)
+      .mockResolvedValueOnce(undefined);
+
+    try {
+      await updateShort();
+      expect(forecastModel.updateEstimates).toHaveBeenCalledExactlyOnceWith(
+        schedules
+      );
+
+      await updateShort();
+      expect(forecastModel.updateEstimates).toHaveBeenCalledOnce();
+      expect(loggerModel.info).toHaveBeenCalledWith(
+        "Skipped estimate refresh; previous refresh is still running"
+      );
+
+      estimate.resolve();
+      clock.mockReturnValue(startedAt + 299_999);
+      await updateShort();
+      expect(forecastModel.updateEstimates).toHaveBeenCalledOnce();
+      expect(loggerModel.info).toHaveBeenCalledWith(
+        "Skipped estimate refresh; recent refresh already ran"
+      );
+
+      clock.mockReturnValue(startedAt + 300_000);
+      await updateShort();
+      expect(forecastModel.updateEstimates).toHaveBeenCalledTimes(2);
+      expect(forecastModel.updateEstimates).toHaveBeenLastCalledWith(schedules);
+    } finally {
+      estimate.resolve();
+      clock.mockRestore();
+    }
+  });
+
+  // make readiness depend on synchronous hydration
+  it("marks WSF ready after seed hydration and never on hydrate failure", () => {
+    const failure = new Error("fixture seed failure");
+    // assert readiness is unpublished when hydration starts
+    seedModel.hydrateWsfSeed.mockImplementationOnce(() => {
+      expect(wsfApiModel.setWsfCoreReady).not.toHaveBeenCalled();
+    });
+
+    initializeWsfSeed();
+    expect(seedModel.hydrateWsfSeed).toHaveBeenCalledOnce();
+    expect(wsfApiModel.setWsfCoreReady).toHaveBeenCalledExactlyOnceWith(true);
+
+    // fail a separate invocation before readiness publication
+    seedModel.hydrateWsfSeed.mockImplementationOnce(() => {
+      throw failure;
+    });
+    expect(initializeWsfSeed).toThrow(failure);
+    expect(seedModel.hydrateWsfSeed).toHaveBeenCalledTimes(2);
+    expect(wsfApiModel.setWsfCoreReady).toHaveBeenCalledOnce();
   });
 
   // overlap guard
@@ -185,13 +246,13 @@ describe("WSF refresh", () => {
     expect(vesselModel.updateVesselStatus).toHaveBeenCalledOnce();
     expect(capacityModel.updateCapacity).toHaveBeenCalledOnce();
     expect(
-      cancellationNotificationModel.sendCancellationNotifications
+      cancellationModel.sendCancellationNotifications
     ).not.toHaveBeenCalled();
     expect(
       delayNotificationModel.sendDelayNotifications
     ).not.toHaveBeenCalled();
     expect(
-      lifecycleNotificationModel.sendSailingLifecycleNotifications
+      lifecycleModel.sendSailingLifecycleNotifications
     ).not.toHaveBeenCalled();
   });
 

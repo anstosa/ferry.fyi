@@ -7,7 +7,7 @@ It is intentionally small and reviewable: no third-party Terraform modules, no N
 
 - ECR repositories for the app image and detector image.
 - VPC with two public subnets, two reserved private app subnets, two private DB subnets, an internet gateway, a free S3 gateway endpoint, and no NAT gateway.
-- Optional public ALB with `/readyz` target-group checks on container port `4040`; ECS container liveness remains `/healthz`.
+- Optional public ALB with `/readyz` target-group checks on container port `4040`; the default Node ECS container check remains `/healthz`.
 - ACM DNS-validated certificate outputs for manual Cloudflare records.
 - ECS Fargate cluster without paid Container Insights, a singleton ARM64 web service, and an always-on x86 detector service.
 - Web task env: `PROCESS_ROLE=web`, `RUN_SCHEDULER=true`, and `CAR_DETECTION_ENDPOINT` pointing at private Cloud Map service discovery. The web process owns route notifications and recurring refresh jobs.
@@ -87,6 +87,38 @@ rollback is disabled. Database migrations run before service deployment, so an
 old task revision may be unsafe after a migration. Use the deployment workflow's
 captured task definitions, image digests, and migration-file range for a
 compatibility review before operator recovery.
+
+## Passive Rust candidate wiring
+
+`enable_rust_candidate_readiness` defaults to `false`. The default task
+definition therefore retains the existing Node `/healthz` health command and
+the `cloudflared` sidecar continues to wait for the web container's `HEALTHY`
+state.
+
+With that explicit opt-in, Terraform tells the candidate to start with
+`RUN_SCHEDULER=false`. It rejects an ALB or missing Cloudflare sidecar for
+this loopback-only image. The default legacy Node setting stays unchanged.
+The separate `rust-runtime` Docker target builds an optimized binary against
+the renderer's Debian family. Supply the reviewed public RDS CA bundle as a
+BuildKit secret named `rds_ca_bundle`; it is installed as trust material, not
+used as a credential. Pass the reviewed bundle's public digest as build
+argument `RDS_CA_BUNDLE_SHA256`; a mismatch stops the build. The regular
+deploy workflow still builds the legacy
+default target and does not select or deploy this image.
+
+A future, separately approved Rust candidate image may set the variable to
+`true` only when that immutable image contains `/app/bin/ferry-server`. The ECS
+health command then becomes the direct exec-form probe:
+
+```text
+CMD /app/bin/ferry-server --probe-ready 127.0.0.1:4040
+```
+
+This repository wiring is local candidate preparation only. It does not select
+a Rust image, enable scheduler ownership, satisfy the cold-cutover runbook, or
+authorize a plan, apply, task-definition registration, or deployment. Do not
+enable it in a tfvars file or production workspace until the candidate artifact,
+passive-readiness rehearsal, and production change have separate approval.
 
 ## RDS notes
 

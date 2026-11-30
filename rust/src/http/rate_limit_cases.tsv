@@ -1,0 +1,53 @@
+policy	paid-default	paid-provider	-
+policy	ad-default	ad-measurement	-
+policy	read-default	anonymous-read	-
+policy	sensitive-default	sensitive-lookup	-
+policy	refresh-default	upstream-refresh	-
+policy	ota-unlimited	ota	-
+policy	authenticated-specialized	authenticated	-
+policy	native-specialized	automatic-native	-
+policy	native-enroll-burst	enrollment-burst	-
+policy	native-enroll-daily	enrollment-daily	-
+policy	native-ip-burst	ip-burst	-
+policy	native-ip-daily	ip-daily	-
+policy	number-decimal	anonymous-read	12
+policy	number-leading-zero	anonymous-read	0024
+policy	number-plus	anonymous-read	+5
+policy	number-exponent	anonymous-read	3e2
+policy	number-fraction-invalid	anonymous-read	2.25
+policy	number-hex	anonymous-read	0x12
+policy	number-signed-hex-invalid	anonymous-read	+0x12
+policy	number-plus-after-prefix-invalid	anonymous-read	0x+12
+policy	number-octal	anonymous-read	0o20
+policy	number-binary	ip-daily	0B101
+policy	number-zero-invalid	anonymous-read	0
+policy	number-overflow-invalid	anonymous-read	9007199254740992
+policy	number-max-safe	anonymous-read	9007199254740991
+policy	number-infinite-invalid	anonymous-read	Infinity
+policy	number-js-space	anonymous-read	BOM
+policy	number-non-js-space	anonymous-read	NEL
+policy	number-empty-invalid	anonymous-read	EMPTY
+ip	ipv4	192.0.2.42
+ip	mapped-dotted	::ffff:192.0.2.42
+ip	mapped-hex	::FFFF:C000:22A
+ip	compatible-dotted	::192.0.2.42
+ip	compatible-hex	::c000:22a
+ip	loopback	::1
+ip	unspecified	::
+ip	upper-case-v6	2001:DB8:AABB:CCDD:1234::20
+ip	same-v6-prefix	2001:db8:aabb:cc01::1
+ip	other-v6-prefix	2001:db8:aabb:cd01::1
+ip	ipv6-zone-dash	fe80::1234%eth-2
+ip	ipv6-zone-colon	fe80::4%tun:0
+hit	first	1000	192.0.2.42	IPV4
+hit	inclusive-limit	1001	::ffff:c000:22a	IPV4
+hit	blocked	1002	::192.0.2.42	IPV4
+hit	unrelated-prefix	2000	2001:db8:aabb:ccdd:1234::20	IPV6
+hit	same-prefix-limit	2001	2001:db8:aabb:cc01::1	IPV6
+rotate	first-maintenance	60000
+hit	still-blocked-after-tick	60999	192.0.2.42	IPV4
+hit	inclusive-reset	61000	192.0.2.42	IPV4
+hit	previous-generation-blocked	61999	2001:db8:aabb:cc00::44	IPV6
+rotate	second-maintenance	120000
+rotate	third-maintenance	180000
+hit	cold-key	180000	192.0.2.42	IPV4

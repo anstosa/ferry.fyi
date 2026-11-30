@@ -1,0 +1,18 @@
+case	method	auth	reconcile	get	status	x_robots_tag	envelope	body_kind	trace	www_authenticate	layer
+get-status	GET	valid	unused	success	200	noindex, noarchive, nofollow	route	status	get:auth0|supporter:1777777777	-	handler
+head-status	HEAD	valid	unused	success	200	noindex, noarchive, nofollow	route	status	get:auth0|supporter:1777777777	-	handler
+get-stale	GET	valid	unused	unauthorized	401	noindex, noarchive	route	unauthorized	get:auth0|supporter:1777777777	-	handler
+get-failure	GET	valid	unused	error	500	noindex, noarchive	error-handler	internal-error	get:auth0|supporter:1777777777	-	handler
+get-missing-auth	GET	missing	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	pre-router
+get-invalid-auth	GET	invalid	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	pre-router
+get-subjectless-auth	GET	subjectless	unused	unused	401	noindex, noarchive	route	unauthorized	-	-	pre-router
+get-revoked-auth	GET	revoked	unused	unused	401	noindex, noarchive	route	unauthorized	-	-	pre-router
+get-revocation-failure	GET	revocation-error	unused	unused	500	noindex, noarchive	error-handler	internal-error	-	-	pre-router
+reconcile-complete	POST	valid	success	unused	200	noindex, noarchive, nofollow	route	complete	reconcile:auth0|supporter:1777777777	-	handler
+reconcile-stale	POST	valid	unauthorized	unused	401	noindex, noarchive	route	unauthorized	reconcile:auth0|supporter:1777777777	-	handler
+reconcile-pending	POST	valid	error	success	202	noindex, noarchive, nofollow	route	pending	reconcile:auth0|supporter:1777777777,get:auth0|supporter:1777777777	-	handler
+reconcile-fallback-stale	POST	valid	error	unauthorized	503	noindex, noarchive	route	verification-unavailable	reconcile:auth0|supporter:1777777777,get:auth0|supporter:1777777777	-	handler
+reconcile-fallback-failure	POST	valid	error	error	503	noindex, noarchive	route	verification-unavailable	reconcile:auth0|supporter:1777777777,get:auth0|supporter:1777777777	-	handler
+reconcile-missing-auth	POST	missing	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	pre-router
+reconcile-invalid-auth	POST	invalid	unused	unused	401	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	pre-router
+reconcile-revoked-auth	POST	revoked	unused	unused	401	noindex, noarchive	route	unauthorized	-	-	pre-router

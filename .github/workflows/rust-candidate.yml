@@ -1,0 +1,312 @@
+name: Native Rust candidate verification
+
+on:
+  push:
+    branches:
+      - release/rust-candidate
+  workflow_dispatch:
+    inputs:
+      build_release_images:
+        description: Build immutable ARM64 OCI archives after both native retests
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  native-retest:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Provision isolated verification tools
+        env:
+          NATIVE_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$NATIVE_ARCH"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          # verify the cadence fixture can isolate network and process namespaces
+          bwrap --unshare-net --unshare-pid --ro-bind / / --dev /dev --proc /proc /bin/true
+          rustup toolchain install 1.97.1 --profile minimal
+          toolchain="$(rustc +1.97.1 --print sysroot)"
+          printf '%s\n' "$toolchain/bin" >> "$GITHUB_PATH"
+          "$toolchain/bin/cargo" fetch --locked --manifest-path rust/runtime/Cargo.toml
+          docker pull postgres:17-bookworm
+          docker pull postgres:16-bookworm
+      - name: Provision the Node oracle and Chromium
+        run: |
+          set -euo pipefail
+          # hydrate only the original image used by the editor fixture
+          frame=$(node -p 'require("./benchmarks/camera-detection/manifest.json").frames[0].file')
+          git lfs pull --include="benchmarks/camera-detection/${frame}" --exclude=''
+          yarn install --frozen-lockfile
+          yarn playwright install --with-deps chromium
+      - name: Retest one optimized native binary
+        env:
+          NATIVE_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          python3.14 -I -B -u rust/runtime/launch.py \
+            --require-arch "$NATIVE_ARCH" --retest-optimized \
+            | tee "$RUNNER_TEMP/ferry-rust-candidate.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-rust-candidate-${{ matrix.arch }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ferry-rust-candidate.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build-release-images:
+    name: Build ARM64 release images without publishing
+    needs: native-retest
+    if: >-
+      (github.event_name == 'push' || inputs.build_release_images) &&
+      startsWith(github.ref, 'refs/heads/') &&
+      github.ref != 'refs/heads/production'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env:
+      AUTH0_CLIENT_AUDIENCE: ${{ vars.AUTH0_CLIENT_AUDIENCE }}
+      AUTH0_CLIENT_ID: ${{ vars.AUTH0_CLIENT_ID }}
+      AUTH0_CLIENT_REDIRECT: ${{ vars.AUTH0_CLIENT_REDIRECT }}
+      AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
+      AW_TAG_ID: ${{ vars.AW_TAG_ID }}
+      BASE_URL: ${{ vars.BASE_URL }}
+      FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+      FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+      FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
+      GOOGLE_ANALYTICS: ${{ vars.GOOGLE_ANALYTICS }}
+      GTM_CONTAINER_ID: ${{ vars.GTM_CONTAINER_ID }}
+      LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+      MAPBOX_ACCESS_TOKEN: ${{ vars.MAPBOX_ACCESS_TOKEN }}
+      RDS_CA_BUNDLE_SHA256: 733b52e4b589586377e3e00f7c4625b61e14cbf0b5e08cace28b4f8aecc27c66
+      RELEASE_VERSION: ${{ github.sha }}
+      REVENUECAT_ANDROID_PUBLIC_API_KEY: ${{ vars.REVENUECAT_ANDROID_PUBLIC_API_KEY }}
+      REVENUECAT_IOS_PUBLIC_API_KEY: ${{ vars.REVENUECAT_IOS_PUBLIC_API_KEY }}
+      REVENUECAT_WEB_PUBLIC_API_KEY: ${{ vars.REVENUECAT_WEB_PUBLIC_API_KEY }}
+      SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+    steps:
+      - name: Check out the candidate commit
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify candidate inputs
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "aarch64"
+          test "${#RDS_CA_BUNDLE_SHA256}" -eq 64
+          test -z "${RDS_CA_BUNDLE_SHA256//[0-9a-f]/}"
+          test "${BASE_URL}" = "https://ferry.fyi"
+          test -n "${AUTH0_CLIENT_AUDIENCE}"
+          test -n "${AUTH0_CLIENT_ID}"
+          test -n "${AUTH0_CLIENT_REDIRECT}"
+          test -n "${AUTH0_DOMAIN}"
+          test -n "${FIREBASE_API_KEY}"
+          test -n "${FIREBASE_APP_ID}"
+          test -n "${FIREBASE_PROJECT_ID}"
+          test -n "${FIREBASE_SENDER_ID}"
+          test -n "${FIREBASE_VAPID_KEY}"
+          test -n "${MAPBOX_ACCESS_TOKEN}"
+          test -n "${REVENUECAT_ANDROID_PUBLIC_API_KEY}"
+          test -n "${REVENUECAT_IOS_PUBLIC_API_KEY}"
+          case "${REVENUECAT_WEB_PUBLIC_API_KEY}" in
+            rcb_sb_*|'') echo "REVENUECAT_WEB_PUBLIC_API_KEY must be a production RevenueCat Billing key" >&2; exit 1 ;;
+            rcb_*) ;;
+            *) echo "REVENUECAT_WEB_PUBLIC_API_KEY must be a production RevenueCat Billing key" >&2; exit 1 ;;
+          esac
+
+      - name: Download and verify the reviewed AWS RDS CA bundle
+        run: |
+          set -euo pipefail
+          curl \
+            --fail \
+            --location \
+            --proto '=https' \
+            --proto-redir '=https' \
+            --show-error \
+            --silent \
+            --tlsv1.2 \
+            --output "${RUNNER_TEMP}/us-west-2-bundle.pem" \
+            https://truststore.pki.rds.amazonaws.com/us-west-2/us-west-2-bundle.pem
+          printf '%s  %s\n' \
+            "${RDS_CA_BUNDLE_SHA256}" \
+            "${RUNNER_TEMP}/us-west-2-bundle.pem" \
+            | sha256sum --check --strict
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ARM64 Rust and migration OCI archives
+        env:
+          SENTRY_AUTH_TOKEN: ""
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/release-images"
+          docker buildx build \
+            --platform linux/arm64 \
+            --provenance=false \
+            --sbom=false \
+            --target rust-runtime \
+            --build-arg AUTH0_CLIENT_AUDIENCE="${AUTH0_CLIENT_AUDIENCE}" \
+            --build-arg AUTH0_CLIENT_ID="${AUTH0_CLIENT_ID}" \
+            --build-arg AUTH0_CLIENT_REDIRECT="${AUTH0_CLIENT_REDIRECT}" \
+            --build-arg AUTH0_DOMAIN="${AUTH0_DOMAIN}" \
+            --build-arg AW_TAG_ID="${AW_TAG_ID}" \
+            --build-arg BASE_URL="${BASE_URL}" \
+            --build-arg FIREBASE_API_KEY="${FIREBASE_API_KEY}" \
+            --build-arg FIREBASE_APP_ID="${FIREBASE_APP_ID}" \
+            --build-arg FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID}" \
+            --build-arg FIREBASE_SENDER_ID="${FIREBASE_SENDER_ID}" \
+            --build-arg FIREBASE_VAPID_KEY="${FIREBASE_VAPID_KEY}" \
+            --build-arg GOOGLE_ANALYTICS="${GOOGLE_ANALYTICS}" \
+            --build-arg GTM_CONTAINER_ID="${GTM_CONTAINER_ID}" \
+            --build-arg RELEASE_VERSION="${RELEASE_VERSION}" \
+            --build-arg LOG_LEVEL="${LOG_LEVEL}" \
+            --build-arg MAPBOX_ACCESS_TOKEN="${MAPBOX_ACCESS_TOKEN}" \
+            --build-arg NODE_ENV=production \
+            --build-arg RDS_CA_BUNDLE_SHA256="${RDS_CA_BUNDLE_SHA256}" \
+            --build-arg REVENUECAT_ANDROID_PUBLIC_API_KEY="${REVENUECAT_ANDROID_PUBLIC_API_KEY}" \
+            --build-arg REVENUECAT_IOS_PUBLIC_API_KEY="${REVENUECAT_IOS_PUBLIC_API_KEY}" \
+            --build-arg REVENUECAT_WEB_PUBLIC_API_KEY="${REVENUECAT_WEB_PUBLIC_API_KEY}" \
+            --build-arg SENTRY_DSN="${SENTRY_DSN}" \
+            --secret id=rds_ca_bundle,src="${RUNNER_TEMP}/us-west-2-bundle.pem" \
+            --output type=oci,dest="${RUNNER_TEMP}/release-images/rust-runtime-arm64.oci.tar" \
+            .
+          docker buildx build \
+            --platform linux/arm64 \
+            --provenance=false \
+            --sbom=false \
+            --target migration \
+            --file migration-runtime/Dockerfile \
+            --output type=oci,dest="${RUNNER_TEMP}/release-images/migration-runtime-arm64.oci.tar" \
+            .
+
+      - name: Record and verify exact OCI manifest digests
+        run: |
+          set -euo pipefail
+          python3 -I -B - "${RUNNER_TEMP}/release-images" "${GITHUB_SHA}" "${GITHUB_REF}" "${RDS_CA_BUNDLE_SHA256}" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          output_dir = Path(sys.argv[1])
+          source_commit = sys.argv[2]
+          source_ref = sys.argv[3]
+          ca_digest = sys.argv[4]
+
+          # check one OCI descriptor against its exact archived bytes
+          def verified_blob(layout, descriptor, *, decode=False):
+              digest = descriptor["digest"]
+              # reject malformed addresses before opening members
+              if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                  raise ValueError(f"not a SHA-256 descriptor: {digest}")
+              member = layout.getmember("blobs/" + digest.replace(":", "/"))
+              # reject links or sizes that don't match the descriptor
+              if not member.isfile() or member.size != descriptor["size"]:
+                  raise ValueError(f"invalid OCI blob: {digest}")
+              with layout.extractfile(member) as contents:
+                  # decode only the small JSON blobs after validating their hash
+                  if decode:
+                      body = contents.read()
+                      actual = hashlib.sha256(body).hexdigest()
+                  else:
+                      actual = hashlib.file_digest(contents, "sha256").hexdigest()
+              # require content-addressed bytes before emitting a pin
+              if "sha256:" + actual != digest:
+                  raise ValueError(f"OCI blob digest mismatch: {digest}")
+              return json.loads(body) if decode else None
+
+          # verify one archive and emit a receipt for its exact image manifest
+          def receipt_for(archive: Path) -> dict[str, object]:
+              with tarfile.open(archive, "r") as layout:
+                  with layout.extractfile("index.json") as index_file:
+                      index = json.load(index_file)
+                  manifests = index.get("manifests", [])
+                  # reject ambiguous multi-manifest or attestation indexes
+                  if len(manifests) != 1:
+                      raise ValueError(f"{archive.name}: expected one OCI manifest descriptor")
+                  descriptor = manifests[0]
+                  # require the descriptor itself to identify the image manifest
+                  if descriptor.get("mediaType") != "application/vnd.oci.image.manifest.v1+json":
+                      raise ValueError(f"{archive.name}: descriptor is not an OCI image manifest")
+                  manifest = verified_blob(layout, descriptor, decode=True)
+                  config = verified_blob(layout, manifest["config"], decode=True)
+                  # prove the built image itself targets the native runner platform
+                  if config.get("architecture") != "arm64" or config.get("os") != "linux":
+                      raise ValueError(f"{archive.name}: image platform is not linux/arm64")
+                  # verify every layer without unpacking it to disk
+                  for layer in manifest["layers"]:
+                      verified_blob(layout, layer)
+                  with archive.open("rb") as archive_file:
+                      archive_digest = hashlib.file_digest(archive_file, "sha256").hexdigest()
+                  return {
+                      "archive": archive.name,
+                      "archive_sha256": archive_digest,
+                      "manifest_digest": descriptor["digest"],
+                      "manifest_media_type": descriptor["mediaType"],
+                      "manifest_size": descriptor["size"],
+                      "platform": "linux/arm64",
+                  }
+
+          # keep both independently loadable archives tied to one reviewed source commit
+          receipt = {
+              "ca_bundle": {
+                  "sha256": ca_digest,
+                  "source": "https://truststore.pki.rds.amazonaws.com/us-west-2/us-west-2-bundle.pem",
+              },
+              "images": [
+                  receipt_for(output_dir / "rust-runtime-arm64.oci.tar"),
+                  receipt_for(output_dir / "migration-runtime-arm64.oci.tar"),
+              ],
+              "source_commit": source_commit,
+              "source_ref": source_ref,
+          }
+          (output_dir / "release-image-receipt.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n"
+          )
+          PY
+          cat "${RUNNER_TEMP}/release-images/release-image-receipt.json"
+
+      - name: Upload immutable build-only OCI archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-release-images-arm64-${{ github.sha }}
+          path: ${{ runner.temp }}/release-images/*.oci.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload small standalone image receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-release-image-receipt-${{ github.sha }}
+          path: ${{ runner.temp }}/release-images/release-image-receipt.json
+          if-no-files-found: error
+          retention-days: 14

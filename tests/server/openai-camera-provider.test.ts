@@ -100,6 +100,37 @@ function completedResponse(value: unknown): Response {
   return new Response(JSON.stringify(completedPayload(value)), { status: 200 });
 }
 
+// expose one deferred response chunk through the stream reader contract
+function deferredResponse(
+  bytes: Promise<Uint8Array>,
+  read = vi.fn()
+): { response: Response; read: ReturnType<typeof vi.fn> } {
+  let delivered = false;
+  read.mockImplementation(() => {
+    // close the stream after the deferred first chunk
+    if (delivered) {
+      return Promise.resolve({ done: true, value: undefined });
+    }
+    return bytes.then((value) => {
+      delivered = true;
+      return { done: false, value };
+    });
+  });
+  const cancel = vi.fn(() => Promise.resolve());
+  return {
+    read,
+    response: {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: {
+        getReader: () => ({ read, cancel }),
+        cancel,
+      },
+    } as unknown as Response,
+  };
+}
+
 // construct the provider around a fully mocked fetch
 function provider(
   fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>,
@@ -123,12 +154,24 @@ afterEach(() => {
 describe("OpenAI camera prompt", () => {
   // preserve the approved semantic instructions and a cacheable version
   it("exports the approved strict classification prompt", () => {
-    expect(OPENAI_CAMERA_PROMPT_VERSION).toBe("2026-10-23.2");
+    expect(OPENAI_CAMERA_PROMPT_VERSION).toBe("2026-10-23.4");
+    expect(OPENAI_CAMERA_PROMPT).toContain(
+      "Coincident lane boundaries alternate their colors"
+    );
+    expect(OPENAI_CAMERA_PROMPT).toContain(
+      "annotation ink is not vehicle content or a gap"
+    );
+    expect(OPENAI_CAMERA_PROMPT).toContain(
+      "independently rotated at their original scale"
+    );
+    expect(OPENAI_CAMERA_PROMPT).toContain(
+      "not vehicle gaps, motion evidence, empty lane length, or visibility problems"
+    );
     expect(OPENAI_CAMERA_PROMPT).toContain(
       'Return exactly one JSON object with an "images" array.'
     );
     expect(OPENAI_CAMERA_PROMPT).toContain(
-      "Black pixels outside the target regions are intentional masks"
+      "Black gutters between packed regions and all masked pixels are artificial"
     );
     expect(OPENAI_CAMERA_PROMPT).toContain(
       "Numeric markers 1..N identify the supplied lane-section IDs"
@@ -509,24 +552,9 @@ describe("OpenAI camera provider cancellation", () => {
   // keep the timeout active while reading the provider body
   it("bounds response body reading without retrying", async () => {
     vi.useFakeTimers();
-    const fetchImpl = vi.fn<typeof fetch>(
-      // return headers while leaving the response body pending
-      (_url, options) =>
-        Promise.resolve({
-          ok: true,
-          // reject body reading only after the provider aborts
-          json: () =>
-            new Promise(
-              // keep the mocked body pending until abort
-              (_resolve, reject) => {
-                // mirror native response body abort behavior
-                options?.signal?.addEventListener("abort", () => {
-                  reject(new Error("private body timeout cause"));
-                });
-              }
-            ),
-        } as Response)
-    );
+    const pendingBytes = new Promise<Uint8Array>(() => undefined);
+    const { response } = deferredResponse(pendingBytes);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
     const pending = provider(fetchImpl, { timeoutMs: 100 }).classify(IMAGES);
     const assertion = expect(pending).rejects.toThrow(
       "OpenAI camera request timed out"
@@ -539,20 +567,20 @@ describe("OpenAI camera provider cancellation", () => {
   // reject valid json returned after an abort-ignoring body timeout
   it("rejects a successful body that resolves after timeout", async () => {
     vi.useFakeTimers();
-    const fetchImpl = vi.fn<typeof fetch>(() =>
-      Promise.resolve({
-        ok: true,
-        // resolve valid json only after the request deadline
-        json: () =>
-          new Promise((resolve) => {
-            // simulate an abort-ignoring response body
-            setTimeout(
-              () => resolve(completedPayload({ images: VALID_RESULTS })),
-              200
-            );
-          }),
-      } as Response)
-    );
+    const bytes = new Promise<Uint8Array>((resolve) => {
+      // simulate an abort-ignoring response body
+      setTimeout(
+        () =>
+          resolve(
+            Buffer.from(
+              JSON.stringify(completedPayload({ images: VALID_RESULTS }))
+            )
+          ),
+        200
+      );
+    });
+    const { response } = deferredResponse(bytes);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
     const pending = provider(fetchImpl, { timeoutMs: 100 }).classify(IMAGES);
     const assertion = expect(pending).rejects.toThrow(
       "OpenAI camera request timed out"
@@ -590,27 +618,26 @@ describe("OpenAI camera provider cancellation", () => {
   // reject valid json returned after abort-ignoring caller cancellation
   it("rejects a successful body that resolves after caller cancellation", async () => {
     const controller = new AbortController();
-    let resolveBody: ((value: unknown) => void) | undefined;
-    const body = new Promise<unknown>(
+    let resolveBody: ((value: Uint8Array) => void) | undefined;
+    const body = new Promise<Uint8Array>(
       // expose completion after cancellation for the regression case
       (resolve) => {
         resolveBody = resolve;
       }
     );
-    const json = vi.fn(
-      // ignore the provider signal while returning a pending body
-      () => body
-    );
-    const fetchImpl = vi.fn<typeof fetch>(() =>
-      Promise.resolve({ ok: true, json } as unknown as Response)
-    );
+    const deferred = deferredResponse(body);
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(deferred.response);
     const pending = provider(fetchImpl).classify(IMAGES, controller.signal);
     await vi.waitFor(() => {
       // ensure cancellation occurs during response body reading
-      expect(json).toHaveBeenCalledOnce();
+      expect(deferred.read).toHaveBeenCalledOnce();
     });
     controller.abort();
-    resolveBody?.(completedPayload({ images: VALID_RESULTS }));
+    resolveBody?.(
+      Buffer.from(JSON.stringify(completedPayload({ images: VALID_RESULTS })))
+    );
     await expect(pending).rejects.toThrow(
       "OpenAI camera request was cancelled"
     );
@@ -626,5 +653,140 @@ describe("OpenAI camera provider cancellation", () => {
       provider(fetchImpl).classify(IMAGES, controller.signal)
     ).rejects.toThrow("OpenAI camera request was cancelled");
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+// verify diagnostic tracing preserves exact bytes and bounded safe evidence
+describe("OpenAI camera provider tracing", () => {
+  // persist and dispatch one identical serialized request buffer
+  it("awaits the exact request bytes before provider dispatch", async () => {
+    let persisted: Buffer | undefined;
+    let hookBody: Buffer | undefined;
+    let dispatched: BodyInit | null | undefined;
+    const events: string[] = [];
+    const fetchImpl = vi.fn<typeof fetch>((_url, options) => {
+      dispatched = options?.body;
+      events.push("fetch");
+      return Promise.resolve(completedResponse({ images: VALID_RESULTS }));
+    });
+
+    await provider(fetchImpl).classify(IMAGES, undefined, {
+      // retain an immutable diagnostic copy before spend
+      beforeRequest: (body) => {
+        events.push("before");
+        hookBody = body;
+        persisted = Buffer.from(body);
+        return Promise.resolve();
+      },
+      // accept sanitized evidence after the one bounded read
+      onResponse: () => Promise.resolve(),
+    });
+
+    expect(events).toEqual(["before", "fetch"]);
+    expect(Buffer.isBuffer(dispatched)).toBe(true);
+    expect(dispatched).toBe(hookBody);
+    expect(Buffer.from(dispatched as Buffer)).toEqual(persisted);
+    expect(JSON.parse(persisted!.toString("utf8"))).toMatchObject({
+      model: "synthetic-camera-model",
+      store: false,
+    });
+  });
+
+  // recheck cancellation after durable request publication and before fetch
+  it("does not dispatch when cancellation wins inside the request hook", async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn<typeof fetch>();
+
+    await expect(
+      provider(fetchImpl).classify(IMAGES, controller.signal, {
+        beforeRequest: () => {
+          controller.abort();
+          return Promise.resolve();
+        },
+        onResponse: () => Promise.resolve(),
+      })
+    ).rejects.toThrow("OpenAI camera request was cancelled");
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  // prevent spend when exact request publication fails
+  it("does not dispatch when the pre-request hook fails", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+
+    await expect(
+      provider(fetchImpl).classify(IMAGES, undefined, {
+        beforeRequest: () => Promise.reject(new Error("private disk path")),
+        onResponse: () => Promise.resolve(),
+      })
+    ).rejects.toThrow("OpenAI camera request failed");
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  // stop chunked response accumulation at the configured bound
+  it("rejects an oversized response stream and records bounded evidence", async () => {
+    const response = new Response(
+      new ReadableStream({
+        // emit multiple chunks so content length cannot enforce the bound
+        start(controller) {
+          controller.enqueue(Buffer.from("12345"));
+          controller.enqueue(Buffer.from("6789"));
+          controller.close();
+        },
+      }),
+      { status: 200 }
+    );
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
+    const onResponse = vi.fn(() => Promise.resolve());
+
+    await expect(
+      provider(fetchImpl, { maxResponseBytes: 8 }).classify(IMAGES, undefined, {
+        beforeRequest: () => Promise.resolve(),
+        onResponse,
+      })
+    ).rejects.toThrow("OpenAI camera response is invalid");
+
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(onResponse).toHaveBeenCalledWith(
+      JSON.stringify({ error: "response_read_failed" }),
+      200,
+      false
+    );
+  });
+
+  // redact nested credential fields and configured key values from evidence
+  it("sanitizes non-success response evidence without leaking secrets", async () => {
+    const apiKey = "synthetic-dedicated-camera-key";
+    const response = new Response(
+      JSON.stringify({
+        error: {
+          authorization: `Bearer ${apiKey}`,
+          token: "provider-token",
+          message: `failed for ${apiKey}`,
+        },
+      }),
+      { status: 500 }
+    );
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
+    let evidence = "";
+    let complete: boolean | undefined;
+
+    await expect(
+      provider(fetchImpl).classify(IMAGES, undefined, {
+        beforeRequest: () => Promise.resolve(),
+        // retain only sanitized inert evidence
+        onResponse: (value, _status, responseComplete) => {
+          evidence = value;
+          complete = responseComplete;
+          return Promise.resolve();
+        },
+      })
+    ).rejects.toThrow("OpenAI camera request failed");
+
+    expect(evidence).not.toContain(apiKey);
+    expect(evidence).not.toContain("provider-token");
+    expect(evidence).toContain("[redacted]");
+    expect(complete).toBe(true);
   });
 });

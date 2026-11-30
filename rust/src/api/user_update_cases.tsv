@@ -1,0 +1,9 @@
+case	input	settings	failure	status	x_robots_tag	trace	expected
+nonobject-empty	array	normal	none	200	-	find,update,supporter	base
+allow-list-and-migrate	complex	legacy	none	200	-	find,update,cleanup:abc,supporter	complex
+explicit-empty-tickets	empty-tickets	normal	none	200	-	find,update,cleanup:,supporter	empty-tickets
+explicit-empty-favorites	empty-favorites	normal	none	200	-	find,update,supporter	empty-favorites
+settings-failure	empty	normal	find	500	noindex, noarchive	find	internal_error
+update-failure	empty	normal	update	500	noindex, noarchive	find,update	internal_error
+cleanup-failure	empty-tickets	normal	cleanup	500	noindex, noarchive	find,update,cleanup:	internal_error
+supporter-failure	empty	normal	supporter	500	noindex, noarchive	find,update,supporter	internal_error

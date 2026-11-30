@@ -12,6 +12,49 @@ const workflow = (name: string) =>
   );
 
 describe("CI workflow contract", () => {
+  // retain the lock-order proof while isolating simulator scheduling latency
+  it("stress-runs the native lock regression without replacing the full iOS gates", () => {
+    const checks = workflow("check.yml");
+    const targeted = checks.indexOf(
+      "name: Stress lock-order regression on the simulator"
+    );
+    const full = checks.indexOf("name: Run Ferry FYI Tests on the simulator");
+    expect(targeted).toBeGreaterThan(0);
+    expect(full).toBeGreaterThan(targeted);
+    const stress = checks.slice(targeted, full);
+    expect(stress).toContain("-test-iterations 20");
+    expect(stress).toContain(
+      "-only-testing:Ferry FYI Tests/AutomaticSecureRuntimeCoordinatorTests/testCandidateStopCannotInvertBackgroundAndMainLocks"
+    );
+    expect(stress).toContain("steps.simulator.outputs.udid");
+    expect(checks).toContain(
+      "AutomaticSecureRuntimeCoordinatorLockOrder.xcresult"
+    );
+    expect(checks).toContain("FerryFYITests.xcresult");
+    expect(checks).toContain("FerryFYIAutomaticN1Tests.xcresult");
+    expect(checks).toContain("PrivacyInfo.xcprivacy");
+    expect(checks).not.toContain("workflow_dispatch:");
+    const source = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "../../ios/App/AppTests/LeaderboardAutomaticSecureRuntimeTests.swift"
+      ),
+      "utf8"
+    );
+    const test = source
+      .split("func testCandidateStopCannotInvertBackgroundAndMainLocks() {")[1]
+      .split("// hold callbacks")[0];
+    expect(test).toContain("DispatchQueue.global(qos: .userInitiated).async");
+    expect(test).toContain("DispatchQueue.main.sync");
+    expect(test).toContain(
+      "XCTAssertFalse(self.coordinator.isCurrent(oldGeneration))"
+    );
+    expect(test).toContain("workerStarted.fulfill()");
+    expect(test).toContain("wait(for: [workerStarted], timeout: 5)");
+    expect(test).toContain("wait(for: [mainReached, completed], timeout: 5)");
+    expect(test).not.toMatch(/XCTSkip|sleep\(/);
+  });
+
   // ensure new source revisions cannot silently reuse the package's OTA version
   it("publishes an explicit source-versioned OTA bundle from complete history", () => {
     const publish = workflow("publish-ota.yml");

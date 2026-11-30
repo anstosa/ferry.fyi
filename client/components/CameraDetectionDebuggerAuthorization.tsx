@@ -1,14 +1,20 @@
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { useRequiredAuth0 } from "~/lib/auth0";
 import {
   CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY,
+  CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY,
+  CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY,
   CAMERA_DETECTION_DEBUGGER_TOKEN_KEY,
-  getCameraDetectionDebuggerAuthorizationReturnPath,
+  resolveCameraDetectionDebuggerAuthorization,
 } from "~/lib/cameraDetectionDebugger";
 
 // minimal authorization storage boundary
 type AuthorizationStorage = Pick<Storage, "setItem">;
+type RecoveryStorage = Pick<Storage, "getItem" | "removeItem" | "setItem">;
+
+const authorizationFailureMessage =
+  "Camera detector authorization could not be renewed.";
 
 const interactiveAuthorizationErrors = new Set([
   "consent_required",
@@ -33,7 +39,7 @@ const requiresInteractiveAuthorization = (error: unknown): boolean => {
 interface Props {
   environment?: string;
   navigate?: (path: string) => void;
-  recoveryStorage?: AuthorizationStorage;
+  recoveryStorage?: RecoveryStorage;
   search?: string;
   storage?: AuthorizationStorage;
 }
@@ -48,7 +54,7 @@ export const CameraDetectionDebuggerAuthorization = ({
   recoveryStorage = window.sessionStorage,
   search = window.location.search,
   storage = window.sessionStorage,
-}: Props): null => {
+}: Props) => {
   const {
     getAccessTokenSilently,
     isAuthenticated,
@@ -56,54 +62,100 @@ export const CameraDetectionDebuggerAuthorization = ({
     loginWithRedirect,
   } = useRequiredAuth0();
   const authorizationStarted = useRef(false);
+  const [authorizationError, setAuthorizationError] = useState<string | null>(
+    null
+  );
+  const [failureReturnPath, setFailureReturnPath] = useState<string | null>(
+    null
+  );
 
   // watch the app authorization route
   useEffect(() => {
-    const returnPath =
-      getCameraDetectionDebuggerAuthorizationReturnPath(search);
+    const authorization = resolveCameraDetectionDebuggerAuthorization(
+      search,
+      recoveryStorage.getItem(CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY)
+    );
     // development recovery guard
     if (
       environment !== "development" ||
-      !returnPath ||
+      !authorization ||
       isLoading ||
       authorizationStarted.current
     ) {
       return;
     }
     authorizationStarted.current = true;
+    setAuthorizationError(null);
+    setFailureReturnPath(null);
+
+    // expose the validated recovery route
+    const showAuthorizationFailure = (): void => {
+      setAuthorizationError(authorizationFailureMessage);
+      setFailureReturnPath(authorization.returnPath);
+    };
+
+    // begin at most one interactive attempt per recovery context
+    const startInteractiveAuthorization = async (): Promise<void> => {
+      const previousAttempt = recoveryStorage.getItem(
+        CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY
+      );
+      // repeated interactive attempt guard
+      if (previousAttempt === authorization.interactiveAttemptId) {
+        showAuthorizationFailure();
+        return;
+      }
+      recoveryStorage.setItem(
+        CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY,
+        authorization.interactiveAttemptId
+      );
+      try {
+        await loginWithRedirect({
+          appState: { redirectPath: authorization.authorizationPath },
+        });
+      } catch {
+        console.error("Camera detector interactive authorization failed");
+        showAuthorizationFailure();
+      }
+    };
 
     // complete one debugger authorization handoff
     const authorizeDebugger = async (): Promise<void> => {
       // interactive login fallback
       if (!isAuthenticated) {
-        await loginWithRedirect({
-          appState: { redirectPath: `${window.location.pathname}${search}` },
-        });
+        await startInteractiveAuthorization();
         return;
       }
       try {
         const accessToken = await getAccessTokenSilently({ cacheMode: "off" });
+        // missing token fallback
+        if (!accessToken?.trim()) {
+          await startInteractiveAuthorization();
+          return;
+        }
         storage.setItem(CAMERA_DETECTION_DEBUGGER_TOKEN_KEY, accessToken);
+        recoveryStorage.removeItem(
+          CAMERA_DETECTION_DEBUGGER_INTERACTIVE_ATTEMPT_KEY
+        );
         recoveryStorage.setItem(
           CAMERA_DETECTION_DEBUGGER_AUTHORIZATION_REFRESHED_KEY,
-          "true"
+          authorization.refreshedMarker
         );
-        navigate(returnPath);
+        navigate(authorization.returnPath);
       } catch (error) {
         // interactive recovery guard
         if (requiresInteractiveAuthorization(error)) {
-          await loginWithRedirect({
-            appState: { redirectPath: `${window.location.pathname}${search}` },
-          });
+          await startInteractiveAuthorization();
           return;
         }
-        console.error("Camera detector silent authorization failed", error);
+        console.error("Camera detector silent authorization failed");
+        showAuthorizationFailure();
       }
     };
 
-    authorizeDebugger().catch((error) =>
-      console.error("Camera detector authorization recovery failed", error)
-    );
+    authorizeDebugger().catch(() => {
+      console.error("Camera detector authorization recovery failed");
+      showAuthorizationFailure();
+    });
   }, [
     environment,
     getAccessTokenSilently,
@@ -116,5 +168,14 @@ export const CameraDetectionDebuggerAuthorization = ({
     storage,
   ]);
 
+  // visible recovery failure
+  if (authorizationError && failureReturnPath) {
+    return (
+      <p role="alert">
+        {authorizationError} <a href={failureReturnPath}>Return to detector</a>
+        {" and retry."}
+      </p>
+    );
+  }
   return null;
 };

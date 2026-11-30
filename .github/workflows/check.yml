@@ -438,6 +438,22 @@ jobs:
           fi
           echo "udid=${SIMULATOR_UDID}" >> "${GITHUB_OUTPUT}"
       # run one bounded native verification step
+      - name: Stress lock-order regression on the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "ios/App/Ferry FYI.xcodeproj" \
+            -scheme "Ferry FYI" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/AutomaticSecureRuntimeCoordinatorLockOrder.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "-only-testing:Ferry FYI Tests/AutomaticSecureRuntimeCoordinatorTests/testCandidateStopCannotInvertBackgroundAndMainLocks" \
+            -test-iterations 20 \
+            test
+      # retain the complete simulator regression gate
       - name: Run Ferry FYI Tests on the simulator
         run: |
           set -euo pipefail
@@ -496,6 +512,7 @@ jobs:
         with:
           name: ios-native-evidence-${{ github.sha }}
           path: |
+            ${{ runner.temp }}/AutomaticSecureRuntimeCoordinatorLockOrder.xcresult
             ${{ runner.temp }}/FerryFYITests.xcresult
             ${{ runner.temp }}/FerryFYIAutomaticN1Tests.xcresult
             ${{ runner.temp }}/FerryFYI.xcarchive/Products/Applications/Ferry FYI.app/Info.plist

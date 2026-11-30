@@ -1,0 +1,25 @@
+strong-ascii	GET	200	ascii	yes	-	-	-	-	-	no
+strong-utf8	GET	200	unicode	yes	-	-	-	-	-	no
+strong-binary	GET	200	binary	yes	-	-	-	-	-	no
+strong-empty	GET	200	empty	yes	-	-	-	-	-	no
+missing-no-tag	GET	200	none	yes	-	-	-	-	-	no
+disabled-no-tag	GET	200	ascii	no	-	-	-	-	-	no
+prepared-tag	GET	200	ascii	yes	"custom"	-	-	-	-	no
+empty-prepared-replaced	GET	200	ascii	yes	EMPTY	-	-	-	-	no
+strong-get-fresh	GET	200	ascii	yes	-	-	ASCII-TAG	-	-	no
+strong-head-fresh	HEAD	200	ascii	yes	-	-	ASCII-TAG	-	-	no
+strong-query-fresh	QUERY	200	ascii	yes	-	-	ASCII-TAG	-	-	no
+strong-post-not-fresh	POST	200	ascii	yes	-	-	ASCII-TAG	-	-	no
+strong-head-wire-length	HEAD	200	unicode	yes	-	-	-	-	-	no
+date-revalidate-no-digest	GET	200	binary	no	-	NOW	-	NOW	-	no
+date-stale	GET	200	ascii	no	-	NOW	-	PREV	-	no
+date-overridden-by-etag	GET	200	binary	no	-	NOW	"mismatch"	NEXT	-	no
+conditional-cache-control	GET	200	ascii	yes	-	-	ASCII-TAG	-	max-age=2, no-cache	no
+noncacheable-status	GET	404	ascii	yes	-	-	ASCII-TAG	-	-	no
+bodyless-204	GET	204	ascii	yes	-	-	-	-	-	yes
+bodyless-205	GET	205	ascii	yes	-	-	-	-	-	yes
+bodyless-304	GET	304	ascii	yes	-	-	-	-	-	yes
+fresh-205-becomes-304	GET	205	ascii	yes	-	-	ASCII-TAG	-	-	yes
+transfer-encoding-kept	GET	200	ascii	yes	-	-	-	-	-	yes
+fresh-strips-transfer	GET	200	ascii	yes	-	-	ASCII-TAG	-	-	yes
+weak-compatibility	GET	200	ascii	yes	W/"retained"	-	"retained"	-	-	no

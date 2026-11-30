@@ -1,0 +1,7 @@
+case	method	path	service_date	default_date_calls	result	status	content_length	x_robots_tag	body
+current-available	GET	/api/schedule/7/8	2026-07-15	1	available	200	203	-	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"schedule":{"date":"2026-07-15","key":"7-8-2026-07-15","mateId":"8","slots":[],"terminalId":"7","validRange":null},"timestamp":42}}
+current-refreshing	GET	/api/schedule/7/8	2026-07-15	1	refreshing	503	95	noindex, noarchive	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"status":"refreshing"}}
+current-warming	GET	/api/schedule/7/8	2026-07-15	1	warming	503	92	noindex, noarchive	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"status":"warming"}}
+current-not-found	GET	/api/schedule/7/8	2026-07-15	1	not-found	404	102	noindex, noarchive	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"error":"resource_not_found"}}
+current-read-failed	GET	/api/schedule/7/8	2026-07-15	1	error	500	98	noindex, noarchive	{"body":{"error":"internal_error"},"wsfStatus":{"coreReady":true,"offline":false,"warming":false}}
+current-head-available	HEAD	/api/schedule/7/8	2026-07-15	1	available	200	203	-	@empty

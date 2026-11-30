@@ -83,6 +83,8 @@ vi.mock("~/lib/leaderboardAutomaticPolicy", () => policy);
 vi.mock("~/lib/leaderboardPrivacy", () => privacy);
 // bind leaderboard helpers
 vi.mock("~/lib/leaderboards", () => import("../../server/lib/leaderboards"));
+// these policy and status cases do not need the offshore geometry dataset
+vi.mock("~/data/noaa-enc-harbour-puget-sound.json", () => ({ default: {} }));
 // bind check-in seams
 vi.mock("~/models/LeaderboardCheckin", () => ({
   LeaderboardCheckin: checkins,
@@ -263,6 +265,113 @@ describe("leaderboard policy routes", () => {
     acknowledge.mockResolvedValue({
       schemaVersion: 1,
       serverPolicyGeneration: 9,
+    });
+  });
+
+  // rank on global visibility only before consulting any subject policy
+  it("keeps public terminal and vessel rankings global-only", async () => {
+    const http = request(app());
+    publicLeaderboards.publicLeaderboardsEnabled.mockResolvedValue(false);
+    await http
+      .get("/leaderboards/terminals/7")
+      .expect(404)
+      .expect("X-Robots-Tag", "noindex");
+    await http
+      .get("/leaderboards/vessels/8")
+      .expect(404)
+      .expect("Cache-Control", "no-store");
+    expect(publicLeaderboards.getPublicLeaderboard).not.toHaveBeenCalled();
+
+    publicLeaderboards.publicLeaderboardsEnabled.mockResolvedValue(true);
+    publicLeaderboards.parsePublicLeaderboardPeriod
+      .mockReturnValueOnce("all")
+      .mockReturnValueOnce("week")
+      .mockReturnValueOnce(null);
+    publicLeaderboards.getPublicLeaderboard.mockResolvedValue({ entries: [] });
+    await http.get("/leaderboards/terminals/7").expect(200, { entries: [] });
+    await http
+      .get("/leaderboards/vessels/8?period=week")
+      .expect(200, { entries: [] });
+    await http
+      .get("/leaderboards/vessels/8?period=bad")
+      .expect(400, { error: "Invalid leaderboard period" });
+    expect(publicLeaderboards.parsePublicLeaderboardPeriod.mock.calls).toEqual([
+      ["all"],
+      ["week"],
+      ["bad"],
+    ]);
+    expect(publicLeaderboards.getPublicLeaderboard.mock.calls).toEqual([
+      [{ entityId: "7", kind: "terminal", period: "all" }],
+      [{ entityId: "8", kind: "vessel", period: "week" }],
+    ]);
+    expect(auth.requireAuth).not.toHaveBeenCalled();
+    expect(flags.leaderboardsEnabledForSubject).not.toHaveBeenCalled();
+  });
+
+  // account deletion is a subject-scoped anonymization transaction
+  it("anonymizes only the authenticated leaderboard account in one transaction", async () => {
+    await request(app())
+      .delete("/leaderboards/account")
+      .send({ subject: "auth0|other" })
+      .expect(204, "")
+      .expect("Cache-Control", "no-store");
+    expect(database.transaction).toHaveBeenCalledOnce();
+    expect(privacy.anonymizeLeaderboardAccount).toHaveBeenCalledExactlyOnceWith(
+      "auth0|person",
+      transaction
+    );
+  });
+
+  // terminal state is scoped to the requested terminal and current rider
+  it("reports terminal check-in only while the credited presence remains active", async () => {
+    const credited = new Date("2026-08-18T10:00:00.000Z");
+    presences.findOne
+      .mockResolvedValueOnce({ lastCreditedAt: credited, exitedAt: null })
+      .mockResolvedValueOnce({ lastCreditedAt: credited, exitedAt: credited });
+    const http = request(app());
+    await http
+      .get("/leaderboards/checkins/terminals/7/status")
+      .expect(200, { checkedIn: true });
+    await http
+      .get("/leaderboards/checkins/terminals/7/status")
+      .expect(200, { checkedIn: false });
+    expect(presences.findOne.mock.calls).toEqual(
+      Array(2).fill([{ where: { subject: "auth0|person", terminalId: "7" } }])
+    );
+  });
+
+  // vessel checks require a fresh stable sailing before querying rider history
+  it("queries vessel check-in only for a currently stable sailing", async () => {
+    const now = Date.now();
+    const departedTime = Math.floor(now / 1000) - 60;
+    const vessel = {
+      arrivingTerminalId: 8,
+      departedTime,
+      departingTerminalId: 7,
+      id: "123",
+      inService: true,
+      isAtDock: false,
+      location: { latitude: 47.6, longitude: -122.4 },
+      statusUpdatedAt: now,
+    };
+    vessels.getByIndex
+      .mockReturnValueOnce({ ...vessel, isAtDock: true })
+      .mockReturnValueOnce(vessel);
+    checkins.findOne.mockResolvedValueOnce({ id: 1 });
+    const http = request(app());
+    await http
+      .get("/leaderboards/checkins/vessels/123/status")
+      .expect(200, { checkedIn: false });
+    expect(checkins.findOne).not.toHaveBeenCalled();
+    await http
+      .get("/leaderboards/checkins/vessels/123/status")
+      .expect(200, { checkedIn: true });
+    expect(checkins.findOne).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        kind: "vessel",
+        sailingId: `123:${departedTime}:7:8`,
+        subject: "auth0|person",
+      },
     });
   });
 

@@ -10,6 +10,10 @@ build
 coverage
 .vite
 .cache
+rust/**/target
+.omx
+core
+core.*
 
 # git and local env
 .git

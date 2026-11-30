@@ -1,0 +1,92 @@
+# same-mode calls share discovery and one inner load
+case same_mode_coalesce
+lookup r 1 a *
+lookup r 2 a 2
+meta r a x
+keys 1 1
+
+# required and optional middleware keep independent caches
+case middleware_separation
+lookup r 1 a *
+lookup o 2 a *
+meta r a x
+meta o a x
+keys 1 1
+keys 2 2
+
+# two issuers sharing one uri reuse a resolver within one middleware
+case shared_uri_one_mode
+lookup r 1 a *
+lookup r 2 b 7
+meta r a x
+meta r b x
+keys 1 7
+
+# metadata lifetime starts when the promise is inserted, not resolved
+case late_metadata_completion
+at 0
+lookup r 1 a *
+at 599999
+meta r a x
+keys 1 1
+at 600000
+lookup r 2 a *
+at 600001
+lookup r 3 a *
+meta r a x
+
+# outer expiry is inclusive while inner freshness is exclusive
+case exact_outer_inner_boundary
+at 0
+lookup r 1 a *
+meta r a x
+keys 1 1
+at 599999
+lookup r 2 a *
+at 600000
+lookup r 3 a *
+keys 2 2
+at 600001
+lookup r 4 a *
+meta r a x
+keys 3 3
+
+# failed discovery is evicted and retried normally
+case discovery_failure_retry
+lookup r 1 a *
+meta-fail r a
+lookup r 2 a *
+meta r a x
+keys 1 4
+
+# failed key transport leaves the outer resolver reusable
+case key_failure_retry
+lookup r 1 a *
+meta r a x
+keys-fail 1
+lookup r 2 a *
+keys 2 5
+
+# refreshed metadata can rotate to a new resolver uri
+case uri_rotation
+at 0
+lookup r 1 a *
+meta r a x
+keys 1 1
+at 600001
+lookup r 2 a *
+meta r a y
+keys 2 2
+
+# an old load and its replacement complete independently
+case old_inflight_after_replacement
+at 0
+lookup r 1 a *
+meta r a x
+lookup r 3 a *
+at 600001
+lookup r 2 a *
+lookup r 4 a *
+meta r a x
+keys 1 1
+keys 2 2

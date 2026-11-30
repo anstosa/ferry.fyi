@@ -2,11 +2,11 @@ import { createContext, useContext } from "react";
 import type {
   AppMetadata,
   CurrentUser,
-  UserMetadata,
   UserUpdatePayload,
 } from "shared/contracts/user";
 
-export interface UserState extends AppMetadata, UserMetadata {
+/** exposes only declared client state fields */
+export interface UserState extends AppMetadata {
   favoriteRouteIds: string[];
   isAuthenticated: boolean;
   isUserLoading: boolean;

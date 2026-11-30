@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
+// fail before any model can start a real connection
+vi.mock("~/lib/db", () => {
+  throw new Error("normal route vessel fixture must not import the database");
+});
+
 vi.mock("~/lib/logger", () => ({
   default: { info: vi.fn() },
+}));
+
+// keep formatting from loading terminal models in the classifier fixture
+vi.mock("~/lib/logging", () => ({
+  formatLogBlock: vi.fn(),
+  formatRouteList: vi.fn(),
 }));
 
 vi.mock("~/models/NormalRouteVessel", () => ({
@@ -15,13 +26,17 @@ vi.mock("~/models/Route", () => ({
   Route: { getAll: vi.fn(() => ({})) },
 }));
 
+// keep the unused capacity model from initializing its database at import
+vi.mock("~/models/Vessel", () => ({
+  Vessel: { getByIndex: vi.fn() },
+}));
+
 vi.mock("~/lib/wsf/api", () => ({
   wsfRequest: vi.fn(),
 }));
 
-const { calculateNormalRouteVesselAssignments } = await import(
-  "../../server/lib/wsf/updateNormalRouteVessels"
-);
+const { calculateNormalRouteVesselAssignments } =
+  await import("../../server/lib/wsf/updateNormalRouteVessels");
 
 const sampleDates = Array.from({ length: 28 }, (_, index) => {
   // stable test dates
@@ -29,6 +44,32 @@ const sampleDates = Array.from({ length: 28 }, (_, index) => {
 });
 
 describe("normal route vessel inference", () => {
+  // preserve the source locale order and ties through assignment persistence
+  it("orders provider labels by locale with stable equal-label order", () => {
+    const observations = ["zeta", "Álpha", "alpha", "Alpha", "Alpha"].map(
+      (vesselName, index) => ({
+        date: sampleDates[0],
+        position: null,
+        routeId: "6",
+        vesselId: String(index),
+        vesselName,
+      })
+    );
+    const assignments = calculateNormalRouteVesselAssignments(
+      "6",
+      observations,
+      sampleDates,
+      1782300000
+    );
+    expect(assignments.map(({ vesselId }) => vesselId)).toEqual([
+      "2",
+      "3",
+      "4",
+      "1",
+      "0",
+    ]);
+  });
+
   // threshold behavior
   it("marks vessels normal when they meet the sampled-day threshold", () => {
     const observations = sampleDates.slice(0, 21).map((date) => {

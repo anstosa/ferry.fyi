@@ -1,0 +1,69 @@
+{
+  "comparison": "exact-canonical-application-payload-equality",
+  "comparisonPolicy": {
+    "fingerprintAlgorithm": "sorted public columns, constraints, indexes, and non-internal triggers encoded as canonical JSON then SHA-256",
+    "jsonPointer": "/database/schema",
+    "path": ".omx/performance/backend/rust-rewrite-20261113/p2/runtime/runtime-validation-plan.json",
+    "stableJsonSha256": "45ba07fe688915b7a664be8a7aefdd5eb1e23fdf4ac4df1dadfafd05ae8f3cee"
+  },
+  "formatVersion": "ferry-fyi-p2-schema-comparison-v1",
+  "freshP2": {
+    "expectedApplicationRelationCount": 169,
+    "expectedMigrationCount": 57,
+    "fixtureMetadata": "forbidden",
+    "migrationInputsSha256": "3d0ef6e83cf2da65c4c9ed0a350680560804f6dc82a94bfc9ad3f048d6cd4ac1",
+    "postgresMajor": 16
+  },
+  "historicalP1": {
+    "fullRelationCount": 171,
+    "fullSchemaFingerprint": "7d708393b29c9b48419e680fa0d5dc8eb1ef45e3ee1c7244185d4413f818530f",
+    "readOnly": true,
+    "receipt": {
+      "path": "tests/fixtures/backend-effects/p1-observed-schema.json",
+      "sha256": "baef6efba93dd4e3fcc671be4210af42e2250fa2168b8cd939ca3e0b835e28c3"
+    }
+  },
+  "persistenceInventory": {
+    "path": "docs/backend-inventory/persistence.json",
+    "sha256": "ec80bb9a3c13b21f9f98c4a3c5f96881bde41a55aa1c84a337642337d421219d"
+  },
+  "projection": {
+    "exactOnly": true,
+    "payloadSections": [
+      "columns",
+      "constraints",
+      "indexes",
+      "triggers"
+    ],
+    "removeExactlyFromP1": [
+      {
+        "kind": "table",
+        "name": "public.p1_fixture_identity"
+      },
+      {
+        "kind": "index",
+        "name": "public.p1_fixture_identity_pkey"
+      }
+    ],
+    "requiredP1FixtureMetadata": {
+      "columns": [
+        "marker"
+      ],
+      "constraints": [
+        "p1_fixture_identity_pkey"
+      ],
+      "indexes": [
+        "p1_fixture_identity_pkey"
+      ],
+      "triggers": []
+    }
+  },
+  "runtimeAuthorized": false,
+  "runtimeCheckOrder": [
+    "read-only-verify-full-p1-fingerprint-and-count",
+    "verify-and-remove-exact-p1-fixture-metadata",
+    "require-fresh-p2-count-and-no-fixture-metadata",
+    "compare-exact-canonical-application-payloads"
+  ],
+  "status": "runtime-validation-pending"
+}

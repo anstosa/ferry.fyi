@@ -1,0 +1,34 @@
+case	route	auth	body	origin	supporter	effect	status	content_type	x_robots_tag	envelope	body_kind	trace	www_authenticate	raw_event
+measure-opportunity	measure	anonymous	measure-opportunity	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:string:opportunity	-	string:opportunity
+measure-array-opportunity	measure	anonymous	measure-array-opportunity	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:array:opportunity	-	array:opportunity
+measure-array-served	measure	anonymous	measure-array-served	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:array:served	-	array:served
+measure-array-viewable	measure	anonymous	measure-array-viewable	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:array:viewable	-	array:viewable
+measure-array-invalid	measure	anonymous	measure-array-invalid	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-object-served	measure	anonymous	measure-object-served	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:other:served	-	other:served
+measure-invalid-event	measure	anonymous	measure-invalid-event	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-number-event	measure	anonymous	measure-number-event	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-stringification-failure	measure	anonymous	measure-throws	-	unused	unused	500	application/json; charset=utf-8	noindex, noarchive	error-handler	internal-error	-	-	-
+measure-missing-token	measure	anonymous	measure-missing-token	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-number-token	measure	anonymous	measure-number-token	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-null-body	measure	anonymous	null	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+measure-origin-first	measure	anonymous	measure-missing-token	https://attacker.invalid	unused	unused	403	application/json; charset=utf-8	noindex, noarchive	route	origin-not-allowed	-	-	-
+measure-supporter-suppressed	measure	authenticated	measure-served	-	suppress	unused	204	-	noindex, noarchive, nofollow	no-body	empty	supporter:auth0|supporter	-	-
+measure-supporter-enabled	measure	authenticated	measure-served	-	enabled	success	204	-	noindex, noarchive, nofollow	no-body	empty	supporter:auth0|supporter,claim:adx_fixture:string:served	-	string:served
+measure-supporter-inactive	measure	authenticated	measure-viewable	-	inactive	success	204	-	noindex, noarchive, nofollow	no-body	empty	supporter:auth0|supporter,claim:adx_fixture:string:viewable	-	string:viewable
+measure-supporter-failure	measure	authenticated	measure-served	-	error	unused	500	application/json; charset=utf-8	noindex, noarchive	error-handler	internal-error	supporter:auth0|supporter	-	-
+measure-claim-failure	measure	anonymous	measure-served	-	unused	error	500	application/json; charset=utf-8	noindex, noarchive	error-handler	internal-error	claim:adx_fixture:string:served	-	string:served
+measure-revoked	measure	revoked	measure-served	-	unused	unused	401	application/json; charset=utf-8	noindex, noarchive	route	unauthorized	-	-	-
+measure-auth-before-origin	measure	invalid	measure-served	https://attacker.invalid	unused	unused	401	application/json; charset=utf-8	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	-
+measure-subjectless	measure	subjectless	measure-served	-	unused	success	204	-	noindex, noarchive, nofollow	no-body	empty	claim:adx_fixture:string:served	-	string:served
+click-target	click	anonymous	click-valid	-	unused	target	200	application/json; charset=utf-8	noindex, noarchive, nofollow	route	target	resolve:campaign-input:adx_fixture	-	-
+click-missing	click	anonymous	click-valid	-	unused	missing	404	application/json; charset=utf-8	noindex, noarchive	route	resource-not-found	resolve:campaign-input:adx_fixture	-	-
+click-resolve-failure	click	anonymous	click-valid	-	unused	error	500	application/json; charset=utf-8	noindex, noarchive	error-handler	internal-error	resolve:campaign-input:adx_fixture	-	-
+click-supporter-suppressed	click	authenticated	click-valid	-	suppress	unused	404	application/json; charset=utf-8	noindex, noarchive	route	resource-not-found	supporter:auth0|supporter	-	-
+click-supporter-enabled	click	authenticated	click-valid	-	enabled	target	200	application/json; charset=utf-8	noindex, noarchive, nofollow	route	target	supporter:auth0|supporter,resolve:campaign-input:adx_fixture	-	-
+click-supporter-failure	click	authenticated	click-valid	-	error	unused	500	application/json; charset=utf-8	noindex, noarchive	error-handler	internal-error	supporter:auth0|supporter	-	-
+click-missing-campaign	click	anonymous	click-missing-campaign	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+click-number-token	click	anonymous	click-number-token	-	unused	unused	400	application/json; charset=utf-8	noindex, noarchive	route	invalid-request	-	-	-
+click-empty-strings	click	anonymous	click-empty	-	unused	target	200	application/json; charset=utf-8	noindex, noarchive, nofollow	route	target	resolve::	-	-
+click-origin-first	click	anonymous	click-missing-campaign	https://attacker.invalid	unused	unused	403	application/json; charset=utf-8	noindex, noarchive	route	origin-not-allowed	-	-	-
+click-revoked	click	revoked	click-valid	-	unused	unused	401	application/json; charset=utf-8	noindex, noarchive	route	unauthorized	-	-	-
+click-invalid-auth	click	invalid	click-valid	-	unused	unused	401	application/json; charset=utf-8	noindex, noarchive	error-handler	unauthorized	-	Bearer realm="fixture"	-
