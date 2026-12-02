@@ -56,26 +56,33 @@ export const FreshnessPill = (
   const label = formatUpdatedAt(sourceUpdatedAt, now, labelPrefix);
   const classes = clsx(baseClassName, className);
 
+  // advance the label at each source-age minute boundary
   useEffect(() => {
-    if (fixedNow !== undefined) {
+    // fixed render clocks and unknown times do not need a timer
+    if (
+      fixedNow !== undefined ||
+      sourceUpdatedAt === null ||
+      !Number.isFinite(sourceUpdatedAt)
+    ) {
       return undefined;
     }
 
-    const updateClock = (): void => setCurrentNow(Date.now() / 1000);
-    const delay = 60_000 - (Date.now() % 60_000);
-    let interval: number | undefined;
-    const timeout = window.setTimeout(() => {
-      updateClock();
-      interval = window.setInterval(updateClock, 60_000);
-    }, delay);
+    let timeout: number;
+    // reschedule from the actual clock to avoid drift and stale age after polling
+    const updateClock = (): void => {
+      const clock = Date.now();
+      setCurrentNow(clock / 1000);
+      const elapsed = Math.max(0, clock - sourceUpdatedAt * 1000);
+      const delay = Math.ceil(60_000 - (elapsed % 60_000));
+      timeout = window.setTimeout(updateClock, delay);
+    };
+    updateClock();
 
+    // stop the age clock when the source or component changes
     return () => {
       window.clearTimeout(timeout);
-      if (interval !== undefined) {
-        window.clearInterval(interval);
-      }
     };
-  }, [fixedNow]);
+  }, [fixedNow, sourceUpdatedAt]);
 
   if (!label) {
     return null;

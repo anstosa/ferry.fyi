@@ -11,7 +11,7 @@ interface CameraImageFooterProps {
   passive?: boolean;
 }
 
-// retain source attribution and truthful check status in every render mode
+// retain source attribution and image age or availability in every render mode
 export const CameraImageFooter = ({
   frameStatus,
   now,

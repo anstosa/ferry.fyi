@@ -381,13 +381,13 @@ const services: PublicSsrSnapshotServices = {
           checkedAt: Math.floor(state.clock.getTime() / 1000),
           error: null,
           frameToken: `fixture-${state.refreshVersion}`,
-          frameUpdatedAt: Math.floor(state.clock.getTime() / 1000),
+          frameUpdatedAt: Math.floor(state.clock.getTime() / 1000) - 120,
           imageUrl: "/static/images/social.png",
           isStale: false,
         },
       ])
     ),
-    sourceUpdatedAt: Math.floor(state.clock.getTime() / 1000),
+    sourceUpdatedAt: Math.floor(state.clock.getTime() / 1000) - 120,
   }),
   getContent: async () => ({
     announcements: [
@@ -606,6 +606,16 @@ const apiRouter = Router();
 apiRouter.get("/features", (_request, response) =>
   response.json({ leaderboardsEnabled: true })
 );
+// keep polled camera metadata aligned with the initial snapshot
+apiRouter.get("/cameras/frames", async (request, response) => {
+  const cameraIds = String(request.query.ids ?? "")
+    .split(",")
+    .filter(Boolean);
+  response.json({
+    body: await services.getCameraFrames(cameraIds),
+    wsfStatus: { coreReady: true, offline: false },
+  });
+});
 apiRouter.all("/schedule/:departing/:arriving/:date", (request, response) => {
   const { arriving, date, departing } = request.params;
   response.json({

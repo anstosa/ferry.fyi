@@ -857,7 +857,7 @@ describe("AppRoot server rendering", () => {
     expect(page.querySelector("img")?.getAttribute("alt")).toBe(
       `Traffic camera at Clinton ferry terminal: ${camera.title}`
     );
-    expect(page.textContent).toContain("Image checked just now");
+    expect(page.textContent).toContain("Image updated 1 min ago");
     expect(page.textContent).toContain(
       "Camera image available. Camera: active."
     );
@@ -890,7 +890,7 @@ describe("AppRoot server rendering", () => {
     expect(page.textContent).toContain("Camera image unavailable.");
     expect(page.textContent).not.toContain("Camera image available.");
     expect(page.textContent).toContain("Image check failed");
-    expect(page.textContent).not.toContain("Image checked just now");
+    expect(page.textContent).not.toContain("Image updated");
   });
 
   it("renders the public home route from its anonymous seed", async () => {

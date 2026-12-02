@@ -718,6 +718,8 @@ test("serves page-specific React source from built artifacts", async () => {
 test("keeps camera SEO content stable through built-artifact hydration", async ({
   page,
 }) => {
+  // align the browser clock with the initial camera fixture
+  await page.clock.install({ time: new Date("2026-07-29T09:59:59.000Z") });
   const browserErrors: string[] = [];
   // capture runtime errors rather than relying on screenshots alone
   page.on("pageerror", (error) => browserErrors.push(error.message));
@@ -759,7 +761,7 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
       ?.textContent
   ).toBe("WSF Alerts");
   expect(document.querySelector("main")?.textContent).toContain(
-    "Image checked just now"
+    "Image updated 2 mins ago"
   );
   expect(document.querySelector("main")?.textContent).toContain(
     "Static holding capacity: 20 cars."
@@ -829,6 +831,17 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
     await page.emulateMedia({ colorScheme: layout.colorScheme });
     await expect(page.locator("main h1")).toHaveCount(1);
     await expect(planning).toBeVisible();
+    // ensure the white camera footer stays readable after the theme changes
+    await expect(page.locator("html")).toHaveClass(
+      layout.colorScheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b).*$/
+    );
+    const freshness = page.getByText(/^Image updated /).first();
+    await expect(freshness).toBeVisible();
+    await expect(freshness).toHaveCSS("color", "rgb(14, 30, 42)");
+    await expect(freshness.locator("..")).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)"
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(layout.width);
@@ -837,6 +850,17 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
       fullPage: true,
     });
   }
+  // the same frame keeps aging until polling discovers a newer image
+  const imageAge = page.getByText(/^Image updated /).first();
+  await expect(imageAge).toHaveText("Image updated 2 mins ago");
+  await page.clock.fastForward(60_000);
+  await expect(imageAge).toHaveText("Image updated 3 mins ago");
+  await fixture("/__fixture__/control", {
+    clock: "2026-07-29T10:00:59.000Z",
+    refreshVersion: 2,
+  });
+  await page.clock.runFor(10_001);
+  await expect(imageAge).toHaveText("Image updated 2 mins ago");
   expect(browserErrors).toEqual([]);
 });
 
@@ -2159,7 +2183,6 @@ for (const [path, facts] of [
       "View traffic camera images at the Seattle ferry terminal before departing for Bainbridge",
       "Seattle holding area",
       "Camera: active",
-      "Image checked just now",
       "Static holding capacity: 20 cars",
       "Camera position: 5 car spaces from boarding",
     ],
