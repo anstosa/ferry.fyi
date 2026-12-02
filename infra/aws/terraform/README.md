@@ -120,6 +120,34 @@ authorize a plan, apply, task-definition registration, or deployment. Do not
 enable it in a tfvars file or production workspace until the candidate artifact,
 passive-readiness rehearsal, and production change have separate approval.
 
+`protected_app_release_commit` protects only images carrying the matching
+ECR tag prefix; Terraform does not add tags. Before applying a non-null pin
+during an approved release, resolve the exact candidate, migration, and
+rollback digests from the release packet. Use the
+[ECR retag procedure](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-retag.html)
+to attach `protected-release-<commit>-candidate`,
+`protected-release-<commit>-migration`, and `protected-release-<commit>-rollback`
+to those digests, fetching each manifest by digest rather than by `latest`.
+Use `aws ecr describe-images` to read each tag back and compare its digest
+with the release packet. If any tag or digest does not match, stop before
+applying the policy or proceeding with the release. Check an ECR lifecycle
+preview against the proposed policy before applying it; none of those images
+should expire.
+
+The general count is increased by two so staging the Rust and migration
+images does not shrink the previous retention window. Use digest-pinned task
+definitions regardless of tags. Remove or rotate the prefix only after the
+approved rollback window closes and a lifecycle preview confirms which images
+would then become eligible for expiration.
+
+Set `rust_scheduler_alarm_topic_arn` before enabling scheduler ownership so
+the fault metric and alarm can be verified independently. If they already exist
+from an approved production preflight, adopt the exact resources into the
+correct Terraform state before applying. Require a delivery test to a
+confirmed on-call destination; a test message received only by an automated
+subscriber does not prove someone is paged. For the edge maintenance control,
+see [Cloudflare maintenance admission](../../cloudflare/README.md).
+
 ## RDS notes
 
 PostgreSQL `17.9` is the default because read-only G003 evidence confirmed it is available in `us-west-2` with the `postgres17` parameter family.
@@ -132,14 +160,21 @@ aws rds describe-db-engine-versions \
   --engine-version 17.9
 ```
 
-`rds_deletion_protection` defaults to `false` to allow initial create iteration, but set it to `true` before cutover.
+`rds_deletion_protection` defaults to `true`. Keep it enabled in production;
+changing it to `false` requires a separately approved database teardown.
 
 ## GitHub OIDC
 
 The trust policy uses `StringEquals` for both:
 
 - `token.actions.githubusercontent.com:aud = sts.amazonaws.com`
-- `token.actions.githubusercontent.com:sub = repo:anstosa/ferry.fyi:ref:refs/heads/production`
+- `token.actions.githubusercontent.com:sub = repo:anstosa@568242/ferry.fyi@187942173:ref:refs/heads/production`
+
+This repository uses GitHub's immutable OIDC subjects. Verify the actual prefix
+with `gh api repos/anstosa/ferry.fyi/actions/oidc/customization/sub` and keep
+`github_repository` equal to the reported `sub_claim_prefix` after `repo:`.
+Replace any old name-only `github_repository` override before planning; do not
+allow both formats or broaden trust to other branches to recover a deployment.
 
 The identity policy has no `Principal` and is scoped to the ECR repository, ECS services, and ECS task roles except for AWS-required wildcard actions such as ECR auth token and ECS task-definition registration.
 
@@ -179,7 +214,7 @@ It runs only from the `production` branch or manual `workflow_dispatch`, assumes
 
 The workflow builds the application image for ARM64 and the CPU-only detector image for x86_64 from `detector-runtime` by default, using `detector-runtime/Dockerfile`. The detector runtime listens on `detector_container_port`, which defaults to `8000`, and accepts the web service's raw image POST contract.
 
-Configure these non-secret GitHub variables at the repository or organization level before enabling the workflow. Do not set `environment: production` on this workflow for the current branch-scoped trust because that changes the GitHub OIDC `sub` claim. If a GitHub Environment is added later, change the IAM `sub` condition to `repo:anstosa/ferry.fyi:environment:production` and enforce branch restrictions in the Environment settings:
+Configure these non-secret GitHub variables at the repository or organization level before enabling the workflow. Do not set `environment: production` on this workflow for the current branch-scoped trust because that changes the GitHub OIDC `sub` claim. If a GitHub Environment is added later, change the IAM `sub` condition to `repo:anstosa@568242/ferry.fyi@187942173:environment:production` and enforce branch restrictions in the Environment settings:
 
 | Variable | Source |
 | --- | --- |

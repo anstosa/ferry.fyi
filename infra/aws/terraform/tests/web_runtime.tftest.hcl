@@ -37,6 +37,42 @@ run "web_runtime_contract" {
     error_message = "ECS stopTimeout must exceed the application drain deadline."
   }
 
+  # preserve production deletion protection on later applies
+  assert {
+    condition     = aws_db_instance.app.deletion_protection
+    error_message = "Production PostgreSQL must default to deletion protection."
+  }
+
+  # prevent the general expiration rule from outranking the release pin
+  assert {
+    condition = [for rule in jsondecode(aws_ecr_lifecycle_policy.app.policy).rules : {
+      rulePriority = rule.rulePriority
+      selection    = rule.selection
+      action       = rule.action
+      }] == jsondecode(jsonencode([
+        {
+          rulePriority = 1
+          selection = {
+            tagStatus     = "tagged"
+            tagPrefixList = ["protected-release-${var.protected_app_release_commit}-"]
+            countType     = "imageCountMoreThan"
+            countNumber   = 999999
+          }
+          action = { type = "expire" }
+        },
+        {
+          rulePriority = 2
+          selection = {
+            tagStatus   = "any"
+            countType   = "imageCountMoreThan"
+            countNumber = 12
+          }
+          action = { type = "expire" }
+        }
+    ]))
+    error_message = "Protected tags must be retained ahead of ordinary 12-image expiration."
+  }
+
   assert {
     condition     = one([for item in local.web_environment : item.value if item.name == "RUN_SCHEDULER"]) == "true"
     error_message = "The default Node task must keep its existing scheduler setting."
@@ -229,4 +265,40 @@ run "google_operations_enable_configured_federation" {
     condition     = length([for item in local.web_environment : item if startswith(item.name, "GOOGLE_")]) == 2
     error_message = "Configured federation must inject both exporter identifiers."
   }
+}
+
+run "unpinned_app_release_retains_original_image_count" {
+  command = plan
+
+  variables {
+    protected_app_release_commit = null
+  }
+
+  # verify retiring the pin restores exactly one general expiration rule
+  assert {
+    condition = [for rule in jsondecode(aws_ecr_lifecycle_policy.app.policy).rules : {
+      rulePriority = rule.rulePriority
+      selection    = rule.selection
+      action       = rule.action
+      }] == jsondecode(jsonencode([{
+        rulePriority = 1
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 10
+        }
+        action = { type = "expire" }
+    }]))
+    error_message = "With no release pin, only the original 10-image expiration rule must remain."
+  }
+}
+
+run "protected_app_release_requires_a_full_commit" {
+  command = plan
+
+  variables {
+    protected_app_release_commit = "027cd8d1"
+  }
+
+  expect_failures = [var.protected_app_release_commit]
 }

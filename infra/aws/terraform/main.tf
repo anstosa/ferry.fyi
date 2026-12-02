@@ -480,21 +480,36 @@ resource "aws_ecr_repository" "detector" {
 resource "aws_ecr_lifecycle_policy" "app" {
   repository = aws_ecr_repository.app.name
 
+  # evaluate the explicitly protected release before general expiration
   policy = jsonencode({
-    rules = [
+    rules = concat(var.protected_app_release_commit == null ? [] : [
       {
         rulePriority = 1
-        description  = "Keep the most recent 10 production images."
+        description  = "Protect release ${var.protected_app_release_commit} candidate and rollback images"
         selection = {
-          tagStatus   = "any"
-          countType   = "imageCountMoreThan"
-          countNumber = 10
+          tagStatus     = "tagged"
+          tagPrefixList = ["protected-release-${var.protected_app_release_commit}-"]
+          countType     = "imageCountMoreThan"
+          countNumber   = 999999
         }
         action = {
           type = "expire"
         }
       }
-    ]
+      ], [
+      {
+        rulePriority = var.protected_app_release_commit == null ? 1 : 2
+        description  = var.protected_app_release_commit == null ? "Keep the most recent 10 production images." : "Keep the prior 10-image window plus 2 protected release additions."
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = var.protected_app_release_commit == null ? 10 : 12
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ])
   })
 }
 

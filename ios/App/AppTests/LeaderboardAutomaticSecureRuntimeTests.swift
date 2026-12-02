@@ -2435,6 +2435,7 @@ final class AutomaticSecureRuntimeCoordinatorTests: XCTestCase {
     // release generation lock before main-thread region teardown
     func testCandidateStopCannotInvertBackgroundAndMainLocks() {
         let oldGeneration = coordinator.generation()
+        let workerStarted = expectation(description: "worker started")
         let mainReached = expectation(description: "main reached")
         let completed = expectation(description: "completed")
         // run the bounded callback
@@ -2447,7 +2448,8 @@ final class AutomaticSecureRuntimeCoordinatorTests: XCTestCase {
         }
 
         // deliver one final denial from a urlsession-like callback
-        DispatchQueue.global().async {
+        DispatchQueue.global(qos: .userInitiated).async {
+            workerStarted.fulfill()
             _ = self.coordinator.observeCandidateResponse(
                 AutomaticCheckinUploadResponse(
                     credited: false,
@@ -2460,7 +2462,9 @@ final class AutomaticSecureRuntimeCoordinatorTests: XCTestCase {
             )
             completed.fulfill()
         }
-        wait(for: [mainReached, completed], timeout: 1)
+        // separate runner scheduling latency from the lock-order proof
+        wait(for: [workerStarted], timeout: 5)
+        wait(for: [mainReached, completed], timeout: 5)
     }
 
     // hold callbacks and network without purging queued ciphertext

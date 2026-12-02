@@ -151,19 +151,17 @@ pub(super) fn current(
     encode_public_schedule_response(&result, status).ok()
 }
 
-/// Serve the explicitly dated current service day without opening SQL or provider work.
+/// Serve today's cache hit, or defer a miss to the admitted live reader.
 pub(super) fn dated_current(
     input: PublicScheduleInput<'_>,
     service: &PublicScheduleService,
     schedules: &WsfPublicScheduleCache,
     status: WsfStatus,
-    now_milliseconds: f64,
+    current_service_date: Option<&str>,
+    refresh_admitted: bool,
 ) -> Option<PublicScheduleWireResponse> {
-    let service_date = ForecastPacificCalendar::project_service_date(now_milliseconds / 1_000.0)
-        .ok()
-        .flatten()?;
     // keep completed history and future dates on their existing paths
-    if input.date != service_date {
+    if Some(input.date) != current_service_date {
         return None;
     }
     let mut owner = WsfPublicScheduleRead {
@@ -173,8 +171,16 @@ pub(super) fn dated_current(
         history: (),
         named_zones: (),
     };
-    // use the existing retryable warming response while the scheduler fills the cache
     let result = service.get_current_ssr_schedule(input, &mut owner);
+    // let the active reader claim or join a cold refresh
+    if refresh_admitted
+        && matches!(
+            result,
+            PublicScheduleServiceResult::Warming | PublicScheduleServiceResult::Refreshing
+        )
+    {
+        return None;
+    }
     encode_public_schedule_response(&result, status).ok()
 }
 
@@ -207,7 +213,7 @@ where
         .ok()
 }
 
-/// Run forecast readiness only for a caller-proven explicitly dated live cache hit.
+/// Refresh a live miss or run forecast readiness for a dated live schedule.
 pub(super) async fn dated_active<E>(
     route: WsfDatedScheduleRoute,
     service: &PublicScheduleService,
@@ -323,7 +329,9 @@ mod tests {
             warming: Some(false),
         };
         // select the same directed schedule the browser requests
-        let current = |date, now| {
+        let current = |date, now, refresh_admitted| {
+            let service_date =
+                ForecastPacificCalendar::project_service_date(now / 1_000.0).unwrap();
             dated_current(
                 PublicScheduleInput {
                     arriving_id: "14",
@@ -333,15 +341,17 @@ mod tests {
                 &service,
                 &schedules,
                 status,
-                now,
+                service_date.as_deref(),
+                refresh_admitted,
             )
         };
 
-        assert!(current("2026-11-30", SERVICE_START - 1.0).is_none());
-        assert!(current("2026-11-29", SERVICE_START).is_none());
-        assert!(current("2026-12-01", SERVICE_START).is_none());
+        assert!(current("2026-11-30", SERVICE_START - 1.0, true).is_none());
+        assert!(current("2026-11-29", SERVICE_START, true).is_none());
+        assert!(current("2026-12-01", SERVICE_START, true).is_none());
 
-        let warming = current("2026-11-30", SERVICE_START).expect("retryable cache miss");
+        assert!(current("2026-11-30", SERVICE_START, true).is_none());
+        let warming = current("2026-11-30", SERVICE_START, false).expect("retryable cache miss");
         assert_eq!(warming.metadata.status, 503);
         let body: serde_json::Value =
             serde_json::from_slice(warming.representation()).expect("warming response");
@@ -357,7 +367,7 @@ mod tests {
             terminal_id: "5".to_owned(),
             valid_range: None,
         });
-        let response = current("2026-11-30", SERVICE_START).expect("cached current schedule");
+        let response = current("2026-11-30", SERVICE_START, true).expect("cached current schedule");
         assert_eq!(response.metadata.status, 200);
         let body: serde_json::Value =
             serde_json::from_slice(response.representation()).expect("schedule response");

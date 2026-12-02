@@ -87,6 +87,7 @@ Ferry FYI is a TypeScript web and Android app for Washington State Ferries sched
 - For DB changes, add a Sequelize migration and corresponding model/test coverage.
 - For scheduled ingestion or forecast logic, add focused tests under `tests/server` or `tests/shared` before claiming behavior is safe.
 - For visible UI changes, validate the rendered app when practical; otherwise run the narrowest relevant client tests, type-check, and lint.
+- After making changes, rebuild and restart the local development release before handoff. Rebuild the browser and SSR artifacts together and the server binary when its code changes. Verify the updated release through `https://dev.ferry.fyi`; testing source or fixtures alone does not update the tunnel.
 - For Android/native changes, run `npx cap sync android`, `yarn type-check:client`, and an Android Gradle build when practical.
 - Do not reformat unrelated files or remove existing dirty work outside the requested scope.
 

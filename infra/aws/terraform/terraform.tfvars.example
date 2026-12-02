@@ -21,8 +21,8 @@ rds_instance_class       = "db.t4g.small"
 rds_allocated_storage    = 20
 rds_max_allocated_storage = 100
 
-# Keep false for first-create iteration if needed; set true before production cutover.
-rds_deletion_protection = false
+# Preserve the live production database deletion safeguard.
+rds_deletion_protection = true
 
 # CI image tags to deploy from ECR.
 image_tag          = "latest"
@@ -34,8 +34,8 @@ detector_cpu            = 1024
 detector_memory         = 2048
 detector_container_port = 8000
 
-# The GitHub Actions OIDC role is limited to this repo and branch.
-github_repository        = "anstosa/ferry.fyi"
+# Match the repository's immutable GitHub OIDC subject prefix after repo:.
+github_repository        = "anstosa@568242/ferry.fyi@187942173"
 github_production_branch = "production"
 
 # OTA artifacts stay private in S3 and are served through CloudFront only.

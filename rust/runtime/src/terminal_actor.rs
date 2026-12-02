@@ -12,6 +12,7 @@ use super::{
 };
 use ferry_application::{
     api::{
+        current_schedule::CurrentServiceDate,
         ordinary_cached_schedule_post_application::CachedSchedulePostCommand,
         ordinary_cached_wsf::{TerminalWsfReadPorts, WsfTerminalReadCommand, WsfVesselReadCommand},
         public_schedule_route_wire::PublicScheduleRouteErrorPort,
@@ -951,21 +952,34 @@ fn run(
                     if reply.is_closed() {
                         continue;
                     }
-                    // serve explicit current-day requests from the same live cache as undated reads
+                    let now = epoch_millis() as f64;
+                    let service_date = ForecastPacificCalendar::project_service_date(now / 1_000.0)
+                        .ok()
+                        .flatten();
+                    let active = forecast
+                        .as_ref()
+                        .filter(|forecast| forecast.runtime.is_admitted());
+                    // keep warm current-day reads fast and send cold reads to the live owner
                     if let Some(response) = historical_schedule::dated_current(
                         command.input(),
                         &schedule_reads,
                         &schedules,
                         status.wsf_status(),
-                        epoch_millis() as f64,
+                        service_date.as_deref(),
+                        active.is_some(),
                     ) {
                         let _ = reply.send(Some(response));
                         continue;
                     }
-                    let active = forecast
-                        .as_ref()
-                        .filter(|forecast| forecast.runtime.is_admitted())
-                        .filter(|_| dated_schedule_is_future(&command))
+                    let active = active
+                        .filter(|_| {
+                            // exclude completed service days from provider work
+                            dated_schedule_can_refresh(
+                                command.input().date,
+                                service_date.as_deref(),
+                                now,
+                            )
+                        })
                         .cloned();
                     // a local detached waiter keeps the model actor responsive during its budget
                     if let Some(active) = active {
@@ -1624,14 +1638,13 @@ impl PublicScheduleRouteErrorPort<Infallible> for ActiveForecastEffects {
     }
 }
 
-/// Grant active effects only to a strictly future dated route, never completed history.
-fn dated_schedule_is_future(route: &WsfDatedScheduleRoute) -> bool {
-    is_public_service_date_future(
-        route.input().date,
-        epoch_millis() as f64,
-        &mut ReviewedPublicForecastNamedZones,
-    )
-    .unwrap_or(false)
+/// Allow current and future dates without starting provider work for completed history.
+fn dated_schedule_can_refresh(date: &str, current_service_date: Option<&str>, now: f64) -> bool {
+    // compare canonical dates against the 03:00 Pacific service-day boundary
+    if let (Some(date), Some(current)) = (CurrentServiceDate::new(date), current_service_date) {
+        return date.as_str() >= current;
+    }
+    is_public_service_date_future(date, now, &mut ReviewedPublicForecastNamedZones).unwrap_or(false)
 }
 
 /// Freeze terminal geometry once so detached compute never touches non-Send cache identities.

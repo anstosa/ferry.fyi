@@ -300,9 +300,21 @@ variable "rds_backup_retention_period" {
 }
 
 variable "rds_deletion_protection" {
-  description = "Enable before production cutover. It may stay false for the initial create if AWS setup needs iteration."
+  description = "Prevent accidental deletion of the production database. Disable only for explicitly approved teardown."
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "protected_app_release_commit" {
+  description = "Full source commit whose candidate and rollback image tags are protected during an approved release window."
+  type        = string
+  default     = "027cd8d1c200d7d15b0286b0b2181b34bcc1f925"
+
+  # only a full commit can select the protected tag prefix
+  validation {
+    condition     = var.protected_app_release_commit == null || can(regex("^[0-9a-f]{40}$", var.protected_app_release_commit))
+    error_message = "protected_app_release_commit must be a full lowercase Git SHA or null."
+  }
 }
 
 variable "rds_skip_final_snapshot" {
@@ -366,9 +378,15 @@ variable "create_app_secret_placeholder_version" {
 }
 
 variable "github_repository" {
-  description = "GitHub owner/repository allowed to assume the deployment role."
+  description = "Immutable GitHub OIDC repository identity in OWNER@OWNER-ID/REPO@REPO-ID form."
   type        = string
-  default     = "anstosa/ferry.fyi"
+  default     = "anstosa@568242/ferry.fyi@187942173"
+
+  # reject name-only identities and wildcard subjects
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]+@[1-9][0-9]*/[A-Za-z0-9_.-]+@[1-9][0-9]*$", var.github_repository))
+    error_message = "github_repository must match GitHub's immutable OWNER@OWNER-ID/REPO@REPO-ID subject identity."
+  }
 }
 
 variable "github_production_branch" {
