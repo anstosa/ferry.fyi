@@ -41,6 +41,27 @@ require_task() {
   ' "$3" >/dev/null
 }
 
+# ECS's stability waiter does not require rolloutState or container health
+wait_for_final_task() {
+  local definition="$1" digest="$2" candidate attempt
+  for attempt in {1..30}; do
+    if describe_service "$DEPLOY_DIR/service-final.json" && jq -e --arg definition "$definition" '
+      .services[0] | .taskDefinition == $definition and .desiredCount == 1 and .runningCount == 1 and
+      .pendingCount == 0 and (.deployments | length) == 1 and .deployments[0].rolloutState == "COMPLETED"
+    ' "$DEPLOY_DIR/service-final.json" >/dev/null &&
+       candidate="$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')"; then
+      # retry only until the exact new task and native health are observable
+      if describe_task "$candidate" "$DEPLOY_DIR/new-task.json" && require_task "$definition" "$digest" "$DEPLOY_DIR/new-task.json"; then
+        printf '%s\n' "$candidate"
+        return 0
+      fi
+    fi
+    sleep 10
+  done
+  echo "Timed out waiting for the intended healthy, completed Rust deployment" >&2
+  return 1
+}
+
 # verify billing and Firebase secrets still refer to the production app secret
 verify_identity() {
   jq -e '
@@ -77,7 +98,8 @@ case "${1:?deployment phase required}" in
     jq -e '.services[0].networkConfiguration' "$DEPLOY_DIR/service.json" > "$DEPLOY_DIR/network.json"
     # record only redacted identifiers before any production mutation
     jq --arg oldTask "$old_task" --arg previous "$previous" --arg release "$GITHUB_SHA" \
-      '. + {oldTask: $oldTask, previousRelease: $previous, release: $release}' "$DEPLOY_DIR/recovery.json" > "$DEPLOY_DIR/recovery.next.json"
+      '. + {oldTask: $oldTask, previousRelease: $previous, release: $release,
+        alreadyServing: ($previous == $release and .servingWebImage == .targetWebImage)}' "$DEPLOY_DIR/recovery.json" > "$DEPLOY_DIR/recovery.next.json"
     mv "$DEPLOY_DIR/recovery.next.json" "$DEPLOY_DIR/recovery.json"
     # verify scheduler evidence read access before any mutation
     aws logs get-log-events --log-group-name "/ecs/$ECS_CLUSTER/web" --log-stream-name "ecs/web/${old_task##*/}" --limit 1 --query 'events[].timestamp' >/dev/null
@@ -85,7 +107,12 @@ case "${1:?deployment phase required}" in
   migrate)
     # register exact revisions before the service is touched
     migration_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/migration-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
-    web_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/web-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
+    # a retry of the same serving release and digest must not replace its owner
+    if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+      web_definition="$(jq -er '.servingTaskDefinitionArn' "$DEPLOY_DIR/recovery.json")"
+    else
+      web_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/web-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
+    fi
     [[ "$migration_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY-migration:"* ]]
     [[ "$web_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY:"* ]]
     printf '%s\n' "$web_definition" > "$DEPLOY_DIR/web-definition"
@@ -117,6 +144,13 @@ case "${1:?deployment phase required}" in
     test "$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')" = "$old_task"
     describe_task "$old_task" "$DEPLOY_DIR/old-task-recheck.json"
     require_task "$old_definition" "${old_image#*@}" "$DEPLOY_DIR/old-task-recheck.json"
+    # no service mutation is necessary when this exact digest already serves the release
+    if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+      test "$old_definition" = "$web_definition"
+      test "$old_image" = "$WEB_IMAGE"
+      echo "The intended release and digest are already serving; skipping replacement."
+      exit 0
+    fi
     # drain the old owner; never automatically restart on ambiguous shutdown
     aws ecs update-service --cluster "$ECS_CLUSTER" --service "$WEB_SERVICE" --desired-count 0 >/dev/null
     aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$WEB_SERVICE"
@@ -133,18 +167,15 @@ case "${1:?deployment phase required}" in
     ;;
   verify)
     web_definition="$(cat "$DEPLOY_DIR/web-definition")"
-    describe_service "$DEPLOY_DIR/service-final.json"
-    jq -e --arg definition "$web_definition" '
-      .services[0] | .taskDefinition == $definition and .desiredCount == 1 and .runningCount == 1 and
-      .pendingCount == 0 and (.deployments | length) == 1 and .deployments[0].rolloutState == "COMPLETED"
-    ' "$DEPLOY_DIR/service-final.json" >/dev/null
-    new_task="$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')"
-    describe_task "$new_task" "$DEPLOY_DIR/new-task.json"
-    require_task "$web_definition" "${WEB_IMAGE#*@}" "$DEPLOY_DIR/new-task.json"
+    new_task="$(wait_for_final_task "$web_definition" "${WEB_IMAGE#*@}")"
     # verify ownership in the exact new task's log stream, not just readiness
     active=false
     for attempt in {1..30}; do
-      aws logs get-log-events --log-group-name "/ecs/$ECS_CLUSTER/web" --log-stream-name "ecs/web/${new_task##*/}" --start-from-head --output json > "$DEPLOY_DIR/scheduler-log.json"
+      # the task log stream can appear after ECS first reports readiness
+      if ! aws logs get-log-events --log-group-name "/ecs/$ECS_CLUSTER/web" --log-stream-name "ecs/web/${new_task##*/}" --start-from-head --output json > "$DEPLOY_DIR/scheduler-log.json"; then
+        sleep 10
+        continue
+      fi
       jq -e 'all(.events[]; (.message | contains("\"component\":\"ferry_scheduler\"") and (contains("\"phase\":\"failed\"") or contains("\"phase\":\"lost\""))) | not)' "$DEPLOY_DIR/scheduler-log.json" >/dev/null
       if jq -e 'any(.events[]; .message | contains("{\"component\":\"ferry_scheduler\",\"phase\":\"active\"}"))' "$DEPLOY_DIR/scheduler-log.json" >/dev/null; then
         active=true
@@ -162,8 +193,14 @@ case "${1:?deployment phase required}" in
     done
     test "$served" = "$GITHUB_SHA"
     node scripts/smoke-public-contracts.mjs --base-url "$BASE_URL" --phase final --output "$DEPLOY_DIR/deployed-public-contract-receipt.json"
-    jq -n --arg release "$served" --arg task "$new_task" --arg definition "$web_definition" --arg image "$WEB_IMAGE" \
-      '{release:$release, task:$task, taskDefinition:$definition, image:$image, scheduler:"active", migration:"passed", oldOwner:"stopped-cleanly", publicContracts:"passed"}' > "$DEPLOY_DIR/deployment-receipt.json"
+    # ensure the same owner still serves after smoke, and describe the actual rollout path
+    test "$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')" = "$new_task"
+    old_owner="stopped-cleanly"
+    if [[ -f "$DEPLOY_DIR/recovery.json" ]] && jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+      old_owner="already-active"
+    fi
+    jq -n --arg release "$served" --arg task "$new_task" --arg definition "$web_definition" --arg image "$WEB_IMAGE" --arg oldOwner "$old_owner" \
+      '{release:$release, task:$task, taskDefinition:$definition, image:$image, scheduler:"active", migration:"passed", oldOwner:$oldOwner, publicContracts:"passed"}' > "$DEPLOY_DIR/deployment-receipt.json"
     ;;
   *) echo "Unknown deployment phase" >&2; exit 1 ;;
 esac

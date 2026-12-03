@@ -301,7 +301,10 @@ zero desired, pending and running tasks before the new revision is admitted.
 The native scheduler starts passive, acquires ownership and applies quarantine
 before activation. The deployment requires a task-specific active log receipt,
 no observed scheduler fault, the expected serving SHA, and anonymous semantic
-smoke before publishing OTA. Readiness alone is not scheduler evidence.
+smoke before publishing OTA. Readiness alone is not scheduler evidence. The workflow polls the exact rollout
+and container status after ECS's stability waiter because those observations
+can lag. A retry with the same serving release and image digest repeats the
+migration check and verification without stopping the current owner.
 
 An ambiguous shutdown, failed migration, ownership failure or mismatched
 receipt halts the workflow. Do not force a Node rollback or automatically
