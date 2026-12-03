@@ -65,6 +65,9 @@ describe("departure-terminal camera overview", () => {
     expect(page.textContent).not.toContain(
       "Image-check times and stale warnings"
     );
+    expect(
+      page.querySelector('a[href="/bainbridge/cameras"]')?.textContent
+    ).toBe("View Bainbridge Island ferry terminal cameras");
   });
 
   // dated camera visits still link to current planning tools
@@ -123,6 +126,9 @@ describe("departure-terminal camera overview", () => {
     );
     expect(page.querySelector('a[href="/clinton"]')).not.toBeNull();
     expect(page.querySelector('a[href="/clinton/alerts"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/mukilteo/cameras"]')?.textContent).toBe(
+      "View Mukilteo ferry terminal cameras"
+    );
     const unknown = render({ id: "unknown", mates: undefined });
     expect(unknown.querySelector("nav")).toBeNull();
     expect(unknown.innerHTML).not.toContain("/undefined");

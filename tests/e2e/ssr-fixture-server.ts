@@ -13,6 +13,7 @@ import {
 import type { FareDefaultRate, FareFreshness } from "shared/contracts/fares";
 import type { PublicSsrRendererArtifact } from "shared/contracts/ssrRenderer";
 import type { Terminal } from "shared/contracts/terminals";
+import terminalCatalog from "shared/data/terminals.json";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
 
 import { createStaticRouter } from "../../server/controllers/static";
@@ -85,24 +86,16 @@ const identity = (id: string, name: string) => ({
   name,
 });
 
-const fixtureTerminalName = (terminalId: string): string => {
-  switch (terminalId) {
-    case "3":
-      return "Bainbridge";
-    case "7":
-      return "Seattle";
-    case "14":
-      return "Mukilteo";
-    default:
-      return "Clinton";
-  }
-};
+// use canonical terminal names for the expanded route fixtures
+const fixtureTerminalName = (terminalId: string): string =>
+  terminalCatalog[terminalId as keyof typeof terminalCatalog].name;
 
+// build a deterministic terminal for the selected fixture route
 const makeTerminal = (
   id: string,
   name: string,
   mateIds: readonly string[],
-  options: { camera?: boolean } = {}
+  options: { camera?: boolean; routeId?: string } = {}
 ): Terminal =>
   ({
     abbreviation: name.slice(0, 3).toUpperCase(),
@@ -166,13 +159,13 @@ const makeTerminal = (
     name,
     popularity: 1,
     routes: {
-      [id === "3" || id === "7" ? "5" : "7"]: {
+      [options.routeId ?? (id === "3" || id === "7" ? "5" : "7")]: {
         abbreviation: "FIX",
         averageVehicleCapacity: 100,
         crossingTime: 35,
         date: "2026-07-29",
         description: `${name} fixture route`,
-        id: id === "3" || id === "7" ? "5" : "7",
+        id: options.routeId ?? (id === "3" || id === "7" ? "5" : "7"),
         terminalIds: [id, ...mateIds],
       },
     },
@@ -187,16 +180,28 @@ const makeTerminal = (
     ],
   }) as Terminal;
 
+// include the reported search and startup paths in the local corpus
 const terminals = (): Record<string, Terminal> => ({
+  "1": makeTerminal("1", "Anacortes", ["10"], { routeId: "9" }),
   "3": makeTerminal("3", "Bainbridge", ["7"]),
-  "5": makeTerminal("5", "Clinton", ["14"]),
+  "4": makeTerminal("4", "Bremerton", ["7"], { routeId: "3" }),
+  "5": makeTerminal("5", "Clinton", ["14"], { camera: true }),
   "7": makeTerminal(
     "7",
     state.refreshVersion > 1 ? "Seattle refreshed" : "Seattle",
     ["3"],
     { camera: true }
   ),
-  "14": makeTerminal("14", "Mukilteo", ["5"]),
+  "8": makeTerminal("8", "Edmonds", ["12"], { routeId: "6" }),
+  "9": makeTerminal("9", "Fauntleroy", ["20", "22"], { routeId: "13" }),
+  "10": makeTerminal("10", "San Juan", ["1", "15"], { routeId: "9" }),
+  "11": makeTerminal("11", "Coupeville", ["17"], { routeId: "8" }),
+  "12": makeTerminal("12", "Kingston", ["8"], { routeId: "6" }),
+  "14": makeTerminal("14", "Mukilteo", ["5"], { camera: true }),
+  "15": makeTerminal("15", "Orcas", ["1", "10"], { routeId: "9" }),
+  "17": makeTerminal("17", "Port Townsend", ["11"], { routeId: "8" }),
+  "20": makeTerminal("20", "Southworth", ["9"], { routeId: "13" }),
+  "22": makeTerminal("22", "Vashon", ["9"], { routeId: "14" }),
 });
 
 // build public schedule facts with optional completed history

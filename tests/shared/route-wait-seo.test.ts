@@ -150,7 +150,7 @@ describe("directional schedule wait SEO", () => {
   it("documents reports, forecasts, dates, timestamps, and schema limits", () => {
     const operations = readFileSync("docs/seo-operations.md", "utf8");
 
-    expect(SEO_CONTENT_LAST_MODIFIED).toBe("2026-10-09");
+    expect(SEO_CONTENT_LAST_MODIFIED).toBe("2026-12-03");
     expect(operations).toContain("Directional schedule wait-first contract");
     expect(operations).toContain("initial HTML");
     expect(operations).toContain("WSF wait reports are reports");

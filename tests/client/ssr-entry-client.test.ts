@@ -108,6 +108,7 @@ const prepare = (
 describe("client SSR document bootstrap", () => {
   afterEach(() => {
     document.body.innerHTML = "";
+    vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
 
@@ -332,6 +333,7 @@ describe("client SSR document bootstrap", () => {
   });
 
   it("buffers an initial hydration diagnostic until Sentry is ready", async () => {
+    vi.stubEnv("RELEASE_VERSION", "test-build");
     document.body.innerHTML = `<div id="root" ${PUBLIC_SSR_DOCUMENT_MODE_ATTRIBUTE}="snapshot"><main>Seeded document</main></div>${script()}`;
     const hydrated = vi.fn();
     bootstrapClientApp({
@@ -369,7 +371,7 @@ describe("client SSR document bootstrap", () => {
     expect(webInit).toHaveBeenCalledWith(
       expect.objectContaining({
         dsn: "https://public@example.invalid/1",
-        release: expect.stringMatching(/^web@/),
+        release: "web@test-build",
       })
     );
     await vi.waitFor(() => {

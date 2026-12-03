@@ -21,7 +21,11 @@ import {
   type AppRenderContextValue,
   useAppRenderContext,
 } from "~/lib/renderContext";
-import { getSchedule, requireScheduleResponse } from "~/lib/schedule";
+import {
+  getSchedule,
+  getScheduleCheckedAt,
+  requireScheduleResponse,
+} from "~/lib/schedule";
 import {
   getPublicSsrSource,
   getPublicSsrSourceOutcome,
@@ -271,12 +275,12 @@ export const Today = (): ReactElement => {
         await getSchedule(terminal, mate, now)
       );
       setSchedule(currentResponse.schedule);
-      const liveSourceUpdatedAt = DateTime.fromSeconds(
-        currentResponse.timestamp,
-        {
-          zone: "utc",
-        }
-      ).toISO();
+      // retain existing freshness for legacy responses without a valid timestamp
+      const currentCheckedAt = getScheduleCheckedAt(currentResponse);
+      const liveSourceUpdatedAt =
+        currentCheckedAt === null
+          ? null
+          : DateTime.fromSeconds(currentCheckedAt, { zone: "utc" }).toISO();
       const observedAt = DateTime.fromMillis(clock(), {
         zone: "utc",
       }).toISO();
@@ -293,9 +297,12 @@ export const Today = (): ReactElement => {
         await getSchedule(terminal, mate, now.plus({ days: 1 }))
       );
       setNextSchedule(nextResponse.schedule);
-      const nextSourceUpdatedAt = DateTime.fromSeconds(nextResponse.timestamp, {
-        zone: "utc",
-      }).toISO();
+      // apply the same timestamp boundary independently to tomorrow's schedule
+      const nextCheckedAt = getScheduleCheckedAt(nextResponse);
+      const nextSourceUpdatedAt =
+        nextCheckedAt === null
+          ? null
+          : DateTime.fromSeconds(nextCheckedAt, { zone: "utc" }).toISO();
       if (nextSourceUpdatedAt && observedAt) {
         setNextScheduleOutcome({
           observedAt,

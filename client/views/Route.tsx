@@ -659,7 +659,8 @@ export const Route = ({
       const response = requireScheduleResponse(
         await getSchedule(terminal, mate, date)
       );
-      const { schedule, timestamp } = response;
+      const { schedule } = response;
+      const checkedAt = getScheduleCheckedAt(response);
       // reject old completions including overlapping reads for this route
       if (
         requestIdentity !== activeScheduleIdentityRef.current ||
@@ -668,15 +669,15 @@ export const Route = ({
         return;
       }
       setScheduleState({
-        checkedAt: getScheduleCheckedAt(response),
+        checkedAt,
         identity: requestIdentity,
         isLive: true,
         schedule,
       });
       // Some cached legacy responses lack a timestamp. Keep the current clock
       // rather than crashing the route when that happens.
-      if (Number.isFinite(timestamp)) {
-        setTime(DateTime.fromSeconds(timestamp));
+      if (checkedAt !== null) {
+        setTime(DateTime.fromSeconds(checkedAt));
       }
     } catch (error) {
       // reject errors from superseded reads

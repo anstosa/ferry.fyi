@@ -382,99 +382,129 @@ describe("Today request clock", () => {
     expect(markup).not.toContain("Loading today&#x27;s boat count");
   });
 
-  it("retains snapshot freshness until a successful live schedule refresh", async () => {
-    let resolveSchedule:
-      | ((value: { schedule: Schedule; timestamp: number }) => void)
-      | undefined;
-    const currentSchedule = new Promise<{
-      schedule: Schedule;
-      timestamp: number;
-    }>((resolve) => {
-      resolveSchedule = resolve;
-    });
-    mocks.getSchedule
-      .mockReturnValueOnce(currentSchedule)
-      .mockResolvedValueOnce({
-        schedule: schedule("2026-07-29", ["Chelan", "Chelan"]),
-        timestamp: Date.parse("2026-07-29T06:00:00.000Z") / 1000,
+  // retain truthful freshness even when either legacy response lacks a timestamp
+  it.each([
+    {
+      name: "valid timestamps",
+      currentTimestamp: Date.parse("2026-07-29T05:30:00.000Z") / 1000,
+      nextTimestamp: Date.parse("2026-07-29T06:00:00.000Z") / 1000,
+      currentFreshness: "2026-07-29T05:30:00.000Z",
+      nextFreshness: "2026-07-29T06:00:00.000Z",
+      hasLiveFreshness: true,
+    },
+    {
+      name: "malformed timestamps",
+      currentTimestamp: "legacy",
+      nextTimestamp: null,
+      currentFreshness: "2026-07-29T04:59:00.000Z",
+      nextFreshness: "2026-07-29T04:59:00.000Z",
+      hasLiveFreshness: false,
+    },
+  ])(
+    "retains snapshot freshness until a successful live schedule refresh: $name",
+    async ({
+      currentTimestamp,
+      nextTimestamp,
+      currentFreshness,
+      nextFreshness,
+      hasLiveFreshness,
+    }) => {
+      let resolveSchedule:
+        | ((value: { schedule: Schedule; timestamp: unknown }) => void)
+        | undefined;
+      const currentSchedule = new Promise<{
+        schedule: Schedule;
+        timestamp: unknown;
+      }>((resolve) => {
+        resolveSchedule = resolve;
       });
-    const routeTerminal = {
-      id: "5",
-      mates: [{ id: "14" }],
-      name: "Clinton",
-    };
-    const routeMate = { id: "14", mates: [], name: "Mukilteo" };
-    mocks.getTerminal.mockImplementation((slug: string) =>
-      Promise.resolve(slug === "clinton" ? routeTerminal : routeMate)
-    );
-    const container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+      mocks.getSchedule
+        .mockReturnValueOnce(currentSchedule)
+        .mockResolvedValueOnce({
+          schedule: schedule("2026-07-29", ["Chelan", "Chelan"]),
+          timestamp: nextTimestamp,
+        });
+      const routeTerminal = {
+        id: "5",
+        mates: [{ id: "14" }],
+        name: "Clinton",
+      };
+      const routeMate = { id: "14", mates: [], name: "Mukilteo" };
+      mocks.getTerminal.mockImplementation((slug: string) =>
+        Promise.resolve(slug === "clinton" ? routeTerminal : routeMate)
+      );
+      const container = document.createElement("div");
+      document.body.append(container);
+      root = createRoot(container);
 
-    await act(async () => {
-      root?.render(
-        React.createElement(
-          AppRenderProvider,
-          {
-            value: {
-              clock: () => Date.parse("2026-07-29T05:00:00.000Z"),
-              hasInjectedRequest: true,
-              platform: "web",
-              requestUrl: "https://ferry.fyi/today",
-              runtime: "browser",
-              seoBaseUrl: "https://ferry.fyi",
-              seoHost: "ferry.fyi",
-              seoPathname: "/today",
-            },
-          },
+      await act(async () => {
+        root?.render(
           React.createElement(
-            PublicSsrSeedProvider,
-            { snapshot },
+            AppRenderProvider,
+            {
+              value: {
+                clock: () => Date.parse("2026-07-29T05:00:00.000Z"),
+                hasInjectedRequest: true,
+                platform: "web",
+                requestUrl: "https://ferry.fyi/today",
+                runtime: "browser",
+                seoBaseUrl: "https://ferry.fyi",
+                seoHost: "ferry.fyi",
+                seoPathname: "/today",
+              },
+            },
             React.createElement(
-              HelmetProvider,
-              null,
+              PublicSsrSeedProvider,
+              { snapshot },
               React.createElement(
-                MemoryRouter,
-                { initialEntries: ["/today"] },
-                React.createElement(Today)
+                HelmetProvider,
+                null,
+                React.createElement(
+                  MemoryRouter,
+                  { initialEntries: ["/today"] },
+                  React.createElement(Today)
+                )
               )
             )
           )
-        )
-      );
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(
-      container.querySelector('[data-public-ssr-source="schedule"]')?.innerHTML
-    ).toContain("2026-07-29T04:59:00.000Z");
-    expect(container.textContent).toContain("Page generated");
-
-    await act(async () => {
-      resolveSchedule?.({
-        schedule: schedule("2026-07-28", ["Tokitae", "Suquamish", "Tokitae"]),
-        timestamp: Date.parse("2026-07-29T05:30:00.000Z") / 1000,
+        );
+        await Promise.resolve();
+        await Promise.resolve();
       });
-      await currentSchedule;
-      await Promise.resolve();
-      await Promise.resolve();
-    });
 
-    const liveSchedule = container.querySelector(
-      '[data-public-ssr-source="schedule"]'
-    );
-    expect(liveSchedule?.innerHTML).toContain("2026-07-29T05:30:00.000Z");
-    expect(liveSchedule?.innerHTML).not.toContain("2026-07-29T04:59:00.000Z");
-    expect(
-      container.querySelector('[data-public-ssr-source="nextSchedule"]')
-        ?.innerHTML
-    ).toContain("2026-07-29T06:00:00.000Z");
-    expect(
-      container.querySelector('[data-public-ssr-source="route"]')?.innerHTML
-    ).toContain("2026-07-29T04:59:00.000Z");
-    expect(container.textContent).not.toContain("Page generated");
-  });
+      expect(
+        container.querySelector('[data-public-ssr-source="schedule"]')
+          ?.innerHTML
+      ).toContain("2026-07-29T04:59:00.000Z");
+      expect(container.textContent).toContain("Page generated");
+
+      await act(async () => {
+        resolveSchedule?.({
+          schedule: schedule("2026-07-28", ["Tokitae", "Suquamish", "Tokitae"]),
+          timestamp: currentTimestamp,
+        });
+        await currentSchedule;
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      const liveSchedule = container.querySelector(
+        '[data-public-ssr-source="schedule"]'
+      );
+      expect(liveSchedule?.innerHTML).toContain(currentFreshness);
+      expect(mocks.getSchedule).toHaveBeenCalledTimes(2);
+      expect(
+        container.querySelector('[data-public-ssr-source="nextSchedule"]')
+          ?.innerHTML
+      ).toContain(nextFreshness);
+      expect(
+        container.querySelector('[data-public-ssr-source="route"]')?.innerHTML
+      ).toContain("2026-07-29T04:59:00.000Z");
+      expect(container.textContent?.includes("Page generated")).toBe(
+        !hasLiveFreshness
+      );
+    }
+  );
 
   it("uses only live Clinton-Mukilteo data after rejecting a stale route seed", async () => {
     const staleSnapshot = {

@@ -740,6 +740,51 @@ describe("Route route-load errors", () => {
     expect(scheduleView?.getAttribute("data-source-updated-at")).toBe("1");
   });
 
+  // keep the current route clock when a legacy response has no valid check time
+  it("ignores a malformed schedule check timestamp", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T12:00:00-08:00"));
+    const terminal = {
+      id: "terminal-a",
+      mates: [
+        { id: "terminal-b", name: "B" },
+        { id: "terminal-c", name: "C" },
+      ],
+      name: "A",
+      routes: {},
+    };
+    const mate = {
+      id: "terminal-b",
+      mates: [{ id: "terminal-a", name: "A" }],
+      name: "B",
+      routes: {},
+    };
+    const schedule = {
+      date: getCurrentServiceDate(),
+      mateId: mate.id,
+      slots: [],
+      sourceUpdatedAt: 1,
+      terminalId: terminal.id,
+    };
+    getTerminal.mockImplementation((id: string) =>
+      Promise.resolve(id === terminal.id ? terminal : mate)
+    );
+    getSchedule.mockResolvedValue({
+      schedule,
+      timestamp: "not-a-number" as never,
+    });
+
+    const container = await renderNavigableRoute({
+      navigate: () => undefined,
+    });
+    const scheduleView = container.querySelector("[data-checked-at]");
+
+    expect(scheduleView?.getAttribute("data-checked-at")).toBe("");
+    expect(scheduleView?.getAttribute("data-time")).toBe(
+      "2026-12-02T12:00:00.000-08:00"
+    );
+  });
+
   // keep an older same-route GET from replacing a newer cache refresh
   it("retains a newer refreshed schedule after an older GET resolves", async () => {
     const olderGet = deferred<{

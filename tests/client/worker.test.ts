@@ -156,6 +156,33 @@ describe("service worker runtime setup", () => {
     await expect(getRegistration()).resolves.toBe(registration);
   });
 
+  // settle worker readiness even when registration rejects
+  it("settles registration readiness when browser registration fails", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    capacitor.isNativePlatform.mockReturnValue(false);
+    const register = vi.fn().mockRejectedValue(new Error("worker unavailable"));
+    workbox.Workbox.mockImplementation(
+      class {
+        addEventListener = vi.fn();
+        register = register;
+      }
+    );
+    vi.stubGlobal("window", {
+      addEventListener: vi.fn(),
+      location: { reload: vi.fn() },
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("document", { readyState: "complete" });
+    vi.stubGlobal("navigator", { serviceWorker: {} });
+
+    const { getRegistration, initializeServiceWorker } =
+      await import("../../client/lib/worker");
+    initializeServiceWorker();
+
+    await expect(getRegistration()).resolves.toBeUndefined();
+    expect(register).toHaveBeenCalledOnce();
+  });
+
   // report native cleanup lookup rejection
   it("reports native service-worker lookup failures", async () => {
     capacitor.isNativePlatform.mockReturnValue(true);
@@ -209,5 +236,66 @@ describe("service worker runtime setup", () => {
       expect(secondUnregister).toHaveBeenCalledOnce();
     });
     expect(errorReporting.captureReportedException).toHaveBeenCalledWith(error);
+  });
+
+  // run native cleanup at most once for one client lifecycle
+  it("shares native worker cleanup across repeated initialization", async () => {
+    capacitor.isNativePlatform.mockReturnValue(true);
+    const unregister = vi.fn().mockResolvedValue(true);
+    const getRegistrations = vi.fn().mockResolvedValue([{ unregister }]);
+    vi.stubGlobal("window", {
+      addEventListener: vi.fn(),
+      location: { reload: vi.fn() },
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("document", { readyState: "complete" });
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistrations } });
+
+    const { initializeServiceWorker } = await import("../../client/lib/worker");
+    initializeServiceWorker();
+    initializeServiceWorker();
+
+    await vi.waitFor(() => expect(unregister).toHaveBeenCalledOnce());
+    expect(getRegistrations).toHaveBeenCalledOnce();
+    expect(workbox.Workbox).not.toHaveBeenCalled();
+  });
+
+  // reschedule native cleanup after an unmounted pre-load client
+  it("allows native cleanup to be rescheduled after load-listener cleanup", async () => {
+    capacitor.isNativePlatform.mockReturnValue(true);
+    const listeners: EventListener[] = [];
+    const addEventListener = vi.fn((_event: string, listener: EventListener) => {
+      listeners.push(listener);
+    });
+    const removeEventListener = vi.fn(
+      (_event: string, listener: EventListener) => {
+        const index = listeners.indexOf(listener);
+        // remove only the listener owned by this mount
+        if (index >= 0) {
+          listeners.splice(index, 1);
+        }
+      }
+    );
+    const getRegistrations = vi.fn().mockResolvedValue([]);
+    vi.stubGlobal("window", {
+      addEventListener,
+      location: { reload: vi.fn() },
+      removeEventListener,
+    });
+    vi.stubGlobal("document", { readyState: "loading" });
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistrations } });
+
+    const { initializeServiceWorker } = await import("../../client/lib/worker");
+    const cleanup = initializeServiceWorker();
+    cleanup();
+    const mountedCleanup = initializeServiceWorker();
+
+    expect(listeners).toHaveLength(1);
+    listeners[0](new Event("load"));
+    await vi.waitFor(() => expect(getRegistrations).toHaveBeenCalledOnce());
+    mountedCleanup();
+    (document as unknown as { readyState: string }).readyState = "complete";
+    initializeServiceWorker();
+    expect(getRegistrations).toHaveBeenCalledOnce();
   });
 });

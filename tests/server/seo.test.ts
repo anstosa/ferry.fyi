@@ -32,6 +32,7 @@ import {
   getSeoProfile,
   getSeoUrl,
   getTerminalSeoMetadata,
+  SEO_CONTENT_LAST_MODIFIED,
   SEO_HOW_MANY_BOATS_BASE_URL,
   SEO_HOW_MANY_BOATS_HOST,
   SEO_INDEXABLE_PATHS,
@@ -109,6 +110,20 @@ describe("SEO metadata", () => {
 
     expect(html).toContain(
       '<meta name="ferry-fyi-release" content="build-hash" />'
+    );
+  });
+
+  // keep the machine-readable and visible editorial revision on one source
+  it("keeps schema and fallback revision dates synchronized", () => {
+    const html = renderSeoHtml(
+      template,
+      getSeoMetadata("/about"),
+      "https://ferry.fyi"
+    );
+
+    expect(html).toContain(`"dateModified":"${SEO_CONTENT_LAST_MODIFIED}"`);
+    expect(html).toContain(
+      `<time datetime="${SEO_CONTENT_LAST_MODIFIED}">${SEO_CONTENT_LAST_MODIFIED}</time>`
     );
   });
 
@@ -243,9 +258,40 @@ describe("SEO metadata", () => {
     });
     expect(getRouteSeoMetadata(seattle, bainbridge, "cameras")).toMatchObject({
       description:
-        "Check Seattle ferry terminal camera availability for trips to Bainbridge Island. Images, when available, show traffic, not measured waits.",
+        "View Seattle ferry terminal cameras before trips to Bainbridge Island. Images may show vehicle lines; check freshness because they do not measure wait times.",
       robots: "index,follow",
       title: "Seattle to Bainbridge Island Ferry Traffic Cameras - Ferry FYI",
+    });
+  });
+
+  // lock the four previously stale Google paths to their intended local contracts
+  it("keeps the stale Google examples canonical and indexable", () => {
+    const clinton = { mates: [{}], name: "Clinton", slug: "clinton" };
+    const mukilteo = { name: "Mukilteo", slug: "mukilteo" };
+    const friday = {
+      mates: [{}, {}],
+      name: "San Juan",
+      slug: "friday",
+    };
+    const anacortes = { name: "Anacortes", slug: "anacortes" };
+    const edmonds = { mates: [{}], name: "Edmonds", slug: "edmonds" };
+    const kingston = { name: "Kingston", slug: "kingston" };
+
+    expect(getRouteSeoMetadata(clinton, mukilteo, "cameras")).toMatchObject({
+      canonicalPath: "/clinton/cameras",
+      robots: "index,follow",
+    });
+    expect(getRouteSeoMetadata(friday, anacortes, "map")).toMatchObject({
+      canonicalPath: "/friday/anacortes/map",
+      robots: "index,follow",
+    });
+    expect(getRouteSeoMetadata(edmonds, kingston, "subscribe")).toMatchObject({
+      canonicalPath: "/edmonds/subscribe",
+      robots: "index,follow",
+    });
+    expect(getRouteSeoMetadata(edmonds, kingston, "fare")).toMatchObject({
+      canonicalPath: "/edmonds/fare",
+      robots: "index,follow",
     });
   });
 
@@ -326,7 +372,7 @@ describe("SEO metadata", () => {
   it("keeps every route description directional and purpose-specific", () => {
     const expectedPurpose = {
       alerts: "service bulletins",
-      cameras: "ferry terminal camera availability",
+      cameras: "ferry terminal cameras",
       fare: "fare options",
       map: "vessel locations",
       schedule: "WSF wait reports",

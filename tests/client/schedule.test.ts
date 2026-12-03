@@ -39,4 +39,17 @@ describe("schedule client helpers", () => {
 
     expect(getScheduleCheckedAt(response)).toBeNull();
   });
+
+  // preserve an unknown check time for every malformed transport value
+  it.each([null, "2000000000", Number.NaN, Infinity, -Infinity])(
+    "rejects a malformed schedule check timestamp: %s",
+    (timestamp) => {
+      expect(
+        getScheduleCheckedAt({
+          schedule: {} as never,
+          timestamp: timestamp as never,
+        })
+      ).toBeNull();
+    }
+  );
 });

@@ -143,8 +143,8 @@ jobs:
           cache: yarn
           cache-dependency-path: yarn.lock
       - run: yarn install --frozen-lockfile
-      - run: yarn build
-      - run: yarn build:e2e:ssr
+      - run: node scripts/run-telemetry-off.mjs -- yarn build
+      - run: node scripts/run-telemetry-off.mjs -- yarn build:e2e:ssr
       - run: yarn budget:client
       - name: Record artifact identity
         run: |
@@ -207,8 +207,8 @@ jobs:
       - run: yarn playwright install --with-deps chromium
       - name: Run the deterministic critical SSR sample
         run: >-
-          yarn playwright test --config playwright.ssr.config.ts
-          --grep "serves page-specific React source|serves a hydratable 404 document|keeps static assets cacheable|serves machine discovery|@accessibility|@automatic-checkins"
+          node scripts/run-telemetry-off.mjs -- yarn playwright test --config playwright.ssr.config.ts
+          --grep "serves page-specific React source|serves a hydratable 404 document|keeps static assets cacheable|serves machine discovery|@accessibility|@automatic-checkins|@webmaster-remediation"
 
   # define one native verification job
   android-native:

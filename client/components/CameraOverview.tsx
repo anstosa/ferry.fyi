@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import React, { type ReactElement } from "react";
+import { Link } from "react-router-dom";
 import type { PublicSsrTerminal } from "shared/contracts/ssr";
 import {
   getCanonicalRouteBasePath,
@@ -35,6 +36,10 @@ export const CameraOverview = ({
   const terminalSlug = getStaticPublicSsrTerminalSlug(terminal.id);
   const routePath = mate
     ? getCanonicalRouteBasePath(terminal.id, mate.id)
+    : null;
+  // expose the opposite departure page when search intent names the destination
+  const oppositeRoutePath = mate
+    ? getCanonicalRouteBasePath(mate.id, terminal.id)
     : null;
   const hasCameras = loading || terminal.cameras.length > 0;
   // match the bottom bar while omitting the current camera destination
@@ -90,6 +95,16 @@ export const CameraOverview = ({
             : `No camera views are listed for the ${terminal.name} ferry terminal. Check sailing times and WSF wait reports${mate ? ` for trips to ${mate.name}` : ""} instead.`
         }
       />
+      {/* connect directionally related camera searches without merging their image scopes */}
+      {mate && oppositeRoutePath ? (
+        <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+          Looking for {mate.name} traffic cameras?{" "}
+          <Link className="underline" to={`${oppositeRoutePath}/cameras`}>
+            View {mate.name} ferry terminal cameras
+          </Link>
+          .
+        </p>
+      ) : null}
       {links.length > 0 && (
         <RouteQuickLinks ariaLabel="Camera planning links" links={links} />
       )}

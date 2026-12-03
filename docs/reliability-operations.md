@@ -31,8 +31,10 @@ Baseline captured on 2026-08-04 from the pre-change production branch:
 - `yarn test`: 188 files and 1,024 tests passed; three isolated tests timed out and one worker failed to start during the resource-heavy full run. Each timed-out test is rerun independently during final verification. This is a capacity/flakiness baseline, not an accepted correctness failure.
 - The canonical browser-performance harness remains the comparison authority. It requires an audited baseline commit and writes privacy-checked receipts; it is scheduled/manual rather than a per-commit gate.
 
-Builds used for validation must set `SENTRY_AUTH_TOKEN` to an empty value so
-local or CI verification cannot publish source-map artifacts.
+Builds used for validation must run through `node scripts/run-telemetry-off.mjs --`
+after loading local configuration, so runtime analytics and Sentry source-map
+uploads remain disabled. `yarn test:e2e:ssr` wraps the complete SSR build and
+browser chain; guarded browser tests fail on observed telemetry requests.
 
 Baseline exception: the first local baseline build inherited an available
 `SENTRY_AUTH_TOKEN` before that guard was applied. The Sentry plugin contacted

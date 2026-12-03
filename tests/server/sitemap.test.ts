@@ -189,6 +189,52 @@ describe("sitemap URLs", () => {
     );
   });
 
+  // preserve sitemap membership for the four URLs whose crawler snapshots were stale
+  it("includes the four stale Google examples exactly once", () => {
+    const mukilteo = {
+      name: "Mukilteo",
+      slug: "mukilteo",
+      mates: [] as any[],
+    };
+    const clinton = { name: "Clinton", slug: "clinton", mates: [mukilteo] };
+    mukilteo.mates = [clinton];
+    const anacortes = {
+      name: "Anacortes",
+      slug: "anacortes",
+      mates: [] as any[],
+    };
+    const orcas = { name: "Orcas Island", slug: "orcas", mates: [] as any[] };
+    const friday = {
+      name: "San Juan",
+      slug: "friday",
+      mates: [anacortes, orcas],
+    };
+    anacortes.mates = [friday];
+    orcas.mates = [friday];
+    const kingston = { name: "Kingston", slug: "kingston", mates: [] as any[] };
+    const edmonds = { name: "Edmonds", slug: "edmonds", mates: [kingston] };
+    kingston.mates = [edmonds];
+    const urls = getSitemapUrls([
+      clinton,
+      mukilteo,
+      friday,
+      anacortes,
+      orcas,
+      edmonds,
+      kingston,
+    ] as any);
+
+    [
+      "/clinton/cameras",
+      "/friday/anacortes/map",
+      "/edmonds/subscribe",
+      "/edmonds/fare",
+    ].forEach((pathname) => {
+      // count only exact canonical matches
+      expect(urls.filter((url) => url === pathname)).toHaveLength(1);
+    });
+  });
+
   it("includes leaderboard entity URLs only when enabled", () => {
     const terminal = {
       id: "seattle",

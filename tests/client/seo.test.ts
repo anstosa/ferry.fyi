@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SeoHelmet } from "../../client/components/SeoHelmet";
 import { removeSeedSeoTags } from "../../client/lib/seo";
-import { getSeoMetadata, getSeoSchema } from "../../shared/lib/seo";
+import {
+  getRouteSeoMetadata,
+  getSeoMetadata,
+  getSeoSchema,
+} from "../../shared/lib/seo";
 
 describe("client SEO", () => {
   let root: Root | undefined;
@@ -108,5 +112,69 @@ describe("client SEO", () => {
     expect(
       document.querySelector('meta[property="og:url"]')?.getAttribute("content")
     ).toBe("https://howmanyboats.today");
+  });
+
+  // keep the four stale Google examples stable through client metadata updates
+  it("hydrates the intended canonical contract for stale Google examples", () => {
+    vi.stubEnv("BASE_URL", "https://ferry.fyi");
+    const clinton = { mates: [{}], name: "Clinton", slug: "clinton" };
+    const mukilteo = { name: "Mukilteo", slug: "mukilteo" };
+    const friday = {
+      mates: [{}, {}],
+      name: "San Juan",
+      slug: "friday",
+    };
+    const anacortes = { name: "Anacortes", slug: "anacortes" };
+    const edmonds = { mates: [{}], name: "Edmonds", slug: "edmonds" };
+    const kingston = { name: "Kingston", slug: "kingston" };
+    const cases = [
+      getRouteSeoMetadata(clinton, mukilteo, "cameras"),
+      getRouteSeoMetadata(friday, anacortes, "map"),
+      getRouteSeoMetadata(edmonds, kingston, "subscribe"),
+      getRouteSeoMetadata(edmonds, kingston, "fare"),
+    ];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const currentRoot = createRoot(container);
+    root = currentRoot;
+
+    // exercise each exact canonical through the browser-owned head manager
+    for (const seo of cases) {
+      vi.stubGlobal("location", {
+        host: "ferry.fyi",
+        pathname: seo.canonicalPath,
+      });
+      act(() => {
+        currentRoot.render(
+          React.createElement(
+            HelmetProvider,
+            null,
+            React.createElement(SeoHelmet, { seo })
+          )
+        );
+      });
+
+      expect(document.title).toBe(seo.title);
+      expect(
+        document.head.querySelectorAll('meta[name="description"]')
+      ).toHaveLength(1);
+      expect(
+        document
+          .querySelector('meta[name="description"]')
+          ?.getAttribute("content")
+      ).toBe(seo.description);
+      expect(
+        document.head.querySelectorAll('link[rel="canonical"]')
+      ).toHaveLength(1);
+      expect(
+        document.querySelector('link[rel="canonical"]')?.getAttribute("href")
+      ).toBe(`https://ferry.fyi${seo.canonicalPath}`);
+      expect(
+        document.head.querySelectorAll('meta[name="robots"]')
+      ).toHaveLength(1);
+      expect(
+        document.querySelector('meta[name="robots"]')?.getAttribute("content")
+      ).toBe("index,follow");
+    }
   });
 });

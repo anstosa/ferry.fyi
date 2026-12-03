@@ -169,6 +169,23 @@ describe("getCurrentLocation", () => {
     expect(geolocation.requestPermissions).not.toHaveBeenCalled();
   });
 
+  // convert native permission denial into an unavailable location
+  it("handles a denied native request and allows an explicit retry", async () => {
+    capacitor.isNativePlatform.mockReturnValue(true);
+    geolocation.getCurrentPosition
+      .mockRejectedValueOnce(new Error("Location permission was denied"))
+      .mockResolvedValueOnce({
+        coords: { latitude: 47.6, longitude: -122.3 },
+      });
+
+    await expect(requestCurrentLocation()).resolves.toBeNull();
+    await expect(requestCurrentLocation()).resolves.toEqual({
+      latitude: 47.6,
+      longitude: -122.3,
+    });
+    expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(2);
+  });
+
   it("allows a new lookup after a denied permission request", async () => {
     browserGeolocation.getCurrentPosition
       .mockImplementationOnce((_success, error) =>

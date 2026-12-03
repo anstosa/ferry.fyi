@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./telemetry-test";
 
 // target one production-component fixture
 const fixtureUrl = "/__automatic__/index.html";

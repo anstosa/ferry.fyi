@@ -58,6 +58,36 @@ describe("client runtime recovery", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  // scope recovery state to the deployed build and complete route URL
+  it("allows one recovery for each build and complete route URL", () => {
+    const reload = vi.fn();
+    const storage = new Map<string, string>();
+    // install and trigger one isolated preload failure
+    const install = (build: string, pathname: string, search: string) => {
+      let listener: EventListener | undefined;
+      installPreloadRecovery({
+        build,
+        location: { pathname, reload, search },
+        storage: {
+          getItem: (key) => storage.get(key) ?? null,
+          setItem: (key, value) => storage.set(key, value),
+        },
+        target: {
+          addEventListener: (_type, nextListener) => {
+            listener = nextListener as EventListener;
+          },
+        },
+      });
+      listener?.(new Event("vite:preloadError", { cancelable: true }));
+    };
+
+    install("v42", "/edmonds", "?date=2026-12-01");
+    install("v42", "/edmonds", "?date=2026-12-02");
+    install("v43", "/edmonds", "?date=2026-12-02");
+
+    expect(reload).toHaveBeenCalledTimes(3);
+  });
+
   it("polyfills Object.hasOwn for older Android WebViews", () => {
     const original = Object.hasOwn;
     Object.hasOwn = undefined as never;

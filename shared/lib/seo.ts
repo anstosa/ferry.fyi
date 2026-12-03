@@ -36,7 +36,7 @@ export const SEO_DEFAULT_DESCRIPTION =
 export const SEO_DEFAULT_TITLE =
   "Ferry FYI - Washington State Ferries Schedules & Tracker";
 // advance only for substantial indexable content changes
-export const SEO_CONTENT_LAST_MODIFIED = "2026-10-09";
+export const SEO_CONTENT_LAST_MODIFIED = "2026-12-03";
 export const SEO_DESCRIPTION_FAILURE_LENGTH = 100;
 export const SEO_DESCRIPTION_TARGET_MIN_LENGTH = 120;
 export const SEO_DESCRIPTION_TARGET_MAX_LENGTH = 160;
@@ -346,7 +346,7 @@ const getRoutePageCopy = (
     case "cameras":
       return {
         title: `${routeName} Ferry Traffic Cameras - ${SEO_APP_NAME}`,
-        description: `Check ${departureName} ferry terminal camera availability for trips to ${arrivalName}. Images, when available, show traffic, not measured waits.`,
+        description: `View ${departureName} ferry terminal cameras before trips to ${arrivalName}. Images may show vehicle lines; check freshness because they do not measure wait times.`,
       };
     case "map":
       return {

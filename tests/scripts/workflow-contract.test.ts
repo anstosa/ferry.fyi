@@ -109,6 +109,32 @@ describe("CI workflow contract", () => {
     );
     expect(checks).toContain("sha256sum --check dist/artifact-files.sha256");
     expect(checks).toContain('SENTRY_AUTH_TOKEN: ""');
+    expect(checks).toMatch(
+      /^\s*- run: node scripts\/run-telemetry-off\.mjs -- yarn build$/m
+    );
+    expect(checks).toMatch(
+      /^\s*- run: node scripts\/run-telemetry-off\.mjs -- yarn build:e2e:ssr$/m
+    );
+    expect(checks).toContain(
+      "node scripts/run-telemetry-off.mjs -- yarn playwright test"
+    );
+    expect(checks).toContain("@webmaster-remediation");
+  });
+
+  // keep the canonical local SSR validation entry point telemetry-disabled
+  it("wraps the complete SSR validation chain", () => {
+    const { scripts } = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf8")
+    );
+    expect(scripts["test:e2e:ssr"]).toBe(
+      "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts"
+    );
+    expect(scripts["test:e2e:ssr:artifacts"]).toContain(
+      "yarn build && yarn build:e2e:ssr && playwright test"
+    );
+    expect(scripts["test:e2e:accessibility"]).toContain(
+      "node scripts/run-telemetry-off.mjs --"
+    );
   });
 
   it("has no silent quarantine escape hatch", () => {

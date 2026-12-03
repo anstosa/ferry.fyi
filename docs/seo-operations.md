@@ -90,8 +90,10 @@ only the selected departure terminal's images. Use a prominent
 `[departure] ferry terminal cameras` heading, name the destination in the lead,
 and provide the shared schedule-planning buttons, replacing the camera self-link
 with `Schedule & wait`. Keep the introduction concise without an extra disclaimer
-paragraph. Keep this core content
-consistent in initial HTML and the interactive page, including empty states.
+paragraph. When the opposite departure has a camera page, add one contextual
+link to that page without mixing its images into the selected departure page.
+Keep this core content consistent in initial HTML and the interactive page,
+including empty states.
 Use each camera's location title in its heading and contextual image alt text.
 
 These are snapshots, not live video or measured wait times. `checkedAt` is an

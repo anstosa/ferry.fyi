@@ -70,7 +70,7 @@ const getCameraRoutes = (): Array<{
 
 describe("directional camera SEO", () => {
   // lock the camera page search-intent promise
-  it("describes terminal images, freshness, and queue location context", () => {
+  it("describes terminal images, freshness, and wait-time limits", () => {
     const metadata = getRouteSeoMetadata(
       { mates: [{}], name: "Seattle", slug: "seattle" },
       { name: "Bainbridge Island", slug: "bainbridge-island" },
@@ -80,7 +80,7 @@ describe("directional camera SEO", () => {
     expect(metadata).toMatchObject({
       canonicalPath: "/seattle/cameras",
       description:
-        "Check Seattle ferry terminal camera availability for trips to Bainbridge Island. Images, when available, show traffic, not measured waits.",
+        "View Seattle ferry terminal cameras before trips to Bainbridge Island. Images may show vehicle lines; check freshness because they do not measure wait times.",
       robots: "index,follow",
       title: "Seattle to Bainbridge Island Ferry Traffic Cameras - Ferry FYI",
     });
@@ -108,13 +108,13 @@ describe("directional camera SEO", () => {
       "cameras"
     );
     expect(metadata.description).toBe(
-      "Check Shaw Island ferry terminal camera availability for trips to Anacortes. Images, when available, show traffic, not measured waits."
+      "View Shaw Island ferry terminal cameras before trips to Anacortes. Images may show vehicle lines; check freshness because they do not measure wait times."
     );
     expect(metadata.description).not.toMatch(
       /camera images|image availability|images available/i
     );
     expect(metadata.description).not.toMatch(
-      /image check times|freshness|queue-location context/i
+      /image check times|queue-location context/i
     );
   });
 
@@ -165,7 +165,7 @@ describe("directional camera SEO", () => {
       expect(searchableCopy).not.toMatch(
         /live video|current vehicle[- ]count/i
       );
-      expect(searchableCopy).toContain("not measured waits");
+      expect(searchableCopy).toContain("do not measure wait times");
       expect(searchableCopy.match(/camera/gi)).toHaveLength(2);
       expect(JSON.stringify(metadata.schema)).not.toContain("FAQPage");
     });

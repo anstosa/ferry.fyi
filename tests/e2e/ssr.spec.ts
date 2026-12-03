@@ -3,8 +3,10 @@ import type { IncomingHttpHeaders } from "node:http";
 import https from "node:https";
 import path from "node:path";
 
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { JSDOM } from "jsdom";
+
+import { expect, test } from "./telemetry-test";
 
 const privateCanary = "private-canary-must-never-cross";
 const fixtureCertificate = fs.readFileSync(
@@ -527,6 +529,111 @@ test("retains one terminal canonical through hydration", async ({ page }) => {
   );
 });
 
+// verify healthy startup on the paths implicated by Sentry render diagnostics
+for (const path of [
+  "/",
+  "/edmonds",
+  "/kingston",
+  "/townsend",
+  "/seattle/bainbridge",
+]) {
+  // retain the route content and metadata through the live browser transition
+  test(`@webmaster-remediation hydrates startup diagnostic route ${path}`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      // only collect render diagnostics, not unrelated browser messages
+      if (
+        /client render diagnostic|react-recoverable-error|hydration|did not match/i.test(
+          message.text()
+        )
+      ) {
+        errors.push(message.text());
+      }
+    });
+
+    const response = await page.goto(path, { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("#root")).toHaveAttribute(
+      "data-ferry-fyi-snapshot-consumed",
+      "true"
+    );
+    await expect(page.locator("main")).toBeVisible();
+    await expectHydratedDescriptionAndImageAlt(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+// retain the exact public contracts for URLs reported stale by Google
+for (const { canonicalPath, description, path, title, visibleText } of [
+  {
+    canonicalPath: "/clinton/cameras",
+    description:
+      "View Clinton ferry terminal cameras before trips to Mukilteo. Images may show vehicle lines; check freshness because they do not measure wait times.",
+    path: "/clinton/cameras",
+    title: "Clinton to Mukilteo Ferry Traffic Cameras - Ferry FYI",
+    visibleText: "Clinton ferry terminal cameras",
+  },
+  {
+    canonicalPath: "/friday/anacortes/map",
+    description:
+      "Explore vessel locations, terminal geography, and route context for the San Juan to Anacortes Washington State Ferries crossing before your trip.",
+    path: "/friday/anacortes/map",
+    title: "San Juan to Anacortes Ferry Map & Vessel Locations - Ferry FYI",
+    visibleText: "Terminal coordinates: San Juan",
+  },
+  {
+    canonicalPath: "/edmonds/subscribe",
+    description:
+      "Learn about and configure Ferry FYI sailing, capacity, and service-alert notifications for the Edmonds to Kingston Washington State Ferries route.",
+    path: "/edmonds/subscribe",
+    title: "Edmonds to Kingston Ferry Alerts & Notifications - Ferry FYI",
+    visibleText: "Alert subscriptions are personal",
+  },
+  {
+    canonicalPath: "/edmonds/fare",
+    description:
+      "Browse official Washington State Ferries fare options and build a trip estimate for the Edmonds to Kingston route, travel date, and rider mix.",
+    path: "/edmonds/fare",
+    title: "Edmonds to Kingston Ferry Fares - Ferry FYI",
+    visibleText: "Edmonds to Kingston ferry fares",
+  },
+] as const) {
+  test(`@webmaster-remediation serves indexable raw metadata and useful content at ${path}`, async () => {
+    const initial = await raw(path, { authenticated: false });
+    expect(initial.response.status).toBe(200);
+    const dom = new JSDOM(initial.body);
+    const { document } = dom.window;
+
+    expect(document.head.querySelectorAll("title")).toHaveLength(1);
+    expect(document.title).toBe(title);
+    expect(
+      document.head.querySelectorAll('link[rel="canonical"]')
+    ).toHaveLength(1);
+    expect(
+      document.querySelector('link[rel="canonical"]')?.getAttribute("href")
+    ).toBe(`https://ferry.fyi${canonicalPath}`);
+    expect(document.head.querySelectorAll('meta[name="robots"]')).toHaveLength(
+      1
+    );
+    expect(
+      document.querySelector('meta[name="robots"]')?.getAttribute("content")
+    ).toBe("index,follow");
+    expect(
+      document.head.querySelectorAll('meta[name="description"]')
+    ).toHaveLength(1);
+    expect(
+      document
+        .querySelector('meta[name="description"]')
+        ?.getAttribute("content")
+    ).toBe(description);
+    expect(document.querySelector("main")?.textContent).toContain(visibleText);
+    dom.window.close();
+  });
+}
+
 // practical answers and source limits remain stable across the browser handoff
 test("keeps terminal travel answers visible before and after hydration", async ({
   page,
@@ -739,7 +846,7 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
   expect(
     document.querySelector('meta[name="description"]')?.getAttribute("content")
   ).toBe(
-    "Check Seattle ferry terminal camera availability for trips to Bainbridge. Images, when available, show traffic, not measured waits."
+    "View Seattle ferry terminal cameras before trips to Bainbridge. Images may show vehicle lines; check freshness because they do not measure wait times."
   );
   expect(document.querySelector("main h1")?.textContent).toBe(
     "Seattle ferry terminal cameras"
@@ -756,6 +863,9 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
   expect(
     initialPlanning?.querySelector('a[href="/seattle/terminal"]')?.textContent
   ).toBe("Terminal info");
+  expect(
+    document.querySelector('a[href="/bainbridge/cameras"]')?.textContent
+  ).toBe("View Bainbridge ferry terminal cameras");
   expect(
     initialPlanning?.querySelector('a[href="/seattle/bainbridge/alerts"]')
       ?.textContent
@@ -784,8 +894,11 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
   );
   await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
     "content",
-    "Check Seattle ferry terminal camera availability for trips to Bainbridge. Images, when available, show traffic, not measured waits."
+    "View Seattle ferry terminal cameras before trips to Bainbridge. Images may show vehicle lines; check freshness because they do not measure wait times."
   );
+  await expect(
+    page.getByRole("link", { name: "View Bainbridge ferry terminal cameras" })
+  ).toHaveAttribute("href", "/bainbridge/cameras");
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -863,6 +976,75 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
   await expect(imageAge).toHaveText("Image updated 2 mins ago");
   expect(browserErrors).toEqual([]);
 });
+
+// verify both camera directions named by the webmaster evidence
+for (const { arrival, departure, oppositePath, path } of [
+  {
+    arrival: "Mukilteo",
+    departure: "Clinton",
+    oppositePath: "/mukilteo/cameras",
+    path: "/clinton/cameras",
+  },
+  {
+    arrival: "Clinton",
+    departure: "Mukilteo",
+    oppositePath: "/clinton/cameras",
+    path: "/mukilteo/cameras",
+  },
+] as const) {
+  test(`@webmaster-remediation keeps ${departure} camera scope stable through hydration`, async ({
+    page,
+  }) => {
+    // align camera freshness with the deterministic source timestamp
+    await page.clock.install({ time: new Date("2026-07-29T09:59:59.000Z") });
+    const browserErrors: string[] = [];
+    // capture runtime failures on the exact evidence route
+    page.on("pageerror", (error) => browserErrors.push(error.message));
+    const response = await page.goto(`https://ferry.fyi:4177${path}`, {
+      waitUntil: "domcontentloaded",
+    });
+    expect(response?.status()).toBe(200);
+    const initial = new JSDOM(await response!.text());
+    const { document } = initial.window;
+    const heading = `${departure} ferry terminal cameras`;
+    const oppositeLabel = `View ${arrival} ferry terminal cameras`;
+
+    expect(document.title).toBe(
+      `${departure} to ${arrival} Ferry Traffic Cameras - Ferry FYI`
+    );
+    expect(document.querySelector("main h1")?.textContent).toBe(heading);
+    expect(document.querySelector("main")?.textContent).toContain(
+      `at the ${departure} ferry terminal before departing for ${arrival}`
+    );
+    expect(document.querySelector("main img")?.getAttribute("alt")).toBe(
+      `Traffic camera at ${departure} ferry terminal: ${departure} holding area`
+    );
+    expect(
+      document.querySelector(`a[href="${oppositePath}"]`)?.textContent
+    ).toBe(oppositeLabel);
+    initial.window.close();
+
+    await expect(page.locator("#root")).toHaveAttribute(
+      "data-ferry-fyi-snapshot-consumed",
+      "true"
+    );
+    await expect(
+      page.getByRole("button", { name: "Reload Cameras" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: heading })
+    ).toBeVisible();
+    await expect(
+      page.getByAltText(
+        `Traffic camera at ${departure} ferry terminal: ${departure} holding area`
+      )
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: oppositeLabel })
+    ).toHaveAttribute("href", oppositePath);
+    expect(browserErrors).toEqual([]);
+  });
+}
 
 // recover indexed numeric links before rendering a canonical public document
 test("redirects legacy terminal ids without carrying private query state", async () => {

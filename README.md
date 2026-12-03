@@ -210,12 +210,13 @@ For container configuration, copy `local-container.env.example` to an untracked 
 yarn type-check
 yarn lint
 yarn test
-SENTRY_AUTH_TOKEN= yarn build
+node scripts/run-telemetry-off.mjs -- yarn build
+yarn test:e2e:ssr
 yarn test:openapi
 yarn forecast:backtest --assert
 ```
 
-Forecast backtests require historical database observations. Environment-dependent tests and native builds have additional prerequisites documented in their respective runbooks. The build command clears the Sentry upload token to avoid publishing source maps during local validation.
+Forecast backtests require historical database observations. Environment-dependent tests and native builds have additional prerequisites documented in their respective runbooks. The validation wrapper disables Sentry runtime and upload configuration, Google Analytics and Tag Manager. The SSR browser command applies it to the build and fixture chain and guards browser telemetry requests.
 
 ### Native development and release
 
