@@ -3705,6 +3705,13 @@ const BOOT_ELIGIBILITY_SOURCE_PINS = {
   "server/vite.config.ts": "d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
   "package.json": "920f65116db4c9327a09bdf6b24c723ae34bdb5a85b73d641601d3294f1796f0"
 };
+const FROZEN_SSR_SCRIPTS =
+  '    "test:e2e:ssr": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n' +
+  '    "test:e2e:accessibility": "playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';
+const TELEMETRY_OFF_SSR_SCRIPTS =
+  '    "test:e2e:ssr": "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",\n' +
+  '    "test:e2e:ssr:artifacts": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n' +
+  '    "test:e2e:accessibility": "node scripts/run-telemetry-off.mjs -- playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';
 const BOOT_ELIGIBILITY_RULES = {
   "invoke.startup.initialize-wsf-seed": {
     "entrypointSelector": "all-web-entrypoints",
@@ -3848,17 +3855,49 @@ const BOOT_ELIGIBILITY_SELECTORS = {
   }
 };
 
-// accept only the exact independently built renderer append to the frozen package
+// accept only the reviewed validation script changes to the frozen package
 function matchesBootEvidence(name, bytes, expected) {
+  // accept every unchanged source at its reviewed byte identity
   if (sha256(bytes) === expected) return true;
+  // project only the package-specific reviewed changes
   if (name !== "package.json") return false;
   const source = bytes.toString("utf8");
   const suffix = " && NODE_ENV=production vite build --config server/vite.renderer.config.ts";
-  const projected = source.replace(suffix, "");
-  if (projected === source || sha256(projected) !== expected) return false;
-  // require the change on the existing server build script only
-  const before = JSON.parse(projected).scripts["build:server"];
-  return JSON.parse(source).scripts["build:server"] === before + suffix;
+  // require one occurrence of each reviewed byte block
+  if (
+    source.split(suffix).length !== 2 ||
+    source.split(TELEMETRY_OFF_SSR_SCRIPTS).length !== 2
+  ) {
+    return false;
+  }
+  const withoutRenderer = source.replace(suffix, "");
+  const projected = withoutRenderer.replace(
+    TELEMETRY_OFF_SSR_SCRIPTS,
+    FROZEN_SSR_SCRIPTS
+  );
+  // require the complete frozen byte identity after the narrow projection
+  if (sha256(projected) !== expected) {
+    return false;
+  }
+  const active = JSON.parse(source).scripts;
+  const original = JSON.parse(projected).scripts;
+  const expectedScripts = {
+    ...original,
+    "build:server": original["build:server"] + suffix,
+    "test:e2e:ssr":
+      "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",
+    "test:e2e:ssr:artifacts": original["test:e2e:ssr"],
+    "test:e2e:accessibility":
+      "node scripts/run-telemetry-off.mjs -- " +
+      original["test:e2e:accessibility"],
+  };
+  // compare the complete script map without relying on JSON property order
+  return (
+    Object.keys(active).length === Object.keys(expectedScripts).length &&
+    Object.entries(expectedScripts).every(
+      ([name, value]) => active[name] === value
+    )
+  );
 }
 
 // keep v3 population tied to the primary operation rows

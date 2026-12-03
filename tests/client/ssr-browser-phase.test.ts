@@ -46,6 +46,8 @@ describe("deferred browser phase", () => {
     }));
     vi.doMock("~/lib/auth", () => ({
       getConfiguredAuth0RedirectUri: () => "https://ferry.fyi/callback",
+      // model the ordinary, unframed browser shell
+      isWindowFramed: () => false,
     }));
     vi.doMock("~/lib/featureFlags", () => ({
       FeatureFlagProvider: ({ children }: React.PropsWithChildren) => children,

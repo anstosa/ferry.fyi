@@ -43,7 +43,7 @@ const createFixture = (): string => {
     path.join(os.tmpdir(), "ferry-shared-inventory-")
   );
   directories.push(root);
-  fs.mkdirSync(path.join(root, ".omx/plans/rust-backend"), {
+  fs.mkdirSync(path.join(root, "docs"), {
     recursive: true,
   });
   fs.mkdirSync(path.join(root, "server"), { recursive: true });
@@ -51,7 +51,7 @@ const createFixture = (): string => {
   fs.mkdirSync(path.join(root, "tests/scripts"), { recursive: true });
   fs.mkdirSync(path.join(root, "node_modules/luxon"), { recursive: true });
   fs.writeFileSync(
-    path.join(root, ".omx/plans/rust-backend/adr.md"),
+    path.join(root, "docs/rust-backend-adr.md"),
     "# fixture rust backend adr\n\n## D1\n\n## D8\n"
   );
   fs.writeFileSync(

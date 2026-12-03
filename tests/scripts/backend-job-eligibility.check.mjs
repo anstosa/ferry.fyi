@@ -23,6 +23,8 @@ const PINS={
   "server/vite.config.ts":"d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
   "package.json":"920f65116db4c9327a09bdf6b24c723ae34bdb5a85b73d641601d3294f1796f0",
 };
+const FROZEN_SSR_SCRIPTS='    "test:e2e:ssr": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n'+'    "test:e2e:accessibility": "playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';
+const TELEMETRY_OFF_SSR_SCRIPTS='    "test:e2e:ssr": "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",\n'+'    "test:e2e:ssr:artifacts": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n'+'    "test:e2e:accessibility": "node scripts/run-telemetry-off.mjs -- playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';
 const GOOGLE_KEYS=["GOOGLE_MONITORING_PROJECT_ID","GOOGLE_WORKLOAD_IDENTITY_PROVIDER","AWS_REGION"];
 const BOOT_KINDS=new Set(["startup","deferred-startup","scheduled"]);
 const NON_BOOT_KINDS=new Set(["admin-request","deferred-request","nested-best-effort","nested-notification","request","request-notification"]);
@@ -69,12 +71,23 @@ function sha(bytes){return createHash("sha256").update(bytes).digest("hex");}
 function pinned(file){
   const bytes=readFileSync(file);
   const source=bytes.toString("utf8");
-  // remove only the independently built renderer command before the historical byte check
+  // remove only the reviewed renderer and telemetry validation changes
   if(file==="package.json"&&sha(bytes)!==PINS[file]){
     const suffix=" && NODE_ENV=production vite build --config server/vite.renderer.config.ts";
-    const projected=source.replace(suffix,"");
+    assert.equal(source.split(suffix).length,2,file);
+    assert.equal(source.split(TELEMETRY_OFF_SSR_SCRIPTS).length,2,file);
+    const withoutRenderer=source.replace(suffix,"");
+    const projected=withoutRenderer.replace(TELEMETRY_OFF_SSR_SCRIPTS,FROZEN_SSR_SCRIPTS);
     assert.equal(sha(projected),PINS[file],file);
-    assert.equal(JSON.parse(source).scripts["build:server"],JSON.parse(projected).scripts["build:server"]+suffix);
+    const active=JSON.parse(source).scripts;
+    const original=JSON.parse(projected).scripts;
+    assert.deepEqual(active,{
+      ...original,
+      "build:server":original["build:server"]+suffix,
+      "test:e2e:ssr":"node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",
+      "test:e2e:ssr:artifacts":original["test:e2e:ssr"],
+      "test:e2e:accessibility":"node scripts/run-telemetry-off.mjs -- "+original["test:e2e:accessibility"],
+    });
     return projected;
   }
   assert.equal(sha(bytes),PINS[file],file);

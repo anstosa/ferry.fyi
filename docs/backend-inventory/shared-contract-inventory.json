@@ -458,8 +458,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/addressSuggestions.ts#isAddressSuggestion",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/googlePlaces.ts#isAddressSuggestion",
             "shared/contracts/addressSuggestions.ts#isAddressSuggestion"
           ]
@@ -475,7 +475,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/googlePlaces.ts#isAddressSuggestion"
             ],
             "scope": "rust-manual-port"
@@ -574,7 +574,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/googleRoutes.ts#isGooglePlaceId",
             "server/services/public/sailingRecommendations.ts#isGooglePlaceId",
             "shared/contracts/addressSuggestions.ts#isGooglePlaceId"
@@ -585,7 +585,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/googleRoutes.ts#isGooglePlaceId",
               "server/services/public/sailingRecommendations.ts#isGooglePlaceId"
             ],
@@ -2685,9 +2685,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/AdSlot.tsx#getAdPlacementKey",
             "client/views/Admin.tsx#getAdPlacementKey",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/admin/ads.ts#getAdPlacementKey",
             "shared/contracts/ads.ts#getAdPlacementKey"
           ]
@@ -2704,7 +2704,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/admin/ads.ts#getAdPlacementKey"
             ],
             "scope": "rust-manual-port"
@@ -2810,10 +2810,10 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/AdInventoryCharts.tsx#parseAdPlacementKey",
             "client/lib/ads.ts#parseAdPlacementKey",
             "client/views/Admin.tsx#parseAdPlacementKey",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/admin/ads.ts#parseAdPlacementKey",
             "server/lib/admin/adCampaigns.ts#parseAdPlacementKey",
             "server/lib/admin/ads.ts#parseAdPlacementKey",
@@ -2834,7 +2834,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/admin/ads.ts#parseAdPlacementKey",
               "server/lib/admin/adCampaigns.ts#parseAdPlacementKey",
               "server/lib/admin/ads.ts#parseAdPlacementKey",
@@ -10970,7 +10970,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/iosMigration.ts#isIosMigrationLinkRequest",
             "shared/contracts/iosMigration.ts#isIosMigrationLinkRequest"
           ]
@@ -10980,7 +10980,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/iosMigration.ts#isIosMigrationLinkRequest"
             ],
             "scope": "rust-manual-port"
@@ -19418,7 +19418,9 @@
       },
       "unknownOccurrences": [],
       "usageEvidence": {
-        "browserClient": [],
+        "browserClient": [
+          "client/views/Schedule/galleyHours.ts#GalleyHoursRule"
+        ],
         "nodeRenderer": [],
         "server": [],
         "tests": []
@@ -19498,7 +19500,8 @@
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
-          "tests/client/galley-hours.test.ts#Route"
+          "tests/client/galley-hours.test.ts#Route",
+          "tests/client/slot-info-share.test.tsx#Route"
         ]
       },
       "signatureCounts": {
@@ -19521,7 +19524,8 @@
           "server/services/public/terminals.ts#Route"
         ],
         "tests": [
-          "tests/client/galley-hours.test.ts#Route"
+          "tests/client/galley-hours.test.ts#Route",
+          "tests/client/slot-info-share.test.tsx#Route"
         ]
       }
     },
@@ -30269,7 +30273,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/contracts/supporter.ts#getInactiveSupporterSummary",
             "shared/contracts/supporter.ts#getInactiveSupporterSummary"
           ]
@@ -30279,7 +30283,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/contracts/supporter.ts#getInactiveSupporterSummary"
             ],
             "scope": "rust-manual-port"
@@ -30352,7 +30356,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/contracts/supporter.ts#isSupporterRevision",
             "shared/contracts/supporter.ts#isSupporterRevision"
           ]
@@ -30362,7 +30366,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/contracts/supporter.ts#isSupporterRevision"
             ],
             "scope": "rust-manual-port"
@@ -31977,8 +31981,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/admin/TerminalLocations.tsx#isTerminalPoint",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/terminalLocations.ts#isTerminalPoint",
             "shared/contracts/terminalLocations.ts#isTerminalPoint"
           ]
@@ -31994,7 +31998,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/terminalLocations.ts#isTerminalPoint"
             ],
             "scope": "rust-manual-port"
@@ -35036,7 +35040,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/sailingRecommendations.ts#getBoardingRule",
             "shared/data/boardingRules.ts#getBoardingRule"
           ]
@@ -35046,7 +35050,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/sailingRecommendations.ts#getBoardingRule"
             ],
             "scope": "rust-manual-port"
@@ -35119,7 +35123,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/sailingRecommendations.ts#isRecommendationDirection",
             "shared/data/boardingRules.ts#isRecommendationDirection"
           ]
@@ -35129,7 +35133,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/sailingRecommendations.ts#isRecommendationDirection"
             ],
             "scope": "rust-manual-port"
@@ -35615,8 +35619,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/AlertSubscription.tsx#createFullDayAlertRule",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#createFullDayAlertRule",
             "shared/lib/alertSubscriptions.ts#createFullDayAlertRule"
           ]
@@ -35632,7 +35636,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#createFullDayAlertRule"
             ],
             "scope": "rust-manual-port"
@@ -36302,9 +36306,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/AlertSubscription.tsx#getRouteSubscriptionKey",
             "client/views/Schedule/SlotInfo.tsx#getRouteSubscriptionKey",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#getRouteSubscriptionKey",
             "server/lib/sailingLifecycleNotifications.ts#getRouteSubscriptionKey",
             "shared/lib/alertSubscriptions.ts#getRouteSubscriptionKey"
@@ -36322,7 +36326,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#getRouteSubscriptionKey",
               "server/lib/sailingLifecycleNotifications.ts#getRouteSubscriptionKey"
             ],
@@ -36440,7 +36444,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/pushSubscriptions.ts#hasAlertRuleSubscription",
             "shared/lib/alertSubscriptions.ts#hasAlertRuleSubscription"
           ]
@@ -36450,7 +36454,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/pushSubscriptions.ts#hasAlertRuleSubscription"
             ],
             "scope": "rust-manual-port"
@@ -36557,7 +36561,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/alertSubscriptions.ts#hasRouteSubscription",
             "shared/lib/alertSubscriptions.ts#hasRouteSubscription"
           ]
@@ -36567,7 +36571,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/alertSubscriptions.ts#hasRouteSubscription"
             ],
             "scope": "rust-manual-port"
@@ -36665,7 +36669,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#isAlertRule",
             "shared/lib/alertSubscriptions.ts#isAlertRule"
           ]
@@ -36675,7 +36679,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#isAlertRule"
             ],
             "scope": "rust-manual-port"
@@ -36772,7 +36776,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/alertSubscriptions.ts#isAlertRuleDate",
             "shared/lib/alertSubscriptions.ts#isAlertRuleDate"
           ]
@@ -36782,7 +36786,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/alertSubscriptions.ts#isAlertRuleDate"
             ],
             "scope": "rust-manual-port"
@@ -36877,7 +36881,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/alertSubscriptions.ts#isAlertRuleTime",
             "shared/lib/alertSubscriptions.ts#isAlertRuleTime"
           ]
@@ -36887,7 +36891,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/alertSubscriptions.ts#isAlertRuleTime"
             ],
             "scope": "rust-manual-port"
@@ -36991,7 +36995,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#isAlertSubscriptionChannel",
             "shared/lib/alertSubscriptions.ts#isAlertSubscriptionChannel"
           ]
@@ -37001,7 +37005,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#isAlertSubscriptionChannel"
             ],
             "scope": "rust-manual-port"
@@ -37346,8 +37350,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Schedule/SlotInfo.tsx#isOneTimeSailingAlertRuleForSailing",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/pushSubscriptions.ts#isOneTimeSailingAlertRuleForSailing",
             "shared/lib/alertSubscriptions.ts#isOneTimeSailingAlertRuleForSailing"
           ]
@@ -37363,7 +37367,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/pushSubscriptions.ts#isOneTimeSailingAlertRuleForSailing"
             ],
             "scope": "rust-manual-port"
@@ -37590,7 +37594,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#normalizeAlertRule",
             "shared/lib/alertSubscriptions.ts#normalizeAlertRule"
           ]
@@ -37600,7 +37604,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#normalizeAlertRule"
             ],
             "scope": "rust-manual-port"
@@ -38260,7 +38264,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/arrays.ts#isArray",
             "shared/lib/arrays.ts#isArray"
           ]
@@ -38270,7 +38274,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/arrays.ts#isArray"
             ],
             "scope": "rust-manual-port"
@@ -38388,12 +38392,12 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/HomeTerminalDirectory.tsx#isEmpty",
             "client/components/TerminalDropdown.tsx#isEmpty",
             "client/lib/terminals.ts#isEmpty",
             "client/views/Map.tsx#isEmpty",
             "client/views/Schedule/index.tsx#isEmpty",
+            "docs/rust-backend-adr.md#D1",
             "server/getSitemap.ts#isEmpty",
             "server/lib/forecast.ts#isEmpty",
             "shared/lib/arrays.ts#isEmpty"
@@ -38414,7 +38418,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/getSitemap.ts#isEmpty",
               "server/lib/forecast.ts#isEmpty"
             ],
@@ -38529,7 +38533,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Schedule.ts#keyBy",
             "shared/lib/arrays.ts#keyBy"
           ]
@@ -38539,7 +38543,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Schedule.ts#keyBy"
             ],
             "scope": "rust-manual-port"
@@ -38831,10 +38835,10 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/RouteSelector.tsx#without",
             "client/components/Toast.tsx#without",
             "client/views/AlertSubscription.tsx#without",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Route.ts#without",
             "shared/lib/arrays.ts#without"
           ]
@@ -38852,7 +38856,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Route.ts#without"
             ],
             "scope": "rust-manual-port"
@@ -38940,7 +38944,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/bulletins.ts#isDelayBulletin",
             "shared/lib/bulletins.ts#isDelayBulletin"
           ]
@@ -38950,7 +38954,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/bulletins.ts#isDelayBulletin"
             ],
             "scope": "rust-manual-port"
@@ -39032,11 +39036,11 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/Footer.tsx#isSuppressedBulletin",
             "client/components/ScheduleOverview.tsx#isSuppressedBulletin",
             "client/lib/bulletins.ts#isSuppressedBulletin",
             "client/views/PublicSsrPages.tsx#isSuppressedBulletin",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Bulletin.ts#isSuppressedBulletin",
             "shared/lib/bulletins.ts#isSuppressedBulletin"
           ]
@@ -39055,7 +39059,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Bulletin.ts#isSuppressedBulletin"
             ],
             "scope": "rust-manual-port"
@@ -39144,7 +39148,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/bulletins.ts#isTidalCancellationBulletin",
             "shared/lib/bulletins.ts#isTidalCancellationBulletin"
           ]
@@ -39154,7 +39158,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/bulletins.ts#isTidalCancellationBulletin"
             ],
             "scope": "rust-manual-port"
@@ -39236,8 +39240,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/ScheduleOverview.tsx#isWaitTimeBulletin",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Bulletin.ts#isWaitTimeBulletin",
             "shared/lib/bulletins.ts#isWaitTimeBulletin"
           ]
@@ -39253,7 +39257,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Bulletin.ts#isWaitTimeBulletin"
             ],
             "scope": "rust-manual-port"
@@ -39411,7 +39415,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#classifyCameraDetections",
             "shared/lib/cameraDetection.ts#classifyCameraDetections"
           ]
@@ -39421,7 +39425,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#classifyCameraDetections"
             ],
             "scope": "rust-manual-port"
@@ -39598,7 +39602,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/cameraLineDetection.ts#evaluateCameraOccupancy",
             "shared/lib/cameraDetection.ts#evaluateCameraOccupancy"
           ]
@@ -39608,7 +39612,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/cameraLineDetection.ts#evaluateCameraOccupancy"
             ],
             "scope": "rust-manual-port"
@@ -39740,7 +39744,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#getAreaSpatialOccupancy",
             "shared/lib/cameraDetection.ts#getAreaSpatialOccupancy"
           ]
@@ -39750,7 +39754,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#getAreaSpatialOccupancy"
             ],
             "scope": "rust-manual-port"
@@ -39832,7 +39836,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#getCameraAreaOccupancyState",
             "shared/lib/cameraDetection.ts#getCameraAreaOccupancyState"
           ]
@@ -39842,7 +39846,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#getCameraAreaOccupancyState"
             ],
             "scope": "rust-manual-port"
@@ -39932,7 +39936,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#getDetectionCenter",
             "shared/lib/cameraDetection.ts#getDetectionCenter"
           ]
@@ -39942,7 +39946,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#getDetectionCenter"
             ],
             "scope": "rust-manual-port"
@@ -40070,7 +40074,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#isDetectionInArea",
             "shared/lib/cameraDetection.ts#isDetectionInArea"
           ]
@@ -40080,7 +40084,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#isDetectionInArea"
             ],
             "scope": "rust-manual-port"
@@ -40168,7 +40172,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#isPointInPolygon",
             "shared/lib/cameraDetection.ts#isPointInPolygon"
           ]
@@ -40178,7 +40182,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#isPointInPolygon"
             ],
             "scope": "rust-manual-port"
@@ -40270,7 +40274,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/cameraDetection.ts#isVehicleDetection",
             "shared/lib/cameraDetection.ts#isVehicleDetection"
           ]
@@ -40280,7 +40284,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/cameraDetection.ts#isVehicleDetection"
             ],
             "scope": "rust-manual-port"
@@ -40411,7 +40415,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/cameraDetectionDebugger.ts#isCameraDetectionAreasConfig",
             "server/lib/openaiCameraDiagnostics.ts#isCameraDetectionAreasConfig",
             "shared/lib/cameraDetectionConfig.ts#isCameraDetectionAreasConfig"
@@ -40422,7 +40426,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/cameraDetectionDebugger.ts#isCameraDetectionAreasConfig",
               "server/lib/openaiCameraDiagnostics.ts#isCameraDetectionAreasConfig"
             ],
@@ -40479,7 +40483,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_COLLECTION_POLICY",
-          107,
+          108,
           14,
           "86ef32cf36cbf4bfdf77266bdee5b635ad2b4c3a56994d674ce0153fd632c8cc"
         ]
@@ -40489,7 +40493,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_COLLECTION_POLICY",
-          107,
+          108,
           14,
           "86ef32cf36cbf4bfdf77266bdee5b635ad2b4c3a56994d674ce0153fd632c8cc"
         ]
@@ -40528,7 +40532,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "InterfaceDeclaration",
           "FareCollectionPolicy",
-          3,
+          4,
           1,
           "af675c9c0e8d2714fd4b69702bd5aeb86561f01823bbce14fec2142177255106"
         ]
@@ -40593,9 +40597,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_AT",
-          24,
+          25,
           14,
-          "e8d726cac500218e60ca68d88724d26d02a8b7783b89bfb8059197475caa82ab"
+          "8d63d1455c6860039beb196e9b75ff647e31976f5edeaded556458c683e441af"
         ]
       ],
       "canonicalDeclarations": [
@@ -40603,9 +40607,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_AT",
-          24,
+          25,
           14,
-          "e8d726cac500218e60ca68d88724d26d02a8b7783b89bfb8059197475caa82ab"
+          "8d63d1455c6860039beb196e9b75ff647e31976f5edeaded556458c683e441af"
         ]
       ],
       "constructFlags": [],
@@ -40641,6 +40645,7 @@
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/server/wsf-fares.test.ts#FARE_POLICY_REVIEWED_AT",
           "tests/shared/fareCollectionPolicy.test.ts#FARE_POLICY_REVIEWED_AT"
         ]
       },
@@ -40654,6 +40659,7 @@
         "nodeRenderer": [],
         "server": [],
         "tests": [
+          "tests/server/wsf-fares.test.ts#FARE_POLICY_REVIEWED_AT",
           "tests/shared/fareCollectionPolicy.test.ts#FARE_POLICY_REVIEWED_AT"
         ]
       }
@@ -40664,9 +40670,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_BY",
-          25,
+          26,
           14,
-          "7e7961d90bc5a3b480402331b6abbcf6674c6ac9447c603842f8966ae2e98121"
+          "bf903f64ed136ad6745492a6fee77216b570fbef8c8042e3e378ad6a3ef0cf92"
         ]
       ],
       "canonicalDeclarations": [
@@ -40674,9 +40680,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_BY",
-          25,
+          26,
           14,
-          "7e7961d90bc5a3b480402331b6abbcf6674c6ac9447c603842f8966ae2e98121"
+          "bf903f64ed136ad6745492a6fee77216b570fbef8c8042e3e378ad6a3ef0cf92"
         ]
       ],
       "constructFlags": [],
@@ -40735,9 +40741,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION",
-          22,
+          23,
           14,
-          "9d2b3c218e87f2e54bd3d8f82e188c1fa0acf0eb65e2556036bd5c4a6afd1a9d"
+          "c875390cb0be6f2ba4c7d5b586aa07e91a6401ef5ae8cd8fe8a8c99d914c2fad"
         ]
       ],
       "canonicalDeclarations": [
@@ -40745,9 +40751,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION",
-          22,
+          23,
           14,
-          "9d2b3c218e87f2e54bd3d8f82e188c1fa0acf0eb65e2556036bd5c4a6afd1a9d"
+          "c875390cb0be6f2ba4c7d5b586aa07e91a6401ef5ae8cd8fe8a8c99d914c2fad"
         ]
       ],
       "constructFlags": [],
@@ -40806,7 +40812,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "InterfaceDeclaration",
           "FareCollectionPolicy",
-          3,
+          4,
           1,
           "af675c9c0e8d2714fd4b69702bd5aeb86561f01823bbce14fec2142177255106"
         ]
@@ -40816,7 +40822,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "InterfaceDeclaration",
           "FareCollectionPolicy",
-          3,
+          4,
           1,
           "af675c9c0e8d2714fd4b69702bd5aeb86561f01823bbce14fec2142177255106"
         ]
@@ -40887,7 +40893,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "MAX_POLICY_REVIEW_AGE_DAYS",
-          1,
+          2,
           14,
           "8c68f46502e64246e9b4ff60e218a11be8e5adf97b2088f937be9d0651305d46"
         ]
@@ -40897,7 +40903,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "MAX_POLICY_REVIEW_AGE_DAYS",
-          1,
+          2,
           14,
           "8c68f46502e64246e9b4ff60e218a11be8e5adf97b2088f937be9d0651305d46"
         ]
@@ -40937,7 +40943,7 @@
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
-          "tests/shared/fareCollectionPolicy.test.ts#MAX_POLICY_REVIEW_AGE_DAYS"
+          "tests/scripts/shared-types-inventory.test.ts"
         ]
       },
       "signatureCounts": {
@@ -40949,9 +40955,7 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [],
-        "tests": [
-          "tests/shared/fareCollectionPolicy.test.ts#MAX_POLICY_REVIEW_AGE_DAYS"
-        ]
+        "tests": []
       }
     },
     {
@@ -40960,9 +40964,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "validateFareCollectionPolicy",
-          124,
+          129,
           14,
-          "61dd7de1592da12b8cfb5a0145b56d1ebac4d366a19fadc97e4f0f1803238b15"
+          "2c4cadbf21b89c8e06c1a77bed9873b8633d4140464082ce46ca49d95f0fdc5d"
         ]
       ],
       "canonicalDeclarations": [
@@ -40970,9 +40974,9 @@
           "shared/lib/fareCollectionPolicy.ts",
           "VariableDeclaration",
           "validateFareCollectionPolicy",
-          124,
+          129,
           14,
-          "61dd7de1592da12b8cfb5a0145b56d1ebac4d366a19fadc97e4f0f1803238b15"
+          "2c4cadbf21b89c8e06c1a77bed9873b8633d4140464082ce46ca49d95f0fdc5d"
         ]
       ],
       "constructFlags": [
@@ -41015,7 +41019,7 @@
           "shared/lib/fareCollectionPolicy.ts",
           "InterfaceDeclaration",
           "FareCollectionPolicy",
-          3,
+          4,
           1,
           "af675c9c0e8d2714fd4b69702bd5aeb86561f01823bbce14fec2142177255106"
         ]
@@ -41025,7 +41029,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/fares.ts#validateFareCollectionPolicy",
             "server/services/public/fares.ts#validateFareCollectionPolicy",
             "shared/lib/fareCollectionPolicy.ts#validateFareCollectionPolicy"
@@ -41036,7 +41040,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/fares.ts#validateFareCollectionPolicy",
               "server/services/public/fares.ts#validateFareCollectionPolicy"
             ],
@@ -41166,7 +41170,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/fares.ts#getDefaultFareSelections",
             "shared/lib/fareDefaults.ts#getDefaultFareSelections"
           ]
@@ -41176,7 +41180,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/fares.ts#getDefaultFareSelections"
             ],
             "scope": "rust-manual-port"
@@ -41333,8 +41337,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Fares.tsx#getQuotedFareRates",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/fares.ts#getQuotedFareRates",
             "shared/lib/fareDefaults.ts#getQuotedFareRates"
           ]
@@ -41350,7 +41354,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/fares.ts#getQuotedFareRates"
             ],
             "scope": "rust-manual-port"
@@ -41446,7 +41450,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/fares.ts#validateRedactedWsdotFareFixture",
             "shared/lib/fares.ts#validateRedactedWsdotFareFixture"
           ]
@@ -41456,7 +41460,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/fares.ts#validateRedactedWsdotFareFixture"
             ],
             "scope": "rust-manual-port"
@@ -41603,7 +41607,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/fares.ts#validateWsdotFareLineItems",
             "shared/lib/fares.ts#validateWsdotFareLineItems"
           ]
@@ -41613,7 +41617,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/fares.ts#validateWsdotFareLineItems"
             ],
             "scope": "rust-manual-port"
@@ -41740,7 +41744,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/fares.ts#validateWsdotFareTotals",
             "shared/lib/fares.ts#validateWsdotFareTotals"
           ]
@@ -41750,7 +41754,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/fares.ts#validateWsdotFareTotals"
             ],
             "scope": "rust-manual-port"
@@ -41933,9 +41937,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Schedule/Capacity.tsx#isNil",
             "client/views/Schedule/capacityFullness.ts#isNil",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Vessel.ts#isNil",
             "shared/lib/identity.ts#isNil"
           ]
@@ -41952,7 +41956,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Vessel.ts#isNil"
             ],
             "scope": "rust-manual-port"
@@ -42052,7 +42056,6 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/RouteSelector.tsx#isNull",
             "client/lib/terminals.ts#isNull",
             "client/views/Cameras.tsx#isNull",
@@ -42061,6 +42064,7 @@
             "client/views/Schedule/Capacity.tsx#isNull",
             "client/views/Schedule/SlotInfo.tsx#isNull",
             "client/views/Today.tsx#isNull",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/date.ts#isNull",
             "server/lib/wsf/updateSchedules.ts#isNull",
             "server/models/CacheableModel.ts#isNull",
@@ -42088,7 +42092,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/date.ts#isNull",
               "server/lib/wsf/updateSchedules.ts#isNull",
               "server/models/CacheableModel.ts#isNull",
@@ -42376,7 +42380,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticClock.ts#applyAutomaticQueueCapacityV1",
             "shared/lib/leaderboardAutomaticClock.ts#applyAutomaticQueueCapacityV1"
           ]
@@ -42386,7 +42390,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticClock.ts#applyAutomaticQueueCapacityV1"
             ],
             "scope": "rust-manual-port"
@@ -42804,7 +42808,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/leaderboardAutomaticCandidateReceipts.ts#classifyAutomaticCandidateServerTimeV1",
             "shared/lib/leaderboardAutomaticClock.ts#classifyAutomaticCandidateServerTimeV1"
           ]
@@ -42814,7 +42818,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/leaderboardAutomaticCandidateReceipts.ts#classifyAutomaticCandidateServerTimeV1"
             ],
             "scope": "rust-manual-port"
@@ -42906,7 +42910,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticCapturedAtMsV1",
             "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticCapturedAtMsV1"
           ]
@@ -42916,7 +42920,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticCapturedAtMsV1"
             ],
             "scope": "rust-manual-port"
@@ -43006,7 +43010,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticExpiryNowMsV1",
             "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticExpiryNowMsV1"
           ]
@@ -43016,7 +43020,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticClock.ts#deriveAutomaticExpiryNowMsV1"
             ],
             "scope": "rust-manual-port"
@@ -43089,7 +43093,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticClock.ts#isAutomaticCandidateExpiredV1",
             "shared/lib/leaderboardAutomaticClock.ts#isAutomaticCandidateExpiredV1"
           ]
@@ -43099,7 +43103,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticClock.ts#isAutomaticCandidateExpiredV1"
             ],
             "scope": "rust-manual-port"
@@ -43228,7 +43232,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticClock.ts#selectAutomaticCandidateUploadHeadsV1",
             "shared/lib/leaderboardAutomaticClock.ts#selectAutomaticCandidateUploadHeadsV1"
           ]
@@ -43238,7 +43242,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticClock.ts#selectAutomaticCandidateUploadHeadsV1"
             ],
             "scope": "rust-manual-port"
@@ -43523,7 +43527,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticContracts.ts#automaticTerminalRegionContentHashV1",
             "shared/lib/leaderboardAutomaticContracts.ts#automaticTerminalRegionContentHashV1"
           ]
@@ -43533,7 +43537,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticContracts.ts#automaticTerminalRegionContentHashV1"
             ],
             "scope": "rust-manual-port"
@@ -43640,7 +43644,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticContracts.ts#bytesToLowerHex",
             "shared/lib/leaderboardAutomaticContracts.ts#bytesToLowerHex"
           ]
@@ -43650,7 +43654,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticContracts.ts#bytesToLowerHex"
             ],
             "scope": "rust-manual-port"
@@ -43791,7 +43795,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticContracts.ts#canonicalAutomaticCheckinCandidateBytesV1",
             "shared/lib/leaderboardAutomaticContracts.ts#canonicalAutomaticCheckinCandidateBytesV1"
           ]
@@ -43801,7 +43805,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticContracts.ts#canonicalAutomaticCheckinCandidateBytesV1"
             ],
             "scope": "rust-manual-port"
@@ -43915,7 +43919,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/leaderboardAutomaticNativeConfig.ts#canonicalAutomaticTerminalRegionBytesV1",
             "shared/lib/leaderboardAutomaticContracts.ts#canonicalAutomaticTerminalRegionBytesV1"
           ]
@@ -43925,7 +43929,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/leaderboardAutomaticNativeConfig.ts#canonicalAutomaticTerminalRegionBytesV1"
             ],
             "scope": "rust-manual-port"
@@ -44067,7 +44071,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticContracts.ts#hasValidAutomaticNativeConfigContentHashV1",
             "shared/lib/leaderboardAutomaticContracts.ts#hasValidAutomaticNativeConfigContentHashV1"
           ]
@@ -44077,7 +44081,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticContracts.ts#hasValidAutomaticNativeConfigContentHashV1"
             ],
             "scope": "rust-manual-port"
@@ -44224,7 +44228,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticCheckinCandidateJsonV1",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticCheckinCandidateJsonV1"
           ]
@@ -44234,7 +44238,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticCheckinCandidateJsonV1"
             ],
             "scope": "rust-manual-port"
@@ -44350,7 +44354,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticCheckinCandidateV1",
             "server/services/leaderboardAutomaticCandidateReceipts.ts#parseAutomaticCheckinCandidateV1",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticCheckinCandidateV1"
@@ -44361,7 +44365,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticCheckinCandidateV1",
               "server/services/leaderboardAutomaticCandidateReceipts.ts#parseAutomaticCheckinCandidateV1"
             ],
@@ -44499,7 +44503,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticCheckinResponseV1",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticCheckinResponseV1"
           ]
@@ -44509,7 +44513,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticCheckinResponseV1"
             ],
             "scope": "rust-manual-port"
@@ -44856,7 +44860,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticNativeConfigV1",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticNativeConfigV1"
           ]
@@ -44866,7 +44870,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticNativeConfigV1"
             ],
             "scope": "rust-manual-port"
@@ -45016,7 +45020,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticNativePolicyStatusV1",
             "shared/lib/leaderboardAutomaticContracts.ts#parseAutomaticNativePolicyStatusV1"
           ]
@@ -45026,7 +45030,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/leaderboardAutomaticNative.ts#parseAutomaticNativePolicyStatusV1"
             ],
             "scope": "rust-manual-port"
@@ -45174,7 +45178,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/leaderboardAutomaticCandidateReceipts.ts#payloadDigestV1",
             "shared/lib/leaderboardAutomaticContracts.ts#payloadDigestV1"
           ]
@@ -45184,7 +45188,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/leaderboardAutomaticCandidateReceipts.ts#payloadDigestV1"
             ],
             "scope": "rust-manual-port"
@@ -45275,8 +45279,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/onboardSailing.ts#constrain",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/demandCalendar.ts#constrain",
             "server/lib/forecast.ts#constrain",
             "server/lib/forecastDemandShock.ts#constrain",
@@ -45297,7 +45301,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/demandCalendar.ts#constrain",
               "server/lib/forecast.ts#constrain",
               "server/lib/forecastDemandShock.ts#constrain",
@@ -45390,7 +45394,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/math.ts#mean",
             "shared/lib/math.ts#mean"
           ]
@@ -45400,7 +45404,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/math.ts#mean"
             ],
             "scope": "rust-manual-port"
@@ -45471,10 +45475,10 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/bulletins.ts#round",
             "client/lib/onboardSailing.ts#round",
             "client/lib/speed.ts#round",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/demandCalendar.ts#round",
             "server/lib/forecast.ts#round",
             "server/lib/weather/calculateCapacityAdjustments.ts#round",
@@ -45498,7 +45502,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/demandCalendar.ts#round",
               "server/lib/forecast.ts#round",
               "server/lib/weather/calculateCapacityAdjustments.ts#round",
@@ -45593,8 +45597,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/terminals.ts#entries",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#entries",
             "server/getSitemap.ts#entries",
             "server/models/CacheableModel.ts#entries",
@@ -45615,7 +45619,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#entries",
               "server/getSitemap.ts#entries",
               "server/models/CacheableModel.ts#entries",
@@ -45960,7 +45964,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/firebase.ts#isKeyOf",
             "server/lib/wsf/ticket.ts#isKeyOf",
             "server/models/Camera.ts#isKeyOf",
@@ -45973,7 +45977,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/firebase.ts#isKeyOf",
               "server/lib/wsf/ticket.ts#isKeyOf",
               "server/models/Camera.ts#isKeyOf",
@@ -46071,7 +46075,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/admin.ts#isObject",
             "server/controllers/api/admin/cameraDetectionAi.ts#isObject",
             "server/controllers/api/admin/confirmation.ts#isObject",
@@ -46102,7 +46106,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/admin.ts#isObject",
               "server/controllers/api/admin/cameraDetectionAi.ts#isObject",
               "server/controllers/api/admin/confirmation.ts#isObject",
@@ -46348,7 +46352,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/admin/confirmation.ts#omit",
             "shared/lib/objects.ts#omit"
           ]
@@ -46358,7 +46362,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/admin/confirmation.ts#omit"
             ],
             "scope": "rust-manual-port"
@@ -46442,7 +46446,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/objects.ts#setNested",
             "shared/lib/objects.ts#setNested"
           ]
@@ -46452,7 +46456,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/objects.ts#setNested"
             ],
             "scope": "rust-manual-port"
@@ -46569,10 +46573,10 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/terminals.ts#values",
             "client/lib/vessels.ts#values",
             "client/views/Route.tsx#values",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/cancellationNotifications.ts#values",
             "server/lib/delayNotifications.ts#values",
             "server/lib/forecast.ts#values",
@@ -46602,7 +46606,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/cancellationNotifications.ts#values",
               "server/lib/delayNotifications.ts#values",
               "server/lib/forecast.ts#values",
@@ -46864,7 +46868,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/observability.ts#calculateAvailability",
             "shared/lib/observability.ts#calculateAvailability"
           ]
@@ -46874,7 +46878,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/observability.ts#calculateAvailability"
             ],
             "scope": "rust-manual-port"
@@ -46973,7 +46977,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/operationTelemetry.ts#calculateOperationLag",
             "shared/lib/observability.ts#calculateOperationLag"
           ]
@@ -46983,7 +46987,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/operationTelemetry.ts#calculateOperationLag"
             ],
             "scope": "rust-manual-port"
@@ -47067,7 +47071,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/observability.ts#calculateSourceAge",
             "shared/lib/observability.ts#calculateSourceAge"
           ]
@@ -47077,7 +47081,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/observability.ts#calculateSourceAge"
             ],
             "scope": "rust-manual-port"
@@ -47453,7 +47457,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/capacityObservationsEvaluation.ts#percentile",
             "shared/lib/observability.ts#percentile"
           ]
@@ -47463,7 +47467,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/capacityObservationsEvaluation.ts#percentile"
             ],
             "scope": "rust-manual-port"
@@ -47538,7 +47542,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/capacityObservationsEvaluation.ts#rate",
             "shared/lib/observability.ts#rate"
           ]
@@ -47548,7 +47552,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/capacityObservationsEvaluation.ts#rate"
             ],
             "scope": "rust-manual-port"
@@ -47842,7 +47846,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/ota.ts#isOtaAppVersion",
             "server/scripts/prepareOtaRelease.ts#isOtaAppVersion",
             "server/scripts/publishedAppVersion.ts#isOtaAppVersion",
@@ -47854,7 +47858,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/ota.ts#isOtaAppVersion",
               "server/scripts/prepareOtaRelease.ts#isOtaAppVersion",
               "server/scripts/publishedAppVersion.ts#isOtaAppVersion"
@@ -47976,7 +47980,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/ota.ts#isOtaChannel",
             "shared/lib/ota.ts#isOtaChannel"
           ]
@@ -47986,7 +47990,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/ota.ts#isOtaChannel"
             ],
             "scope": "rust-manual-port"
@@ -48350,7 +48354,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/projectedTiming.ts#getDelayRecoveryMins",
             "shared/lib/projectedTiming.ts#getDelayRecoveryMins"
           ]
@@ -48360,7 +48364,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/projectedTiming.ts#getDelayRecoveryMins"
             ],
             "scope": "rust-manual-port"
@@ -48585,7 +48589,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/projectedTiming.ts#getProjectedDelayMins",
             "shared/lib/projectedTiming.ts#getProjectedDelayMins"
           ]
@@ -48595,7 +48599,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/projectedTiming.ts#getProjectedDelayMins"
             ],
             "scope": "rust-manual-port"
@@ -48830,7 +48834,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/delayNotifications.ts#getProjectedTiming",
             "server/lib/openaiCameraConfiguration.ts#getProjectedTiming",
             "server/lib/sailingRecommendations.ts#getProjectedTiming",
@@ -48843,7 +48847,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/delayNotifications.ts#getProjectedTiming",
               "server/lib/openaiCameraConfiguration.ts#getProjectedTiming",
               "server/lib/sailingRecommendations.ts#getProjectedTiming",
@@ -49311,7 +49315,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/projectedTiming.ts#getSlotFullness",
             "shared/lib/projectedTiming.ts#getSlotFullness"
           ]
@@ -49321,7 +49325,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/projectedTiming.ts#getSlotFullness"
             ],
             "scope": "rust-manual-port"
@@ -49392,8 +49396,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Schedule/departureState.ts#isValidDepartureObservation",
+            "client/views/Schedule/galleyHours.ts#isValidDepartureObservation",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/sailingRecommendations.ts#isValidDepartureObservation",
             "server/lib/wsf/updateCapacity.ts#isValidDepartureObservation",
             "shared/lib/projectedTiming.ts#isValidDepartureObservation"
@@ -49404,13 +49409,14 @@
         "retainedScopes": [
           {
             "evidence": [
-              "client/views/Schedule/departureState.ts#isValidDepartureObservation"
+              "client/views/Schedule/departureState.ts#isValidDepartureObservation",
+              "client/views/Schedule/galleyHours.ts#isValidDepartureObservation"
             ],
             "scope": "browser-client"
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/sailingRecommendations.ts#isValidDepartureObservation",
               "server/lib/wsf/updateCapacity.ts#isValidDepartureObservation"
             ],
@@ -49429,7 +49435,8 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
-          "client/views/Schedule/departureState.ts#isValidDepartureObservation"
+          "client/views/Schedule/departureState.ts#isValidDepartureObservation",
+          "client/views/Schedule/galleyHours.ts#isValidDepartureObservation"
         ],
         "nodeRenderer": [],
         "server": [
@@ -49667,8 +49674,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/sailingRecommendations.ts#unavailableRecommendation",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/httpApiPolicy.ts#unavailableRecommendation",
             "server/services/public/sailingRecommendations.ts#unavailableRecommendation",
             "shared/lib/sailingRecommendationResponse.ts#unavailableRecommendation"
@@ -49685,7 +49692,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/httpApiPolicy.ts#unavailableRecommendation",
               "server/services/public/sailingRecommendations.ts#unavailableRecommendation"
             ],
@@ -49930,7 +49937,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/sailingRecommendations.ts#getCapacityWatermark",
             "shared/lib/sailingRecommendationRevision.ts#getCapacityWatermark"
           ]
@@ -49940,7 +49947,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/sailingRecommendations.ts#getCapacityWatermark"
             ],
             "scope": "rust-manual-port"
@@ -50177,8 +50184,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Schedule/SailingRecommendationCard.tsx#getLegacySailingRecommendationRevision",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/sailingRecommendations.ts#getLegacySailingRecommendationRevision",
             "shared/lib/sailingRecommendationRevision.ts#getLegacySailingRecommendationRevision"
           ]
@@ -50194,7 +50201,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/sailingRecommendations.ts#getLegacySailingRecommendationRevision"
             ],
             "scope": "rust-manual-port"
@@ -50274,7 +50281,6 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/PublicScheduleDetails.tsx#getRecommendationServiceDate",
             "client/components/RouteLoadingState.tsx#getRecommendationServiceDate",
             "client/components/RoutePlanningLinks.tsx#getRecommendationServiceDate",
@@ -50284,6 +50290,7 @@
             "client/views/PublicSsrPages.tsx#getRecommendationServiceDate",
             "client/views/Route.tsx#getRecommendationServiceDate",
             "client/views/Schedule/index.tsx#getRecommendationServiceDate",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/sailingRecommendations.ts#getRecommendationServiceDate",
             "shared/lib/sailingRecommendationRevision.ts#getRecommendationServiceDate"
           ]
@@ -50307,7 +50314,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/sailingRecommendations.ts#getRecommendationServiceDate"
             ],
             "scope": "rust-manual-port"
@@ -50572,8 +50579,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Schedule/SailingRecommendationCard.tsx#getSailingRecommendationRevision",
+            "docs/rust-backend-adr.md#D1",
             "server/services/public/sailingRecommendations.ts#getSailingRecommendationRevision",
             "shared/lib/sailingRecommendationRevision.ts#getSailingRecommendationRevision"
           ]
@@ -50589,7 +50596,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/services/public/sailingRecommendations.ts#getSailingRecommendationRevision"
             ],
             "scope": "rust-manual-port"
@@ -50711,7 +50718,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/getSitemap.ts#auditIndexableSeoDescriptions",
             "shared/lib/seo.ts#auditIndexableSeoDescriptions"
           ]
@@ -50721,7 +50728,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/getSitemap.ts#auditIndexableSeoDescriptions"
             ],
             "scope": "rust-manual-port"
@@ -50844,8 +50851,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Route.tsx#getDatedSeoTitle",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getDatedSeoTitle",
             "shared/lib/seo.ts#getDatedSeoTitle"
           ]
@@ -50861,7 +50868,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getDatedSeoTitle"
             ],
             "scope": "rust-manual-port"
@@ -50977,7 +50984,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/seo.ts#getHowManyBoatsSeoMetadata",
             "shared/lib/seo.ts#getHowManyBoatsSeoMetadata"
           ]
@@ -50987,7 +50994,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/seo.ts#getHowManyBoatsSeoMetadata"
             ],
             "scope": "rust-manual-port"
@@ -51105,8 +51112,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Leaderboards.tsx#getLeaderboardsSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getLeaderboardsSeoMetadata",
             "server/getSitemap.ts#getLeaderboardsSeoMetadata",
             "server/ssr/publicSnapshot.ts#getLeaderboardsSeoMetadata",
@@ -51124,7 +51131,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getLeaderboardsSeoMetadata",
               "server/getSitemap.ts#getLeaderboardsSeoMetadata",
               "server/ssr/publicSnapshot.ts#getLeaderboardsSeoMetadata"
@@ -51248,8 +51255,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/NotFound.tsx#getNotFoundSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#getNotFoundSeoMetadata",
             "shared/lib/seo.ts#getNotFoundSeoMetadata"
           ]
@@ -51265,7 +51272,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#getNotFoundSeoMetadata"
             ],
             "scope": "rust-manual-port"
@@ -51418,8 +51425,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Route.tsx#getRouteSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getRouteSeoMetadata",
             "server/getSitemap.ts#getRouteSeoMetadata",
             "server/ssr/publicSnapshot.ts#getRouteSeoMetadata",
@@ -51437,7 +51444,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getRouteSeoMetadata",
               "server/getSitemap.ts#getRouteSeoMetadata",
               "server/ssr/publicSnapshot.ts#getRouteSeoMetadata"
@@ -51464,6 +51471,7 @@
           }
         ],
         "testEvidence": [
+          "tests/client/seo.test.ts#getRouteSeoMetadata",
           "tests/server/seo.test.ts#getRouteSeoMetadata",
           "tests/server/sitemap.test.ts#getRouteSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getRouteSeoMetadata",
@@ -51495,6 +51503,7 @@
           "server/ssr/publicSnapshot.ts#getRouteSeoMetadata"
         ],
         "tests": [
+          "tests/client/seo.test.ts#getRouteSeoMetadata",
           "tests/server/seo.test.ts#getRouteSeoMetadata",
           "tests/server/sitemap.test.ts#getRouteSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getRouteSeoMetadata",
@@ -51594,7 +51603,6 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/routes.tsx#getSeoMetadata",
             "client/views/About.tsx#getSeoMetadata",
             "client/views/Account.tsx#getSeoMetadata",
@@ -51614,6 +51622,7 @@
             "client/views/Tickets/index.tsx#getSeoMetadata",
             "client/views/TicketsPublicContent.tsx#getSeoMetadata",
             "client/views/Today.tsx#getSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/getSitemap.ts#getSeoMetadata",
             "shared/lib/seo.ts#getSeoMetadata"
           ]
@@ -51647,7 +51656,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/getSitemap.ts#getSeoMetadata"
             ],
             "scope": "rust-manual-port"
@@ -51798,8 +51807,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/SeoHelmet.tsx#getSeoProfile",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getSeoProfile",
             "server/ssr/publicSnapshot.ts#getSeoProfile",
             "shared/lib/seo.ts#getSeoProfile"
@@ -51816,7 +51825,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getSeoProfile",
               "server/ssr/publicSnapshot.ts#getSeoProfile"
             ],
@@ -51939,8 +51948,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/SeoHelmet.tsx#getSeoSchema",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getSeoSchema",
             "shared/lib/seo.ts#getSeoSchema"
           ]
@@ -51956,7 +51965,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getSeoSchema"
             ],
             "scope": "rust-manual-port"
@@ -52037,8 +52046,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/SeoHelmet.tsx#getSeoUrl",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getSeoUrl",
             "shared/lib/seo.ts#getSeoUrl"
           ]
@@ -52054,7 +52063,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getSeoUrl"
             ],
             "scope": "rust-manual-port"
@@ -52172,8 +52181,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Leaderboards.tsx#getTerminalLeaderboardSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getTerminalLeaderboardSeoMetadata",
             "server/getSitemap.ts#getTerminalLeaderboardSeoMetadata",
             "server/ssr/publicSnapshot.ts#getTerminalLeaderboardSeoMetadata",
@@ -52191,7 +52200,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getTerminalLeaderboardSeoMetadata",
               "server/getSitemap.ts#getTerminalLeaderboardSeoMetadata",
               "server/ssr/publicSnapshot.ts#getTerminalLeaderboardSeoMetadata"
@@ -52325,8 +52334,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Route.tsx#getTerminalSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getTerminalSeoMetadata",
             "server/getSitemap.ts#getTerminalSeoMetadata",
             "server/ssr/publicSnapshot.ts#getTerminalSeoMetadata",
@@ -52344,7 +52353,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getTerminalSeoMetadata",
               "server/getSitemap.ts#getTerminalSeoMetadata",
               "server/ssr/publicSnapshot.ts#getTerminalSeoMetadata"
@@ -52472,8 +52481,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Leaderboards.tsx#getVesselLeaderboardSeoMetadata",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#getVesselLeaderboardSeoMetadata",
             "server/getSitemap.ts#getVesselLeaderboardSeoMetadata",
             "server/ssr/publicSnapshot.ts#getVesselLeaderboardSeoMetadata",
@@ -52491,7 +52500,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#getVesselLeaderboardSeoMetadata",
               "server/getSitemap.ts#getVesselLeaderboardSeoMetadata",
               "server/ssr/publicSnapshot.ts#getVesselLeaderboardSeoMetadata"
@@ -52609,7 +52618,7 @@
           "SEO_CONTENT_LAST_MODIFIED",
           41,
           14,
-          "35daf0caa062079a25098dbfb14135cfabbf817bf9fbbe9743f06848c1c1541c"
+          "3aab6f0eb870d1df8483d09dcfdbc073d0893bc6fa93da145deb6f26b4abb013"
         ]
       ],
       "canonicalDeclarations": [
@@ -52619,7 +52628,7 @@
           "SEO_CONTENT_LAST_MODIFIED",
           41,
           14,
-          "35daf0caa062079a25098dbfb14135cfabbf817bf9fbbe9743f06848c1c1541c"
+          "3aab6f0eb870d1df8483d09dcfdbc073d0893bc6fa93da145deb6f26b4abb013"
         ]
       ],
       "constructFlags": [],
@@ -52656,6 +52665,7 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/client/data-sources.test.tsx#SEO_CONTENT_LAST_MODIFIED",
+          "tests/server/seo.test.ts#SEO_CONTENT_LAST_MODIFIED",
           "tests/server/sitemap.test.ts#SEO_CONTENT_LAST_MODIFIED",
           "tests/shared/route-wait-seo.test.ts#SEO_CONTENT_LAST_MODIFIED"
         ]
@@ -52676,6 +52686,7 @@
         ],
         "tests": [
           "tests/client/data-sources.test.tsx#SEO_CONTENT_LAST_MODIFIED",
+          "tests/server/seo.test.ts#SEO_CONTENT_LAST_MODIFIED",
           "tests/server/sitemap.test.ts#SEO_CONTENT_LAST_MODIFIED",
           "tests/shared/route-wait-seo.test.ts#SEO_CONTENT_LAST_MODIFIED"
         ]
@@ -54545,7 +54556,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/documentRuntime.ts#getPublicSsrAdPlacementBinding",
             "server/ssr/publicSnapshot.ts#getPublicSsrAdPlacementBinding",
             "shared/lib/ssrAdPlacement.ts#getPublicSsrAdPlacementBinding"
@@ -54556,7 +54567,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/documentRuntime.ts#getPublicSsrAdPlacementBinding",
               "server/ssr/publicSnapshot.ts#getPublicSsrAdPlacementBinding"
             ],
@@ -55001,7 +55012,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#samePublicSsrAdPlacementBinding",
             "shared/lib/ssrAdPlacement.ts#samePublicSsrAdPlacementBinding"
           ]
@@ -55011,7 +55022,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#samePublicSsrAdPlacementBinding"
             ],
             "scope": "rust-manual-port"
@@ -55087,7 +55098,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/ssrCachePolicy.ts#getSailingDayId",
             "shared/lib/ssrCachePolicy.ts#getSailingDayId"
           ]
@@ -55097,7 +55108,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/ssrCachePolicy.ts#getSailingDayId"
             ],
             "scope": "rust-manual-port"
@@ -55478,7 +55489,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/static/browser.ts#assemblePublicSsrMarkerDocument",
             "server/ssr/documentRuntime.ts#assemblePublicSsrMarkerDocument",
             "shared/lib/ssrDocumentTemplate.ts#assemblePublicSsrMarkerDocument"
@@ -55489,7 +55500,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/static/browser.ts#assemblePublicSsrMarkerDocument",
               "server/ssr/documentRuntime.ts#assemblePublicSsrMarkerDocument"
             ],
@@ -55951,7 +55962,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/documentRuntime.ts#publicQueryCacheKey",
             "server/ssr/publicSnapshot.ts#publicQueryCacheKey",
             "shared/lib/ssrQueryPolicy.ts#publicQueryCacheKey"
@@ -55962,7 +55973,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/documentRuntime.ts#publicQueryCacheKey",
               "server/ssr/publicSnapshot.ts#publicQueryCacheKey"
             ],
@@ -56057,7 +56068,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/documentRuntime.ts#getSsrRefreshWindow",
             "shared/lib/ssrRefreshWindow.ts#getSsrRefreshWindow"
           ]
@@ -56067,7 +56078,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/documentRuntime.ts#getSsrRefreshWindow"
             ],
             "scope": "rust-manual-port"
@@ -56443,7 +56454,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/ssrRouteMatch.ts#assertPublicSsrRouteCoherence",
             "shared/lib/ssrRouteMatch.ts#assertPublicSsrRouteCoherence"
           ]
@@ -56453,7 +56464,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/ssrRouteMatch.ts#assertPublicSsrRouteCoherence"
             ],
             "scope": "rust-manual-port"
@@ -56548,8 +56559,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/routeLoadingContext.ts#createStaticPublicSsrTerminalResolver",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#createStaticPublicSsrTerminalResolver",
             "shared/lib/ssrRouteMatch.ts#createStaticPublicSsrTerminalResolver"
           ]
@@ -56565,7 +56576,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#createStaticPublicSsrTerminalResolver"
             ],
             "scope": "rust-manual-port"
@@ -56748,10 +56759,10 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/clientRuntime.tsx#getPublicSsrHostProfile",
             "client/routes.tsx#getPublicSsrHostProfile",
             "client/views/Today.tsx#getPublicSsrHostProfile",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Bulletin.ts#getPublicSsrHostProfile",
             "server/ssr/documentRuntime.ts#getPublicSsrHostProfile",
             "server/ssr/publicSnapshot.ts#getPublicSsrHostProfile",
@@ -56771,7 +56782,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Bulletin.ts#getPublicSsrHostProfile",
               "server/ssr/documentRuntime.ts#getPublicSsrHostProfile",
               "server/ssr/publicSnapshot.ts#getPublicSsrHostProfile"
@@ -56854,12 +56865,12 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/components/CameraOverview.tsx#getStaticPublicSsrTerminalSlug",
             "client/components/HomeTerminalDirectory.tsx#getStaticPublicSsrTerminalSlug",
             "client/components/RoutePlanningLinks.tsx#getStaticPublicSsrTerminalSlug",
             "client/components/ScheduleOverview.tsx#getStaticPublicSsrTerminalSlug",
             "client/views/PublicSsrPages.tsx#getStaticPublicSsrTerminalSlug",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/updateTerminals.ts#getStaticPublicSsrTerminalSlug",
             "server/models/Bulletin.ts#getStaticPublicSsrTerminalSlug",
             "shared/lib/ssrRouteMatch.ts#getStaticPublicSsrTerminalSlug"
@@ -56880,7 +56891,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/updateTerminals.ts#getStaticPublicSsrTerminalSlug",
               "server/models/Bulletin.ts#getStaticPublicSsrTerminalSlug"
             ],
@@ -57089,8 +57100,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/routeLoadingContext.ts#matchPublicSsrRoute",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#matchPublicSsrRoute",
             "shared/lib/ssrRouteMatch.ts#matchPublicSsrRoute"
           ]
@@ -57106,7 +57117,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#matchPublicSsrRoute"
             ],
             "scope": "rust-manual-port"
@@ -57475,7 +57486,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#PublicSsrTerminalResolver",
             "shared/lib/ssrRouteMatch.ts#PublicSsrTerminalResolver"
           ]
@@ -57485,7 +57496,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#PublicSsrTerminalResolver"
             ],
             "scope": "rust-manual-port"
@@ -57646,7 +57657,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/ssrRoutes.ts#getPublicSsrRouteDefinition",
             "shared/lib/ssrRoutes.ts#getPublicSsrRouteDefinition"
           ]
@@ -57656,7 +57667,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/ssrRoutes.ts#getPublicSsrRouteDefinition"
             ],
             "scope": "rust-manual-port"
@@ -58041,7 +58052,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#resolvePublicSsrIndexability",
             "shared/lib/ssrRoutes.ts#resolvePublicSsrIndexability"
           ]
@@ -58051,7 +58062,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#resolvePublicSsrIndexability"
             ],
             "scope": "rust-manual-port"
@@ -58132,7 +58143,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#getSsrSailingDayId",
             "shared/lib/ssrSailingDay.ts#getSsrSailingDayId"
           ]
@@ -58142,7 +58153,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/publicSnapshot.ts#getSsrSailingDayId"
             ],
             "scope": "rust-manual-port"
@@ -59314,9 +59325,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/entry-server.tsx#assertPublicSsrSnapshot",
             "client/lib/ssrSeed.tsx#assertPublicSsrSnapshot",
+            "docs/rust-backend-adr.md#D1",
             "server/ssr/document.ts#assertPublicSsrSnapshot",
             "server/ssr/documentRuntime.ts#assertPublicSsrSnapshot",
             "server/ssr/publicSnapshot.ts#assertPublicSsrSnapshot",
@@ -59340,7 +59351,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/ssr/document.ts#assertPublicSsrSnapshot",
               "server/ssr/documentRuntime.ts#assertPublicSsrSnapshot",
               "server/ssr/publicSnapshot.ts#assertPublicSsrSnapshot"
@@ -59529,7 +59540,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/db.ts#isString",
             "shared/lib/strings.ts#isString"
           ]
@@ -59539,7 +59550,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/db.ts#isString"
             ],
             "scope": "rust-manual-port"
@@ -59639,6 +59650,7 @@
           "evidence": [
             "client/views/Account.tsx#pluralize",
             "client/views/Schedule/Capacity.tsx#pluralize",
+            "client/views/Schedule/galleyHours.ts#pluralize",
             "client/views/Schedule/SlotInfo.tsx#pluralize",
             "client/views/Schedule/Status.tsx#pluralize",
             "client/views/Schedule/vesselStatus.ts#pluralize",
@@ -59655,6 +59667,7 @@
             "evidence": [
               "client/views/Account.tsx#pluralize",
               "client/views/Schedule/Capacity.tsx#pluralize",
+              "client/views/Schedule/galleyHours.ts#pluralize",
               "client/views/Schedule/SlotInfo.tsx#pluralize",
               "client/views/Schedule/Status.tsx#pluralize",
               "client/views/Schedule/vesselStatus.ts#pluralize",
@@ -59679,6 +59692,7 @@
         "browserClient": [
           "client/views/Account.tsx#pluralize",
           "client/views/Schedule/Capacity.tsx#pluralize",
+          "client/views/Schedule/galleyHours.ts#pluralize",
           "client/views/Schedule/SlotInfo.tsx#pluralize",
           "client/views/Schedule/Status.tsx#pluralize",
           "client/views/Schedule/vesselStatus.ts#pluralize",
@@ -59855,9 +59869,9 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/lib/routeLoadingContext.ts#compareTerminalsByName",
             "client/lib/terminals.ts#compareTerminalsByName",
+            "docs/rust-backend-adr.md#D1",
             "server/models/Route.ts#compareTerminalsByName",
             "shared/lib/terminalSorting.ts#compareTerminalsByName"
           ]
@@ -59874,7 +59888,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/models/Route.ts#compareTerminalsByName"
             ],
             "scope": "rust-manual-port"
@@ -60221,7 +60235,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/tickets.ts#expandTicketText",
             "shared/lib/tickets.ts#expandTicketText"
           ]
@@ -60231,7 +60245,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/tickets.ts#expandTicketText"
             ],
             "scope": "rust-manual-port"
@@ -60390,7 +60404,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/controllers/api/user.ts#getSavedTicketLookupId",
             "shared/lib/tickets.ts#getSavedTicketLookupId"
           ]
@@ -60400,7 +60414,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/controllers/api/user.ts#getSavedTicketLookupId"
             ],
             "scope": "rust-manual-port"
@@ -60579,8 +60593,8 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
             "client/views/Tickets/BarcodeOverlay.tsx#getTicketLookupId",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/wsf/ticket.ts#getTicketLookupId",
             "server/lib/wsf/ticketLookup.ts#getTicketLookupId",
             "shared/lib/tickets.ts#getTicketLookupId"
@@ -60597,7 +60611,7 @@
           },
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/wsf/ticket.ts#getTicketLookupId",
               "server/lib/wsf/ticketLookup.ts#getTicketLookupId"
             ],
@@ -60981,7 +60995,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/tickets.ts#parseTicketText",
             "shared/lib/tickets.ts#parseTicketText"
           ]
@@ -60991,7 +61005,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/tickets.ts#parseTicketText"
             ],
             "scope": "rust-manual-port"
@@ -61211,7 +61225,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/forecast.ts#formatFeetBelowAverageLowTide",
             "shared/lib/tidalCancellationRisk.ts#formatFeetBelowAverageLowTide"
           ]
@@ -61221,7 +61235,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/forecast.ts#formatFeetBelowAverageLowTide"
             ],
             "scope": "rust-manual-port"
@@ -61294,7 +61308,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/tidalCancellationRisk.ts#formatTideLevel",
             "shared/lib/tidalCancellationRisk.ts#formatTideLevel"
           ]
@@ -61304,7 +61318,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/tidalCancellationRisk.ts#formatTideLevel"
             ],
             "scope": "rust-manual-port"
@@ -61521,7 +61535,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D8",
+            "docs/rust-backend-adr.md#D8",
             "shared/lib/tidalCancellationRisk.ts#getSlotLowestTideLevel",
             "shared/lib/tidalCancellationRisk.ts#getSlotLowestTideLevel"
           ]
@@ -61531,7 +61545,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D8",
+              "docs/rust-backend-adr.md#D8",
               "shared/lib/tidalCancellationRisk.ts#getSlotLowestTideLevel"
             ],
             "scope": "rust-manual-port"
@@ -61764,7 +61778,7 @@
         "implementation": {
           "action": "manual-rust-port",
           "evidence": [
-            ".omx/plans/rust-backend/adr.md#D1",
+            "docs/rust-backend-adr.md#D1",
             "server/lib/cancellationNotifications.ts#getTidalCancellationRisk",
             "server/lib/forecast.ts#getTidalCancellationRisk",
             "shared/lib/tidalCancellationRisk.ts#getTidalCancellationRisk"
@@ -61775,7 +61789,7 @@
         "retainedScopes": [
           {
             "evidence": [
-              ".omx/plans/rust-backend/adr.md#D1",
+              "docs/rust-backend-adr.md#D1",
               "server/lib/cancellationNotifications.ts#getTidalCancellationRisk",
               "server/lib/forecast.ts#getTidalCancellationRisk"
             ],
@@ -63189,8 +63203,8 @@
       }
     },
     {
-      "bytes": 4898,
-      "contentHash": "049dd33987cfb6e4f93f374f2201bf22ce112f337591647c2189988071ddd4de",
+      "bytes": 5527,
+      "contentHash": "9d3a35288441182d3d2bfc8e0d198190e0a39cf346ba6cf189d9a9e870aad432",
       "exportedBindingIds": [
         "shared/lib/fareCollectionPolicy.ts#FARE_COLLECTION_POLICY",
         "shared/lib/fareCollectionPolicy.ts#FARE_POLICY_REVIEWED_AT",
@@ -63201,7 +63215,7 @@
         "shared/lib/fareCollectionPolicy.ts#validateFareCollectionPolicy"
       ],
       "id": "shared/lib/fareCollectionPolicy.ts",
-      "lines": 171,
+      "lines": 173,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -63536,8 +63550,8 @@
       }
     },
     {
-      "bytes": 18901,
-      "contentHash": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+      "bytes": 18920,
+      "contentHash": "e90edc839490ab0cbbb34258a2e12c39ccb90735ba50871e73f305ad0846cfdd",
       "exportedBindingIds": [
         "shared/lib/seo.ts#auditIndexableSeoDescriptions",
         "shared/lib/seo.ts#getDatedSeoTitle",
@@ -63970,5 +63984,5 @@
       "total": 248
     }
   },
-  "contentHash": "7e324472c8c81dc4a0feea10346a42dda20033bc4d359e9e89ac5097feb4d071"
+  "contentHash": "8759e1c62229364ba1285cb667d3a0977c293f2a5a7e7a008a8bc46c9c1c77e1"
 }

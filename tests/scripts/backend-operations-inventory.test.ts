@@ -161,6 +161,23 @@ describe("backend operations inventory command", () => {
     ).not.toThrow();
   }, 20_000);
 
+  // reject telemetry wrappers that differ from the reviewed validation-only change
+  test("pins the exact telemetry-off package projection", () => {
+    const root = copiedInventoryRoot();
+    const packagePath = path.join(root, "package.json");
+    const source = readFileSync(packagePath, "utf8");
+    writeFileSync(
+      packagePath,
+      source.replace(
+        "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",
+        "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:changed"
+      )
+    );
+    expect(() => buildInventory(root)).toThrow(
+      "job eligibility evidence drift: package.json"
+    );
+  });
+
   // require one honest migration row for every public, http, and job operation
   test("gates the complete keyed operation coverage companion", () => {
     const inventory = buildInventory(repositoryRoot);

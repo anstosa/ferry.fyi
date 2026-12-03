@@ -1496,7 +1496,7 @@ export const requiredRetainedScopes = (binding) => {
     scopes.push({
       evidence: [
         ...usage.server,
-        ".omx/plans/rust-backend/adr.md#D1",
+        "docs/rust-backend-adr.md#D1",
       ],
       scope: "rust-manual-port",
     });
@@ -1506,7 +1506,7 @@ export const requiredRetainedScopes = (binding) => {
     scopes.push({
       evidence: [
         binding.id,
-        ".omx/plans/rust-backend/adr.md#D8",
+        "docs/rust-backend-adr.md#D8",
       ],
       scope: "rust-manual-port",
     });

@@ -1208,7 +1208,7 @@
       "path": "shared/lib/cameraDetectionConfig.ts"
     },
     {
-      "hash": "049dd33987cfb6e4f93f374f2201bf22ce112f337591647c2189988071ddd4de",
+      "hash": "9d3a35288441182d3d2bfc8e0d198190e0a39cf346ba6cf189d9a9e870aad432",
       "path": "shared/lib/fareCollectionPolicy.ts"
     },
     {
@@ -1264,7 +1264,7 @@
       "path": "shared/lib/sailingRecommendationRevision.ts"
     },
     {
-      "hash": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+      "hash": "e90edc839490ab0cbbb34258a2e12c39ccb90735ba50871e73f305ad0846cfdd",
       "path": "shared/lib/seo.ts"
     },
     {
