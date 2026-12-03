@@ -27,6 +27,17 @@ views must agree on the same public URL policy:
 over that exact set. Do not add a URL directly to sitemap output or create a
 second route/indexability list.
 
+## Homepage and shared route discovery
+
+The home title and visible H1 lead with Washington State Ferries schedules,
+retain Ferry FYI branding, and offer a data-derived departure directory.
+Within a route group, a single canonical destination links directly to its
+schedule. Terminals with multiple canonical destinations keep the terminal
+picker and expose a descriptive link to each destination. Terminal-detail
+pages list all source-backed canonical destination schedules; schedule pages
+link to the opposite departure direction without borrowing its source data.
+No discovery rule is conditional on a particular route or terminal identity.
+
 ## Directional schedule wait-first contract
 
 Directional schedule pages answer the rider's wait-time question before the
@@ -37,8 +48,9 @@ cameras, alerts, source-time limits, and the lack of a boarding guarantee.
 
 The initial HTML must contain the useful anonymous wait-first summary rather
 than depending on hydration to introduce it. Keep the direction and selected
-sailing date explicit, show a reported wait state or an honest unavailable
-state, and retain the departure schedule and relevant camera and alert paths.
+sailing date explicit, show a reported wait state or “No WSF wait report
+available” rather than an inferred zero wait, and retain the departure schedule
+and relevant camera and alert paths.
 The summary uses two compact side-by-side cards without introductory eyebrows,
 explanatory disclaimers or a how-to disclosure. Icon quick links use concise
 traveler questions and page descriptions, with left-aligned single-line labels
@@ -127,6 +139,11 @@ sits beside the address; omit the WSF terminal-page link and keep in-page
 navigation compact. The terminal ad follows the navigation links; leaderboard
 promotions follow the travel answers.
 
+Facility values distinguish confirmed availability, confirmed unavailability,
+and missing source reports. A missing field must not be rendered as a confirmed
+negative. All canonical destination links belong to the terminal's primary
+planning content rather than a terminal-specific exception.
+
 WSF `WaitTimeNotes` are arrival guidance, not measured live queue waits.
 Preserve each note's source update date or explicitly report an unavailable
 timestamp; do not use the page check time as its update time. Missing parking,
@@ -171,6 +188,34 @@ Every first-party rendered `img` must have an explicit `alt` attribute.
 Use meaningful text for informative images and an empty value for decorative
 images; do not invent keyword-heavy descriptions. Source-contract tests and
 raw/hydrated browser checks enforce attribute presence and metadata placement.
+
+## Local full-corpus document verification
+
+The source-derived client corpus test covers every canonical direction and
+terminal, metadata uniqueness, route-tab paths, deliberate dated/navigation
+exclusions, destination discovery and reverse camera/schedule links. After
+rebuilding the local Rust release, use the loopback-only TLS corpus checker:
+
+`NODE_EXTRA_CA_CERTS=<local-cert> node scripts/register-esbuild.js scripts/check-local-seo-corpus.cjs --release <local-release-label> --expect-leaderboards enabled --output <receipt.json>`
+
+Set `--expect-leaderboards enabled` or `disabled` from the known feature and
+indexing controls, independently of the served sitemap. It compares the served
+sitemap to the required canonical source graph and expected leaderboard
+inventory, then reads one canonical URL at a time and
+checks status, real snapshot marker, indexability, canonical, title,
+description, H1 and release identity. On the complete corpus, it also runs the
+shared description length and editorial-rationale audit. The real-renderer
+PostgreSQL smoke runs this check using loopback fare and camera providers. Use
+an isolated seeded fixture for provider-dependent cold reads; do not use
+production or treat unavailable source data as a successful document. The
+receipt identifies failed checks rather than silently excluding them.
+For an additional development-source check, `--scope leaderboards` retains the
+full sitemap comparison, validates the live vessel inventory and explicitly
+records unrequested non-leaderboard paths. It supplements, rather than
+replaces, the complete isolated fixture check and avoids route-provider load.
+`--scope live-safe` additionally checks the other live-source document families,
+while explicitly recording fare and camera paths that require provider-backed
+fixtures for a complete audit.
 
 ## After an SEO release
 

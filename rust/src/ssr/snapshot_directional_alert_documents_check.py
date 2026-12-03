@@ -34,7 +34,7 @@ ACTUAL_SOURCES = {
     ROOT
     / "server/ssr/publicSnapshot.ts": "7c6466f5c01b440a6a7721fc2a9531957ace287704b6f09f46f56ff03eb24f11",
     ROOT
-    / "shared/lib/seo.ts": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+    / "shared/lib/seo.ts": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
     ROOT
     / "shared/lib/ssrRoutes.ts": "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
 }
@@ -44,13 +44,13 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "document_render.rs": "ce4643ce9a27ccbc188499d29919661a9937f4cdaa78ca9ea33834d30920833b",
     SSR
-    / "protocol.rs": "14a782bd4cfaac45b0e6e097d4d8c5c48df412cb0e74760e23e8ff0d678e24a5",
+    / "protocol.rs": "bb10d50fe11448c18e8f9046b9aad85cb222b5417a8de357537c27cf3f2b995f",
     SSR
-    / "route_match.rs": "2e06abd8a8d4fc044332dd4862006e34112872a9ad0370637a22828c8f6f9d68",
+    / "route_match.rs": "6d0bf3843eb47932ebb46e4ddd5457a8764d181033be9b34600ff7968c5df42c",
     SSR
     / "snapshot_home.rs": "a6bef9660f200494cf27c68ee6642e2946c2cff2cc84b50e00bdc687b2f99704",
     SSR
-    / "snapshot_json.rs": "08ae2cdc6333ea320eb9850e792212d30a3210f014ce69fb400b9a0bc954b8cd",
+    / "snapshot_json.rs": "41a669265cb0e6f0f559af19d3810ea9403e924cfdcca843ffa22670ddf842fb",
     SSR
     / "snapshot_terminal_projection.rs": "14a8739315d5bf1d25bde880838fd1b048178b1c42eaad2b45ddb1702c3207f5",
 }
@@ -203,7 +203,7 @@ with tempfile.TemporaryDirectory(
     # require the complete focused count in both compiler profiles
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
-        if "25 passed; 0 failed" not in result.stdout:
+        if "54 passed; 0 failed" not in result.stdout:
             raise SystemExit("directional alert document test count changed")
     sandbox = [
         "/usr/bin/timeout",
@@ -273,7 +273,7 @@ with tempfile.TemporaryDirectory(
 
 print(
     "directional alert documents: 4 exact extracted TypeScript snapshots matched; "
-    "25 Rust tests passed in debug and optimized modes"
+    "54 Rust tests passed in debug and optimized modes"
 )
 # report every frozen input without changing durable plan state
 for source in (

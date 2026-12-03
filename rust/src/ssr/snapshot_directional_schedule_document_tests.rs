@@ -349,7 +349,7 @@ fn produces_dated_terminal_document() {
         r#"{"canonicalHost":"ferry.fyi","canonicalPath":"/clinton","hostProfile":"ferry.fyi","indexability":"noindex""#
     ));
     assert!(json.contains(
-        r#""description":"Check WSF wait reports, departures, capacity forecasts, cameras, and alerts for Clinton “雪” to Mukilteo & 東京; timestamps vary. Boarding is not guaranteed.""#
+        r#""description":"Clinton “雪” to Mukilteo & 東京 ferry schedule, departures, WSF wait reports, capacity forecasts, cameras and alerts. Source times vary; no boarding guarantee.""#
     ));
     assert!(json.contains(
         r#""title":"Clinton “雪” to Mukilteo & 東京 Ferry Wait Times & Schedule - Ferry FYI""#

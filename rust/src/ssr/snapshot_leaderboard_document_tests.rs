@@ -196,8 +196,8 @@ fn index_uses_generated_metadata_and_consent_policy() {
 fn disabled_details_use_generic_fallback_metadata() {
     let terminal = String::from_utf8(case_output("terminal-disabled")).unwrap();
     let vessel = String::from_utf8(case_output("vessel-disabled")).unwrap();
-    const TITLE: &str = "Ferry FYI - Washington State Ferries Schedules & Tracker";
-    const DESCRIPTION: &str = "Plan Washington State Ferries trips with route schedules, sailing times, service alerts, traffic cameras, fares, and vehicle-capacity forecasts.";
+    const TITLE: &str = "Washington State Ferries Schedules & Wait Reports - Ferry FYI";
+    const DESCRIPTION: &str = "Find Washington State Ferries schedules, WSF wait reports, terminal cameras, fares, service alerts and vehicle-capacity forecasts for your trip.";
     // both empty detail sources retain the requested canonical path and default copy
     for json in [&terminal, &vessel] {
         assert!(json.contains(TITLE));

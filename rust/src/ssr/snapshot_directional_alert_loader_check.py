@@ -36,7 +36,7 @@ ACTUAL_SOURCES = {
     ROOT
     / "server/ssr/publicSnapshot.ts": "7c6466f5c01b440a6a7721fc2a9531957ace287704b6f09f46f56ff03eb24f11",
     ROOT
-    / "shared/lib/seo.ts": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+    / "shared/lib/seo.ts": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
     ROOT
     / "shared/lib/ssrRoutes.ts": "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
     SSR
@@ -48,11 +48,11 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "document_render.rs": "ce4643ce9a27ccbc188499d29919661a9937f4cdaa78ca9ea33834d30920833b",
     SSR
-    / "route_match.rs": "2e06abd8a8d4fc044332dd4862006e34112872a9ad0370637a22828c8f6f9d68",
+    / "route_match.rs": "6d0bf3843eb47932ebb46e4ddd5457a8764d181033be9b34600ff7968c5df42c",
     SSR
     / "snapshot_directional_alert_documents.rs": "9daaf65edf33735ed18744422a26ca062454425934195856703e280780a7ab5a",
     SSR
-    / "snapshot_directional_schedule_loader.rs": "f1a024f469494888f02bc3b4ede08878c3ad56e0f20f7ddad255cea5ac8cfd00",
+    / "snapshot_directional_schedule_loader.rs": "fb054392d4dfba28d378b227cad4d3cf5bf5711a0a251df3123fdc822ca42f9e",
     SSR
     / "snapshot_terminal_projection.rs": "14a8739315d5bf1d25bde880838fd1b048178b1c42eaad2b45ddb1702c3207f5",
 }
@@ -239,7 +239,7 @@ with tempfile.TemporaryDirectory(
     # require the complete focused count in both compiler profiles
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
-        if "25 passed; 0 failed" not in result.stdout:
+        if "57 passed; 0 failed" not in result.stdout:
             raise SystemExit("directional alert loader test count changed")
     sandbox = [
         "/usr/bin/timeout",
@@ -327,7 +327,7 @@ with tempfile.TemporaryDirectory(
 
 print(
     "directional alert loader: 6 extracted TypeScript effect cases matched; "
-    "25 Rust tests passed in debug and optimized modes"
+    "57 Rust tests passed in debug and optimized modes"
 )
 # report every frozen input without changing durable plan state
 for source in (

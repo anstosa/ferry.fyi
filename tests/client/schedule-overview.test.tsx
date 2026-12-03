@@ -117,7 +117,7 @@ describe("wait-first schedule overview", () => {
       .forEach((element) =>
         expect(element.closest('[role="status"]')).toBeNull()
       );
-    expect(page.textContent).not.toContain("None reported");
+    expect(page.textContent).not.toContain("No WSF wait report available");
     expect(page.textContent).not.toContain("Departure data unavailable");
     expect(page.textContent).not.toContain("No remaining sailings listed");
   });
@@ -135,7 +135,7 @@ describe("wait-first schedule overview", () => {
     const next = page.querySelector(
       '[aria-labelledby="schedule-next-heading"]'
     );
-    expect(wait?.textContent).toContain("None reported");
+    expect(wait?.textContent).toContain("No WSF wait report available");
     expect(wait?.textContent).not.toContain("30–60");
     expect(wait?.parentElement?.classList).toContain("grid");
     expect(wait?.parentElement?.classList).toContain("grid-cols-2");
@@ -185,6 +185,7 @@ describe("wait-first schedule overview", () => {
       "What boat will I make?",
       "Ferry line cameras",
       "Terminal info",
+      "Schedule from Bainbridge",
       "Route Map",
       "How much does it cost?",
       "WSF Alerts",
@@ -193,10 +194,13 @@ describe("wait-first schedule overview", () => {
       "/seattle/bainbridge/navigation",
       "/seattle/bainbridge/cameras",
       "/seattle/terminal",
+      "/bainbridge",
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
       "/seattle/bainbridge/alerts",
     ]);
+    // all planning buttons participate in the same flex wrapping container
+    expect(page.querySelectorAll("nav")).toHaveLength(1);
     expect(quickLinks?.classList).toContain("flex");
     expect(quickLinks?.classList).toContain("flex-wrap");
     expect(quickLinks?.classList).not.toContain("grid");
@@ -245,7 +249,7 @@ describe("wait-first schedule overview", () => {
     expect(
       page.querySelector('[aria-labelledby="schedule-wait-heading"]')
         ?.textContent
-    ).toContain("None reported");
+    ).toContain("No WSF wait report available");
   });
 
   // terminal-wide alerts remain explicitly broader than a route report
@@ -316,6 +320,7 @@ describe("wait-first schedule overview", () => {
     ).toEqual([
       "/seattle/bainbridge/cameras?date=2026-10-08",
       "/seattle/terminal?date=2026-10-08",
+      "/bainbridge?date=2026-10-08",
       "/seattle/bainbridge/map?date=2026-10-08",
       "/seattle/bainbridge/fare?date=2026-10-08",
       "/seattle/bainbridge/alerts?date=2026-10-08",

@@ -294,7 +294,7 @@ with tempfile.TemporaryDirectory(
     # execute both profiles without network access
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
-        if "28 passed; 0 failed" not in result.stdout:
+        if "60 passed; 0 failed" not in result.stdout:
             raise SystemExit("terminal-details loader test count changed")
     sandbox = [
         "/usr/bin/timeout",

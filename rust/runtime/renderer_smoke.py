@@ -184,11 +184,46 @@ def check(binary: Path, *, check_home: bool = False) -> None:
         assert not (package / "node_modules").exists()
         print("Native Rust + renderer package:", json.dumps(receipt, sort_keys=True))
         tls = Path(temp) / "tls"
-        env = environment(dist, node) | tls_environment(tls)
+        tls_config = tls_environment(tls)
+        env = environment(dist, node) | tls_config
         ca = tls / "ca.crt"
         context = ssl.create_default_context(cafile=str(ca))
         private = Path(temp) / "private-descriptor"
         private.write_text("fixture descriptor")
+        concurrency = runpy.run_path(
+            str(Path(__file__).with_name("renderer_concurrency_smoke.py"))
+        )
+        fixed_paths, dynamic_paths = concurrency["canonical_corpus"](node, Path(temp))
+        fixed_receipt = concurrency["fixed_check"](
+            binary,
+            node,
+            Path(temp),
+            dist,
+            tls_config,
+            ca,
+            listener,
+            fixed_paths,
+        )
+        # retain the fixed red receipt until the seeded case can run in the combined lane
+        if not check_home:
+            concurrency["assert_green"](
+                "fixed-distinct-cold", fixed_receipt, exchanges=8
+            )
+        # prove the source-backed failure separately before the ordinary parity smoke
+        if check_home:
+            concurrency["dynamic_check"](
+                binary,
+                node,
+                Path(temp),
+                dist,
+                tls_config,
+                ca,
+                listener,
+                dynamic_paths,
+            )
+            concurrency["assert_green"](
+                "fixed-distinct-cold", fixed_receipt, exchanges=8
+            )
         with (
             private.open("rb") as sentinel,
             listener(binary, env, sentinel.fileno()) as (port, owner),

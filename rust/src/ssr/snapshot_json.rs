@@ -25,8 +25,8 @@ include!("snapshot_schema_projection.rs");
 const MAX_JSON_DEPTH: usize = 128;
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 const MAX_JAVASCRIPT_DATE_MILLIS: i64 = 8_640_000_000_000_000;
-const SEO_DEFAULT_DESCRIPTION: &str = "Plan Washington State Ferries trips with route schedules, sailing times, service alerts, traffic cameras, fares, and vehicle-capacity forecasts.";
-const SEO_DEFAULT_TITLE: &str = "Ferry FYI - Washington State Ferries Schedules & Tracker";
+const SEO_DEFAULT_DESCRIPTION: &str = "Find Washington State Ferries schedules, WSF wait reports, terminal cameras, fares, service alerts and vehicle-capacity forecasts for your trip.";
+const SEO_DEFAULT_TITLE: &str = "Washington State Ferries Schedules & Wait Reports - Ferry FYI";
 
 /// Sanitized failure classes from the pre-IPC outer-schema boundary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

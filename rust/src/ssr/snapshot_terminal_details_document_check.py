@@ -33,7 +33,7 @@ ACTUAL_SOURCES = {
     ROOT
     / "shared/contracts/ssr.ts": "bcf81bf4dc6f2d134559a120a967f14ae953d53e40660ea54e58c59c12324825",
     ROOT
-    / "shared/lib/seo.ts": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+    / "shared/lib/seo.ts": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
     ROOT
     / "shared/lib/ssrAdPlacement.ts": "4801f2df2b3081940162d41aeaa29bebddcfb9f85de5f8a9ec2b841f3d1bfd81",
     ROOT
@@ -41,7 +41,7 @@ ACTUAL_SOURCES = {
 }
 ACCEPTED_DEPENDENCIES = {
     SSR
-    / "admission.rs": "e46d2d8d8508237d9a4a84f3cd327b672332c39ec0ca7bd452301336e75008f3",
+    / "admission.rs": "5df247982d06bb9b95e6f3847782a29d6d6d013714833b50f930521601b500c3",
     SSR
     / "canonical_resolver.rs": "4691bfb5d2c923abe0923fed13c73d6cfe61d4f7e90bb370bae5af247414b875",
     SSR
@@ -49,15 +49,15 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "document_render.rs": "ce4643ce9a27ccbc188499d29919661a9937f4cdaa78ca9ea33834d30920833b",
     SSR
-    / "protocol.rs": "14a782bd4cfaac45b0e6e097d4d8c5c48df412cb0e74760e23e8ff0d678e24a5",
+    / "protocol.rs": "bb10d50fe11448c18e8f9046b9aad85cb222b5417a8de357537c27cf3f2b995f",
     SSR
-    / "route_match.rs": "2e06abd8a8d4fc044332dd4862006e34112872a9ad0370637a22828c8f6f9d68",
+    / "route_match.rs": "6d0bf3843eb47932ebb46e4ddd5457a8764d181033be9b34600ff7968c5df42c",
     SSR
     / "snapshot_camera_route_sources.rs": "85f1e5cedd4fa799a3316d49b204d5e231377138c5fe20e1fac315749e44da35",
     SSR
     / "snapshot_home.rs": "a6bef9660f200494cf27c68ee6642e2946c2cff2cc84b50e00bdc687b2f99704",
     SSR
-    / "snapshot_json.rs": "08ae2cdc6333ea320eb9850e792212d30a3210f014ce69fb400b9a0bc954b8cd",
+    / "snapshot_json.rs": "41a669265cb0e6f0f559af19d3810ea9403e924cfdcca843ffa22670ddf842fb",
     SSR
     / "snapshot_terminal_projection.rs": "14a8739315d5bf1d25bde880838fd1b048178b1c42eaad2b45ddb1702c3207f5",
 }
@@ -270,7 +270,7 @@ with tempfile.TemporaryDirectory(
     # execute both profiles without network access
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
-        if "28 passed; 0 failed" not in result.stdout:
+        if "57 passed; 0 failed" not in result.stdout:
             raise SystemExit("terminal-details document test count changed")
     sandbox = [
         "/usr/bin/timeout",

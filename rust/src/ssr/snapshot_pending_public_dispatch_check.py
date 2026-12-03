@@ -44,7 +44,7 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "document_render.rs": "ce4643ce9a27ccbc188499d29919661a9937f4cdaa78ca9ea33834d30920833b",
     SSR
-    / "route_match.rs": "2e06abd8a8d4fc044332dd4862006e34112872a9ad0370637a22828c8f6f9d68",
+    / "route_match.rs": "6d0bf3843eb47932ebb46e4ddd5457a8764d181033be9b34600ff7968c5df42c",
     SSR
     / "snapshot_fixed_loader.rs": "524b1f400c42567eddac1e24a5f245261fa02aef0229876e0666eca1ffa112de",
     SSR
@@ -58,7 +58,7 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "snapshot_camera_route_loader.rs": "20de00e3967fa6efd75325d468e5fd2b62fe9191e69ae97659164629a3906d99",
     SSR
-    / "snapshot_directional_schedule_loader.rs": "f1a024f469494888f02bc3b4ede08878c3ad56e0f20f7ddad255cea5ac8cfd00",
+    / "snapshot_directional_schedule_loader.rs": "fb054392d4dfba28d378b227cad4d3cf5bf5711a0a251df3123fdc822ca42f9e",
     SSR
     / "snapshot_route_map_loader.rs": "74001c9955c6a601ed2aa6392040f29a9a87af860b9ebc94d69d0c52ee3ef2f6",
     SSR

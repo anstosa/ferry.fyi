@@ -2,7 +2,10 @@ import clsx from "clsx";
 import React, { type ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { isEmpty } from "shared/lib/arrays";
-import { getStaticPublicSsrTerminalSlug } from "shared/lib/ssrRouteMatch";
+import {
+  getCanonicalRouteBasePath,
+  getStaticPublicSsrTerminalSlug,
+} from "shared/lib/ssrRouteMatch";
 
 import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import {
@@ -16,7 +19,7 @@ import StarFilledIcon from "~/static/images/icons/solid/star.svg";
 const TERMINAL_LINK_CLASSES = clsx(
   "whitespace-nowrap",
   "block cursor-pointer",
-  "px-1 py-2",
+  "px-1",
   "hover:bg-lighten-high",
   "flex items-center justify-center",
   "text-base sm:text-lg"
@@ -33,16 +36,16 @@ const getTerminalGridClasses = (columns = 2): string =>
     "grid-cols-3": columns === 3,
   });
 
+// keep each departure and its available destinations in one directory item
 const TerminalLink = ({
   closestTerminal,
+  destinations,
   terminal,
 }: {
   closestTerminal: HomeDirectoryTerminal | null;
+  destinations: readonly HomeDirectoryTerminal[];
   terminal: HomeDirectoryTerminal;
 }): ReactElement => {
-  const className = clsx(TERMINAL_LINK_CLASSES, {
-    "font-bold": terminal.id === closestTerminal?.id,
-  });
   const content = (
     <>
       {terminal.id === closestTerminal?.id ? (
@@ -52,15 +55,71 @@ const TerminalLink = ({
     </>
   );
   const slug = getStaticPublicSsrTerminalSlug(terminal.id);
+  // the group context selects a direction only when exactly one canonical mate exists
+  const routeLinks = destinations.flatMap((mate) => {
+    const path = getCanonicalRouteBasePath(terminal.id, mate.id);
+    return path ? [{ name: mate.name, path }] : [];
+  });
+  const hasDestinations = routeLinks.length > 1;
+  // a four-destination group wraps as two indivisible pairs rather than three plus one
+  const destinationGroups =
+    routeLinks.length === 4
+      ? [routeLinks.slice(0, 2), routeLinks.slice(2)]
+      : routeLinks.map((link) => [link]);
+  const className = clsx(
+    TERMINAL_LINK_CLASSES,
+    hasDestinations ? "flex-col gap-0.5 pt-2 pb-1" : "py-2",
+    { "font-bold": terminal.id === closestTerminal?.id }
+  );
+  // make the muted connector part of the existing departure picker
+  const pickerContent = hasDestinations ? (
+    <>
+      <span className="inline-flex items-center">{content}</span>
+      <span
+        aria-hidden="true"
+        className="text-xs font-normal leading-none text-gray-300"
+      >
+        to
+      </span>
+    </>
+  ) : (
+    content
+  );
+  const pickerPath = slug ? `/${slug}` : null;
+  const path = routeLinks.length === 1 ? routeLinks[0].path : pickerPath;
   return (
     <li>
-      {slug ? (
-        <Link className={className} to={`/${slug}`}>
-          {content}
+      {path ? (
+        <Link className={className} to={path}>
+          {pickerContent}
         </Link>
       ) : (
-        <span className={className}>{content}</span>
+        <span className={className}>{pickerContent}</span>
       )}
+      {/* retain the terminal picker while linking each valid multi-destination schedule */}
+      {hasDestinations ? (
+        <ul
+          aria-label={`Schedules from ${terminal.name}`}
+          className="flex flex-wrap justify-center gap-x-3 gap-y-1 px-2 pb-2 text-xs"
+        >
+          {destinationGroups.map((group) => (
+            <li
+              className="flex flex-nowrap justify-center gap-x-3 whitespace-nowrap"
+              key={group[0].path}
+            >
+              {group.map(({ name, path: destinationPath }) => (
+                <Link
+                  className="underline underline-offset-2"
+                  key={destinationPath}
+                  to={destinationPath}
+                >
+                  {name}
+                </Link>
+              ))}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </li>
   );
 };
@@ -121,6 +180,7 @@ export const HomeTerminalDirectory = ({
               {routeGroup.terminals.map((terminal) => (
                 <TerminalLink
                   closestTerminal={closestTerminal}
+                  destinations={routeGroup.terminals}
                   terminal={terminal}
                   key={`${routeGroup.id}:${terminal.id}`}
                 />

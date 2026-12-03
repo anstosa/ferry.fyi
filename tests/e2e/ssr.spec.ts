@@ -1191,7 +1191,9 @@ test("retains rendered schedule when post-hydration refresh is blocked", async (
     "true"
   );
   await expect(page.getByText(/\d+:\d+ [AP]M/).first()).toBeVisible();
-  await expect(page.getByText("None reported", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("No WSF wait report available", { exact: true })
+  ).toBeVisible();
   await expect(
     page.getByText("Wait time not forecast", { exact: true })
   ).toHaveCount(0);
@@ -1288,8 +1290,8 @@ for (const javaScriptEnabled of [false, true]) {
       expect(waitBox!.y).toBe(sailingBox!.y);
       expect(waitBox!.x + waitBox!.width).toBeLessThan(sailingBox!.x);
       const links = page.getByRole("navigation", { name: "Route quick links" });
-      await expect(links.locator("a")).toHaveCount(6);
-      await expect(links.locator('a svg[aria-hidden="true"]')).toHaveCount(6);
+      await expect(links.locator("a")).toHaveCount(7);
+      await expect(links.locator('a svg[aria-hidden="true"]')).toHaveCount(7);
       await expect(page.locator("main")).not.toContainText(
         "Plan your crossing"
       );
@@ -1298,10 +1300,15 @@ for (const javaScriptEnabled of [false, true]) {
         "What boat will I make?",
         "Ferry line cameras",
         "Terminal info",
+        "Schedule from Bainbridge",
         "Route Map",
         "How much does it cost?",
         "WSF Alerts",
       ]);
+      // the reverse schedule shares the same wrapping row as the other tools
+      await expect(links.locator('a[href="/bainbridge"]')).toHaveText(
+        "Schedule from Bainbridge"
+      );
       await expect(page.locator("main")).not.toContainText(
         "boarding guarantee"
       );
@@ -1418,7 +1425,7 @@ for (const [instant, serviceDate, dateLabel] of [
       initialDocument.window.document.querySelector(
         '[aria-labelledby="schedule-wait-heading"]'
       )?.textContent
-    ).toContain("None reported");
+    ).toContain("No WSF wait report available");
     expect(
       initialDocument.window.document.querySelector(
         `time[datetime="${serviceDate}"]`
@@ -1446,7 +1453,7 @@ for (const [instant, serviceDate, dateLabel] of [
       dateLabel
     );
     await expect(
-      page.getByText("None reported", { exact: true })
+      page.getByText("No WSF wait report available", { exact: true })
     ).toBeVisible();
     await expect(
       page.getByText("Wait time not forecast", { exact: true })
@@ -1480,7 +1487,9 @@ test("advances an undated wait-first schedule at 03:00 Pacific", async ({
     "July 29, 2026",
     { timeout: 15_000 }
   );
-  await expect(page.getByText("None reported", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("No WSF wait report available", { exact: true })
+  ).toBeVisible();
   await expect(
     page.getByText("Wait time not forecast", { exact: true })
   ).toHaveCount(0);
@@ -1599,7 +1608,10 @@ test("serves a hydratable 404 document with intermediary headers", async ({
   await page.getByRole("link", { name: "Find a ferry schedule" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: "Ferry FYI", exact: true })
+    page.getByRole("heading", {
+      name: "Washington State Ferries schedules",
+      exact: true,
+    })
   ).toBeVisible();
 });
 

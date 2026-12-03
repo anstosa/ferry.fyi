@@ -318,7 +318,8 @@ try {
   if (
     homeRendered.mode !== "snapshot" ||
     !homeRendered.html.includes('aria-label="Quick links"') ||
-    !homeRendered.html.includes(">Ferry FYI</h1>") ||
+    !homeRendered.html.includes(">Washington State Ferries schedules</h1>") ||
+    !homeRendered.html.includes(">Ferry FYI</p>") ||
     !/<img\b(?=[^>]*\balt="")(?=[^>]*\bsrc="data:image\/png;base64,[^"]+")[^>]*>/.test(
       homeRendered.html
     )

@@ -3,11 +3,11 @@
 use std::collections::BTreeMap;
 
 pub const SEO_SOURCE_SHA256: &str =
-    "e90edc839490ab0cbbb34258a2e12c39ccb90735ba50871e73f305ad0846cfdd";
+    "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd";
 pub const JSON_CONTRACT_SOURCE_SHA256: &str =
     "02cdcd0e7af7e3bc731a59bc14e313b72c98c0df1e325cffe8ba1aba6306f11f";
 pub const SEO_CONTRACT_SEMANTIC_SHA256: &str =
-    "7890277c6777997c00780ea798264dd3ef5b5233776483ef5698b220495df8ae";
+    "f98c64a6850896fdb120fb3ae3b691d82052a4f1f46666a35a6d9199cf267169";
 pub const SEO_GENERATED_DATA_EXPORT_COUNT: usize = 22;
 
 /// recursive JSON object imported by SeoMetadata.schema
@@ -141,8 +141,8 @@ pub struct SeoDescriptionAuditReviews {
 }
 
 pub const SEO_APP_NAME: &str = "Ferry FYI";
-pub const SEO_DEFAULT_DESCRIPTION: &str = "Plan Washington State Ferries trips with route schedules, sailing times, service alerts, traffic cameras, fares, and vehicle-capacity forecasts.";
-pub const SEO_DEFAULT_TITLE: &str = "Ferry FYI - Washington State Ferries Schedules & Tracker";
+pub const SEO_DEFAULT_DESCRIPTION: &str = "Find Washington State Ferries schedules, WSF wait reports, terminal cameras, fares, service alerts and vehicle-capacity forecasts for your trip.";
+pub const SEO_DEFAULT_TITLE: &str = "Washington State Ferries Schedules & Wait Reports - Ferry FYI";
 pub const SEO_CONTENT_LAST_MODIFIED: &str = "2026-12-03";
 pub const SEO_HOW_MANY_BOATS_BASE_URL: &str = "https://howmanyboats.today";
 pub const SEO_HOW_MANY_BOATS_HOST: &str = "howmanyboats.today";

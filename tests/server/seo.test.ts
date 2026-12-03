@@ -439,7 +439,7 @@ describe("SEO metadata", () => {
     expect(html).toContain('data-seo-seed="true" id="structured-data"');
     expect(html).toContain('id="seo-content"');
     expect(html).toContain(
-      '<h1 id="seo-page-title">Ferry FYI - Washington State Ferries Schedules &amp; Tracker</h1>'
+      '<h1 id="seo-page-title">Washington State Ferries Schedules &amp; Wait Reports</h1>'
     );
     expect(html).toContain('"@type":"Organization"');
   });
@@ -586,7 +586,7 @@ describe("SEO metadata", () => {
     );
     expect(response.text).toContain(`"url":"${SEO_HOW_MANY_BOATS_BASE_URL}"`);
     expect(response.text).not.toContain(
-      "Washington State Ferries Schedules & Tracker"
+      "Washington State Ferries Schedules & Wait Reports"
     );
   });
 

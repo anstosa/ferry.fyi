@@ -139,6 +139,8 @@ describe("RouteLoadingState", () => {
           "What boat will I make?",
           "Ferry line cameras",
           "Terminal info",
+          // the schedule's reverse link shares its planning group
+          ...(view === "schedule" ? ["Schedule from Bainbridge"] : []),
           "Route Map",
           "How much does it cost?",
           "WSF Alerts",
@@ -165,7 +167,7 @@ describe("RouteLoadingState", () => {
         expect(page.textContent).toContain("Vehicle wait");
         expect(page.textContent).toContain("Next scheduled");
         expect(page.textContent).not.toMatch(
-          /None reported|Departure data unavailable/
+          /No WSF wait report available|Departure data unavailable/
         );
         expect(
           page.querySelectorAll("[data-loading-past-sailing]")

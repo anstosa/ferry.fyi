@@ -180,7 +180,7 @@ with tempfile.TemporaryDirectory(
     # require the complete focused count in both compiler profiles
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
-        if "20 passed; 0 failed" not in result.stdout:
+        if "52 passed; 0 failed" not in result.stdout:
             raise SystemExit("route-map document test count changed")
     sandbox = [
         "/usr/bin/timeout",
@@ -250,7 +250,7 @@ with tempfile.TemporaryDirectory(
 
 print(
     "route-map document: 4 exact actual TypeScript snapshots matched; "
-    "20 Rust tests passed in debug and optimized modes"
+    "52 Rust tests passed in debug and optimized modes"
 )
 # report every reviewed input without mutating durable plan state
 for source in (

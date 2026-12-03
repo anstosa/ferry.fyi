@@ -69,6 +69,15 @@ const SECONDARY_SECTIONS: { key: keyof TerminalInfo; label: string }[] = [
   { key: "lost", label: "Lost and found" },
 ];
 
+// report only confirmed facility values from the terminal source
+const facilityAvailability = (available?: boolean): string => {
+  // missing source facts must not become confirmed negative values
+  if (available === undefined) {
+    return "not reported";
+  }
+  return available ? "available" : "unavailable";
+};
+
 // retain semantic sections without top-level card shells
 const InfoSection = ({
   children,
@@ -186,6 +195,13 @@ export const TerminalOverview = ({
         },
       ]
     : [];
+  // expose every source-listed canonical destination independently of the selected mate
+  const destinations = (terminal.mates ?? []).flatMap((candidate) => {
+    const path = getCanonicalRouteBasePath(terminal.id, candidate.id);
+    return path
+      ? [{ Icon: ScheduleIcon, label: `To ${candidate.name}`, path }]
+      : [];
+  });
   const guidance = (terminal.waitTimes ?? []).filter(({ description }) =>
     description.trim()
   );
@@ -223,7 +239,7 @@ export const TerminalOverview = ({
                   : "text-gray-600 dark:text-gray-300"
               }
             >
-              {available ? "available" : "unavailable"}
+              {facilityAvailability(available)}
             </span>
           )}
         </li>
@@ -280,6 +296,18 @@ export const TerminalOverview = ({
             </button>
           )}
         </div>
+        {/* offer all directional schedules even when the other tools use one selected mate */}
+        {destinations.length > 0 ? (
+          <div className="mt-3">
+            <h2 className="text-sm font-semibold">
+              Schedules from this terminal
+            </h2>
+            <RouteQuickLinks
+              ariaLabel="Schedules from this terminal"
+              links={destinations}
+            />
+          </div>
+        ) : null}
       </section>
 
       {/* keep local section jumps above cross-page route buttons */}

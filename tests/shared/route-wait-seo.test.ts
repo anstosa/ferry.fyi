@@ -85,8 +85,9 @@ describe("directional schedule wait SEO", () => {
     expect(metadata.description).toContain("capacity forecasts");
     expect(metadata.description).toContain("cameras");
     expect(metadata.description).toContain("alerts");
-    expect(metadata.description).toContain("timestamps vary");
-    expect(metadata.description).toContain("Boarding is not guaranteed");
+    expect(metadata.description).toContain("ferry schedule");
+    expect(metadata.description).toContain("Source times vary");
+    expect(metadata.description).toContain("no boarding guarantee");
     expect(metadata.description).not.toMatch(/exact|live numeric/i);
   });
 

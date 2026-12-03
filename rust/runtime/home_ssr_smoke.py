@@ -192,7 +192,9 @@ def check(
         fixture["database"](
             image_tag="postgres:16-bookworm", prepare=schema["migrate"]
         ) as (container, dsn),
-        fare["provider"](fare_provider) as (fare_port, _fare_seen),
+        fare["provider"](
+            fare_provider, directed_pairs=fare["canonical_directed_pairs"]()
+        ) as (fare_port, _fare_seen),
         camera_fixture["server"](Frames, camera_tls) as camera_port,
     ):
         content["seed"](fixture, container)
@@ -205,8 +207,10 @@ def check(
             "FERRY_LOCAL_CAMERA_FRAME_FIXTURE_CA": str(camera_provider / "ca.crt"),
             "FERRY_LOCAL_ENABLE_FEATURES": "1",
             "FERRY_LOCAL_ENABLE_FARES_FIXTURE": "1",
+            "FERRY_LOCAL_ENABLE_PUBLIC_LEADERBOARD": "1",
             "FERRY_LOCAL_ENABLE_WSF_SEED": "1",
             "FERRY_LOCAL_SSR_HOME_NO_ADS": "1",
+            "FERRY_LOCAL_SSR_LEADERBOARDS": "1",
             "FERRY_LOCAL_WSF_FARE_FIXTURE_CA": str(fare_provider / "ca.crt"),
             "FERRY_LOCAL_WSF_FARE_FIXTURE_ENDPOINT": f"127.0.0.1:{fare_port}",
         }
@@ -221,6 +225,24 @@ def check(
             ) as connection,
         ):
             headers = {"Host": "ferry.fyi", "Accept": "text/html"}
+            # warm content from the terminal actor before any main-runtime Home read
+            # the later synchronous notice families must reuse sessions whose drivers stay runnable
+            for path in (
+                "/clinton",
+                "/clinton/terminal",
+                "/clinton/alerts",
+                "/clinton/map",
+                "/clinton/subscribe",
+            ):
+                connection.request("GET", path, headers=headers)
+                result = connection.getresponse()
+                body = result.read()
+                assert result.status == 200 and SNAPSHOT.search(body), (
+                    "schedule-first content ownership",
+                    path,
+                    result.status,
+                )
+            print("Schedule-first content ownership: all notice families rendered")
             connection.request("GET", "/", headers=headers)
             result = connection.getresponse()
             html = result.read()
@@ -342,6 +364,38 @@ def check(
                 [node, HERE / "renderer_browser_smoke.mjs", str(port), ca, "--home"],
                 env={"HOME": os.fspath(Path.home()), "LC_ALL": "C"},
                 timeout=25,
+                check=True,
+            )
+            # validate every canonical against this same isolated source and release
+            # the fare and camera owners above are confined to loopback fixtures
+            template = (
+                Path(env["FERRY_LOCAL_RENDERER_RELEASE_ROOT"]) / "client/index.html"
+            ).read_text()
+            [release] = re.findall(
+                r'<meta\s+name="ferry-fyi-release"\s+content="([^"]+)"', template
+            )
+            subprocess.run(
+                [
+                    node,
+                    ROOT / "scripts/register-esbuild.js",
+                    ROOT / "scripts/check-local-seo-corpus.cjs",
+                    "--base-url",
+                    f"https://127.0.0.1:{port}",
+                    "--host",
+                    "ferry.fyi",
+                    "--release",
+                    release,
+                    "--expect-leaderboards",
+                    "enabled",
+                ],
+                cwd=ROOT,
+                env={
+                    "HOME": os.fspath(Path.home()),
+                    "LC_ALL": "C",
+                    "NODE_ENV": "test",
+                    "NODE_EXTRA_CA_CERTS": str(ca),
+                },
+                timeout=180,
                 check=True,
             )
     print(

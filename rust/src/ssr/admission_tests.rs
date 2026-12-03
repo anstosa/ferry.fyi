@@ -1838,7 +1838,7 @@ fn leaderboard_publication_policy_is_enforced_before_renderer_ipc() {
         (
             "/leaderboards/terminals/5",
             disabled_leaderboard.replace(
-                "Ferry FYI - Washington State Ferries Schedules & Tracker",
+                "Washington State Ferries Schedules & Wait Reports - Ferry FYI",
                 "Clinton Terminal Leaderboard - Ferry FYI",
             ),
         ),

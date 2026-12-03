@@ -41,7 +41,7 @@ SOURCE_PINS = {
     ROOT
     / "shared/data/terminals.json": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
     ROOT
-    / "shared/lib/seo.ts": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+    / "shared/lib/seo.ts": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
     ROOT
     / "shared/lib/ssrAdPlacement.ts": "4801f2df2b3081940162d41aeaa29bebddcfb9f85de5f8a9ec2b841f3d1bfd81",
     ROOT
@@ -77,7 +77,7 @@ SOURCE_PINS = {
     SSR
     / "snapshot_terminal_projection.rs": "14a8739315d5bf1d25bde880838fd1b048178b1c42eaad2b45ddb1702c3207f5",
     SSR
-    / "snapshot_directional_schedule_loader.rs": "f1a024f469494888f02bc3b4ede08878c3ad56e0f20f7ddad255cea5ac8cfd00",
+    / "snapshot_directional_schedule_loader.rs": "fb054392d4dfba28d378b227cad4d3cf5bf5711a0a251df3123fdc822ca42f9e",
     ORACLE: "77a7b62760fb0c952532dca084786537cfab7319b7ba66354f51e5cd157e70a4",
 }
 
@@ -238,7 +238,7 @@ with tempfile.TemporaryDirectory(
             environment,
         )
         binaries.append(binary)
-    # execute each test binary inside a fresh network namespace
+    # serialize captured trace rows inside a fresh network namespace
     for binary in binaries:
         output = subprocess.check_output(
             [
@@ -254,16 +254,18 @@ with tempfile.TemporaryDirectory(
                 "--fork",
                 str(binary),
                 "--nocapture",
+                "--test-threads=1",
             ],
             text=True,
             env=environment,
         )
+        # discard deterministic harness prefixes around captured trace rows
         actual = tuple(
-            line
+            line[line.index("DEFERRED_CAMERA_CASE ") :]
             for line in output.splitlines()
-            if line.startswith("DEFERRED_CAMERA_CASE ")
+            if "DEFERRED_CAMERA_CASE " in line
         )
-        if actual != expected or "26 passed; 0 failed" not in output:
+        if actual != expected or "58 passed; 0 failed" not in output:
             raise SystemExit(
                 f"camera source trace mismatch: {actual!r} vs {expected!r}\n{output}"
             )

@@ -60,6 +60,36 @@ Unknown `/api` routes historically fell through to the browser document. That
 behavior is recorded only as a regression fixture and is intentionally replaced
 by the deterministic JSON API boundary.
 
+## Public document renderer admission
+
+The Rust runtime admits at most eight active-or-queued renderer exchanges
+without waiting for admission capacity. A single child owns all exchanges in
+FIFO order; cache coalescing remains keyed by the document's complete identity.
+The seven-second actor lifetime includes time spent in the queue, and the
+child exchange is limited to the earlier of that deadline or five seconds
+after the exchange starts. Expired or cancelled queued work does not touch
+the child. Explicit shutdown uses a separate priority control lane, rejects
+queued work, and verifies retirement of the current child.
+
+Completed renderer or source failures remain HTTP 503 with `Retry-After: 30`
+and noindex. The independent 15-second document observer can return a marked
+recovery document, not a successful snapshot. A 200 status alone therefore
+cannot establish semantic availability.
+
+Run the isolated runtime renderer and PostgreSQL checks for fixed and seeded
+dynamic cold bursts, coalesced requests, and warm cache hits. Eight healthy
+distinct requests must finish within six seconds at the actor and under twelve
+seconds at HTTP, with one child and all leases released. Never run this burst
+against production or a shared development tunnel.
+
+Public-content SQL tasks, including their pooled PostgreSQL connection
+drivers, run on the content database owner's runtime. A schedule request can
+originate on the terminal actor's single-thread runtime; it must not move
+shared content sessions to that runtime, where later synchronous notice reads
+would prevent their drivers from progressing. The schedule-first real-renderer
+fixture exercises terminal details, alerts, maps and subscribe after that
+first read, with the existing notice deadline unchanged.
+
 ## CI gate quarantine
 
 A blocking check may move to scheduled/manual execution only when the same

@@ -14,7 +14,7 @@ export const HomeHero = ({
 }: {
   leaderboardsEnabled: boolean;
 }): ReactElement => (
-  <div className="flex min-h-[calc(16rem+var(--safe-area-inset-top))] w-full flex-col items-center justify-center pt-safe-top">
+  <div className="flex min-h-[calc(16rem+var(--safe-area-inset-top))] w-full flex-col items-center justify-center pt-safe-top pb-8">
     <img
       alt=""
       className="w-28"
@@ -23,10 +23,14 @@ export const HomeHero = ({
       src={logo}
       width={112}
     />
-    <h1 className="text-4xl font-bold">Ferry FYI</h1>
-    <p className="mt-1 max-w-xl px-4 text-center text-sm">
-      Washington State Ferries schedules, terminal cameras, vehicle capacity
-      forecasts, service alerts, fares, and vessel tracking.
+    <p className="text-4xl font-bold leading-tight sm:text-5xl">Ferry FYI</p>
+    {/* lead with the rider's question while keeping the service name visible */}
+    <h1 className="mt-1 max-w-xl px-4 text-center text-lg font-semibold leading-tight sm:text-xl">
+      Washington State Ferries schedules
+    </h1>
+    <p className="mt-2 max-w-xl px-4 text-center text-sm">
+      Choose a departure terminal to find sailing times, WSF wait reports,
+      terminal cameras, capacity forecasts, service alerts and fares.
     </p>
     <nav aria-label="Quick links" className="mt-3 flex items-center gap-3">
       <Link className={QUICK_LINK_CLASSES} to="/tickets">

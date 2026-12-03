@@ -50736,6 +50736,7 @@
         ],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#auditIndexableSeoDescriptions",
           "tests/server/sitemap.test.ts#auditIndexableSeoDescriptions",
           "tests/shared/cameras-seo.test.ts#auditIndexableSeoDescriptions",
           "tests/shared/route-wait-seo.test.ts#auditIndexableSeoDescriptions",
@@ -50754,6 +50755,7 @@
           "server/getSitemap.ts#auditIndexableSeoDescriptions"
         ],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#auditIndexableSeoDescriptions",
           "tests/server/sitemap.test.ts#auditIndexableSeoDescriptions",
           "tests/shared/cameras-seo.test.ts#auditIndexableSeoDescriptions",
           "tests/shared/route-wait-seo.test.ts#auditIndexableSeoDescriptions",
@@ -51471,6 +51473,7 @@
           }
         ],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#getRouteSeoMetadata",
           "tests/client/seo.test.ts#getRouteSeoMetadata",
           "tests/server/seo.test.ts#getRouteSeoMetadata",
           "tests/server/sitemap.test.ts#getRouteSeoMetadata",
@@ -51503,6 +51506,7 @@
           "server/ssr/publicSnapshot.ts#getRouteSeoMetadata"
         ],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#getRouteSeoMetadata",
           "tests/client/seo.test.ts#getRouteSeoMetadata",
           "tests/server/seo.test.ts#getRouteSeoMetadata",
           "tests/server/sitemap.test.ts#getRouteSeoMetadata",
@@ -51665,6 +51669,7 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/client/data-sources.test.tsx#getSeoMetadata",
+          "tests/client/generalized-page-discovery.test.tsx#getSeoMetadata",
           "tests/client/seo.test.ts#getSeoMetadata",
           "tests/server/seo.test.ts#getSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getSeoMetadata"
@@ -51703,6 +51708,7 @@
         ],
         "tests": [
           "tests/client/data-sources.test.tsx#getSeoMetadata",
+          "tests/client/generalized-page-discovery.test.tsx#getSeoMetadata",
           "tests/client/seo.test.ts#getSeoMetadata",
           "tests/server/seo.test.ts#getSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getSeoMetadata"
@@ -52363,6 +52369,7 @@
         ],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#getTerminalSeoMetadata",
           "tests/server/seo.test.ts#getTerminalSeoMetadata",
           "tests/server/sitemap.test.ts#getTerminalSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getTerminalSeoMetadata",
@@ -52385,6 +52392,7 @@
           "server/ssr/publicSnapshot.ts#getTerminalSeoMetadata"
         ],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#getTerminalSeoMetadata",
           "tests/server/seo.test.ts#getTerminalSeoMetadata",
           "tests/server/sitemap.test.ts#getTerminalSeoMetadata",
           "tests/shared/backend-json-contracts.test.ts#getTerminalSeoMetadata",
@@ -52700,7 +52708,7 @@
           "SEO_DEFAULT_DESCRIPTION",
           36,
           14,
-          "e0747fd864f2efe0c6c13dff9786b57c73877def63e2e543379df1be4502a50a"
+          "e4be3cb8381b93287c52b2ddbed96d7f4c65863d8ab9d95ffb08d22b25098c93"
         ]
       ],
       "canonicalDeclarations": [
@@ -52710,7 +52718,7 @@
           "SEO_DEFAULT_DESCRIPTION",
           36,
           14,
-          "e0747fd864f2efe0c6c13dff9786b57c73877def63e2e543379df1be4502a50a"
+          "e4be3cb8381b93287c52b2ddbed96d7f4c65863d8ab9d95ffb08d22b25098c93"
         ]
       ],
       "constructFlags": [],
@@ -52771,7 +52779,7 @@
           "SEO_DEFAULT_TITLE",
           38,
           14,
-          "5cb558e42bf05085b2cbfd53bd942c399469008c39ed5056f2d495a8d7a8cfd6"
+          "0a53e7fd13422da9f4dd1de37a70cf4bb4977ec02a66cee16ec1f5c41d822da5"
         ]
       ],
       "canonicalDeclarations": [
@@ -52781,7 +52789,7 @@
           "SEO_DEFAULT_TITLE",
           38,
           14,
-          "5cb558e42bf05085b2cbfd53bd942c399469008c39ed5056f2d495a8d7a8cfd6"
+          "0a53e7fd13422da9f4dd1de37a70cf4bb4977ec02a66cee16ec1f5c41d822da5"
         ]
       ],
       "constructFlags": [],
@@ -53470,6 +53478,8 @@
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#SEO_INDEXABLE_PATHS",
+          "tests/server/local-seo-corpus.test.ts#SEO_INDEXABLE_PATHS",
           "tests/server/seo.test.ts#SEO_INDEXABLE_PATHS",
           "tests/server/sitemap.test.ts#SEO_INDEXABLE_PATHS"
         ]
@@ -53486,6 +53496,8 @@
           "server/getSitemap.ts#SEO_INDEXABLE_PATHS"
         ],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#SEO_INDEXABLE_PATHS",
+          "tests/server/local-seo-corpus.test.ts#SEO_INDEXABLE_PATHS",
           "tests/server/seo.test.ts#SEO_INDEXABLE_PATHS",
           "tests/server/sitemap.test.ts#SEO_INDEXABLE_PATHS"
         ]
@@ -53556,6 +53568,8 @@
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#SEO_INDEXABLE_ROUTE_VIEWS",
+          "tests/server/local-seo-corpus.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/server/seo.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/server/sitemap.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/shared/ssr-policy.test.ts#SEO_INDEXABLE_ROUTE_VIEWS"
@@ -53573,6 +53587,8 @@
           "server/getSitemap.ts#SEO_INDEXABLE_ROUTE_VIEWS"
         ],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#SEO_INDEXABLE_ROUTE_VIEWS",
+          "tests/server/local-seo-corpus.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/server/seo.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/server/sitemap.test.ts#SEO_INDEXABLE_ROUTE_VIEWS",
           "tests/shared/ssr-policy.test.ts#SEO_INDEXABLE_ROUTE_VIEWS"
@@ -56656,6 +56672,7 @@
           "action": "retain-browser-client",
           "evidence": [
             "client/components/CameraOverview.tsx#getCanonicalRouteBasePath",
+            "client/components/HomeTerminalDirectory.tsx#getCanonicalRouteBasePath",
             "client/components/RoutePlanningLinks.tsx#getCanonicalRouteBasePath",
             "client/components/ScheduleOverview.tsx#getCanonicalRouteBasePath",
             "client/components/TerminalOverview.tsx#getCanonicalRouteBasePath",
@@ -56669,6 +56686,7 @@
           {
             "evidence": [
               "client/components/CameraOverview.tsx#getCanonicalRouteBasePath",
+              "client/components/HomeTerminalDirectory.tsx#getCanonicalRouteBasePath",
               "client/components/RoutePlanningLinks.tsx#getCanonicalRouteBasePath",
               "client/components/ScheduleOverview.tsx#getCanonicalRouteBasePath",
               "client/components/TerminalOverview.tsx#getCanonicalRouteBasePath",
@@ -56679,6 +56697,8 @@
         ],
         "semanticMappings": [],
         "testEvidence": [
+          "tests/client/generalized-page-discovery.test.tsx#getCanonicalRouteBasePath",
+          "tests/server/local-seo-corpus.test.ts#getCanonicalRouteBasePath",
           "tests/shared/ssr-policy.test.ts#getCanonicalRouteBasePath"
         ]
       },
@@ -56690,6 +56710,7 @@
       "usageEvidence": {
         "browserClient": [
           "client/components/CameraOverview.tsx#getCanonicalRouteBasePath",
+          "client/components/HomeTerminalDirectory.tsx#getCanonicalRouteBasePath",
           "client/components/RoutePlanningLinks.tsx#getCanonicalRouteBasePath",
           "client/components/ScheduleOverview.tsx#getCanonicalRouteBasePath",
           "client/components/TerminalOverview.tsx#getCanonicalRouteBasePath",
@@ -56698,6 +56719,8 @@
         "nodeRenderer": [],
         "server": [],
         "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#getCanonicalRouteBasePath",
+          "tests/server/local-seo-corpus.test.ts#getCanonicalRouteBasePath",
           "tests/shared/ssr-policy.test.ts#getCanonicalRouteBasePath"
         ]
       }
@@ -56900,7 +56923,7 @@
         ],
         "semanticMappings": [],
         "testEvidence": [
-          "tests/scripts/shared-types-inventory.test.ts"
+          "tests/client/generalized-page-discovery.test.tsx#getStaticPublicSsrTerminalSlug"
         ]
       },
       "signatureCounts": {
@@ -56921,7 +56944,9 @@
           "server/lib/wsf/updateTerminals.ts#getStaticPublicSsrTerminalSlug",
           "server/models/Bulletin.ts#getStaticPublicSsrTerminalSlug"
         ],
-        "tests": []
+        "tests": [
+          "tests/client/generalized-page-discovery.test.tsx#getStaticPublicSsrTerminalSlug"
+        ]
       }
     },
     {
@@ -63550,8 +63575,8 @@
       }
     },
     {
-      "bytes": 18920,
-      "contentHash": "e90edc839490ab0cbbb34258a2e12c39ccb90735ba50871e73f305ad0846cfdd",
+      "bytes": 18927,
+      "contentHash": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
       "exportedBindingIds": [
         "shared/lib/seo.ts#auditIndexableSeoDescriptions",
         "shared/lib/seo.ts#getDatedSeoTitle",
@@ -63984,5 +64009,5 @@
       "total": 248
     }
   },
-  "contentHash": "8759e1c62229364ba1285cb667d3a0977c293f2a5a7e7a008a8bc46c9c1c77e1"
+  "contentHash": "f5ca3459fcb6cf62a771f0b446adcc03fe5429585dac302d7566d333bbe6a732"
 }

@@ -17,6 +17,7 @@ import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import AlertsIcon from "~/static/images/icons/solid/bell-exclamation.svg";
 import CamerasIcon from "~/static/images/icons/solid/cctv.svg";
 import FaresIcon from "~/static/images/icons/solid/dollar-sign.svg";
+import ReverseIcon from "~/static/images/icons/solid/exchange-alt.svg";
 import TerminalIcon from "~/static/images/icons/solid/garage-car.svg";
 import NavigationIcon from "~/static/images/icons/solid/location-arrow.svg";
 import MapIcon from "~/static/images/icons/solid/map.svg";
@@ -78,6 +79,8 @@ export const ScheduleOverview = ({
   });
   const terminalSlug = getStaticPublicSsrTerminalSlug(terminal.id);
   const routePath = getCanonicalRouteBasePath(terminal.id, mate.id);
+  // discover the reverse schedule from the same canonical relationship
+  const reversePath = getCanonicalRouteBasePath(mate.id, terminal.id);
   // restrict alerts to this departure feed and a known route or terminal-wide scope
   const waitAlert = terminal.bulletins
     .filter((bulletin) => {
@@ -129,6 +132,18 @@ export const ScheduleOverview = ({
           },
         ]
       : [];
+  // keep the reverse direction beside terminal info in the wrapping group
+  const reverseTools = reversePath
+    ? [
+        {
+          Icon: ReverseIcon,
+          label: `Schedule from ${mate.name}`,
+          path: isCurrentDay
+            ? reversePath
+            : `${reversePath}?date=${encodeURIComponent(selectedDate)}`,
+        },
+      ]
+    : [];
   // omit route tools without a canonical direction
   const tools =
     routePath && terminalSlug
@@ -144,6 +159,7 @@ export const ScheduleOverview = ({
             label: "Terminal info",
             path: toolPath("terminal"),
           },
+          ...reverseTools,
           { Icon: MapIcon, label: "Route Map", path: toolPath("map") },
           {
             Icon: FaresIcon,
@@ -152,7 +168,7 @@ export const ScheduleOverview = ({
           },
           { Icon: AlertsIcon, label: "WSF Alerts", path: toolPath("alerts") },
         ]
-      : [];
+      : reverseTools;
 
   return (
     <section
@@ -195,7 +211,7 @@ export const ScheduleOverview = ({
           )}
           {isCurrentDay && !reportsLoading && !waitAlert && (
             <p className="mt-1 text-base font-bold leading-snug">
-              None reported
+              No WSF wait report available
             </p>
           )}
           {/* preserve the source report and its actual terminal context */}

@@ -194,6 +194,13 @@ describe("search-focused terminal overview", () => {
     expect(page.textContent).not.toContain("Ferries from");
   });
 
+  // absent source facts must not be presented as confirmed unavailable facilities
+  it("distinguishes unreported facilities from known false values", () => {
+    const page = render({ hasFood: undefined, hasWaitingRoom: false });
+    expect(page.textContent).toContain("Food service: not reported");
+    expect(page.textContent).toContain("Waiting room: unavailable");
+  });
+
   // route buttons match the schedule page with its terminal button replaced
   it("uses six natural-width icon buttons for the selected direction", () => {
     const links = [
@@ -228,7 +235,17 @@ describe("search-focused terminal overview", () => {
     expect(
       selected.querySelector('a[href="/seattle/bremerton"]')
     ).not.toBeNull();
-    expect(selected.querySelector('a[href="/seattle/bainbridge"]')).toBeNull();
+    // selected planning tools stay directional while all canonical schedules remain discoverable
+    expect(
+      selected.querySelector(
+        'nav[aria-label="Terminal planning links"] a[href="/seattle/bainbridge"]'
+      )
+    ).toBeNull();
+    expect(
+      selected.querySelector(
+        'nav[aria-label="Schedules from this terminal"] a[href="/seattle/bainbridge"]'
+      )
+    ).not.toBeNull();
   });
 
   // keep icon-only map navigation beside the address with an accessible name

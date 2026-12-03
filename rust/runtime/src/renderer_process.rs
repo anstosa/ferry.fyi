@@ -115,13 +115,20 @@ impl Process {
         &mut self,
         correlation: &str,
         input: &[u8],
+        actor_deadline: Instant,
     ) -> Result<RenderReply, SupervisorError> {
+        let started_at = Instant::now();
+        let deadline = request_deadline(started_at, actor_deadline, REQUEST);
         let frame = request_frame(correlation, input)?;
+        // framing consumes the same absolute actor lifetime without touching child pipes
+        if Instant::now() >= deadline {
+            self.failed.store(true, Ordering::Release);
+            return Err(SupervisorError::Timeout(TimeoutPhase::RequestWrite));
+        }
         // refuse progress once an unsolicited frame or prior failed operation poisoned custody
         if self.failed.load(Ordering::Acquire) || self.credit.swap(true, Ordering::AcqRel) {
             return Err(SupervisorError::RendererProtocol);
         }
-        let deadline = Instant::now() + REQUEST;
         let Some(pipe) = self.input.as_mut() else {
             return Err(SupervisorError::Closed);
         };
@@ -205,6 +212,12 @@ impl Drop for Process {
     }
 }
 
+/// Bound one write/read exchange by both its actor lifetime and child budget.
+fn request_deadline(started_at: Instant, actor_deadline: Instant, budget: Duration) -> Instant {
+    let child_deadline = started_at.checked_add(budget).unwrap_or(actor_deadline);
+    actor_deadline.min(child_deadline)
+}
+
 /// Emit only bounded validated request framing and immutable correlation text.
 fn request_frame(correlation: &str, input: &[u8]) -> Result<Vec<u8>, SupervisorError> {
     validate_correlation_id(correlation).map_err(SupervisorError::Protocol)?;
@@ -275,4 +288,35 @@ async fn drain_stderr(mut pipe: ChildStderr) -> io::Result<()> {
 /// Never include process command lines, pipe contents or filesystem paths in diagnostics.
 fn cleanup_failure() -> SupervisorError {
     SupervisorError::CleanupFailed(String::from("renderer or pipe retirement unconfirmed"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Prefer the actor's remaining lifetime when it is shorter than five seconds.
+    #[test]
+    fn request_deadline_never_outlives_actor_deadline() {
+        let started_at = Instant::now();
+        let actor_deadline = started_at + Duration::from_millis(70);
+        assert_eq!(
+            request_deadline(started_at, actor_deadline, Duration::from_millis(50)),
+            started_at + Duration::from_millis(50)
+        );
+        assert_eq!(
+            request_deadline(started_at, actor_deadline, Duration::from_millis(150)),
+            actor_deadline
+        );
+    }
+
+    /// Preserve an already-expired actor deadline instead of opening a child window.
+    #[test]
+    fn request_deadline_preserves_expired_actor_time() {
+        let started_at = Instant::now();
+        let actor_deadline = started_at - Duration::from_millis(1);
+        assert_eq!(
+            request_deadline(started_at, actor_deadline, Duration::from_millis(50)),
+            actor_deadline
+        );
+    }
 }

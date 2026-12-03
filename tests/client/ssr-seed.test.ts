@@ -428,7 +428,7 @@ describe("public SSR seeds", () => {
 
     expect(markup).toContain('aria-label="Ferry terminals"');
     expect(markup).toContain(
-      "Washington State Ferries schedules, terminal cameras, vehicle capacity forecasts, service alerts, fares, and vessel tracking."
+      "Choose a departure terminal to find sailing times, WSF wait reports, terminal cameras, capacity forecasts, service alerts and fares."
     );
     expect(markup).toContain("Bainbridge Island");
   });

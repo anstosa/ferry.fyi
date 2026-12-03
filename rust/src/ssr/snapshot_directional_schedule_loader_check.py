@@ -21,7 +21,7 @@ DEFERRED_SOURCES = {
     ROOT
     / "rust/src/ssr/snapshot_live_terminal_deferred_precedence_node_fixture.cjs": "ff469e6352c20d6e0552b4b16df56ddd8a71a72c5d84df6a4e1327b38dd0d6cb",
     ROOT
-    / "rust/src/ssr/snapshot_directional_schedule_loader.rs": "f1a024f469494888f02bc3b4ede08878c3ad56e0f20f7ddad255cea5ac8cfd00",
+    / "rust/src/ssr/snapshot_directional_schedule_loader.rs": "fb054392d4dfba28d378b227cad4d3cf5bf5711a0a251df3123fdc822ca42f9e",
     ROOT
     / "rust/src/ssr/snapshot_directional_schedule_loader_tests.rs": "a1f26f2c121744a26d317d49daf79dcd750e12d83235048a1770aee27744deee",
     ROOT
@@ -41,7 +41,7 @@ DEFERRED_SOURCES = {
     ROOT
     / "shared/data/terminals.json": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
     ROOT
-    / "shared/lib/seo.ts": "23277610f28fbae200e959146a37a9071732e7a2d7dfd989bdc351bd8f01ceaa",
+    / "shared/lib/seo.ts": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
     ROOT
     / "shared/lib/ssrAdPlacement.ts": "4801f2df2b3081940162d41aeaa29bebddcfb9f85de5f8a9ec2b841f3d1bfd81",
     ROOT
@@ -191,6 +191,9 @@ checker = pathlib.Path(__file__)
 module_text = module.read_text(encoding="utf-8")
 tests_text = tests.read_text(encoding="utf-8")
 # raw identity fences precede projections while race-only checks follow both
+load_start = module_text.index("fn load_selected_direction")
+load_end = module_text.index("\nfn validate_final_seo_mate", load_start)
+load_text = module_text[load_start:load_end]
 ordered_contract = (
     "validate_raw_selected_direction(admitted, selection_request, selected)?;",
     "project_terminal_source(selected.mate",
@@ -205,7 +208,7 @@ ordered_contract = (
     "let mate = require_complete_terminal(mate)?;",
     "let terminal = require_complete_terminal(terminal)?;",
 )
-positions = [module_text.index(fragment) for fragment in ordered_contract]
+positions = [load_text.index(fragment) for fragment in ordered_contract]
 # the source sequence is the parity guarantee under review
 if positions != sorted(positions):
     raise SystemExit("directional schedule loader race ordering changed")
@@ -311,7 +314,7 @@ with tempfile.TemporaryDirectory(
     for binary in binaries:
         result = run([*isolate, str(binary)], environment, capture=True)
         # both compiler profiles must execute the full focused inventory
-        if "32 passed; 0 failed" not in result.stdout:
+        if "64 passed; 0 failed" not in result.stdout:
             raise SystemExit("directional schedule loader test count changed")
     sandbox = [
         "/usr/bin/timeout",
@@ -502,7 +505,7 @@ with tempfile.TemporaryDirectory(
 
 print(
     f"directional schedule loader: {len(CASES)} calendar cases and 7 actual deferred-terminal cases matched; "
-    "32 Rust tests passed in debug and optimized modes"
+    "64 Rust tests passed in debug and optimized modes"
 )
 # record exact source evidence without mutating accepted dependencies
 for source in SOURCES:

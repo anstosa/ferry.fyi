@@ -136,9 +136,15 @@ try {
   // allow the deferred browser application to commit, not just the first shell
   await page.waitForLoadState("networkidle", { timeout: 10000 });
   assert.equal(await page.locator("#ferry-fyi-public-ssr-snapshot").count(), 0);
+  // verify the page's own primary heading rather than requiring the brand as every H1
+  const headingName = home
+    ? "Washington State Ferries schedules"
+    : leaderboard
+      ? "Clinton leaderboard"
+      : "Ferry FYI";
   const heading = page.getByRole("heading", {
     level: 1,
-    name: leaderboard ? "Clinton leaderboard" : "Ferry FYI",
+    name: headingName,
     exact: true,
   });
   try {
@@ -159,9 +165,20 @@ try {
   assert.equal(await page.getByText("Ferry FYI crashed").count(), 0);
   // the legacy deferred home uses the live directory rather than the SSR notices panel
   if (home) {
+    // the revised intent-first H1 must not remove the visible service name
+    assert.ok(
+      await page.getByText("Ferry FYI", { exact: true }).first().isVisible()
+    );
     const directory = page.getByRole("navigation", { name: "Ferry terminals" });
+    // destination names now intentionally match the main departure picker's label
     await directory
-      .getByRole("link", { name: "Anacortes" })
+      .getByRole("link", { name: "Anacortes", exact: true })
+      .and(directory.locator('a[href="/anacortes"]'))
+      .waitFor({ state: "visible" });
+    // preserve the departure picker and its separate canonical destination links
+    await directory
+      .getByRole("list", { name: "Schedules from Anacortes" })
+      .getByRole("link", { name: "Orcas", exact: true })
       .waitFor({ state: "visible" });
     await page
       .getByRole("link", { name: "Leaderboards", exact: true })

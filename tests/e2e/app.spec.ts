@@ -7,6 +7,9 @@ test("serves the application shell", async ({ page }) => {
   await expect(page.locator("#root")).toBeAttached();
   // prove the client rendered beyond the empty application mount
   await expect(
-    page.getByRole("heading", { level: 1, name: "Ferry FYI" })
+    page.getByRole("heading", {
+      level: 1,
+      name: "Washington State Ferries schedules",
+    })
   ).toBeVisible({ timeout: 20_000 });
 });

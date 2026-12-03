@@ -159,7 +159,7 @@ fn schedule_metadata(
     Ok(DirectionalScheduleMetadata {
         canonical_path: matched.canonical_path.clone(),
         description: format!(
-            "Check WSF wait reports, departures, capacity forecasts, cameras, and alerts for {route_name}; timestamps vary. Boarding is not guaranteed."
+            "{route_name} ferry schedule, departures, WSF wait reports, capacity forecasts, cameras and alerts. Source times vary; no boarding guarantee."
         ),
         title: format!("{route_name} Ferry Wait Times & Schedule - Ferry FYI"),
     })

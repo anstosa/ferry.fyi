@@ -25,6 +25,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tokio::{
+    runtime::Handle,
     sync::{Semaphore, oneshot},
     task::JoinSet,
     time::timeout,
@@ -41,6 +42,8 @@ pub(super) struct Database {
     primary: Pool,
     conflicts: Pool,
     admission: Arc<Semaphore>,
+    // keep connection drivers on the construction runtime
+    runtime: Handle,
     tasks: Mutex<JoinSet<()>>,
 }
 
@@ -51,6 +54,7 @@ impl Database {
             primary: database.pool(4),
             conflicts: database.pool(2),
             admission: Arc::new(Semaphore::new(32)),
+            runtime: Handle::current(),
             tasks: Mutex::new(JoinSet::new()),
         })
     }
@@ -120,13 +124,17 @@ impl PublicContentSqlTaskOwner for Owner {
         let mut tasks = self.0.tasks.lock().expect("content tasks");
         // keep completed detached operations out of the retained task roster
         while tasks.try_join_next().is_some() {}
-        tasks.spawn(async move {
-            let _permit = permit;
-            let result = timeout(OPERATION_LIMIT, operation)
-                .await
-                .unwrap_or(Err(PublicContentSqlError::ExecutionUnavailable));
-            let _ = sender.send(result);
-        });
+        // preserve one stable runtime across caller lanes
+        tasks.spawn_on(
+            async move {
+                let _permit = permit;
+                let result = timeout(OPERATION_LIMIT, operation)
+                    .await
+                    .unwrap_or(Err(PublicContentSqlError::ExecutionUnavailable));
+                let _ = sender.send(result);
+            },
+            &self.0.runtime,
+        );
         Started(receiver)
     }
 }

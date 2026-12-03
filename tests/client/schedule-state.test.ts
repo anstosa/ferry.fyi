@@ -364,7 +364,7 @@ describe("Schedule initial scroll", () => {
       expect(container.querySelector("h1")?.textContent).toContain(
         "Clinton to Mukilteo"
       );
-      expect(container.textContent).toContain("None reported");
+      expect(container.textContent).toContain("No WSF wait report available");
       expect(container.querySelector('a[href="#departures"]')).toBeNull();
       expect(container.querySelector("#departures")).not.toBeNull();
       expect(container.querySelector("h2#departures")).toBeNull();

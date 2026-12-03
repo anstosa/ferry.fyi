@@ -34,9 +34,9 @@ export interface SeoProfile {
 
 export const SEO_APP_NAME = "Ferry FYI";
 export const SEO_DEFAULT_DESCRIPTION =
-  "Plan Washington State Ferries trips with route schedules, sailing times, service alerts, traffic cameras, fares, and vehicle-capacity forecasts.";
+  "Find Washington State Ferries schedules, WSF wait reports, terminal cameras, fares, service alerts and vehicle-capacity forecasts for your trip.";
 export const SEO_DEFAULT_TITLE =
-  "Ferry FYI - Washington State Ferries Schedules & Tracker";
+  "Washington State Ferries Schedules & Wait Reports - Ferry FYI";
 // advance only for substantial indexable content changes
 export const SEO_CONTENT_LAST_MODIFIED = "2026-12-03";
 export const SEO_DESCRIPTION_FAILURE_LENGTH = 100;
@@ -379,7 +379,7 @@ const getRoutePageCopy = (
     case "schedule":
       return {
         title: `${routeName} Ferry Wait Times & Schedule - ${SEO_APP_NAME}`,
-        description: `Check WSF wait reports, departures, capacity forecasts, cameras, and alerts for ${routeName}; timestamps vary. Boarding is not guaranteed.`,
+        description: `${routeName} ferry schedule, departures, WSF wait reports, capacity forecasts, cameras and alerts. Source times vary; no boarding guarantee.`,
       };
   }
 };

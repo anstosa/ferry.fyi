@@ -57,10 +57,83 @@ PROVIDER_RESPONSES = {
 }
 
 
+def canonical_directed_pairs() -> list[tuple[int, int]]:
+    """Derive every directed fare pair from the canonical route graph."""
+    root = HERE.parents[1]
+    terminals = json.loads((root / "shared/data/terminals.json").read_text())
+    routes = json.loads((root / "shared/data/route-terminal-ids.json").read_text())
+    pairs = set()
+    # validate each route member against the canonical terminal catalog
+    for route in routes.values():
+        terminal_ids = route["terminalIds"]
+        # an unrepresentable route must not silently shrink fixture coverage
+        if any(terminal_id not in terminals for terminal_id in terminal_ids):
+            raise AssertionError("fare fixture route references an unknown terminal")
+        # preserve every direction for multi-terminal routes
+        for departure in terminal_ids:
+            # pair the departure with every route mate
+            for arrival in terminal_ids:
+                # self-pairs are not canonical ferry directions
+                if departure != arrival:
+                    pairs.add((int(departure), int(arrival)))
+    # require at least one canonical direction
+    if not pairs:
+        raise AssertionError("fare fixture has no canonical directed pairs")
+    return sorted(pairs)
+
+
+def generalized_provider_response(
+    path: str, directed_pairs: tuple[tuple[int, int], ...]
+) -> object | None:
+    """Select one deterministic provider value for a canonical route request."""
+    parts = path.split("/")
+    operation = parts[0]
+    pairs = set(directed_pairs)
+    terminal_ids = sorted({terminal for pair in pairs for terminal in pair})
+    # return source-global values without inspecting route parameters
+    if operation in {"cacheflushdate", "validdaterange"}:
+        return PROVIDER_RESPONSES[operation]
+    # expose the complete terminal directory
+    if operation == "terminals":
+        return [{"TerminalID": terminal_id} for terminal_id in terminal_ids]
+    # expose exact directed route combinations
+    if operation == "terminalcomboverbose":
+        return [
+            {
+                "DepartingTerminalID": departure,
+                "ArrivingTerminalID": arrival,
+            }
+            for departure, arrival in directed_pairs
+        ]
+    # terminalmates is scoped to the requested departure terminal
+    if operation == "terminalmates":
+        # reject malformed departure requests
+        if len(parts) != 3 or not parts[2].isdigit():
+            return None
+        departure = int(parts[2])
+        return [
+            {"TerminalID": arrival}
+            for candidate, arrival in directed_pairs
+            if candidate == departure
+        ]
+    # collected-fare endpoints must name a canonical direction
+    if operation in {"farelineitems", "faretotals"}:
+        # reject malformed directed-pair requests
+        if len(parts) < 4 or not parts[2].isdigit() or not parts[3].isdigit():
+            return None
+        pair = (int(parts[2]), int(parts[3]))
+        return PROVIDER_RESPONSES[operation] if pair in pairs else None
+    return None
+
+
 @contextlib.contextmanager
-def provider(folder: Path):
+def provider(folder: Path, *, directed_pairs: list[tuple[int, int]] | None = None):
     """Expose only audited fixture endpoint shapes under the pinned HTTPS name."""
     seen: list[tuple[str, str, str]] = []
+    pairs = None if directed_pairs is None else tuple(sorted(set(directed_pairs)))
+    # an explicit generalized provider must carry at least one canonical direction
+    if pairs == ():
+        raise AssertionError("generalized fare provider requires directed pairs")
 
     class Handler(http.server.BaseHTTPRequestHandler):
         """Serve the actual fare adapter's ordered official endpoint requests."""
@@ -77,13 +150,16 @@ def provider(folder: Path):
             operation = path.split("/", 1)[0]
             code = urllib.parse.parse_qs(target.query).get("apiaccesscode", [""])[0]
             seen.append((path, code, self.headers.get("Host", "")))
+            response = (
+                PROVIDER_RESPONSES.get(operation)
+                if pairs is None
+                else generalized_provider_response(path, pairs)
+            )
             # keep incomplete endpoint fixtures from masquerading as public data
-            if operation not in PROVIDER_RESPONSES:
+            if response is None:
                 self.send_error(404)
                 return
-            body = json.dumps(
-                PROVIDER_RESPONSES[operation], separators=(",", ":")
-            ).encode()
+            body = json.dumps(response, separators=(",", ":")).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -206,6 +282,35 @@ def check(binary: Path) -> None:
                 check=True,
                 timeout=35,
             )
+        pairs = canonical_directed_pairs()
+        generalized = folder / "generalized"
+        generalized.mkdir()
+        with provider(generalized, directed_pairs=pairs) as (provider_port, seen):
+            options = {
+                "FERRY_LOCAL_ENABLE_FARES_FIXTURE": "1",
+                "FERRY_LOCAL_WSF_FARE_FIXTURE_ENDPOINT": f"127.0.0.1:{provider_port}",
+                "FERRY_LOCAL_WSF_FARE_FIXTURE_CA": str(generalized / "ca.crt"),
+            }
+            # select one nondefault canonical pair without naming a production route
+            departure, arrival = next(pair for pair in pairs if pair != (16, 21))
+            target = "/api/fares/catalog?" + urllib.parse.urlencode(
+                {
+                    "arrivingTerminalId": str(arrival),
+                    "departingTerminalId": str(departure),
+                    "tripDate": TRIP["tripDate"],
+                }
+            )
+            with app(binary, dsn, False, tls_options=options) as port:
+                status, catalog, _headers = request(port, "GET", target)
+                assert status == 200 and catalog["state"] in {
+                    "current",
+                    "no-fare",
+                }, (status, catalog, seen)
+            assert (
+                f"terminalmates/{TRIP['tripDate']}/{departure}",
+                "fixture fare + key",
+                "www.wsdot.wa.gov",
+            ) in seen
     print(
-        "Fare HTTP: sealed WSF endpoints, audited fare policy, catalog and quote JSONB replay, HEAD and no-store passed"
+        "Fare HTTP: sealed WSF endpoints, canonical pair source coverage, audited fare policy, catalog and quote JSONB replay, HEAD and no-store passed"
     )
