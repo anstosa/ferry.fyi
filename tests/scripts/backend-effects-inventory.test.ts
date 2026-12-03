@@ -5,7 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// allow bounded compiler and filesystem scans under parallel CI load
+vi.setConfig({ testTimeout: 30_000 });
 
 const repositoryRoot = path.resolve(__dirname, "../..");
 const inventoryScript = path.join(

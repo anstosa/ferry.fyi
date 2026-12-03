@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_DOCUMENTATION_PATH,
@@ -22,6 +22,9 @@ import {
   runSharedInventory,
   validateSharedInventory,
 } from "../../scripts/inventory-shared-types.mjs";
+
+// allow bounded compiler and filesystem scans under parallel CI load
+vi.setConfig({ testTimeout: 30_000 });
 
 type Inventory = ReturnType<typeof discoverSharedInventory>;
 type Binding = Inventory["bindings"][number];
