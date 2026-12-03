@@ -239,6 +239,15 @@ describe("CI workflow contract", () => {
     );
   });
 
+  // preserve the exact Node oracle used by the frozen job cadence witness
+  it("pins the Node version for both production validation and native qualification", () => {
+    expect(fs.readFileSync(".nvmrc", "utf8").trim()).toBe("24.16.0");
+    expect(workflow("deploy-aws.yml")).toContain("node-version-file: .nvmrc");
+    expect(workflow("rust-candidate.yml")).toContain(
+      "node-version-file: .nvmrc"
+    );
+  });
+
   // enforce the native Rust deployment and its serial verification gates
   it("captures recovery evidence before migrations and smokes the deployed revision", () => {
     const deploy = workflow("deploy-aws.yml");

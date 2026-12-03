@@ -158,4 +158,3 @@ Only after the P1 baseline/fidelity-or-limitation gate may P3 create/resolve Car
 - Rust serves all API/static traffic while legacy Node web is absent.
 - Migration target applies/status-checks unchanged history on fresh/current-schema test DBs.
 - After storage approval, ARM64 artifact reaches readiness, renders React and drains within ECS limits.
-

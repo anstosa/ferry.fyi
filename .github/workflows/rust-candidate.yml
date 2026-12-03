@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           # match the exact Node release required by the frozen cadence witness
-          node-version: '24.16.0'
+          node-version-file: .nvmrc
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
