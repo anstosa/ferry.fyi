@@ -1,0 +1,7 @@
+legacy_revision	["14-5-\"quoted\"",[[2000,2100,false,true,false,true,"tidal",0,50,12,null,100,8,null,"vessel-1","Vessel \"One\"",null,null,100,10,null,null,null,null,null,null],[null,null,false,true,true,false,null,null,null,null,null,null,null,null,"fallback","Fallback",null,null,80,0,null,null,null,null,null,null]]]
+current_revision	["14-5-\"quoted\"",[[2000,2100,false,true,false,true,"tidal",0,50,12,null,100,8,null,0.25,"vessel-1","Vessel \"One\"",null,null,100,10,null,null,null,null,null,null],[null,null,false,true,true,false,null,null,null,null,null,null,null,null,null,"fallback","Fallback",null,null,80,0,null,null,null,null,null,null]]]
+watermark	50
+service_date_before	2026-03-07
+service_date_at	2026-03-08
+unavailable	schedule-unavailable,schedule-unavailable,true,true,true,true,true,0,123.5|provider-timeout,routing-unavailable,true,true,true,true,true,0,123.5
+legacy	false,false,false,false,0.75

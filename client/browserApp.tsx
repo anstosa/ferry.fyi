@@ -1,15 +1,15 @@
-import { Auth0Provider } from "@auth0/auth0-react";
+import { type AppState, Auth0Provider } from "@auth0/auth0-react";
 import { Capacitor } from "@capacitor/core";
 import { Settings } from "luxon";
 import React, { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { PublicSsrHostProfile } from "shared/lib/ssrRouteMatch";
 
 import { App } from "~/App";
 import { AutomaticEnrollmentIdentityCoordinator } from "~/components/AutomaticEnrollmentIdentityCoordinator";
 import { CameraDetectionDebuggerAuthorization } from "~/components/CameraDetectionDebuggerAuthorization";
 import { ErrorBoundary } from "~/components/ErrorBoundary";
-import { getConfiguredAuth0RedirectUri } from "~/lib/auth";
+import { getAuth0ReturnPath, getConfiguredAuth0RedirectUri } from "~/lib/auth";
 import { FeatureFlagProvider } from "~/lib/featureFlags";
 import { AppRenderProvider } from "~/lib/renderContext";
 import { stripSailingTripAddress } from "~/lib/sailingTrip";
@@ -17,8 +17,6 @@ import { SupporterProvider } from "~/lib/supporterProvider";
 import { initializeTheme } from "~/lib/theme";
 import { UserProvider } from "~/lib/user";
 import { initializeServiceWorker } from "~/lib/worker";
-
-export { preloadBrowserRoute } from "~/routes";
 
 const BrowserRuntimeEffects = (): null => {
   useEffect(() => {
@@ -56,6 +54,7 @@ const BrowserRenderContext = ({
   );
 };
 
+// mount the authenticated browser application
 export const BrowserPhase = ({
   hostProfile,
   suspendInitialRoute,
@@ -63,6 +62,13 @@ export const BrowserPhase = ({
   hostProfile: PublicSsrHostProfile;
   suspendInitialRoute: boolean;
 }): React.ReactElement => {
+  const navigate = useNavigate();
+  // restore the route that initiated standalone redirect login
+  const handleRedirectCallback = (appState?: AppState): void => {
+    navigate(getAuth0ReturnPath(appState), {
+      replace: true,
+    });
+  };
   if (
     !process.env.AUTH0_DOMAIN ||
     !process.env.AUTH0_CLIENT_ID ||
@@ -91,6 +97,7 @@ export const BrowserPhase = ({
               scope: "openid profile email read:current_user offline_access",
             }}
             cacheLocation="localstorage"
+            onRedirectCallback={handleRedirectCallback}
             useRefreshTokens
             useRefreshTokensFallback
           >

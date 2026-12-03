@@ -14,8 +14,14 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const logs = vi.hoisted(() => ({ error: vi.fn() }));
+// intercept the separate alert write without opening a database
+const bulletins = vi.hoisted(() => ({
+  generateIndex: vi.fn(),
+  getOrCreate: vi.fn(),
+}));
 
 vi.mock("~/lib/logger", () => ({ default: logs }));
+vi.mock("~/models/Bulletin", () => ({ Bulletin: bulletins }));
 
 import {
   createCameraDetectionDebuggerPageRouter,
@@ -23,6 +29,7 @@ import {
   createCameraDetectionDebuggerRouter,
   getCameraDetectionDebuggerDetectorUrl,
 } from "~/controllers/api/cameraDetectionDebugger";
+import { debugRouter } from "~/controllers/api/debug";
 import { wrapApiResponse } from "~/lib/httpApiPolicy";
 
 const cameraId = "camera-one";
@@ -165,7 +172,7 @@ describe("camera detection development debugger", () => {
   });
 
   // standalone document contract
-  it("serves standalone default, editor, benchmark, and capture pages", async () => {
+  it("serves all five standalone debugger pages", async () => {
     const app = express();
     app.use(
       "/dev/camera-detection",
@@ -184,6 +191,11 @@ describe("camera detection development debugger", () => {
     );
     expect(explicitEditorResponse.status).toBe(200);
     expect(explicitEditorResponse.text).toContain("<title>debugger</title>");
+
+    await request(app)
+      .get("/dev/camera-detection/ai")
+      .expect(200, "<!doctype html><title>debugger</title>")
+      .expect("Cache-Control", "no-store");
 
     const benchmarkResponse = await request(app).get(
       "/dev/camera-detection/benchmarks"
@@ -217,6 +229,30 @@ describe("camera detection development debugger", () => {
     );
     expect(overridesResponse.status).toBe(200);
     expect(overridesResponse.body[cameraId].title).toBe("Custom camera");
+  });
+
+  // preserve real manifest, labels and immutable frame responses
+  it("serves benchmark bytes and rejects an unknown frame by name", async () => {
+    const app = createTestApp(paths);
+    const manifest = await readFile(paths.benchmarkManifestFile, "utf8");
+    const labels = await readFile(paths.benchmarkLabelsFile, "utf8");
+    await request(app)
+      .get("/camera-detection/camera-benchmark.json")
+      .expect(200, manifest)
+      .expect("Content-Type", /application\/json/);
+    await request(app)
+      .get("/camera-detection/camera-benchmark-labels.json")
+      .expect(200, labels)
+      .expect("Content-Type", /application\/json/);
+    const frame = await request(app)
+      .get("/camera-detection/camera-benchmark-frame/frame.jpg")
+      .expect(200)
+      .expect("Content-Type", "image/jpeg")
+      .expect("Cache-Control", "no-store");
+    expect(frame.body).toEqual(Buffer.from("frame-bytes"));
+    await request(app)
+      .get("/camera-detection/camera-benchmark-frame/unknown.jpg")
+      .expect(404, { error: "Unknown benchmark frame" });
   });
 
   // debugger rate-limit contract
@@ -397,6 +433,22 @@ describe("camera detection development debugger", () => {
     expect(response.body.error).toContain("not enabled");
   });
 
+  // stop is cooperative and only writes to the known capture fixture
+  it("marks a known capture for cooperative stop and rejects an unknown run", async () => {
+    const run = path.join(paths.captureRoot, "capture-test-stop");
+    await mkdir(run);
+    const app = createTestApp(paths);
+    await request(app)
+      .post("/camera-detection/capture-runs/capture-test-stop/stop")
+      .expect(202, { ok: true });
+    await expect(
+      readFile(path.join(run, ".stop-requested"), "utf8")
+    ).resolves.toBe("stop\n");
+    await request(app)
+      .post("/camera-detection/capture-runs/unknown-run/stop")
+      .expect(400);
+  });
+
   // detached recorder launch contract
   it("starts bounded capture runs for eligible cameras", async () => {
     const app = createTestApp(paths);
@@ -513,6 +565,39 @@ describe("camera detection development debugger", () => {
         error: "<img src=x onerror=alert(1)>",
         stack: expect.any(String),
       })
+    );
+  });
+});
+
+describe("development debug mount boundary", () => {
+  // test the actual ancestor guard separately from the injectable child harness
+  it("allows a public camera GET but ends HEAD and POST before child routing", async () => {
+    const app = express().use(express.json()).use("/api/debug", debugRouter);
+    const base = "/api/debug/camera-detection";
+    await request(app)
+      .get(`${base}/camera-detection-areas.json`)
+      .expect(200)
+      .expect("Content-Type", /application\/json/);
+    await request(app).head(`${base}/camera-detection-areas.json`).expect(404);
+    await request(app)
+      .post(`${base}/save-annotations`)
+      .send({})
+      .expect(404, "");
+  });
+
+  // the legacy alert operation is not part of the read-only camera subtree
+  it("keeps the separate debug alert POST reachable", async () => {
+    const payload = { title: "Fixture bulletin" };
+    const view = { id: "fixture", ...payload };
+    bulletins.generateIndex.mockReturnValue("fixture-key");
+    // serialize only the mocked fixture result
+    bulletins.getOrCreate.mockResolvedValue([{ serialize: () => view }]);
+    const app = express().use(express.json()).use("/api/debug", debugRouter);
+    await request(app).post("/api/debug/alert").send(payload).expect(200, view);
+    expect(bulletins.generateIndex).toHaveBeenCalledExactlyOnceWith(payload);
+    expect(bulletins.getOrCreate).toHaveBeenCalledExactlyOnceWith(
+      "fixture-key",
+      payload
     );
   });
 });

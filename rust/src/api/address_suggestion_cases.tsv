@@ -1,0 +1,14 @@
+case	daily_admission	process_admission	body	provider	status	body_kind	envelope	process_checks	provider_calls	normalized
+valid_trimmed	admitted	admitted	valid	available	200	available	route	1	1	Seattle
+valid_unicode_utf16	admitted	admitted	unicode-199	empty	200	empty	route	1	1	unicode-199
+provider_unavailable	admitted	admitted	valid	unavailable	200	unavailable	route	1	1	Seattle
+invalid_null	admitted	admitted	null	unused	400	invalid-request	route	0	0	-
+invalid_short	admitted	admitted	short	unused	400	invalid-request	route	0	0	-
+invalid_utf16_length	admitted	admitted	unicode-201	unused	400	invalid-request	route	0	0	-
+invalid_control	admitted	admitted	control	unused	400	invalid-request	route	0	0	-
+invalid_extra	admitted	admitted	extra	unused	400	invalid-request	route	0	0	-
+daily_before_validation	limited	admitted	extra	unused	429	unavailable	route	0	0	-
+daily_error	failed	admitted	valid	unused	500	internal-error	error-handler	0	0	-
+process_limited	admitted	limited	valid	unused	429	unavailable	route	1	0	Seattle
+process_error	admitted	failed	valid	unused	500	internal-error	error-handler	1	0	Seattle
+provider_error	admitted	admitted	valid	failed	500	internal-error	error-handler	1	1	Seattle

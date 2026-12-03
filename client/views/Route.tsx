@@ -54,88 +54,22 @@ import StarFilledIcon from "~/static/images/icons/solid/star.svg";
 import WSDOTIcon from "~/static/images/icons/wsdot.svg";
 import { Header } from "~/views/Header";
 
-const loadAlertSubscription = () =>
-  import("./AlertSubscription").then(({ AlertSubscription }) => ({
-    default: AlertSubscription,
-  }));
-const AlertSubscription = React.lazy(loadAlertSubscription);
-const loadBulletins = () =>
-  import("./Bulletins").then(({ Bulletins }) => ({ default: Bulletins }));
-const Bulletins = React.lazy(loadBulletins);
-const loadCameras = () =>
-  import("./Cameras").then(({ Cameras }) => ({ default: Cameras }));
-const Cameras = React.lazy(loadCameras);
-const loadFares = () =>
-  import("./Fares").then(({ Fares }) => ({ default: Fares }));
-const Fares = React.lazy(loadFares);
-const loadMap = () =>
-  import("./Map").then(({ Map }) => ({
-    default: Map,
-  }));
-const Map = React.lazy(loadMap);
-// load the leave-now form only when its route tab opens
-const loadNavigation = () =>
-  import("./Navigation").then(({ Navigation }) => ({ default: Navigation }));
-const Navigation = React.lazy(loadNavigation);
-const loadSchedule = () =>
-  import("./Schedule").then(({ Schedule }) => ({ default: Schedule }));
-const Schedule = React.lazy(loadSchedule);
-const loadTerminalDetails = () =>
-  import("./TerminalDetails").then(({ TerminalDetails }) => ({
-    default: TerminalDetails,
-  }));
-const TerminalDetails = React.lazy(loadTerminalDetails);
+import {
+  AlertSubscription,
+  Bulletins,
+  Cameras,
+  Fares,
+  Map,
+  Navigation,
+  Schedule,
+  TerminalDetails,
+} from "./routeTabChunks";
 
 export type { RouteView as View } from "~/lib/routeViews";
 
 type View = RouteView;
 
 const normalizePath = (path: string): string => path.replace(/\/+$/, "") || "/";
-
-// select the lazy tab for a terminal route
-const routeViewForPath = (pathname: string): View => {
-  const parts = pathname.split("/").filter(Boolean);
-  const view = parts[parts.length - 1];
-  return view === "cameras" ||
-    view === "terminal" ||
-    view === "fare" ||
-    view === "map" ||
-    view === "navigation" ||
-    view === "alerts" ||
-    view === "subscribe"
-    ? view
-    : "schedule";
-};
-
-/** Load the route shell and the selected tab before replacing a seeded page. */
-export const preloadRouteView = async (pathname: string): Promise<void> => {
-  switch (routeViewForPath(pathname)) {
-    // preload the leave-now form for direct navigation links
-    case "navigation":
-      await loadNavigation();
-      return;
-    case "cameras":
-      await loadCameras();
-      return;
-    case "terminal":
-      await loadTerminalDetails();
-      return;
-    case "fare":
-      await loadFares();
-      return;
-    case "map":
-      await loadMap();
-      return;
-    case "alerts":
-      await loadBulletins();
-      return;
-    case "subscribe":
-      await loadAlertSubscription();
-      return;
-    case "schedule":
-      await loadSchedule();
-  }
-};
 
 type TodayOnlyView = Exclude<
   View,

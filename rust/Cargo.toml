@@ -1,0 +1,73 @@
+[package]
+name = "ferry-foundation"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[workspace]
+resolver = "3"
+
+# Selection checks only; these features do not enable any dependency or runtime.
+[features]
+default = []
+foundation-selection = []
+tls-aws-lc = []
+tls-ring = []
+tls-openssl = []
+pg-tokio-postgres-rustls = []
+pg-rustls-tokio-postgres = []
+s3-reqwest-sigv4 = []
+s3-sdk = []
+compression-unified-path = []
+compression-tokio = []
+compression-gzip = []
+compression-brotli = []
+compression-zlib = []
+compression-second-path = []
+compression-raw-deflate = []
+compression-blanket-codecs = []
+
+# These are reviewed index-only candidates, not a resolved production graph.
+# No crate inherits them until the corresponding foundation gate passes.
+[workspace.dependencies]
+async-compression = { version = "=0.4.52", default-features = false, features = ["tokio", "gzip", "brotli", "zlib"] }
+aws-config = { version = "=1.13.2", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
+aws-lc-rs = { version = "=1.19.0", default-features = false }
+aws-sdk-s3 = { version = "=1.159.0", default-features = false, features = ["http-1x", "rt-tokio", "default-https-client", "behavior-version-latest"] }
+aws-sigv4 = { version = "=1.6.5", default-features = false, features = ["sign-http", "http1"] }
+base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
+bytes = { version = "=1.12.1", default-features = false }
+deadpool-postgres = { version = "=0.14.2", default-features = false, features = ["rt_tokio_1"] }
+google-cloud-auth = { version = "=1.19.0", default-features = false }
+html2text = { version = "=0.17.4", default-features = false }
+html5ever = { version = "=0.40.1", default-features = false }
+http-body-util = { version = "=0.1.5", default-features = false }
+hyper = { version = "=1.12.0", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "=0.1.21", default-features = false, features = ["server", "http1", "tokio"] }
+jiff = { version = "=0.2.46", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+jsonwebtoken = { version = "=12.0.0", default-features = false, features = ["aws_lc_rs"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
+serde = { version = "=1.0.229", default-features = false, features = ["std", "derive"] }
+serde_json = { version = "=1.0.154", default-features = false, features = ["std"] }
+tokio = { version = "=1.53.3", default-features = false, features = ["rt-multi-thread", "net", "time", "signal", "sync", "io-util", "process"] }
+tokio-postgres = { version = "=0.7.18", default-features = false, features = ["runtime"] }
+tokio-postgres-rustls = { version = "=0.14.0", default-features = false, features = ["aws-lc-rs"] }
+url = { version = "=2.5.8", default-features = false }
+uuid = { version = "=1.29.2", default-features = false, features = ["std", "v4"] }
+
+# These names identify prior comparison scopes; they are not Cargo features.
+[workspace.metadata.ferry-review.profiles]
+core = { add = [
+    "aws-lc-rs", "base64", "bytes", "deadpool-postgres", "http-body-util", "hyper",
+    "hyper-util", "jiff", "jsonwebtoken", "reqwest", "rustls", "serde", "serde_json",
+    "tokio", "tokio-postgres", "tokio-postgres-rustls", "url", "uuid"
+] }
+core-codecs = { extends = "core", add = ["async-compression"] }
+narrow-provider = { extends = "core-codecs", add = ["aws-config", "aws-sigv4", "google-cloud-auth"] }
+sdk-provider = { extends = "narrow-provider", add = ["aws-sdk-s3"] }
+narrow-html = { extends = "narrow-provider", add = ["html5ever"] }
+sdk-html = { extends = "sdk-provider", add = ["html5ever"] }
+narrow-html-text = { extends = "narrow-html", add = ["html2text"] }
+sdk-html-text = { extends = "sdk-html", add = ["html2text"] }

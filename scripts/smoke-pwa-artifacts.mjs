@@ -1,7 +1,7 @@
 /* global console */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 const clientDirectory = path.resolve("dist/client");
@@ -93,6 +93,20 @@ const collectStaticManifestEntries = (entryKey, collected = new Set()) => {
   }
   return collected;
 };
+// prevent deferred feature code from blocking the first executable entry
+const bootstrapFiles = new Set(
+  [...collectStaticManifestEntries("index.html")]
+    .map((key) => viteManifest[key].file)
+    .filter((file) => file.endsWith(".js"))
+);
+const bootstrapStats = await Promise.all(
+  [...bootstrapFiles].map((file) => stat(path.join(clientDirectory, file)))
+);
+const bootstrapBytes = bootstrapStats.reduce((total, { size }) => total + size, 0);
+assert.ok(
+  bootstrapBytes <= 32_000,
+  `static bootstrap JavaScript exceeds 32 kB: ${bootstrapBytes} bytes`
+);
 const browserAppClosure = collectStaticManifestEntries("browserApp.tsx");
 const sentryDynamicEntries = viteManifest["lib/sentry.ts"]?.dynamicImports ?? [];
 for (const sentryEntry of sentryDynamicEntries) {

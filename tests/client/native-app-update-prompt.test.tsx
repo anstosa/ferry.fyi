@@ -35,7 +35,7 @@ let root: Root | undefined;
 
 const renderPrompt = async (
   platform: AppRenderContextValue["platform"]
-): Promise<HTMLDivElement> => {
+): Promise<HTMLElement> => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -59,7 +59,7 @@ const renderPrompt = async (
     await Promise.resolve();
     await Promise.resolve();
   });
-  return container;
+  return document.body;
 };
 
 beforeEach(() => {

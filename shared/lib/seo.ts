@@ -1,3 +1,5 @@
+import type { JsonObject } from "../contracts/json";
+
 export interface SeoTerminal {
   name: string;
   slug: string;
@@ -21,7 +23,7 @@ export interface SeoMetadata {
   canonicalPath: string;
   description: string;
   robots: "index,follow" | "noindex,follow";
-  schema: Record<string, unknown>;
+  schema: JsonObject;
   title: string;
 }
 
@@ -146,14 +148,14 @@ const getWebPageSchema = (
   title: string,
   description: string,
   canonicalPath: string
-): Record<string, unknown> => ({
+): JsonObject => ({
   "@type": "WebPage",
   name: title,
   description,
   url: canonicalPath,
 });
 
-const getOrganizationSchema = (baseUrl: string): Record<string, unknown> => ({
+const getOrganizationSchema = (baseUrl: string): JsonObject => ({
   "@id": `${getSeoUrl(baseUrl, "/")}#organization`,
   "@type": "Organization",
   description:
@@ -163,7 +165,7 @@ const getOrganizationSchema = (baseUrl: string): Record<string, unknown> => ({
   url: getSeoUrl(baseUrl, "/"),
 });
 
-const getDatasetSchema = (baseUrl: string): Record<string, unknown> => ({
+const getDatasetSchema = (baseUrl: string): JsonObject => ({
   "@id": `${getSeoUrl(baseUrl, "/data-sources")}#dataset`,
   "@type": "Dataset",
   description:
@@ -203,7 +205,7 @@ export const getSeoSchema = (
   seo: SeoMetadata,
   baseUrl: string,
   title = seo.title
-): Record<string, unknown> => {
+): JsonObject => {
   const websiteUrl = getSeoUrl(baseUrl, "/");
   const organization = getOrganizationSchema(baseUrl);
   const webpage = {

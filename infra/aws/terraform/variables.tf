@@ -64,9 +64,54 @@ variable "ses_default_from_address" {
 }
 
 variable "container_port" {
-  description = "Container port exposed by the Node web process."
+  description = "Container port exposed by the selected web runtime."
   type        = number
   default     = 4040
+}
+
+variable "enable_rust_candidate_readiness" {
+  description = "Use the native readiness probe only for a separately approved Rust candidate image that contains /app/bin/ferry-server. This does not authorize a deployment."
+  type        = bool
+  default     = false
+}
+
+variable "rust_scheduler_quarantine_acknowledged" {
+  description = "Select the Rust active command only after the approved cold cutover has stopped the legacy owner and reconciled prior effects. Default keeps the candidate passive."
+  type        = bool
+  default     = false
+}
+
+variable "rust_scheduler_alarm_topic_arn" {
+  description = "Existing on-call SNS topic for scheduler loss or terminal failure, required to request Rust scheduler activation."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.rust_scheduler_alarm_topic_arn == null || can(regex("^arn:[^:]+:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+$", var.rust_scheduler_alarm_topic_arn))
+    error_message = "rust_scheduler_alarm_topic_arn must be an SNS topic ARN or null."
+  }
+}
+
+variable "rust_camera_ai_model" {
+  description = "Qualified OpenAI camera model. Leave null until the isolated benchmarks qualify a model and the dedicated camera key has been provisioned."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.rust_camera_ai_model == null || can(regex("^[A-Za-z0-9_.:-]{1,128}$", var.rust_camera_ai_model))
+    error_message = "rust_camera_ai_model must be a valid model identifier or null."
+  }
+}
+
+variable "rust_camera_ai_image_detail" {
+  description = "OpenAI image detail for the explicitly configured camera model."
+  type        = string
+  default     = "auto"
+
+  validation {
+    condition     = contains(["auto", "low", "high", "original"], var.rust_camera_ai_image_detail)
+    error_message = "rust_camera_ai_image_detail must be auto, low, high, or original."
+  }
 }
 
 variable "enable_public_alb" {
@@ -94,13 +139,13 @@ variable "cloudflare_tunnel_metrics_port" {
 }
 
 variable "web_desired_count" {
-  description = "Desired singleton web task count. The web process also owns scheduled work."
+  description = "Desired singleton web task count. Use 0 only during an approved cold cutover or rollback; at most one task may own scheduled work."
   type        = number
   default     = 1
 
   validation {
-    condition     = var.web_desired_count == 1
-    error_message = "web_desired_count must remain 1 while the web process owns notification transition state."
+    condition     = contains([0, 1], var.web_desired_count)
+    error_message = "web_desired_count must be 0 (cold maintenance) or 1 (singleton web)."
   }
 }
 
@@ -255,9 +300,21 @@ variable "rds_backup_retention_period" {
 }
 
 variable "rds_deletion_protection" {
-  description = "Enable before production cutover. It may stay false for the initial create if AWS setup needs iteration."
+  description = "Prevent accidental deletion of the production database. Disable only for explicitly approved teardown."
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "protected_app_release_commit" {
+  description = "Full source commit whose candidate and rollback image tags are protected during an approved release window."
+  type        = string
+  default     = "027cd8d1c200d7d15b0286b0b2181b34bcc1f925"
+
+  # only a full commit can select the protected tag prefix
+  validation {
+    condition     = var.protected_app_release_commit == null || can(regex("^[0-9a-f]{40}$", var.protected_app_release_commit))
+    error_message = "protected_app_release_commit must be a full lowercase Git SHA or null."
+  }
 }
 
 variable "rds_skip_final_snapshot" {
@@ -321,9 +378,15 @@ variable "create_app_secret_placeholder_version" {
 }
 
 variable "github_repository" {
-  description = "GitHub owner/repository allowed to assume the deployment role."
+  description = "Immutable GitHub OIDC repository identity in OWNER@OWNER-ID/REPO@REPO-ID form."
   type        = string
-  default     = "anstosa/ferry.fyi"
+  default     = "anstosa@568242/ferry.fyi@187942173"
+
+  # reject name-only identities and wildcard subjects
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]+@[1-9][0-9]*/[A-Za-z0-9_.-]+@[1-9][0-9]*$", var.github_repository))
+    error_message = "github_repository must match GitHub's immutable OWNER@OWNER-ID/REPO@REPO-ID subject identity."
+  }
 }
 
 variable "github_production_branch" {

@@ -93,6 +93,13 @@ Terraform injects these into the ECS web task when it applies the OTA stack:
 
 The API route is `POST /api/ota/manifest`. The server validates the release index and keeps it in memory for five minutes. If the index is unavailable, invalid, or has no newer release, it returns a safe no-update response.
 
+On the Rust HTTPS development server, configure the existing public index
+with `FERRY_LOCAL_OTA_RELEASES_URL` (the repository's public
+`OTA_RELEASES_URL` variable). This uses verified HTTPS, not production task
+credentials. A request without a channel defaults to `development`; when the
+index has no release for the selected channel, it returns no update rather
+than falling back to another channel.
+
 ## AWS setup and outputs
 
 The production Terraform stack is in `infra/aws/terraform`. Review the plan before applying infrastructure:

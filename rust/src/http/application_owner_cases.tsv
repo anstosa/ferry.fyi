@@ -1,0 +1,13 @@
+userinfo-owner	token	owner	unused	continue	userinfo
+userinfo-owner-uppercase	token	owner-uppercase	unused	continue	userinfo
+userinfo-transient-retry	token	error,owner	unused	continue	userinfo,userinfo
+userinfo-subject-mismatch	token	subject-mismatch	owner	403	userinfo
+userinfo-email-mismatch	token	other	owner	403	userinfo
+userinfo-email-absent	token	absent	owner	403	userinfo
+fallback-owner	token	error,error	owner-uppercase	continue	userinfo,userinfo,email
+fallback-non-owner	token	error,error	other	403	userinfo,userinfo,email
+fallback-email-absent	token	error,error	absent	403	userinfo,userinfo,email
+fallback-unavailable	token	error,error	error	503	userinfo,userinfo,email
+management-owner	absent	unused	owner	continue	email
+management-non-owner	absent	unused	other	403	email
+management-unavailable	absent	unused	error	503	email

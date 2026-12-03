@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
+import type { Route } from "shared/contracts/routes";
 import {
   createOneTimeSailingAlertRule,
   getRouteSubscriptionKey,
@@ -140,6 +141,8 @@ interface RenderSlotOptions {
   getSailingShareUrl?: (tab: DetailTab) => string;
   isExpanded?: boolean;
   onClick?: () => void;
+  route?: Route;
+  time?: DateTime;
 }
 
 // render one sailing detail
@@ -154,6 +157,8 @@ const renderSlotInfo = (
     getSailingShareUrl,
     isExpanded = true,
     onClick = vi.fn(),
+    route,
+    time = DateTime.fromSeconds(slot.time - 60),
   } = options;
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -168,11 +173,12 @@ const renderSlotInfo = (
           isExpanded={isExpanded}
           location={{ address: {}, latitude: 47.98, longitude: -122.35 }}
           onClick={onClick}
+          route={route}
           schedule={[slot]}
           setElement={vi.fn()}
           slot={slot}
           terminalId="5"
-          time={DateTime.fromSeconds(slot.time - 60)}
+          time={time}
         />
       </MemoryRouter>
     )
@@ -515,6 +521,63 @@ describe("one-time sailing alert analytics", () => {
 });
 
 describe("sailing vessel actions", () => {
+  // show the live comparison without changing the wi-fi indicator
+  it.each([
+    [
+      "07:45",
+      "07:55",
+      true,
+      "Galley CLOSED · opening in 5 minutes",
+      "bg-yellow-lightest",
+    ],
+    [
+      "09:45",
+      "09:50",
+      true,
+      "Galley OPEN · closing in 10 minutes",
+      "bg-yellow-lightest",
+    ],
+    ["09:30", "09:25", false, "No galley", "bg-white"],
+  ])(
+    "shows the galley chip for a %s sailing at %s with hasGalley=%s",
+    (departure, now, hasGalley, label, tone) => {
+      const slot = createForecastSlot({ fullRisk: "unlikely", spacesLeft: 15 });
+      slot.time = DateTime.fromISO(
+        `2026-06-24T${departure}:00-07:00`
+      ).toSeconds();
+      slot.vesselPosition = 1;
+      slot.vessel.hasGalley = hasGalley;
+      slot.vessel.hasWiFi = true;
+      const container = renderSlotInfo(slot, "vessel", "/clinton/mukilteo", {
+        time: DateTime.fromISO(`2026-06-24T${now}:00-07:00`),
+        route: {
+          abbreviation: "TEST",
+          crossingTime: 20,
+          date: "2026-06-24",
+          description: "Test route",
+          galleyHours: [
+            {
+              days: [3],
+              endTime: "10:00",
+              startTime: "08:00",
+              vesselPosition: 1,
+            },
+          ],
+          id: "test-route",
+          terminalIds: ["5", "14"],
+        },
+      });
+      const chips = Array.from(container.querySelectorAll("span.rounded-full"));
+      const galleyChip = chips.find((chip) => {
+        // match the expected galley label
+        return chip.textContent === label;
+      });
+
+      expect(galleyChip?.classList).toContain(tone);
+      expect(container.textContent).toContain("Wi-Fi ON");
+    }
+  );
+
   // focused map navigation
   it("replaces boat tracking with an open-in-map link", () => {
     const slot = createForecastSlot({

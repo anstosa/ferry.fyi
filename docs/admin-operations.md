@@ -173,6 +173,29 @@ Do not add shell commands, URLs, SQL, arbitrary cache keys, or unregistered
 jobs to this surface. Add a named registry entry, bounded domain implementation,
 and focused tests instead.
 
+## Development detector AI diagnostics
+
+Development detector pages recover an expired owner session through the existing
+Auth0 bridge while retaining tab-local workspace state and the originating URL.
+Only rejected annotation and benchmark saves are retried automatically, once,
+using their original payloads. Paid AI runs, history resets, and capture actions
+must be triggered again after recovery; they are never silently replayed. Owner
+denials (`403`) and transient server failures do not initiate authentication.
+
+The development Detector's **AI** tab runs a single immediate isolated camera
+iteration behind owner authorization, independently of automatic enablement.
+It requires the dedicated server key, explicit model, and `/prepare` endpoint;
+an explicit run can incur provider charges. All history/artifact reads are
+owner-only and `no-store`, not public debug endpoints. Editor **Crop preview**
+uses saved canonical polygons and makes no inference call.
+
+Diagnostic images, exact requests, sanitized responses, classifications, and
+reusable state persist privately across reloads/restarts until typed **Reset
+history**. The reset affects neither scheduled state nor public YOLO results.
+Storage is bounded and fails closed rather than evicting evidence or replaying
+uncertain requests. See [camera diagnostic operations](openai-camera-pipeline.md#development-only-diagnostics)
+for filesystem ownership, quotas, reset fencing, and shutdown guarantees.
+
 ## Development detector capture runs
 
 The development-only Detector surface can start bounded camera-image capture

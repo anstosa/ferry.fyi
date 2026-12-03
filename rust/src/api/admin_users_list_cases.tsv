@@ -1,0 +1,18 @@
+case	owner	page	query	provider	status	x_robots_tag	trace	expected
+default-page	owner	missing	missing	ok	200	-	owner,list:0:-	directory:0
+explicit-page-query	owner	2	person	ok	200	-	owner,list:2:person	directory:2
+empty-page-query	owner	empty	empty	ok	200	-	owner,list:0:	directory:0
+hex-page	owner	hex	missing	ok	200	-	owner,list:16:-	directory:16
+exponent-page	owner	exponent	missing	ok	200	-	owner,list:100:-	directory:100
+huge-radix-page	owner	huge	missing	ok	200	-	owner,list:huge:-	directory:huge
+excluded-js-whitespace	owner	excluded	missing	unused	400	noindex, noarchive	owner	Page must be a non-negative integer
+repeated-page	owner	array	missing	unused	400	noindex, noarchive	owner	Page must be a non-negative integer
+negative-page	owner	negative	missing	unused	400	noindex, noarchive	owner	Page must be a non-negative integer
+fractional-page	owner	fraction	missing	unused	400	noindex, noarchive	owner	Page must be a non-negative integer
+infinite-page	owner	infinity	missing	unused	400	noindex, noarchive	owner	Page must be a non-negative integer
+long-query	owner	missing	long	unused	400	noindex, noarchive	owner	Search query is too long
+utf16-long-query	owner	missing	emoji	unused	400	noindex, noarchive	owner	Search query is too long
+nonstr-query	owner	missing	object	ok	200	-	owner,list:0:-	directory:0
+provider-failure	owner	missing	missing	error	500	noindex, noarchive	owner,list:0:-	internal_error
+non-owner	nonowner	missing	missing	unused	403	noindex, noarchive	owner	Administrator access required
+owner-unavailable	unavailable	missing	missing	unused	503	noindex, noarchive	owner,owner,email	Administrator identity verification unavailable

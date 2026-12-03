@@ -1,0 +1,21 @@
+candidate-https	POST	/api/leaderboards/native/candidates	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	5	endpoint:candidate
+insecure-before-all	POST	/api/leaderboards/native/candidates?	plain	ferry.fyi	1	1	https://ferry.fyi	https://untrusted.invalid	gzip	json	4097	403:candidate:authentication_failed
+https-required-status	GET	/api/leaderboards/native/status	plain	ferry.fyi	1	1	https://ferry.fyi	-	-	-	-	403:native:https_required
+host-before-browser-encoding	GET	/api/leaderboards/native/status	https	dev.ferry.fyi	1	1	https://ferry.fyi	https://untrusted.invalid	gzip	-	-	403:native:origin_not_allowed
+browser-before-encoding	GET	/api/leaderboards/native/status	https	ferry.fyi	0	0	https://ferry.fyi	https://untrusted.invalid	gzip	-	-	403:native:origin_not_allowed
+invalid-config-origin-gate	GET	/api/leaderboards/native/status	https	ferry.fyi	1	1	https://ferry.fyi/incorrect	-	-	-	-	403:native:origin_not_allowed
+absent-config-with-browser	GET	/api/leaderboards/native/status	plain	ferry.fyi	0	0	-	https://ferry.fyi	-	-	-	403:native:origin_not_allowed
+encoding-before-query	POST	/api/leaderboards/native/candidates?	https	ferry.fyi	1	1	https://ferry.fyi	-	gzip	json	5	415:candidate:unsupported_encoding
+empty-query-marker	POST	/api/leaderboards/native/candidates?	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	5	404:candidate:invalid_candidate
+uppercase-local-path	POST	/api/leaderboards/native/CANDIDATES	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	5	404:native:not_found
+candidate-trailing-slash	POST	/api/leaderboards/native/candidates/	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	5	404:candidate:invalid_candidate
+candidate-descendant	POST	/api/leaderboards/native/candidates/fixture	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	5	404:candidate:invalid_candidate
+outer-mount-case	POST	/API/LEADERBOARDS/NATIVE/candidates	https	ferry.fyi	1	1	https://ferry.fyi	-	MIXED	json	4096	endpoint:candidate
+accepted-config	GET	/api/leaderboards/native/config	https	ferry.fyi	1	1	https://ferry.fyi	https://ferry.fyi	-	-	-	endpoint:config
+accepted-status-development	GET	/api/leaderboards/native/status	plain	dev.ferry.fyi	0	0	-	-	-	-	-	endpoint:status
+accepted-revoke	DELETE	/api/leaderboards/native/enrollment	https	ferry.fyi	1	1	https://ferry.fyi	-	-	-	-	endpoint:revoke
+status HEAD	HEAD	/api/leaderboards/native/status	https	ferry.fyi	1	1	https://ferry.fyi	-	-	-	-	404:native:not_found
+status OPTIONS	OPTIONS	/api/leaderboards/native/status	https	ferry.fyi	1	1	https://ferry.fyi	-	-	-	-	404:native:not_found
+raw-native-invalid-media	POST	/api/leaderboards/native/candidates	https	ferry.fyi	1	1	https://ferry.fyi	-	-	text	4097	415:candidate:unsupported_media_type
+native-declared-overflow	POST	/api/leaderboards/native/candidates	https	ferry.fyi	1	1	https://ferry.fyi	-	-	json	4097	413:candidate:payload_too_large
+not-a-native-mount	GET	/api/leaderboards/native-extra/status	https	ferry.fyi	1	1	https://ferry.fyi	-	-	-	-	no-native

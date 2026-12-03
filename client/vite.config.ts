@@ -32,6 +32,8 @@ const cameraDetectionDebuggerRoutes = new Set([
   "/dev/camera-detection/",
   "/dev/camera-detection/editor",
   "/dev/camera-detection/editor/",
+  "/dev/camera-detection/ai",
+  "/dev/camera-detection/ai/",
   "/dev/camera-detection/benchmarks",
   "/dev/camera-detection/benchmarks/",
   "/dev/camera-detection/capture",
@@ -139,6 +141,17 @@ const copyStaticPlugin = (): Plugin => {
 const cameraDetectionDebuggerPlugin = (): Plugin => {
   return {
     name: "ferry-camera-detection-debugger",
+    // include the same sprite when Rust serves a built development site
+    generateBundle() {
+      if (getEnv("BASE_URL") !== "https://dev.ferry.fyi") {
+        return;
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: cameraDetectionIconRoute.slice(1),
+        source: renderCameraDetectionIconSprite(),
+      });
+    },
     // mount debugger routes
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
@@ -301,7 +314,7 @@ export default defineConfig(() => ({
         assetFileNames: "assets/[name].[hash][extname]",
         chunkFileNames: "assets/[name].[hash].js",
         entryFileNames: "assets/[name].[hash].js",
-        // consolidate automatic check-in runtime code
+        // keep feature dependencies out of the entry unless explicitly needed
         manualChunks: (id: string): string | undefined => {
           // isolate optional web billing sdk
           if (id.includes("/node_modules/@revenuecat/purchases-js/")) {
@@ -314,13 +327,6 @@ export default defineConfig(() => ({
             )
           ) {
             return "routeOverviews";
-          }
-          // feature module guard
-          if (
-            id.endsWith("/client/lib/leaderboardAutomatic.ts") ||
-            id.endsWith("/client/lib/leaderboardNotifications.ts")
-          ) {
-            return "leaderboardAutomatic";
           }
           return undefined;
         },

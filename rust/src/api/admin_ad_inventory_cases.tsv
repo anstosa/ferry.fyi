@@ -1,0 +1,13 @@
+case	method	owner	start	end	placement	provider	status	x_robots_tag	trace	expected
+selected-report	GET	owner	start	end	selected	report	200	-	owner,inventory:string:2026-08-01|string:2026-08-20|string:schedule--3--7	report
+head-report	HEAD	owner	start	end	selected	report	200	-	owner,inventory:string:2026-08-01|string:2026-08-20|string:schedule--3--7	report
+all-placements	GET	owner	start	end	missing	report	200	-	owner,inventory:string:2026-08-01|string:2026-08-20|missing	report
+empty-placement	GET	owner	start	end	empty	report	200	-	owner,inventory:string:2026-08-01|string:2026-08-20|string:	report
+repeated-placement	GET	owner	start	end	array	report	200	-	owner,inventory:string:2026-08-01|string:2026-08-20|strings:schedule--3--7,home	report
+repeated-start	GET	owner	array	end	missing	report	200	-	owner,inventory:strings:2026-08-01,2026-08-02|string:2026-08-20|missing	report
+service-validation-error	GET	owner	missing	end	missing	invalid-range	400	noindex, noarchive	owner,inventory:missing|string:2026-08-20|missing	Invalid report range
+service-private-error	GET	owner	start	end	missing	private	400	noindex, noarchive	owner,inventory:string:2026-08-01|string:2026-08-20|missing	private database detail
+service-nonerror	GET	owner	start	end	missing	nonerror	400	noindex, noarchive	owner,inventory:string:2026-08-01|string:2026-08-20|missing	Invalid report range
+non-owner	GET	nonowner	start	end	selected	unused	403	noindex, noarchive	owner	Administrator access required
+owner-unavailable	GET	unavailable	start	end	selected	unused	503	noindex, noarchive	owner,owner,email	Administrator identity verification unavailable
+owner-compatibility	GET	compat	start	end	selected	report	200	-	email,inventory:string:2026-08-01|string:2026-08-20|string:schedule--3--7	report

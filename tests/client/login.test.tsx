@@ -8,8 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({
   isAuthenticated: false,
   isLoading: false,
+  loginWithPopup: vi.fn(),
   loginWithRedirect: vi.fn(),
 }));
+const appAuth = vi.hoisted(() => ({ loginWithAppFlow: vi.fn() }));
 const browser = vi.hoisted(() => ({ open: vi.fn() }));
 const renderContext = vi.hoisted(() => ({ platform: "ios" }));
 
@@ -21,6 +23,7 @@ vi.mock("~/components/SeoHelmet", () => ({
 }));
 vi.mock("~/lib/auth", () => ({
   getConfiguredAuth0RedirectUri: vi.fn(() => "fyi.ferry://callback"),
+  loginWithAppFlow: appAuth.loginWithAppFlow,
 }));
 vi.mock("~/lib/renderContext", () => ({
   useAppRenderContext: () => renderContext,
@@ -60,6 +63,7 @@ afterEach(() => {
 beforeEach(() => {
   auth.isAuthenticated = false;
   auth.isLoading = false;
+  appAuth.loginWithAppFlow.mockResolvedValue(undefined);
   renderContext.platform = "ios";
 });
 
@@ -104,6 +108,29 @@ describe("iOS login page", () => {
     await openUrl("https://tenant.example.test/authorize");
     expect(browser.open).toHaveBeenCalledWith({
       url: "https://tenant.example.test/authorize",
+    });
+  });
+
+  // framed browser delegation contract
+  it("uses the frame-aware browser login flow on the web", async () => {
+    renderContext.platform = "web";
+    const container = await renderLogin();
+
+    await act(async () => {
+      (container.querySelector("button") as HTMLButtonElement).click();
+      await Promise.resolve();
+    });
+
+    expect(appAuth.loginWithAppFlow).toHaveBeenCalledWith({
+      loginWithPopup: auth.loginWithPopup,
+      loginWithRedirect: auth.loginWithRedirect,
+      options: {
+        appState: { redirectPath: "/account" },
+        authorizationParams: {
+          connection: "Username-Password-Authentication",
+          redirect_uri: "fyi.ferry://callback",
+        },
+      },
     });
   });
 });

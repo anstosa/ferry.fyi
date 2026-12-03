@@ -6,6 +6,7 @@ import {
 } from "../../server/lib/wsf/fares";
 import {
   FARE_COLLECTION_POLICY,
+  FARE_POLICY_REVIEWED_AT,
   FareCollectionPolicy,
   validateFareCollectionPolicy,
 } from "../../shared/lib/fareCollectionPolicy";
@@ -102,7 +103,7 @@ describe("WSF fare adapter", () => {
       "1",
       "13",
       "/Date(1784324310423-0700)/",
-      new Date("2026-07-19T17:00:00.000Z")
+      new Date(FARE_POLICY_REVIEWED_AT)
     );
 
     expect(policy).toMatchObject({

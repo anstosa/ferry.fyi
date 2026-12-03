@@ -12,6 +12,49 @@ const workflow = (name: string) =>
   );
 
 describe("CI workflow contract", () => {
+  // retain the lock-order proof while isolating simulator scheduling latency
+  it("stress-runs the native lock regression without replacing the full iOS gates", () => {
+    const checks = workflow("check.yml");
+    const targeted = checks.indexOf(
+      "name: Stress lock-order regression on the simulator"
+    );
+    const full = checks.indexOf("name: Run Ferry FYI Tests on the simulator");
+    expect(targeted).toBeGreaterThan(0);
+    expect(full).toBeGreaterThan(targeted);
+    const stress = checks.slice(targeted, full);
+    expect(stress).toContain("-test-iterations 20");
+    expect(stress).toContain(
+      "-only-testing:Ferry FYI Tests/AutomaticSecureRuntimeCoordinatorTests/testCandidateStopCannotInvertBackgroundAndMainLocks"
+    );
+    expect(stress).toContain("steps.simulator.outputs.udid");
+    expect(checks).toContain(
+      "AutomaticSecureRuntimeCoordinatorLockOrder.xcresult"
+    );
+    expect(checks).toContain("FerryFYITests.xcresult");
+    expect(checks).toContain("FerryFYIAutomaticN1Tests.xcresult");
+    expect(checks).toContain("PrivacyInfo.xcprivacy");
+    expect(checks).not.toContain("workflow_dispatch:");
+    const source = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "../../ios/App/AppTests/LeaderboardAutomaticSecureRuntimeTests.swift"
+      ),
+      "utf8"
+    );
+    const test = source
+      .split("func testCandidateStopCannotInvertBackgroundAndMainLocks() {")[1]
+      .split("// hold callbacks")[0];
+    expect(test).toContain("DispatchQueue.global(qos: .userInitiated).async");
+    expect(test).toContain("DispatchQueue.main.sync");
+    expect(test).toContain(
+      "XCTAssertFalse(self.coordinator.isCurrent(oldGeneration))"
+    );
+    expect(test).toContain("workerStarted.fulfill()");
+    expect(test).toContain("wait(for: [workerStarted], timeout: 5)");
+    expect(test).toContain("wait(for: [mainReached, completed], timeout: 5)");
+    expect(test).not.toMatch(/XCTSkip|sleep\(/);
+  });
+
   // ensure new source revisions cannot silently reuse the package's OTA version
   it("publishes an explicit source-versioned OTA bundle from complete history", () => {
     const publish = workflow("publish-ota.yml");
@@ -196,33 +239,44 @@ describe("CI workflow contract", () => {
     );
   });
 
+  // enforce the native Rust deployment and its serial verification gates
   it("captures recovery evidence before migrations and smokes the deployed revision", () => {
     const deploy = workflow("deploy-aws.yml");
+    const rollout = fs.readFileSync(
+      "scripts/deploy-rust-production.sh",
+      "utf8"
+    );
     expect(
       deploy.indexOf("Capture compatibility recovery evidence")
     ).toBeLessThan(deploy.indexOf("Run database migrations"));
+    expect(deploy.indexOf("Run database migrations")).toBeLessThan(
+      deploy.indexOf("Deploy web service")
+    );
     expect(deploy.indexOf("Deploy web service")).toBeLessThan(
       deploy.indexOf("Verify deployed release and public contracts")
     );
-    expect(
-      deploy.indexOf("Verify deployed release and public contracts")
-    ).toBeLessThan(deploy.indexOf("Deploy detector service"));
-    expect(deploy).toContain("deployment-recovery.json");
-    expect(deploy).toContain("smoke-public-contracts.mjs");
-    expect(deploy).toContain(
-      "deployment action did not report the intended task definition"
+    expect(deploy).toContain("needs: deploy-rust");
+    expect(deploy).toContain("needs: [validate, native-verification]");
+    expect(deploy).toContain("--target rust-runtime");
+    expect(deploy).toContain("--target migration");
+    expect(deploy).not.toContain(":latest");
+    expect(rollout).toContain("smoke-public-contracts.mjs");
+    expect(rollout.indexOf("--desired-count 0")).toBeLessThan(
+      rollout.indexOf('--task-definition "$web_definition" --desired-count 1')
+    );
+    expect(rollout).toContain(".exitCode == 0");
+    expect(rollout).toContain('test "$served" = "$GITHUB_SHA"');
+    expect(rollout).toContain('test "$active" = true');
+    expect(rollout).toContain(
+      "server/migrations migration-runtime detector-runtime"
     );
   });
 
   // keep test billing out of production
   it("rejects RevenueCat sandbox web keys during production deploys", () => {
     const deploy = workflow("deploy-aws.yml");
-    expect(deploy).toContain(
-      ['"', "$", "{REVENUECAT_WEB_PUBLIC_API_KEY}", '" == rcb_sb_*'].join("")
-    );
-    expect(deploy).toContain(
-      ['"', "$", "{REVENUECAT_WEB_PUBLIC_API_KEY}", '" != rcb_*'].join("")
-    );
+    expect(deploy).toContain("rcb_sb_*|'')");
+    expect(deploy).toContain("rcb_*)");
     expect(deploy).toContain(
       "REVENUECAT_WEB_PUBLIC_API_KEY must be a production RevenueCat Billing key"
     );

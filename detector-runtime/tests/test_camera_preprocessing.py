@@ -8,14 +8,16 @@ import json
 import math
 
 import pytest
+from fastapi.testclient import TestClient
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+from app import camera_preprocessing
 from app.camera_preprocessing import (
     MAX_IMAGE_BYTES,
     CameraPreparationError,
     prepare_camera_request,
 )
 from app.main import create_app
-from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw
 
 
 # non-loading provider spy
@@ -279,12 +281,13 @@ def test_rotated_lane_landmarks_preserve_scale_bounds_and_masking() -> None:
     prepared = prepare_camera_request(encode_png(image), header, "diagonal-camera")
     decoded = decode_prepared_image(prepared.image_base64)
     annotations = json.loads(decoded.info["laneAnnotations"])
-    assert 1 < abs(prepared.rotation_degrees) < 89
+    assert any(
+        1 < abs(section["rotationDegrees"]) < 89 for section in prepared.sections
+    )
     assert prepared.lane_ids == tuple(lane_ids)
     assert excluded_color not in {
         color for _, color in decoded.getcolors(decoded.width * decoded.height)
     }
-    transformed_centers = []
     # associate each visible landmark with its lane's public transformed bounds
     for index, (annotation, lane_landmarks) in enumerate(
         zip(annotations, landmarks, strict=True)
@@ -311,15 +314,26 @@ def test_rotated_lane_landmarks_preserve_scale_bounds_and_masking() -> None:
                     sum(y for _, y in pixels) / len(pixels),
                 )
             )
-        assert math.dist(centers[0], centers[-1]) == pytest.approx(
-            math.dist(lane_landmarks[0][0], lane_landmarks[-1][0]), abs=1.5
-        )
-        transformed_centers.append(centers)
-    first, last = transformed_centers[0][0], transformed_centers[0][-1]
-    hole_center = tuple(
-        round(a + 0.75 * (b - a)) for a, b in zip(first, last, strict=True)
-    )
-    assert decoded.getpixel(hole_center) == (0, 0, 0)
+        # native distances remain unchanged within each independently moved fragment
+        for section in prepared.sections:
+            # another lane's source rectangle is not this lane's evidence
+            if lane_ids[index] not in section["laneIds"]:
+                continue
+            source_left, source_top, source_right, source_bottom = section[
+                "sourceBounds"
+            ]
+            selected = [
+                position
+                for position, ((x, y), _) in enumerate(lane_landmarks)
+                if source_left <= x < source_right and source_top <= y < source_bottom
+            ]
+            # exclusion-separated landmarks intentionally no longer share a transform
+            if len(selected) > 1:
+                first, last = selected[0], selected[-1]
+                assert math.dist(centers[first], centers[last]) == pytest.approx(
+                    math.dist(lane_landmarks[first][0], lane_landmarks[last][0]),
+                    abs=1.5,
+                )
 
 
 # dense sections retain visible unique identities without painting over target pixels
@@ -362,9 +376,36 @@ def test_dense_fourteen_section_crop_keeps_every_marker_visible(nested: bool) ->
         max(bound[3] for bound in bounds),
     )
     assert decoded.crop(panel_box).size == image.size
-    assert decoded.crop(panel_box).tobytes() == image.tobytes()
+    panel = decoded.crop(panel_box)
+    difference = ImageChops.difference(panel, image).convert("L").point(
+        lambda value: 255 if value else 0
+    )
+    possible_boundaries = Image.new("L", image.size, color=0)
+    # allow only one-pixel lane boundary ink inside countable pixels
+    for area in areas:
+        lane = Image.new("L", image.size, color=0)
+        ImageDraw.Draw(lane).polygon(
+            [
+                (round(x * image.width), round(y * image.height))
+                for x, y in area["polygon"]
+            ],
+            fill=255,
+        )
+        boundary = ImageChops.subtract(lane, lane.filter(ImageFilter.MinFilter(3)))
+        possible_boundaries = ImageChops.lighter(possible_boundaries, boundary)
+    assert difference.getbbox() is not None
+    assert ImageChops.subtract(difference, possible_boundaries).getbbox() is None
+    outline_colors = {
+        tuple(annotation["colorRgb"]) for annotation in annotations
+    }
+    assert {
+        panel.getpixel((x, y))
+        for y in range(panel.height)
+        for x in range(panel.width)
+        if difference.getpixel((x, y))
+    } <= outline_colors
     measure = ImageDraw.Draw(decoded)
-    # verify actual numeric glyph ink outside the untouched lane panel
+    # verify actual numeric glyph ink outside the lane panel
     for index, annotation in enumerate(annotations):
         marker = str(index + 1)
         assert annotation["marker"] == marker
@@ -433,6 +474,86 @@ def test_dense_fourteen_section_crop_keeps_every_marker_visible(nested: bool) ->
         assert band.crop(caption_box).tobytes() == expected_caption.tobytes()
 
 
+# shared lane edges retain both configured outline colors
+def test_adjacent_lane_boundary_draws_parallel_native_color_lines() -> None:
+    image = Image.new("RGB", (40, 30), (23, 29, 41))
+    polygons = [
+        [(0, 0), (19, 0), (19, 29), (0, 29)],
+        [(20, 0), (39, 0), (39, 29), (20, 29)],
+    ]
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "shared-boundary"
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    annotations = json.loads(decoded.info["laneAnnotations"])
+    first_bounds = annotations[0]["transformedBounds"]
+    second_bounds = annotations[1]["transformedBounds"]
+    top = max(first_bounds[1], second_bounds[1]) + 2
+    bottom = min(first_bounds[3], second_bounds[3]) - 2
+
+    assert {
+        decoded.getpixel((first_bounds[2] - 1, y)) for y in range(top, bottom)
+    } == {tuple(annotations[0]["colorRgb"])}
+    assert {
+        decoded.getpixel((second_bounds[0], y)) for y in range(top, bottom)
+    } == {tuple(annotations[1]["colorRgb"])}
+
+
+# coincident outlines alternate colors instead of hiding an earlier lane
+@pytest.mark.parametrize("duplicate_count", [2, 3])
+def test_duplicate_lane_boundaries_show_every_outline_color(
+    duplicate_count: int,
+) -> None:
+    image = Image.new("RGB", (40, 30), (23, 29, 41))
+    polygon = [(4, 4), (35, 4), (35, 25), (4, 25)]
+    prepared = prepare_camera_request(
+        encode_png(image),
+        section_header(image.size, [polygon] * duplicate_count),
+        "duplicate-boundary",
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    annotations = json.loads(decoded.info["laneAnnotations"])
+    bounds = annotations[0]["transformedBounds"]
+    panel = decoded.crop((0, 0, bounds[2] + 1, bounds[3] + 1))
+    panel_colors = {
+        color for _, color in panel.getcolors(panel.width * panel.height)
+    }
+
+    assert all(
+        tuple(annotation["colorRgb"]) in panel_colors for annotation in annotations
+    )
+    interior = decoded.crop(
+        (bounds[0] + 2, bounds[1] + 2, bounds[2] - 2, bounds[3] - 2)
+    )
+    expected_interior = Image.new("RGB", interior.size, (23, 29, 41))
+    assert interior.tobytes() == expected_interior.tobytes()
+
+
+# short late-index overlaps use local rather than global color slots
+def test_short_coincident_boundary_keeps_both_high_index_colors() -> None:
+    image = Image.new("RGB", (40, 40), (23, 29, 41))
+    outer = [(0, 0), (39, 0), (39, 39), (0, 39)]
+    tiny = [(19, 19), (20, 19), (19, 20)]
+    prepared = prepare_camera_request(
+        encode_png(image),
+        section_header(image.size, ([outer] * 10) + [tiny, tiny]),
+        "short-duplicate-boundary",
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    annotations = json.loads(decoded.info["laneAnnotations"])
+    bounds = annotations[-1]["transformedBounds"]
+    overlap_crop = decoded.crop(bounds)
+    overlap_colors = {
+        color
+        for _, color in overlap_crop.getcolors(
+            overlap_crop.width * overlap_crop.height
+        )
+    }
+
+    assert tuple(annotations[-2]["colorRgb"]) in overlap_colors
+    assert tuple(annotations[-1]["colorRgb"]) in overlap_colors
+
+
 # an entirely excluded section cannot be assigned an invented visual identity
 def test_fully_masked_section_rejects_ambiguous_preparation() -> None:
     image = Image.new("RGB", (40, 20), color="white")
@@ -477,6 +598,7 @@ def test_prepare_endpoint_returns_contract_without_provider_calls() -> None:
         "sourceHeight",
         "rotationDegrees",
         "laneIds",
+        "sections",
     }
     assert payload["laneIds"] == ["camera_lane_1_front"]
     assert payload["sourceWidth"] == 20
@@ -485,6 +607,327 @@ def test_prepare_endpoint_returns_contract_without_provider_calls() -> None:
     assert len(payload["fingerprint"]) == 64
     assert provider.ready_calls == 0
     assert provider.detect_calls == 0
+
+
+# build pixel-aligned disconnected regions without mutating repository annotations
+def section_header(
+    size: tuple[int, int],
+    polygons: list[list[tuple[int, int]]],
+    excluded: list[list[tuple[int, int]]] | None = None,
+) -> str:
+    width, height = size
+    return json.dumps(
+        {
+            "frameSize": {"width": width, "height": height},
+            "allowedAreas": [
+                {
+                    "id": f"lane-{index}",
+                    "label": f"lane {index}",
+                    "polygon": [[x / width, y / height] for x, y in polygon],
+                }
+                for index, polygon in enumerate(polygons)
+            ],
+            "excludedAreas": [
+                {"polygon": [[x / width, y / height] for x, y in polygon]}
+                for polygon in (excluded or [])
+            ],
+        }
+    )
+
+
+# separated rectangles lose empty space but retain every native source pixel
+def test_disconnected_rectangles_pack_with_native_pixels_and_lane_identity() -> None:
+    image = Image.new("RGB", (400, 300), "black")
+    colors = [(31, 109, 137), (173, 47, 89)]
+    polygons = [
+        [(10, 10), (29, 10), (29, 69), (10, 69)],
+        [(330, 220), (389, 220), (389, 239), (330, 239)],
+    ]
+    draw = ImageDraw.Draw(image)
+    # assign distinct source evidence to each section
+    for polygon, color in zip(polygons, colors, strict=True):
+        draw.polygon(polygon, fill=color)
+    header = section_header(image.size, polygons)
+    first = prepare_camera_request(encode_png(image), header, "separate")
+    second = prepare_camera_request(encode_png(image), header, "separate")
+    decoded = decode_prepared_image(first.image_base64)
+    assert first == second
+    assert first.rotation_degrees == 0
+    assert len(first.sections) == 2
+    assert first.width * first.height < image.width * image.height / 10
+    assert first.lane_ids == ("lane-0", "lane-1")
+    assert json.loads(decoded.info["sections"]) == json.loads(
+        json.dumps(first.sections)
+    )
+    assert decoded.info["layoutVersion"] == "independent-sections-v1"
+    # quarter turns pack tall and wide native rectangles without resizing
+    assert any(section["rotationDegrees"] == 90 for section in first.sections)
+    for index, section in enumerate(first.sections):
+        left, top, right, bottom = section["packedBounds"]
+        tile = decoded.crop((left, top, right, bottom))
+        assert sorted(tile.size) == [20, 60]
+        assert tile.tobytes() == Image.new("RGB", tile.size, colors[index]).tobytes()
+        assert section["laneIds"] == [f"lane-{index}"]
+    one, two = [section["packedBounds"] for section in first.sections]
+    assert (
+        one[2] + 2 <= two[0]
+        or two[2] + 2 <= one[0]
+        or one[3] + 2 <= two[1]
+        or two[3] + 2 <= one[1]
+    )
+    annotations = json.loads(decoded.info["laneAnnotations"])
+    assert [annotation["marker"] for annotation in annotations] == ["1", "2"]
+    # both component outlines remain visibly tied to their original lane colors
+    for section, annotation in zip(first.sections, annotations, strict=True):
+        left, top, right, bottom = section["packedBounds"]
+        edge = decoded.crop((left - 1, top - 1, right + 1, bottom + 1))
+        assert tuple(annotation["colorRgb"]) in {
+            color for _, color in edge.getcolors(edge.width * edge.height)
+        }
+
+
+# differently sloped components rotate independently without changing landmark scale
+def test_disconnected_slopes_have_independent_rotations_and_native_distances() -> None:
+    image = Image.new("RGB", (600, 400), "black")
+    polygons = [
+        [(20, 20), (180, 100), (174, 112), (14, 32)],
+        [(410, 350), (570, 190), (578, 198), (418, 358)],
+    ]
+    landmarks = [
+        [((45, 40), (53, 137, 181)), ((145, 90), (181, 71, 113))],
+        [((434, 334), (91, 167, 43)), ((554, 214), (199, 83, 29))],
+    ]
+    draw = ImageDraw.Draw(image)
+    # large constant-color landmarks retain interpolation-safe native cores
+    for polygon, markers in zip(polygons, landmarks, strict=True):
+        draw.polygon(polygon, fill="white")
+        for (x, y), color in markers:
+            draw.rectangle((x - 3, y - 3, x + 3, y + 3), fill=color)
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "sloped"
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    assert len(prepared.sections) == 2
+    assert len({section["rotationDegrees"] % 90 for section in prepared.sections}) == 2
+    assert prepared.width * prepared.height < 600 * 400 / 8
+    # compare pixel landmarks directly rather than trusting production transform helpers
+    for section, markers in zip(prepared.sections, landmarks, strict=True):
+        left, top, right, bottom = section["packedBounds"]
+        centers = []
+        for _, color in markers:
+            pixels = [
+                (x, y)
+                for y in range(top, bottom)
+                for x in range(left, right)
+                if decoded.getpixel((x, y)) == color
+            ]
+            assert len(pixels) >= 12
+            centers.append(
+                (
+                    sum(x for x, _ in pixels) / len(pixels),
+                    sum(y for _, y in pixels) / len(pixels),
+                )
+            )
+        assert math.dist(*centers) == pytest.approx(
+            math.dist(markers[0][0], markers[1][0]), abs=1.5
+        )
+
+
+# an exclusion can split a lane without duplicating its response identity
+def test_exclusion_split_packs_multiple_fragments_under_one_lane_marker() -> None:
+    image = Image.new("RGB", (400, 80), (27, 81, 143))
+    polygon = [(0, 10), (399, 10), (399, 29), (0, 29)]
+    gap = [(20, 0), (379, 0), (379, 79), (20, 79)]
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, [polygon], [gap]), "split"
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    assert len(prepared.sections) == 2
+    assert prepared.lane_ids == ("lane-0",)
+    assert all(section["laneIds"] == ["lane-0"] for section in prepared.sections)
+    assert len(json.loads(decoded.info["laneAnnotations"])) == 1
+    assert prepared.width * prepared.height < 400 * 20
+    # all unexcluded pixels survive exact axis-aligned packing
+    assert (
+        sum(
+            count
+            for count, color in decoded.getcolors(decoded.width * decoded.height)
+            if color == (27, 81, 143)
+        )
+        == 800
+    )
+
+
+# touching and overlapping polygons remain a single spatially faithful panel
+@pytest.mark.parametrize(
+    "second",
+    [
+        [(20, 20), (39, 20), (39, 39), (20, 39)],
+        [(15, 15), (34, 15), (34, 34), (15, 34)],
+    ],
+)
+def test_diagonal_touch_and_overlap_do_not_duplicate_source_regions(
+    second: list[tuple[int, int]],
+) -> None:
+    image = Image.new("RGB", (80, 80), (21, 73, 117))
+    first = [(0, 0), (19, 0), (19, 19), (0, 19)]
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, [first, second]), "touching"
+    )
+    assert len(prepared.sections) == 1
+    assert prepared.sections[0]["laneIds"] == ["lane-0", "lane-1"]
+
+
+# tiny gaps are retained when packing gutters and legends would enlarge the result
+def test_packing_falls_back_when_the_final_annotated_image_is_not_smaller() -> None:
+    image = Image.new("RGB", (61, 30), (31, 67, 103))
+    polygons = [
+        [(0, 0), (29, 0), (29, 29), (0, 29)],
+        [(31, 0), (60, 0), (60, 29), (31, 29)],
+    ]
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "small-gap"
+    )
+    assert len(prepared.sections) == 1
+    decoded = decode_prepared_image(prepared.image_base64)
+    expected = Image.new("RGB", (30, 30), (31, 67, 103)).tobytes()
+    assert decoded.crop((1, 1, 31, 31)).tobytes() == expected
+    assert decoded.crop((32, 1, 62, 31)).tobytes() == expected
+
+
+# size-sorted placement does not reorder configured numeric lane markers
+def test_packed_lane_order_is_independent_from_source_and_packing_order() -> None:
+    image = Image.new("RGB", (200, 100), "white")
+    polygons = [
+        [(0, 0), (9, 0), (9, 9), (0, 9)],
+        [(150, 70), (199, 70), (199, 99), (150, 99)],
+    ]
+    header = json.loads(section_header(image.size, polygons))
+    header["allowedAreas"].reverse()
+    prepared = prepare_camera_request(
+        encode_png(image), json.dumps(header), "lane-order"
+    )
+    decoded = decode_prepared_image(prepared.image_base64)
+    annotations = json.loads(decoded.info["laneAnnotations"])
+    assert len(prepared.sections) == 2
+    assert prepared.lane_ids == ("lane-1", "lane-0")
+    assert [section["laneIds"] for section in prepared.sections] == [
+        ["lane-0"],
+        ["lane-1"],
+    ]
+    assert [
+        (annotation["laneId"], annotation["marker"]) for annotation in annotations
+    ] == [("lane-1", "1"), ("lane-0", "2")]
+
+
+# the preprocessing version invalidates classifications from old annotations
+def test_outline_version_invalidates_previous_pixel_fingerprints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = Image.new("RGB", (20, 20), "white")
+    packed_version = prepare_camera_request(
+        encode_png(image), area_header(), "versioned"
+    )
+    monkeypatch.setattr(
+        camera_preprocessing,
+        "_FINGERPRINT_VERSION",
+        "ferry-fyi-camera-fingerprint-v2-packed",
+    )
+    previous_version = prepare_camera_request(
+        encode_png(image), area_header(), "versioned"
+    )
+    assert packed_version.fingerprint != previous_version.fingerprint
+
+
+# adversarial fragmentation retains the old bounded common-crop behavior
+def test_fragmentation_limits_fall_back_without_changing_supported_geometry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = Image.new("RGB", (100, 40), "white")
+    polygons = [
+        [(0, 0), (9, 0), (9, 9), (0, 9)],
+        [(90, 30), (99, 30), (99, 39), (90, 39)],
+    ]
+    monkeypatch.setattr(camera_preprocessing, "_MAX_PACKED_SECTIONS", 1)
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "bounded"
+    )
+    assert len(prepared.sections) == 1
+    monkeypatch.setattr(camera_preprocessing, "_MAX_PACKED_SECTIONS", 128)
+    monkeypatch.setattr(camera_preprocessing, "_MAX_COMPONENT_RUNS", 1)
+    limited = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "bounded"
+    )
+    assert limited == prepared
+
+
+# aggregate mask budgets stop optional work before lane inventories amplify memory
+def test_packing_mask_budget_skips_fragment_preparation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = Image.new("RGB", (100, 40), "white")
+    polygons = [
+        [(0, 0), (9, 0), (9, 9), (0, 9)],
+        [(90, 30), (99, 30), (99, 39), (90, 39)],
+    ]
+    monkeypatch.setattr(camera_preprocessing, "_MAX_PACKING_MASK_PIXELS", 1)
+
+    # crossing the inventory budget must not allocate any per-component masks
+    def reject_fragments(*_args: object) -> None:
+        pytest.fail("fragment preparation exceeded its aggregate budget")
+
+    monkeypatch.setattr(
+        camera_preprocessing, "_prepare_disconnected_sections", reject_fragments
+    )
+    prepared = prepare_camera_request(
+        encode_png(image), section_header(image.size, polygons), "mask-budget"
+    )
+    assert len(prepared.sections) == 1
+
+
+# interlocking component rectangles and packed masks each have separate work guards
+def test_fragment_and_packed_canvas_budgets_precede_allocation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = Image.new("RGB", (20, 20), "white")
+    header = area_header()
+    areas = camera_preprocessing.parse_camera_areas(header)
+    mask = camera_preprocessing._render_area_mask(
+        image.size, areas.allowed, areas.excluded
+    )
+    components = camera_preprocessing._connected_sections(mask)
+    assert components is not None
+    monkeypatch.setattr(camera_preprocessing, "_MAX_PACKING_MASK_PIXELS", 1)
+
+    # neither limit failure may allocate a new native mask or image
+    def reject_allocation(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("mask budget was checked after allocation")
+
+    monkeypatch.setattr(Image, "new", reject_allocation)
+    assert (
+        camera_preprocessing._prepare_disconnected_sections(image, components, [mask])
+        is None
+    )
+    monkeypatch.setattr(
+        camera_preprocessing, "_section_layout", lambda _sections: ((20, 20), [])
+    )
+    assert camera_preprocessing._pack_sections([], areas.allowed) is None
+
+
+# the fallback does not retain a full-source raster for every lane simultaneously
+def test_common_crop_streams_lane_masks(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = Image.new("RGB", (20, 20), "white")
+    annotate = camera_preprocessing._annotate_lanes
+    inspected = []
+
+    # inspect the production annotation boundary without replacing its pixel proof
+    def inspect_lanes(image, mask, lane_masks, areas):
+        inspected.append(not isinstance(lane_masks, (list, tuple)))
+        return annotate(image, mask, lane_masks, areas)
+
+    monkeypatch.setattr(camera_preprocessing, "_annotate_lanes", inspect_lanes)
+    prepare_camera_request(encode_png(image), area_header(), "streamed")
+    assert inspected == [True]
 
 
 # invalid request cases fail before preprocessing

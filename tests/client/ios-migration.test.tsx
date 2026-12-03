@@ -10,8 +10,10 @@ const auth = vi.hoisted(() => ({
   getAccessTokenWithPopup: vi.fn(),
   isAuthenticated: false,
   isLoading: false,
+  loginWithPopup: vi.fn(),
   loginWithRedirect: vi.fn(),
 }));
+const appAuth = vi.hoisted(() => ({ loginWithAppFlow: vi.fn() }));
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 const migration = vi.hoisted(() => ({
   createAuth0DatabaseAccount: vi.fn(),
@@ -21,6 +23,7 @@ const renderContext = vi.hoisted(() => ({ platform: "web" }));
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => auth }));
 vi.mock("~/lib/api", () => api);
+vi.mock("~/lib/auth", () => ({ loginWithAppFlow: appAuth.loginWithAppFlow }));
 vi.mock("../../client/lib/iosMigration", () => migration);
 vi.mock("~/lib/renderContext", () => ({
   useAppRenderContext: () => renderContext,
@@ -72,6 +75,7 @@ afterEach(() => {
 beforeEach(() => {
   auth.isAuthenticated = false;
   auth.isLoading = false;
+  appAuth.loginWithAppFlow.mockResolvedValue(undefined);
   renderContext.platform = "web";
 });
 
@@ -100,12 +104,16 @@ describe("iOS account migration", () => {
       await Promise.resolve();
     });
 
-    expect(auth.loginWithRedirect).toHaveBeenCalledWith({
-      appState: { redirectPath: "/ios" },
-      authorizationParams: {
-        connection: "google-oauth2",
-        max_age: 0,
-        prompt: "login",
+    expect(appAuth.loginWithAppFlow).toHaveBeenCalledWith({
+      loginWithPopup: auth.loginWithPopup,
+      loginWithRedirect: auth.loginWithRedirect,
+      options: {
+        appState: { redirectPath: "/ios" },
+        authorizationParams: {
+          connection: "google-oauth2",
+          max_age: 0,
+          prompt: "login",
+        },
       },
     });
   });

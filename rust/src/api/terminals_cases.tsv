@@ -1,0 +1,10 @@
+case	method	path	operation	core_ready	model_state	dock_state	status	x_robots_tag	body_kind	envelope
+list-overlaid	GET	/api/terminals	list	1	available	available	200	-	directory-overlaid	route
+list-dock-fallback	GET	/api/terminals	list	1	available	error	200	-	directory-original	route
+detail-overlaid	GET	/api/terminals/7	detail	1	available	available	200	-	terminal-overlaid	route
+detail-dock-fallback	GET	/api/terminals/7	detail	1	available	error	200	-	terminal-original	route
+detail-warming	GET	/api/terminals/7	detail	0	missing	unused	503	noindex, noarchive	warming	route
+detail-not-found	GET	/api/terminals/missing	detail	1	missing	unused	404	noindex, noarchive	not-found	route
+list-failed	GET	/api/terminals	list	1	error	unused	500	noindex, noarchive	internal-error	error-handler
+detail-failed	GET	/api/terminals/7	detail	1	error	unused	500	noindex, noarchive	internal-error	error-handler
+list-head	HEAD	/api/terminals	list	1	available	available	200	-	directory-overlaid	route

@@ -13,17 +13,18 @@ Open the main menu as the owner in development and select **Detector**:
 http://localhost:4040/dev/camera-detection
 ```
 
-The detector opens on Benchmarks by default and provides three explicit development routes:
+The detector opens on Benchmarks by default and provides four explicit development routes:
 
 ```text
 http://localhost:4040/dev/camera-detection/editor
+http://localhost:4040/dev/camera-detection/ai
 http://localhost:4040/dev/camera-detection/benchmarks
 http://localhost:4040/dev/camera-detection/capture
 ```
 
 The links and routes are mounted only when `NODE_ENV=development`. JSON mutations and detector requests still pass through the owner-admin authorization boundary. `yarn container:up` starts the local detector container. The app uses `FERRY_DETECTOR_URL` when set, otherwise the stack's `CAR_DETECTION_ENDPOINT`, then falls back to `http://127.0.0.1:8001/detect` for host development.
 
-The debugger reuses the main app's tab-scoped owner token across reloads. A `401` triggers one silent Auth0 refresh through the app; a `403` remains an authorization error and never forces a login loop.
+All detector pages reuse the main app's tab-scoped owner token. A privileged request returning `401` triggers one Auth0 recovery through the app, using silent refresh first and sign-in only when the session requires it. A tab-local recovery snapshot preserves the exact page URL, editor polygons and unfinished edits, benchmark labels and focus, capture inputs, and selected AI history. A matching authorization return within 15 minutes retries only the exact interrupted annotation or benchmark save once; newer draft edits remain unsaved. Older or unconfirmed snapshots may restore local drafts but never initiate writes. AI runs, history resets, capture mutations, crop previews, and detector requests are not automatically resubmitted. A `403` owner denial or transient server failure never starts a login loop; a failed recovery stops until an explicit action retries it. Interactive sign-in is also limited to one attempt per recovery cycle. If workspace storage fails, the page stays open so work can be backed up instead of discarded.
 
 The standalone debugger remains available for recovery or focused use:
 
@@ -41,23 +42,35 @@ shared/data/camera-detection-areas.json
 
 - All 61 Ferry FYI/WSDOT cameras from `shared/data/wsf-core.json`.
 - Auto-loads `shared/data/camera-detection-areas.json` through the local server.
-- **Save JSON** overwrites `shared/data/camera-detection-areas.json`.
+- **Save** writes annotations to the server's `shared/data/camera-detection-areas.json`. The button shows unsaved changes, **Saving…**, **Saved**, or **Retry save**. Saves are manual, duplicate submissions are blocked while saving, and edits made during a save remain unsaved until the next save.
 - Reviewed checkbox for cameras that have been inspected, including cameras with no relevant ferry polygons.
 - Include polygons: `queue_lane`, `holding_lane`, `holding_lot`, `ferry_slip`.
 - Exclusion polygons: intersections, driveways, crosswalks, parking, opposing lanes, or other ignore/break regions.
 - Browser autosave on this computer.
+- The editor stores its selected camera and **Show** filter in the URL, for example `/dev/camera-detection/editor?camera=9172&filter=hasIncludes`. Refreshing or opening a saved link restores the filtered camera list and selection after saved annotations load. If that camera is no longer in the filtered list, the first available camera is selected.
 - Backup download/copy still available.
 - Font Awesome controls use per-icon deep imports to generate a small standalone SVG sprite; the debugger does not load the full icon pack or Font Awesome browser runtime.
-- Compact image controls place zoom out and zoom in together, fit the full frame, and switch the active polygon among show, blink, and hide modes. Desktop users can hold Space or middle-drag to pan temporarily.
+- Camera and benchmark images open fitted to the viewport, including after selecting or refreshing an image. **Original**, to the left of the zoom controls, restores native 1:1 size and resets panning; **Fit** restores the fitted view without refetching the image. Zoom out and zoom in remain together, alongside the benchmark polygon show/blink/hide control. Desktop users can hold Space or middle-drag to pan temporarily.
+- The debugger stays within the browser window without document scrolling. The inspector, polygon list, previews, AI/capture content, and zoomed image scroll internally when needed. The canvas uses the remaining workspace height above benchmark controls, preserving the source image's proportions. Fitted images follow workspace resizing; **Original** and manual zoom remain at the chosen scale until **Fit** is selected again.
 - Benchmark labeling hides every polygon except the active target. Its border blinks once per second by default.
-- Polygon editing: click a polygon on the image or click Edit, drag vertices, click an edge to add a point, select a point and delete it.
+- Polygon editing: click a polygon on the image or click Edit, drag vertices, click an edge to add a point, select a point and delete it. Hold Ctrl while dragging to snap continuously to the nearest boundary position on a different-colored polygon, including exclusions. Edge interiors and vertices are eligible, and the target switches as the cursor moves. Pressing or releasing Ctrl updates the point immediately; with no eligible target, dragging remains free and inside the image.
+- Dragging a vertex shows a floating magnified source crop with thin polygon edges and a crosshair centered on the actual point, including snapped positions. It magnifies at least 4×, stays inside the viewport, and disappears when the drag ends or is cancelled. Off-image regions stay dark rather than stretching the source.
 - Mobile image navigation: pinch with two fingers to zoom around the gesture midpoint.
 - Detail editing: select a polygon, change Occupancy/Exclusion, type, id, or label, then click Apply details.
 - Image labels use the polygon Label field, not the internal id.
+- Selected polygons show only their white outline, translucent white background, and white label instead of a second colored overlay. Edit handles remain draggable without vertex numbers; finishing editing restores the polygon's normal color.
 - Smaller overlays: thin borders, compact vertex dots, and smaller image labels.
+- Polygon labels, their text outlines and spacing, polygon borders, vertex dots, and selected edit handles keep a fixed screen size through button zoom, Original, Fit, and pinch gestures. Zoomed overlays are redrawn at display resolution to avoid enlarged bitmap blur; saved polygon coordinates stay unchanged.
 - Label placement: labels try to sit inside polygons and avoid overlapping earlier labels.
 - Uses actual loaded image dimensions to avoid stretching stale catalog sizes.
+- Saved frame sizes for unvisited cameras are retained. Only a successful image load for that same camera updates its dimensions; saving a different camera must not replace them with catalog defaults.
 - **Detect vehicles** crops to include polygons, blacks out exclusion polygons, and overlays only countable returned boxes. Use **Clear detections** to remove the active overlay.
+- **Crop preview** uses the polygons last persisted by **Save**, not browser drafts. It shows the exact acquired source alongside the native-scale masked/rotated crop, dimensions, rotation, and lane IDs. It does not invoke YOLO or OpenAI and does not require a model key.
+- A saved/live dimension mismatch remains a validation error, with both sizes and a **Refresh image → Save** recovery message. The preview never silently rescales polygons or bypasses the geometry check.
+- Disconnected masked regions are cropped and rotated individually, then packed with small gutters when that reduces final annotated image area. Preview and AI history show per-region rotations and source/output bounds; touching lanes and split-lane IDs retain their original identity. No region is downsampled.
+- Crop outlines retain both colors along shared or coincident lane boundaries. Only thin boundary ink is drawn inside the target mask when necessary; lane interiors are not filled or shaded.
+- The **AI** tab runs one immediate isolated iteration of the server camera loop. It requires the dedicated server camera key, explicit model, and preprocessor configuration but does not require automatic scheduling to be enabled. Clicking **Run** can incur provider charges.
+- AI history retains source/prepared images, exact submitted requests, sanitized responses, classifications, and combined lane state across reloads and development-server restarts. Later runs reuse this separate diagnostic state. **Reset history** requires typed confirmation and removes only diagnostic evidence/state; it does not reset scheduled or public detector results.
 - Benchmark mode loads immutable test or control frames from `benchmarks/camera-detection`.
 - Each benchmark polygon can be labeled `empty`, `minority_full`, `majority_full`, or `full` and saved to `benchmarks/camera-detection/labels.json`.
 - **All empty** speeds up negative-control labeling without creating vehicle counts.
@@ -74,9 +87,9 @@ shared/data/camera-detection-areas.json
 6. Click **Draw polygon**.
 7. Click around the exact boundary.
 8. Click **Finish**. Adding a polygon marks the camera reviewed.
-9. To change a saved polygon, click it in the image or click **Edit** on its card. Drag points, click an edge to add a point, or select a point and click **Delete point**. Shift-clicking a point also deletes it when the polygon has more than 3 points. Change Occupancy/Exclusion, type, id, or label, then click **Apply details**.
+9. To change a saved polygon, click it in the image or click **Edit** on its card. Drag points, hold **Ctrl** during a drag to track the nearest different-colored polygon edge or vertex, click an edge to add a point, or select a point and click **Delete point**. Shift-clicking a point also deletes it when the polygon has more than 3 points. Change Occupancy/Exclusion, type, id, or label, then click **Apply details**.
 10. Repeat. You can add multiple polygons per camera.
-11. Click **Save JSON**. This overwrites `shared/data/camera-detection-areas.json`.
+11. Click **Save** and wait for **Saved**. This writes `shared/data/camera-detection-areas.json` on the server. If saving fails, browser drafts and backup controls remain available; use **Retry save** after resolving the error.
 
 ## Benchmark labeling workflow
 
@@ -101,4 +114,4 @@ shared/data/camera-detection-areas.json
 
 ## Note
 
-If you open `index.html` directly as a file, browsers block silent overwrites. Use a linked development route or `run-annotator.sh` for **Save JSON** to overwrite the app data file.
+If you open `index.html` directly as a file, browsers block silent overwrites. Use a linked development route or `run-annotator.sh` for **Save** to overwrite the app data file.

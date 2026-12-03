@@ -1,3 +1,4 @@
+import type { JsonObject, JsonValue } from "./json";
 import type { SupporterSummary } from "./supporter";
 
 export type AlertSubscriptionChannel =
@@ -30,9 +31,11 @@ export interface AppMetadata {
   fcmToken?: string | null;
 }
 
-export type UserMetadata = Record<string, unknown>;
+export type UserMetadata = JsonObject;
 
-export interface CurrentUser extends Record<string, unknown> {
+export interface CurrentUser {
+  [key: string]:
+    AppMetadata | JsonValue | string[] | SupporterSummary | undefined;
   app_metadata?: AppMetadata;
   favoriteRouteIds?: string[];
   supporter?: SupporterSummary;
@@ -40,18 +43,18 @@ export interface CurrentUser extends Record<string, unknown> {
   user_metadata?: UserMetadata;
 }
 
-export interface UserUpdatePayload extends Record<string, unknown> {
+export interface UserUpdatePayload {
   app_metadata?: AppMetadata;
   favoriteRouteIds?: string[];
 }
 
 export const ACCOUNT_DELETION_CONFIRMATION = "DELETE";
 
-export interface AccountDeletionPayload extends Record<string, unknown> {
+export interface AccountDeletionPayload {
   confirmation: string;
   continuingBillingAcknowledged?: boolean;
 }
 
-export interface AccountDeletionResult extends Record<string, unknown> {
+export interface AccountDeletionResult {
   status: "complete";
 }

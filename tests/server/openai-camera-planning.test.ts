@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   aggregateOpenaiCameraLanes,
+  buildOpenaiCameraDefinitions,
   getOpenaiCameraDefinitions,
   getOpenaiCameraQueueEvidence,
   getOpenaiCameraSlot,
@@ -12,6 +13,8 @@ import type {
   OpenaiCameraImageResult,
   OpenaiCameraOccupancy,
 } from "../../server/lib/openaiCameraTypes";
+import type { CameraDetectionAreasConfig } from "../../shared/contracts/cameraDetection";
+import detectionData from "../../shared/data/camera-detection-areas.json";
 
 // build visible annotated sections
 const image = (
@@ -63,7 +66,11 @@ describe("OpenAI camera planning", () => {
       definitions.find(({ cameraId }) => cameraId === "9944")
     ).toBeUndefined();
     const holding = definitions.find(({ cameraId }) => cameraId === "9166")!;
-    expect(holding.physicalLanes).toHaveLength(7);
+    // pin the known pairs independently of editable single sections
+    const grouped = holding.physicalLanes.filter(
+      ({ sectionIds }) => sectionIds.length > 1
+    );
+    expect(grouped).toHaveLength(7);
     expect(
       holding.physicalLanes.find(({ laneId }) => laneId.endsWith("_6"))
     ).toEqual({
@@ -73,11 +80,57 @@ describe("OpenAI camera planning", () => {
         "clinton_clinton_terminal_queue_lane_6",
       ],
     });
+    const groupedSections = new Set(
+      grouped.flatMap(({ sectionIds }) => sectionIds)
+    );
+    // preserve every separately annotated section that has no explicit pairing
+    expect(
+      holding.physicalLanes.filter(({ sectionIds }) => sectionIds.length === 1)
+    ).toEqual(
+      detectionData.cameras["9166"].allowedAreas
+        .filter(({ id }) => !groupedSections.has(id))
+        .map(({ id }) => ({ laneId: id, sectionIds: [id] }))
+    );
     const paired = definitions.filter(({ cameraId }) =>
       ["9394", "9728"].includes(cameraId)
     );
     expect(paired[0].markerId).toBe(paired[1].markerId);
   });
+
+  // build request-fresh definitions without changing the scheduled wrapper
+  it("builds definitions from an explicit config and metadata snapshot", () => {
+    const config = structuredClone(
+      detectionData
+    ) as unknown as CameraDetectionAreasConfig;
+    const cameraId = config.cameraIds.find(
+      (id) =>
+        config.cameras[id].reviewed &&
+        config.cameras[id].detectionEnabled !== false &&
+        config.cameras[id].allowedAreas.length > 0
+    )!;
+    config.cameraIds = [cameraId];
+    const definitions = buildOpenaiCameraDefinitions(config, {
+      [cameraId]: { orderFromTerminal: 123 },
+    });
+
+    expect(definitions).toHaveLength(1);
+    expect(definitions[0]).toMatchObject({ cameraId, order: 123 });
+  });
+
+  // require explicit review rather than truthy or missing flags
+  it.each([false, undefined, null, 1, "true"])(
+    "skips camera definitions with reviewed=%s",
+    (reviewed) => {
+      const config = structuredClone(
+        detectionData
+      ) as unknown as CameraDetectionAreasConfig;
+      const { cameraId } = getOpenaiCameraDefinitions()[0];
+      config.cameraIds = [cameraId];
+      Object.assign(config.cameras[cameraId], { reviewed });
+
+      expect(buildOpenaiCameraDefinitions(config)).toEqual([]);
+    }
+  );
 
   const values: OpenaiCameraOccupancy[] = ["empty", "low", "high", "full"];
   const expected = [

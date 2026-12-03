@@ -46,6 +46,41 @@ describe("server lifecycle", () => {
     expect(task).not.toHaveBeenCalled();
   });
 
+  it("aborts and awaits tracked abortable tasks during drain", async () => {
+    const registry = new BackgroundRegistry();
+    let release = () => undefined;
+    const task = vi.fn(
+      (signal: AbortSignal) =>
+        new Promise<void>((resolve) => {
+          // settle only after observing the drain signal
+          signal.addEventListener("abort", () => {
+            release = resolve;
+            resolve();
+          });
+        })
+    );
+
+    const running = registry.runAbortableTask(task);
+    await expect(registry.stop(Date.now() + 1_000)).resolves.toBe(true);
+    release();
+
+    await expect(running).resolves.toBeUndefined();
+    expect(task).toHaveBeenCalledOnce();
+    expect(task.mock.calls[0][0].aborted).toBe(true);
+  });
+
+  it("does not invoke abortable task factories after drain starts", async () => {
+    const registry = new BackgroundRegistry();
+    const task = vi.fn(() => Promise.resolve("started"));
+
+    await registry.stop(Date.now() + 1_000);
+
+    await expect(registry.runAbortableTask(task)).rejects.toThrow(
+      "server_draining"
+    );
+    expect(task).not.toHaveBeenCalled();
+  });
+
   it("marks unready first and preserves shutdown ordering", async () => {
     const events: string[] = [];
     const readiness = ready();

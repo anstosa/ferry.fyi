@@ -1,0 +1,17 @@
+case	method	path	cache_state	cache_age	provider_state	save_state	store_find_calls	provider_calls	warm_calls	save_calls	status	x_robots_tag	body_kind	envelope
+invalid-missing	GET	/api/fares/catalog	unused	-	unused	unused	0	0	0	0	200	-	invalid-request	route
+invalid-date	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=invalid	unused	-	unused	unused	0	0	0	0	200	-	invalid-request	route
+javascript-normalized-date	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-02-30&roundTrip=true	hit	0	unused	unused	1	0	0	0	200	-	current-cache	route
+fresh-cache-hit	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	21599	unused	unused	1	0	0	0	200	-	current-cache	route
+cache-warm-boundary	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	21600	unused	unused	1	0	1	0	200	-	current-cache	route
+stale-cache-edge	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	604800	unused	unused	1	0	1	0	200	-	current-cache	route
+expired-cache-miss	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	604801	catalog	ok	1	1	0	1	200	-	current-provider	route
+future-cache-miss	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	-1	catalog	ok	1	1	0	1	200	-	current-provider	route
+cold-cache-miss	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	catalog	ok	1	1	0	1	200	-	current-provider	route
+cache-read-failed	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	error	-	catalog	ok	1	1	0	1	200	-	current-provider	route
+cache-save-failed	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	catalog	error	1	1	0	1	200	-	current-provider	route
+policy-unavailable	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	policy	unused	1	1	0	0	200	-	policy	route
+upstream-unavailable	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	upstream	unused	1	1	0	0	200	-	unavailable	route
+provider-failed	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	error	unused	1	1	0	0	500	noindex, noarchive	internal-error	error-handler
+no-fare-provider	GET	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	miss	-	no-fare	ok	2	2	0	1	200	-	no-fare	route
+catalog-head	HEAD	/api/fares/catalog?departingTerminalId=16&arrivingTerminalId=21&tripDate=2026-07-20&roundTrip=true	hit	0	unused	unused	1	0	0	0	200	-	current-cache	route

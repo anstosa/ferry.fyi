@@ -173,7 +173,6 @@ describe("client SSR document bootstrap", () => {
     const loadBrowserPhase = vi.fn(() =>
       Promise.resolve({
         BrowserPhase: () => React.createElement("main", null, "Browser phase"),
-        preloadBrowserRoute: () => Promise.resolve(),
       })
     );
 
@@ -486,10 +485,6 @@ describe("client SSR document bootstrap", () => {
             hostProfile: "ferry.fyi" | "howmanyboats.today";
             suspendInitialRoute: boolean;
           }>;
-          preloadBrowserRoute: (
-            pathname: string,
-            hostProfile: "ferry.fyi" | "howmanyboats.today"
-          ) => Promise<void>;
         }) => void)
       | undefined;
     const browserPhase = new Promise<{
@@ -497,10 +492,6 @@ describe("client SSR document bootstrap", () => {
         hostProfile: "ferry.fyi" | "howmanyboats.today";
         suspendInitialRoute: boolean;
       }>;
-      preloadBrowserRoute: (
-        pathname: string,
-        hostProfile: "ferry.fyi" | "howmanyboats.today"
-      ) => Promise<void>;
     }>((resolve) => {
       resolveBrowserPhase = resolve;
     });
@@ -528,6 +519,8 @@ describe("client SSR document bootstrap", () => {
     const base = document.createElement("base");
     base.href = "https://ferry.fyi/callback?code=base-canary&state=base-state";
     document.head.append(base);
+    // preload the path without reading the callback query
+    const preloadRoute = vi.fn(() => Promise.resolve());
     let baseUriReads = 0;
     Object.defineProperty(document, "baseURI", {
       configurable: true,
@@ -546,12 +539,17 @@ describe("client SSR document bootstrap", () => {
           documentMode: "callback",
           loadBrowserPhase: () => browserPhase,
           location,
+          preloadRoute,
           runtime: "browser",
         })
       );
     });
     expect(container.querySelector("main[aria-busy=true]")).not.toBeNull();
     expect(fullUrlRead).toBe(false);
+    expect(preloadRoute).toHaveBeenCalledExactlyOnceWith(
+      "/callback",
+      "ferry.fyi"
+    );
     expect(baseUriReads).toBe(0);
     expect(container.innerHTML).not.toContain("base-canary");
     expect(container.innerHTML).not.toContain("base-state");
@@ -565,11 +563,6 @@ describe("client SSR document bootstrap", () => {
             "data-browser-phase": href.includes("canary") ? "true" : "false",
             "data-host-profile": hostProfile,
           });
-        },
-        preloadBrowserRoute: (pathname, hostProfile) => {
-          expect(pathname).toBe("/callback");
-          expect(hostProfile).toBe("ferry.fyi");
-          return Promise.resolve();
         },
       });
       await browserPhase;
@@ -589,19 +582,20 @@ describe("client SSR document bootstrap", () => {
       failure: "loading the browser module",
       loadBrowserPhase: () =>
         Promise.reject(new Error("browser module unavailable")),
+      preloadRoute: () => Promise.resolve(),
     },
     {
       failure: "preloading the browser route",
       loadBrowserPhase: () =>
         Promise.resolve({
           BrowserPhase: () => React.createElement("main"),
-          preloadBrowserRoute: () =>
-            Promise.reject(new Error("browser route unavailable")),
         }),
+      preloadRoute: () =>
+        Promise.reject(new Error("browser route unavailable")),
     },
   ])(
     "keeps the recovery shell and reports a diagnostic after $failure fails",
-    async ({ loadBrowserPhase }) => {
+    async ({ loadBrowserPhase, preloadRoute }) => {
       const diagnostic = vi.fn();
       const removeDiagnosticSink =
         installClientRenderDiagnosticSink(diagnostic);
@@ -614,6 +608,7 @@ describe("client SSR document bootstrap", () => {
           React.createElement(InitialDocumentApp, {
             documentMode: "failure",
             loadBrowserPhase,
+            preloadRoute,
             runtime: "browser",
           })
         );

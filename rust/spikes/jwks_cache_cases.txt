@@ -1,0 +1,116 @@
+# cold callers share one successful fetch
+case cold_coalesce_success
+at 0
+get 1 *
+get 2 1
+ok 1
+
+# cold callers share a failure and the next caller retries
+case cold_coalesce_failure_retry
+at 0
+get 1 *
+get 2 *
+fail
+get 3 *
+ok 2
+
+# a missing key refreshes at the exact cooldown boundary and replaces the set
+case cooldown_and_replacement
+at 0
+get 1 *
+ok 1
+at 29999
+get 2 2
+at 30000
+get 3 2
+ok 2
+get 4 1
+
+# freshness holds immediately before expiry and reloads at exact expiry
+case freshness_boundary
+at 0
+get 1 *
+ok 1
+at 599999
+get 2 *
+at 600000
+get 3 *
+ok 2
+
+# warm readers continue on the published set while misses join one refresh
+case warm_readers_and_joiners
+at 0
+get 1 *
+ok 1
+at 30000
+get 2 2
+get 3 1
+get 4 2
+ok 2
+
+# expired cached keys are withheld through failure and the next request retries
+case expired_failure_no_stale
+at 0
+get 1 *
+ok 1
+at 600000
+get 2 1
+get 3 *
+fail
+get 4 *
+ok 2
+
+# an empty successful set is negatively held until cooldown expires
+case empty_negative_hold
+at 0
+get 1 *
+empty
+get 2 *
+at 29999
+get 3 *
+at 30000
+get 4 *
+ok 3
+
+# freshness starts when a delayed successful fetch completes
+case completion_timestamp
+at 0
+get 1 *
+at 599999
+ok 1
+at 1199998
+get 2 *
+at 1199999
+get 3 *
+ok 2
+
+# a backward wall remains inside the original cooldown window
+case backward_wall
+at 100000
+get 1 *
+ok 1
+at 50000
+get 2 2
+at 129999
+get 3 2
+at 130000
+get 4 2
+ok 2
+
+# rejections other than no-match do not trigger refresh
+case non_matching_error_boundary
+at 0
+get 1 *
+ok 1
+at 30000
+get 2 !
+get 3 1
+
+# malformed fetched data fails every cold waiter and remains retryable
+case invalid_retry
+at 0
+get 1 *
+get 2 *
+invalid
+get 3 *
+ok 4

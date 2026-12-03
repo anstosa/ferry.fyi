@@ -405,7 +405,7 @@ describe("bulletin hydration seed", () => {
 
     expect(container.textContent).toContain(fresh.title);
     expect(container.textContent).not.toContain("Service alerts unavailable");
-    expect(container.textContent).not.toContain("Could not refresh alerts");
+    expect(document.body.textContent).not.toContain("Could not refresh alerts");
     expect(freshness?.getAttribute("aria-busy")).toBe("false");
     expect(freshness?.disabled).toBe(false);
     expect(onTerminalRefresh).toHaveBeenCalledExactlyOnceWith(manual);
@@ -472,10 +472,10 @@ describe("bulletin hydration seed", () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain(
+    expect(document.querySelector(".alert")?.textContent).toContain(
       "Could not refresh alerts. Current WSF alert status is unavailable."
     );
-    expect(container.textContent).not.toContain("Showing saved data");
+    expect(document.body.textContent).not.toContain("Showing saved data");
     consoleError.mockRestore();
   });
 

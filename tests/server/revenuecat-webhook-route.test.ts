@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 import express from "express";
 import request from "supertest";
@@ -120,6 +120,88 @@ describe("RevenueCat webhook route", () => {
         eventId: "event-route-1",
       }),
       expect.stringMatching(/^[0-9a-f]{64}$/)
+    );
+  });
+
+  // keep the durable follow-up unresolved while the transport acknowledges it
+  it("acknowledges before deferred reconciliation resolves and dispatches its durable event once", async () => {
+    const timestamp = Math.floor(Date.now() / 1_000);
+    const body = JSON.stringify({
+      event: {
+        app_user_id: "7b16dbdb-d7dd-4eec-9ddf-cce74ce379db",
+        environment: "PRODUCTION",
+        event_timestamp_ms: Date.now(),
+        id: "event-deferred-1",
+        type: "TEST",
+      },
+    });
+    const deferredProcessing = Promise.withResolvers<void>();
+    supporter.ingestRevenueCatWebhook.mockResolvedValueOnce({
+      duplicate: false,
+      eventId: "event-deferred-1",
+    });
+    supporter.processRevenueCatWebhookEvent.mockReturnValueOnce(
+      deferredProcessing.promise
+    );
+
+    try {
+      const response = await request(createApp())
+        .post("/api/supporter/revenuecat/webhook/production")
+        .set("Authorization", AUTHORIZATION)
+        .set("Content-Type", "application/json")
+        .set("X-RevenueCat-Webhook-Signature", signBody(body, timestamp))
+        .send(body)
+        .expect(200);
+
+      expect(response.body).toEqual({ duplicate: false, received: true });
+      await vi.waitFor(() => {
+        expect(
+          supporter.processRevenueCatWebhookEvent
+        ).toHaveBeenCalledExactlyOnceWith("event-deferred-1");
+      });
+    } finally {
+      deferredProcessing.resolve();
+    }
+  });
+
+  // distinguish signed bytes from equivalent parsed json on the sandbox route
+  it("authenticates the exact sandbox bytes without accepting reserialization", async () => {
+    const timestamp = Math.floor(Date.now() / 1_000);
+    const body = JSON.stringify({
+      event: {
+        app_user_id: "7b16dbdb-d7dd-4eec-9ddf-f8cd47eb6615",
+        environment: "SANDBOX",
+        event_timestamp_ms: Date.now(),
+        id: "event-sandbox-1",
+        type: "TEST",
+      },
+    });
+    const signature = signBody(body, timestamp);
+    const app = createApp();
+    const path = "/api/supporter/revenuecat/webhook/sandbox";
+
+    await request(app)
+      .post(path)
+      .set("Authorization", AUTHORIZATION)
+      .set("Content-Type", "application/json")
+      .set("X-RevenueCat-Webhook-Signature", signature)
+      .send(` ${body}`)
+      .expect(401, { error: "invalid_webhook_signature" });
+    expect(supporter.ingestRevenueCatWebhook).not.toHaveBeenCalled();
+
+    await request(app)
+      .post(path)
+      .set("Authorization", AUTHORIZATION)
+      .set("Content-Type", "application/json")
+      .set("X-RevenueCat-Webhook-Signature", signature)
+      .send(body)
+      .expect(200, { duplicate: false, received: true });
+    expect(supporter.ingestRevenueCatWebhook).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        environment: "sandbox",
+        eventId: "event-sandbox-1",
+      }),
+      createHash("sha256").update(body).digest("hex")
     );
   });
 });

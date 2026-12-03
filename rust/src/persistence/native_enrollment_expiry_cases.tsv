@@ -1,0 +1,12 @@
+active	1001	-	7	-	ok:false:7	generation
+equal	1000	-	7	-	ok:true:8	expiry,generation,advance:8
+past	999	-	41	-	ok:true:42	expiry,generation,advance:42
+already	1000	0	7	-	ok:false:7	generation
+active-observed	1001	9	7	-	ok:false:7	generation
+invalid-active	1001	-	invalid	-	invalid	generation
+invalid-new	1000	-	invalid	-	invalid	expiry,generation
+max-new	1000	-	9007199254740991	-	exhausted	expiry,generation
+max-repeat	999	9	9007199254740991	-	ok:false:9007199254740991	generation
+last-valid-increment	999	-	9007199254740990	-	ok:true:9007199254740991	expiry,generation,advance:9007199254740991
+expiry-failure	999	-	7	expiry	expiry-failed	expiry
+advance-failure	999	-	7	advance	advance-failed	expiry,generation,advance:8

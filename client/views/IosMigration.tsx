@@ -16,6 +16,7 @@ import { getSeoMetadata } from "shared/lib/seo";
 import { AuthPageShell } from "~/components/AuthPageShell";
 import { SeoHelmet } from "~/components/SeoHelmet";
 import { ApiError, get, post } from "~/lib/api";
+import { loginWithAppFlow } from "~/lib/auth";
 import { useRequiredAuth0 } from "~/lib/auth0";
 import {
   createAuth0DatabaseAccount,
@@ -51,6 +52,7 @@ export const IosMigration = (): ReactElement => {
     getAccessTokenWithPopup,
     isAuthenticated,
     isLoading,
+    loginWithPopup,
     loginWithRedirect,
   } = useRequiredAuth0();
   const { platform } = useAppRenderContext();
@@ -103,12 +105,16 @@ export const IosMigration = (): ReactElement => {
   // forced google login
   const authenticateGoogle = async (): Promise<void> => {
     setError(undefined);
-    await loginWithRedirect({
-      appState: { redirectPath: "/ios" },
-      authorizationParams: {
-        connection: AUTH0_GOOGLE_CONNECTION,
-        max_age: 0,
-        prompt: "login",
+    await loginWithAppFlow({
+      loginWithPopup,
+      loginWithRedirect,
+      options: {
+        appState: { redirectPath: "/ios" },
+        authorizationParams: {
+          connection: AUTH0_GOOGLE_CONNECTION,
+          max_age: 0,
+          prompt: "login",
+        },
       },
     });
   };

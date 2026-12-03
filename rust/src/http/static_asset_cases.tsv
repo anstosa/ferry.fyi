@@ -1,0 +1,38 @@
+conditional-absent	200	GET	"slot"	NOW	-	-	-	-	-	-	-
+if-match-exact	200	GET	"slot"	NOW	"slot"	-	-	-	-	-	-
+if-match-list	200	GET	"slot"	NOW	"other",  "slot" 	-	-	-	-	-	-
+if-match-no-match	200	GET	"slot"	NOW	"other"	-	-	-	-	-	-
+if-match-wildcard	200	GET	"slot"	NOW	*	-	-	-	-	-	-
+if-match-wildcard-missing-tag	200	GET	-	NOW	*	-	-	-	-	-	-
+if-match-wildcard-space	200	GET	"slot"	NOW	 * 	-	-	-	-	-	-
+if-match-weak-request	200	GET	"slot"	NOW	W/"slot"	-	-	-	-	-	-
+if-match-weak-response	200	GET	W/"slot"	NOW	"slot"	-	-	-	-	-	-
+if-match-tab-is-not-token-trim	200	GET	"slot"	NOW	TAB-MATCH	-	-	-	-	-	-
+if-match-before-unmodified	200	GET	"slot"	NOW	"slot"	PREV	-	-	-	-	-
+if-match-failure-before-fresh	200	GET	"slot"	NOW	"other"	NEXT	"slot"	-	-	bytes=80-	-
+unmodified-same	200	GET	"slot"	NOW	-	NOW	-	-	-	-	-
+unmodified-old	200	GET	"slot"	NOW	-	PREV	-	-	-	bytes=0-1	-
+unmodified-missing	200	GET	"slot"	-	-	NOW	-	-	-	-	-
+unmodified-invalid	200	GET	"slot"	NOW	-	INVALID	-	-	-	-	-
+none-match-star-missing	200	GET	-	-	-	-	*	-	-	-	-
+none-match-list	200	GET	"slot"	NOW	-	-	"other", W/"slot"	-	-	-	-
+none-match-over-date	200	GET	"slot"	NOW	-	-	"other"	NEXT	-	-	-
+none-match-empty-to-date	200	GET	"slot"	NOW	-	-	EMPTY	NEXT	-	-	-
+none-match-missing-etag	200	GET	-	NOW	-	-	"slot"	NEXT	-	-	-
+modified-same	200	GET	"slot"	NOW	-	-	-	NOW	-	-	-
+modified-newer-client	200	GET	"slot"	NOW	-	-	-	NEXT	-	-	-
+modified-stale-client	200	GET	"slot"	NOW	-	-	-	PREV	-	-	-
+modified-invalid	200	GET	"slot"	NOW	-	-	-	INVALID	-	-	-
+modified-missing-response	200	GET	"slot"	-	-	-	-	NOW	-	-	-
+fresh-before-unsat-range	200	GET	"slot"	NOW	-	-	"slot"	-	-	bytes=50-	-
+fresh-head-before-range	200	HEAD	"slot"	NOW	-	-	"slot"	-	-	bytes=0-1	-
+force-reload-partial	200	GET	"slot"	NOW	-	-	"slot"	-	max-age=1, no-cache , public	bytes=0-1	-
+force-reload-head	200	HEAD	"slot"	NOW	-	-	"slot"	-	no-cache	bytes=0-1	-
+force-reload-unsat	200	GET	"slot"	NOW	-	-	"slot"	-	no-cache	bytes=50-	-
+conditional-no-cache-case	200	GET	"slot"	NOW	-	-	"slot"	-	No-Cache	-	-
+conditional-no-cache-value	200	GET	"slot"	NOW	-	-	"slot"	-	no-cache="field"	-	-
+range-stale-after-preconditions	200	GET	"slot"	NOW	"slot"	-	"other"	-	-	bytes=0-1	"other"
+not-cacheable	404	GET	"slot"	NOW	-	-	"slot"	-	-	-	-
+not-cacheable-failed-precondition	404	GET	"slot"	NOW	"other"	-	"slot"	-	-	-	-
+not-cacheable-partial	404	GET	"slot"	NOW	-	-	"slot"	-	-	bytes=0-1	-
+already-304-fresh	304	GET	"slot"	NOW	-	-	"slot"	-	-	bytes=0-1	-

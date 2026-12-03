@@ -24,11 +24,12 @@
       --benchmark-dock-clearance: 120px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    html { height: 100%; overflow: hidden; }
+    body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
     button, select, input, textarea { font: inherit; }
     button { cursor: pointer; }
     button:disabled { cursor: not-allowed; opacity: .42; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: #0c1424; }
+    header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: #0c1424; }
     .title-lockup { min-width: 0; }
     .eyebrow { display: block; margin-bottom: 2px; color: #79a2ff; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
@@ -41,17 +42,31 @@
     .route-switcher { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #080e1a; }
     .route-switcher a { padding: 6px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; }
     body[data-tool-mode="editor"] .route-switcher a[data-mode="editor"],
-    body[data-tool-mode="benchmark"] .route-switcher a[data-mode="benchmark"],
+    body[data-tool-mode="ai"] .route-switcher a[data-mode="ai"],
+      body[data-tool-mode="benchmark"] .route-switcher a[data-mode="benchmark"],
     body[data-tool-mode="capture"] .route-switcher a[data-mode="capture"] { background: var(--panel-raised); color: white; box-shadow: inset 0 0 0 1px #31425e; }
-    main { display: grid; grid-template-columns: 304px minmax(0, 1fr); min-height: calc(100vh - 68px); }
-    aside { min-width: 0; padding: 12px; border-right: 1px solid var(--line); background: #0d1524; overflow: auto; }
-    section { min-width: 0; padding: 14px 16px 24px; overflow: auto; }
+    main { display: grid; flex: 1; grid-template-columns: 304px minmax(0, 1fr); min-height: 0; overflow: hidden; }
+    aside { min-width: 0; min-height: 0; padding: 12px; border-right: 1px solid var(--line); background: #0d1524; overflow: auto; overscroll-behavior: contain; }
+    section { min-width: 0; min-height: 0; padding: 14px 16px 24px; overflow: auto; overscroll-behavior: contain; }
+    #cameraPanel { height: 100%; }
+    body[data-tool-mode="editor"] #cameraPanel,
+    body[data-tool-mode="benchmark"] #cameraPanel { display: flex; flex-direction: column; overflow: hidden; }
+    .workspace-head, .status-line, .benchmark-panel, .crop-preview-panel { flex-shrink: 0; }
     .panel-card, details { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
     .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .inspector-head h2 { margin: 0; font-size: 14px; }
     .save-stack { display: flex; align-items: center; gap: 7px; }
-    .save-indicator { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgb(24 168 117 / 14%); }
-    .save-indicator[data-state="error"] { background: var(--danger); box-shadow: 0 0 0 3px rgb(224 82 96 / 14%); }
+    #saveBtn { min-width: 86px; }
+    #saveBtn[data-state="saving"] { opacity: .8; }
+    #saveBtn[data-state="saving"] .icon { animation: benchmark-labeler-spin .7s linear infinite; }
+    #saveBtn[data-state="saved"] { background: #222e42; color: #8bdcb9; opacity: 1; }
+    #saveBtn[data-state="error"] { border-color: rgb(224 82 96 / 45%); background: rgb(224 82 96 / 14%); color: #ffb7be; }
+    #saveStatus { margin-bottom: 10px; overflow-wrap: anywhere; }
+    #saveStatus[data-state="dirty"] { color: #facc15; }
+    #saveStatus[data-state="error"] { color: #ffb7be; }
+    @media (prefers-reduced-motion: reduce) {
+      #saveBtn[data-state="saving"] .icon { animation: none; }
+    }
     .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); color: var(--muted); font-size: 10px; }
     .metric { min-width: 0; padding: 8px 9px; background: var(--panel); }
     .metric b { display: block; color: var(--text); font-size: 14px; }
@@ -127,16 +142,15 @@
     .workspace-actions { display: flex; align-items: center; gap: 5px; flex: none; }
     .status-line { display: flex; align-items: center; gap: 7px; min-height: 28px; margin-bottom: 9px; color: var(--muted); font-size: 10px; }
     .status-line::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #5f718d; }
-    .benchmark-panel { margin-bottom: 10px; padding: 10px; border: 1px solid #5847b9; border-radius: var(--radius); background: linear-gradient(135deg, #181839, #191432); }
+    .benchmark-panel { max-height: min(32%, 230px); margin-bottom: 10px; padding: 10px; border: 1px solid #5847b9; border-radius: var(--radius); overflow: auto; background: linear-gradient(135deg, #181839, #191432); }
     body:not([data-tool-mode="benchmark"]) .benchmark-panel { display: none; }
     body[data-tool-mode="benchmark"] .mode-editor-only { display: none; }
     body[data-tool-mode="benchmark"] #prevBtn,
     body[data-tool-mode="benchmark"] #nextBtn,
     body[data-tool-mode="benchmark"] #refreshImageBtn { display: none; }
     body[data-tool-mode="benchmark"] canvas { cursor: pointer; }
-    .benchmark-labeler { position: fixed; z-index: 85; right: 8px; bottom: 8px; left: 312px; display: grid; grid-template-columns: minmax(180px, .8fr) minmax(420px, 1.5fr); gap: 10px; align-items: center; margin: 0; padding: 10px; border: 1px solid #806df0; border-radius: 10px; background: rgb(20 18 53 / 96%); box-shadow: 0 10px 28px rgb(0 0 0 / 30%); backdrop-filter: blur(12px); }
-    body[data-tool-mode="benchmark"] section { padding-right: 8px; padding-bottom: 0; padding-left: 8px; }
-    body[data-tool-mode="benchmark"] section::after { content: ""; display: block; height: var(--benchmark-dock-clearance); }
+    .benchmark-labeler { position: fixed; z-index: 85; right: 8px; bottom: 8px; left: 312px; display: grid; grid-template-columns: minmax(180px, .8fr) minmax(420px, 1.5fr); gap: 10px; align-items: center; max-height: 30dvh; margin: 0; padding: 10px; border: 1px solid #806df0; border-radius: 10px; overflow: auto; background: rgb(20 18 53 / 96%); box-shadow: 0 10px 28px rgb(0 0 0 / 30%); backdrop-filter: blur(12px); }
+    body[data-tool-mode="benchmark"] section { padding-right: 8px; padding-bottom: var(--benchmark-dock-clearance); padding-left: 8px; }
     body[data-tool-mode="benchmark"] .canvas-bar { min-height: 32px; padding: 2px 6px; }
     body[data-tool-mode="benchmark"] .zoom-controls button { min-height: 26px; padding: 2px 7px; }
     body[data-tool-mode="benchmark"] .canvas-shell { width: calc(100% + 16px); margin-right: -8px; margin-left: -8px; border-right: 0; border-left: 0; border-radius: 0; }
@@ -205,16 +219,294 @@
     .capture-run-actions { display: flex; align-items: flex-start; gap: 4px; }
     .capture-run-actions button { min-height: 30px; padding: 4px 7px; font-size: 10px; }
     .capture-log { grid-column: 1 / -1; margin: 0; padding: 6px; border-radius: 6px; overflow: auto; background: #050b11; color: #9eb0c3; font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
-    .canvas-shell { border: 1px solid var(--line); border-radius: 12px; background: #080d17; overflow: hidden; }
+    body:not([data-tool-mode="ai"]) .ai-panel {
+        display: none;
+      }
+      body[data-tool-mode="ai"] main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      body[data-tool-mode="ai"] aside,
+      body[data-tool-mode="ai"] .camera-workspace-only,
+      body[data-tool-mode="ai"] .inspector-menu-button {
+        display: none;
+      }
+      .ai-panel {
+        margin-bottom: 10px;
+        border: 1px solid #315b68;
+        border-radius: var(--radius);
+        background: #0d1828;
+      }
+      .ai-page-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 14px;
+        border-bottom: 1px solid #315b68;
+      }
+      .ai-page-head h2 {
+        margin: 2px 0 3px;
+        color: #e7fbff;
+        font-size: 18px;
+      }
+      .ai-page-head p {
+        max-width: 760px;
+        font-size: 11px;
+      }
+      .ai-actions {
+        display: flex;
+        flex: none;
+        gap: 7px;
+      }
+      .ai-body {
+        padding: 10px;
+      }
+      .ai-readiness {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(120px, 1fr));
+        gap: 7px;
+      }
+      .ai-readiness-card {
+        min-width: 0;
+        padding: 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #0a1422;
+      }
+      .ai-readiness-card b {
+        display: block;
+        margin-bottom: 2px;
+        color: #e7f3f7;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .ai-readiness-card span {
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.4;
+      }
+      .ai-history-layout {
+        display: grid;
+        grid-template-columns: minmax(230px, 0.65fr) minmax(0, 1.35fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .ai-run-list,
+      .ai-run-detail {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #08111e;
+      }
+      .ai-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ai-section-head h3 {
+        margin: 0;
+        color: #dce8f6;
+        font-size: 12px;
+      }
+      .ai-runs {
+        display: grid;
+        gap: 5px;
+        padding: 7px;
+      }
+      .ai-run-button {
+        display: block;
+        width: 100%;
+        min-height: 0;
+        border-color: var(--line);
+        background: #101b2b;
+        color: #dce8f6;
+        padding: 8px;
+        text-align: left;
+      }
+      .ai-run-button[aria-pressed="true"] {
+        border-color: #577fd7;
+        background: #172b50;
+      }
+      .ai-run-button strong {
+        display: block;
+        font-size: 10px;
+        overflow-wrap: anywhere;
+      }
+      .ai-run-button span {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 550;
+        line-height: 1.35;
+      }
+      .ai-detail-body {
+        display: grid;
+        gap: 9px;
+        padding: 9px;
+      }
+      .ai-card {
+        min-width: 0;
+        padding: 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #0c1726;
+      }
+      .ai-card h4 {
+        margin: 0 0 5px;
+        color: #e9f2ff;
+        font-size: 11px;
+      }
+      .ai-card-meta {
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+      .ai-image-grid,
+      .crop-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 7px;
+      }
+      .ai-image-artifact,
+      .ai-artifact {
+        min-width: 0;
+      }
+      .ai-image-frame,
+      .crop-preview-frame {
+        min-width: 0;
+        margin: 0;
+        padding: 7px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #050c16;
+      }
+      .ai-image-frame img,
+      .crop-preview-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 360px;
+        object-fit: contain;
+        background: #020617;
+      }
+      .ai-image-frame figcaption,
+      .crop-preview-frame figcaption {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 9px;
+        overflow-wrap: anywhere;
+      }
+      .ai-artifact-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 6px;
+      }
+      .ai-artifact-row a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        border: 1px solid var(--line-strong);
+        border-radius: 7px;
+        color: #c8d8ee;
+        padding: 4px 7px;
+        font-size: 9px;
+        font-weight: 750;
+        text-decoration: none;
+      }
+      .ai-evidence {
+        max-height: 320px;
+        margin: 7px 0 0;
+        padding: 8px;
+        border: 1px solid #253654;
+        border-radius: 7px;
+        overflow: auto;
+        background: #030813;
+        color: #a9bdd8;
+        font:
+          9px/1.45 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .ai-empty {
+        padding: 18px;
+        color: var(--muted);
+        font-size: 10px;
+        text-align: center;
+      }
+      .crop-preview-panel {
+        margin-bottom: 10px;
+        padding: 10px;
+        border: 1px solid #315b68;
+        border-radius: var(--radius);
+        background: #0b1824;
+      }
+      .crop-preview-panel[hidden] {
+        display: none;
+      }
+      .crop-preview-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .crop-preview-head h3 {
+        margin: 0;
+        color: #e7fbff;
+        font-size: 12px;
+      }
+      .crop-preview-warning {
+        margin-top: 4px;
+        color: #ffcc80;
+        font-size: 9px;
+        line-height: 1.4;
+      }
+      .crop-preview-warning[data-match="true"] {
+        color: #8ee4bd;
+      }
+      dialog {
+        width: min(520px, calc(100vw - 28px));
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        background: #101827;
+        color: var(--text);
+        box-shadow: 0 24px 64px rgb(0 0 0 / 55%);
+      }
+      dialog::backdrop {
+        background: rgb(2 6 23 / 72%);
+      }
+      dialog h2 {
+        margin: 0 0 7px;
+        font-size: 16px;
+      }
+      dialog .button-row {
+        justify-content: flex-end;
+      }
+      .canvas-shell { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: #080d17; overflow: hidden; }
     .canvas-shell[data-pan-ready="true"] canvas { cursor: grab; }
     .canvas-shell[data-panning="true"] canvas { cursor: grabbing; }
-    .canvas-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 6px 8px 6px 11px; border-bottom: 1px solid var(--line); background: #101827; }
+    .canvas-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 6px 8px 6px 11px; border-bottom: 1px solid var(--line); background: #101827; }
     .zoom-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 3px; margin-left: auto; }
     .zoom-controls button { min-height: 28px; padding: 3px 8px; }
-    .canvas-viewport { aspect-ratio: 400 / 245; padding: 14px; overflow: auto; overscroll-behavior: contain; background-color: #070b13; background-image: linear-gradient(45deg, #0c1320 25%, transparent 25%), linear-gradient(-45deg, #0c1320 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0c1320 75%), linear-gradient(-45deg, transparent 75%, #0c1320 75%); background-position: 0 0, 0 8px, 8px -8px, -8px 0; background-size: 16px 16px; }
+    .canvas-viewport { flex: 1; min-width: 0; min-height: 0; padding: 14px; overflow: auto; overscroll-behavior: contain; background-color: #070b13; background-image: linear-gradient(45deg, #0c1320 25%, transparent 25%), linear-gradient(-45deg, #0c1320 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0c1320 75%), linear-gradient(-45deg, transparent 75%, #0c1320 75%); background-position: 0 0, 0 8px, 8px -8px, -8px 0; background-size: 16px 16px; }
     .canvas-wrap { display: block; position: relative; width: fit-content; max-width: none; margin: 0 auto; border: 1px solid #52617a; background: #020617; overflow: hidden; box-shadow: 0 12px 32px rgb(0 0 0 / 30%); }
     canvas { display: block; max-width: none; image-rendering: auto; cursor: crosshair; transform-origin: top left; touch-action: none; }
-    .poly-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
+    .vertex-magnifier { position: fixed; z-index: 90; width: min(162px, calc(100vw - 16px)); overflow: hidden; border: 1px solid #91a7c4; border-radius: 8px; background: #020617; box-shadow: 0 8px 24px rgb(0 0 0 / 55%); pointer-events: none; }
+    .vertex-magnifier[hidden] { display: none; }
+    .vertex-magnifier canvas { width: 100%; height: auto; image-rendering: pixelated; }
+    .vertex-magnifier-meta { padding: 5px 6px; color: #dce5f2; font-size: 10px; line-height: 12px; text-align: center; white-space: nowrap; }
+    .poly-list { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; max-height: min(24%, 160px); margin-top: 10px; overflow: auto; overscroll-behavior: contain; }
+    .crop-preview-panel { max-height: min(35%, 280px); overflow: auto; overscroll-behavior: contain; }
     .poly-list[hidden] { display: none; }
     .poly { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 9px; background: var(--panel); color: var(--muted); font-size: 10px; }
     .poly b { display: block; padding-right: 68px; color: #9ab8ff; font-size: 11px; }
@@ -226,6 +518,12 @@
       .benchmark-labeler { grid-template-columns: 1fr; }
       .benchmark-top { grid-template-columns: 1fr 2fr; }
       .benchmark-actions { grid-column: 1 / -1; }
+      body[data-tool-mode="benchmark"] .workspace-head { flex-direction: row; align-items: center; }
+      body[data-tool-mode="benchmark"] .workspace-head > div:first-child { flex: 1; min-width: 0; }
+    }
+    @media (max-height: 500px) and (max-width: 599px) {
+      .title-lockup { display: none; }
+      header nav { margin-top: 0; }
     }
     @media (max-width: 800px) {
       header { display: block; min-height: 0; padding: 11px 12px; }
@@ -236,7 +534,7 @@
       .route-switcher { flex: 1; }
       .route-switcher a { flex: 1; text-align: center; }
       main { display: block; min-height: 0; }
-      section { width: auto; padding: 10px; border: 0; overflow: visible; }
+      section { width: auto; padding: 10px; border: 0; overflow: auto; }
       aside { position: fixed; z-index: 100; top: 0; right: 0; bottom: 0; width: min(340px, calc(100vw - 34px)); padding: 12px; border: 0; border-left: 1px solid var(--line-strong); overflow: auto; background: #0d1524; box-shadow: -18px 0 46px rgb(0 0 0 / 48%); transform: translateX(105%); transition: transform 180ms ease; }
       body[data-inspector-open="true"] { overflow: hidden; }
       body[data-inspector-open="true"] aside { transform: translateX(0); }
@@ -253,7 +551,21 @@
       .capture-schedule { grid-template-columns: 1fr 1fr; }
       .capture-launch { align-items: stretch; flex-direction: column; }
       .capture-run { grid-template-columns: 1fr; }
-      .capture-run-actions { flex-wrap: wrap; }
+      .capture-run-actions { flex-wrap: wrap;
+        }
+        .ai-page-head {
+          display: block;
+        }
+        .ai-actions {
+          margin-top: 10px;
+        }
+        .ai-readiness {
+          grid-template-columns: 1fr 1fr;
+        }
+        .ai-history-layout,
+        .ai-image-grid,
+        .crop-preview-grid {
+          grid-template-columns: 1fr; }
       .canvas-viewport { padding: 8px; }
       .poly-list { grid-template-columns: 1fr; }
       .field-grid { grid-template-columns: 1fr; }
@@ -262,6 +574,25 @@
       button { min-height: 40px; }
       button.compact, .icon-button, .zoom-controls button { min-height: 36px; }
       .canvas-wrap { max-width: none; }
+    }
+    @media (max-height: 500px) {
+      header { min-height: 0; padding: 6px 12px; }
+      .eyebrow, .title-lockup p, .camera-meta { display: none; }
+      h1 { font-size: 14px; }
+      header nav { margin-top: 4px; }
+      .workspace-head { gap: 4px; margin-bottom: 6px; }
+      .camera-title { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+      .status-line { min-height: 18px; max-height: 24px; margin-bottom: 4px; overflow: auto; }
+      .poly-list { max-height: 48px; margin-top: 6px; }
+      .benchmark-panel { max-height: 64px; margin-bottom: 6px; padding: 6px; }
+      .benchmark-top { grid-template-columns: 1fr 2fr; }
+      .benchmark-actions { grid-column: 1 / -1; }
+    }
+    @media (max-height: 500px) and (min-width: 600px) {
+      header { display: flex; }
+      header nav { margin-top: 0; }
+      .workspace-head { flex-direction: row; align-items: center; }
+      .workspace-head > div:first-child { flex: 1; min-width: 0; }
     }
   </style>
 </head>
@@ -276,6 +607,7 @@
       <a class="admin-link" href="/"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-arrow-left"/></svg>Ferry FYI</a>
       <div class="route-switcher">
         <a data-mode="editor" href="/dev/camera-detection/editor">Editor</a>
+          <a data-mode="ai" href="/dev/camera-detection/ai">AI</a>
         <a data-mode="benchmark" href="/dev/camera-detection/benchmarks">Benchmarks</a>
         <a data-mode="capture" href="/dev/camera-detection/capture">Capture</a>
       </div>
@@ -288,11 +620,11 @@
       <div class="inspector-head">
         <h2>Inspector</h2>
         <div class="save-stack">
-          <span class="save-indicator mode-editor-only" aria-hidden="true"></span>
-          <button id="saveBtn" class="good compact mode-editor-only" title="Save app data JSON"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-save"/></svg>Save JSON</button>
+          <button id="saveBtn" class="good compact mode-editor-only" type="button" data-state="loading" title="Loading saved annotations" aria-busy="true" disabled><svg class="icon" aria-hidden="true"><use id="saveIcon" href="/dev/camera-detection/icons.svg#icon-save"/></svg><span id="saveLabel">Save</span></button>
           <button id="inspectorCloseButton" class="secondary inspector-close icon-button" type="button" aria-label="Close inspector" title="Close inspector"><span aria-hidden="true">×</span></button>
         </div>
       </div>
+      <div class="hint mode-editor-only" id="saveStatus" role="status" aria-live="polite" aria-atomic="true">Loading saved annotations...</div>
       <div class="summary" id="summary"></div>
 
       <div class="control-card panel-card">
@@ -366,16 +698,8 @@
       </details>
 
       <details class="mode-editor-only">
-        <summary>Drawing guide</summary>
-        <div class="details-body hint">
-          Tap to add points. Drag a point to move it, or tap an edge to insert one. Use separate occupancy polygons for distinct lanes and exclusions for intersections, driveways, parked cars, sidewalks, and through traffic.
-        </div>
-      </details>
-
-      <details class="mode-editor-only">
         <summary>Data &amp; recovery</summary>
         <div class="details-body">
-          <div class="hint" id="saveStatus">Loading shared/data/camera-detection-areas.json...</div>
           <div class="field">
             <label for="loadFile">Import JSON</label>
             <input id="loadFile" type="file" accept="application/json,.json" />
@@ -409,11 +733,114 @@
           <button id="prevBtn" class="secondary icon-button" title="Previous camera" aria-label="Previous camera"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-arrow-left"/></svg></button>
           <button id="nextBtn" class="secondary icon-button" title="Next camera" aria-label="Next camera"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-arrow-right"/></svg></button>
           <button id="refreshImageBtn" class="secondary icon-button" title="Refresh image" aria-label="Refresh image"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-refresh"/></svg></button>
-          <button id="detectImageBtn" class="secondary text-action" title="Run detector"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-scan"/></svg>Detect</button>
+          <button id="cropPreviewBtn"
+              class="secondary text-action mode-editor-only"
+              title="Preview saved crop"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use
+                  href="/dev/camera-detection/icons.svg#icon-maximize"
+                /></svg
+              >Crop preview
+            </button>
+            <button
+              id="detectImageBtn" class="secondary text-action" title="Run detector"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-scan"/></svg>Detect</button>
           <button id="clearDetectionsBtn" class="ghost text-action" title="Clear detections" disabled><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-eraser"/></svg>Clear</button>
         </div>
       </div>
       <div class="status-line camera-workspace-only" id="detectionStatus">Load a camera image, then run the detector.</div>
+
+        <div
+          class="crop-preview-panel mode-editor-only"
+          id="cropPreviewPanel"
+          hidden
+        >
+          <div class="crop-preview-head">
+            <div>
+              <h3>Saved crop preview</h3>
+              <div class="ai-card-meta" id="cropPreviewMeta"></div>
+              <div class="crop-preview-warning" id="cropPreviewWarning"></div>
+            </div>
+            <button
+              id="closeCropPreviewBtn"
+              class="ghost compact"
+              type="button"
+            >
+              Close
+            </button>
+          </div>
+          <div class="crop-preview-grid">
+            <figure class="crop-preview-frame">
+              <img id="cropPreviewSource" alt="Exact source camera image" />
+              <figcaption id="cropPreviewSourceCaption">Source</figcaption>
+            </figure>
+            <figure class="crop-preview-frame">
+              <img
+                id="cropPreviewPrepared"
+                alt="Saved polygon preprocessing result"
+              />
+              <figcaption id="cropPreviewPreparedCaption">Prepared</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="ai-panel" id="aiPanel">
+          <div class="ai-page-head">
+            <div>
+              <span class="eyebrow">Isolated diagnostics</span>
+              <h2>OpenAI camera round</h2>
+              <p>
+                Run one immediate diagnostic iteration with saved polygons.
+                Manual history is independent from automatic scheduling and
+                remains on this server until reset.
+              </p>
+            </div>
+            <div class="ai-actions">
+              <button id="runAiDiagnosticBtn" class="good" type="button">
+                Run diagnostic
+              </button>
+              <button id="openResetAiHistoryBtn" class="danger" type="button">
+                Reset history
+              </button>
+            </div>
+          </div>
+          <div class="ai-body">
+            <div class="ai-readiness" id="aiReadiness" aria-live="polite"></div>
+            <div
+              class="status-line"
+              id="aiStatus"
+              role="status"
+              aria-live="polite"
+            >
+              Loading diagnostic readiness...
+            </div>
+            <div class="ai-history-layout">
+              <div class="ai-run-list">
+                <div class="ai-section-head">
+                  <h3>Persistent runs</h3>
+                  <button
+                    id="loadMoreAiRunsBtn"
+                    class="ghost compact"
+                    type="button"
+                    hidden
+                  >
+                    Load more
+                  </button>
+                </div>
+                <div class="ai-runs" id="aiRuns"></div>
+              </div>
+              <div class="ai-run-detail">
+                <div class="ai-section-head"><h3>Run evidence</h3></div>
+                <div class="ai-detail-body" id="aiRunDetail">
+                  <div class="ai-empty">
+                    Choose a retained run to inspect its images, requests,
+                    results, and physical-lane state.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
       <div class="benchmark-panel" id="benchmarkPanel">
         <div class="benchmark-labeler" id="benchmarkLabeler" aria-busy="false">
@@ -525,6 +952,7 @@
       <div class="canvas-shell camera-workspace-only">
         <div class="canvas-bar">
           <div class="zoom-controls" aria-label="Detection frame tools">
+            <button id="zoomOriginalBtn" class="ghost" type="button" title="Original size (100%)">Original</button>
             <button id="zoomOutBtn" class="ghost" title="Zoom out" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-zoom-out"/></svg></button>
             <button id="zoomInBtn" class="ghost" title="Zoom in" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-zoom-in"/></svg></button>
             <button id="zoomFitBtn" class="ghost"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-maximize"/></svg>Fit</button>
@@ -541,13 +969,433 @@
     </section>
   </main>
 
-  <script>
-    const catalog = [{"id":"9048","terminalId":"1","terminal":"Anacortes","title":"WSF Anacortes Ferry Holding","displayName":"Anacortes Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/anacortes/holding/anahold.jpg","width":400,"height":245},"location":{"latitude":48.503437,"longitude":-122.679509},"owner":null,"isActive":true},{"id":"9047","terminalId":"1","terminal":"Anacortes","title":"WSF Anacortes Ferry Terminal","displayName":"Anacortes Ferry Terminal","image":{"url":"https://images.wsdot.wa.gov/wsf/anacortes/terminal/anaterm.jpg","width":400,"height":245},"location":{"latitude":48.505975,"longitude":-122.679048},"owner":null,"isActive":true},{"id":"9049","terminalId":"1","terminal":"Anacortes","title":"WSF Anacortes Ferry Terminal Rd","displayName":"Anacortes Ferry Terminal Rd","image":{"url":"https://images.wsdot.wa.gov/wsf/anacortes/road/anaroad.jpg","width":400,"height":245},"location":{"latitude":48.501976,"longitude":-122.679337},"owner":null,"isActive":true},{"id":"9478","terminalId":"3","terminal":"Bainbridge Island","title":"SR 305 at MP 0.2: High School Rd North","displayName":"SR 305 at MP 0.2: High School Rd North","image":{"url":"https://images.wsdot.wa.gov/orflow/305vc00028.jpg","width":335,"height":249},"location":{"latitude":47.635773,"longitude":-122.515529},"owner":null,"isActive":true},{"id":"9479","terminalId":"3","terminal":"Bainbridge Island","title":"SR 305 at MP 0.2: High School Rd South","displayName":"SR 305 at MP 0.2: High School Rd South","image":{"url":"https://images.wsdot.wa.gov/orflow/305vc00029.jpg","width":335,"height":249},"location":{"latitude":47.635773,"longitude":-122.515529},"owner":null,"isActive":true},{"id":"9477","terminalId":"3","terminal":"Bainbridge Island","title":"SR 305 at MP 0.2: Winslow Way North","displayName":"SR 305 at MP 0.2: Winslow Way North","image":{"url":"https://images.wsdot.wa.gov/orflow/305vc00023.jpg","width":335,"height":209},"location":{"latitude":47.624849,"longitude":-122.514133},"owner":null,"isActive":true},{"id":"9476","terminalId":"3","terminal":"Bainbridge Island","title":"SR 305 at MP 0.2: Winslow Way South","displayName":"SR 305 at MP 0.2: Winslow Way South","image":{"url":"https://images.wsdot.wa.gov/orflow/305vc00022.jpg","width":335,"height":209},"location":{"latitude":47.624849,"longitude":-122.514133},"owner":null,"isActive":true},{"id":"9040","terminalId":"3","terminal":"Bainbridge Island","title":"WSF Bainbridge Ferry Holding","displayName":"Bainbridge Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/Bainbridge/Bainbridge.jpg","width":400,"height":421},"location":{"latitude":47.62314,"longitude":-122.5112},"owner":null,"isActive":true},{"id":"9037","terminalId":"4","terminal":"Bremerton","title":"WSF Bremerton Ferry Holding","displayName":"Bremerton Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/bremerton/holding/holding.jpg","width":400,"height":246},"location":{"latitude":47.56265,"longitude":-122.62535},"owner":null,"isActive":true},{"id":"9173","terminalId":"5","terminal":"Clinton","title":"WSF Clinton Dock","displayName":"Clinton Dock","image":{"url":"https://images.wsdot.wa.gov/wsf/clinton/boothdock.jpg","width":400,"height":137},"location":{"latitude":47.974813,"longitude":-122.351516},"owner":{"name":"Whidbeytel.com ","url":"https://www.whidbeytel.com/cams/clinton/"},"isActive":true},{"id":"9174","terminalId":"5","terminal":"Clinton","title":"WSF Clinton E SR 525","displayName":"Clinton E SR 525","image":{"url":"https://images.wsdot.wa.gov/wsf/clinton/clinteast.jpg","width":400,"height":140},"location":{"latitude":47.97919,"longitude":-122.356762},"owner":{"name":"Whidbeytel.com ","url":"https://www.whidbeytel.com/cams/clinton/"},"isActive":true},{"id":"9166","terminalId":"5","terminal":"Clinton","title":"WSF Clinton Terminal","displayName":"Clinton Terminal","image":{"url":"https://images.wsdot.wa.gov/wsf/clinton/terminal/clinton.jpg","width":400,"height":421},"location":{"latitude":47.974718,"longitude":-122.352079},"owner":null,"isActive":true},{"id":"9172","terminalId":"5","terminal":"Clinton","title":"WSF Clinton Uphill","displayName":"Clinton Uphill","image":{"url":"https://images.wsdot.wa.gov/wsf/clinton/boothhill.jpg","width":400,"height":137},"location":{"latitude":47.974718,"longitude":-122.352079},"owner":{"name":"Whidbeytel.com","url":"https://www.whidbeytel.com/cams/clinton/"},"isActive":true},{"id":"9175","terminalId":"5","terminal":"Clinton","title":"WSF Clinton W SR 525","displayName":"Clinton W SR 525","image":{"url":"https://images.wsdot.wa.gov/wsf/clinton/clintwest.jpg","width":400,"height":140},"location":{"latitude":47.979638,"longitude":-122.359076},"owner":{"name":"Whidbeytel.com","url":"https://www.whidbeytel.com/cams/clinton/"},"isActive":true},{"id":"9170","terminalId":"11","terminal":"Coupeville ","title":"WSF Coupeville Street","displayName":"Coupeville Street","image":{"url":"https://images.wsdot.wa.gov/wsf/Keystone/Street/keyStreet.jpg","width":400,"height":245},"location":{"latitude":48.159349,"longitude":-122.672701},"owner":null,"isActive":true},{"id":"9169","terminalId":"11","terminal":"Coupeville ","title":"WSF Coupeville Terminal","displayName":"Coupeville Terminal","image":{"url":"https://images.wsdot.wa.gov/wsf/Keystone/terminal/keyterm.jpg","width":400,"height":245},"location":{"latitude":48.159349,"longitude":-122.672701},"owner":null,"isActive":true},{"id":"9157","terminalId":"8","terminal":"Edmonds","title":"WSF Edmonds Holding","displayName":"Edmonds Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/edmonds/holding.jpg","width":400,"height":421},"location":{"latitude":47.809746,"longitude":-122.383209},"owner":null,"isActive":true},{"id":"9160","terminalId":"8","terminal":"Edmonds","title":"WSF Edmonds Pine","displayName":"Edmonds Pine","image":{"url":"https://images.wsdot.wa.gov/wsf/edmonds/104pine.jpg","width":400,"height":246},"location":{"latitude":47.802181,"longitude":-122.382463},"owner":null,"isActive":true},{"id":"9159","terminalId":"8","terminal":"Edmonds","title":"WSF Edmonds Underpass","displayName":"Edmonds Underpass","image":{"url":"https://images.wsdot.wa.gov/wsf/edmonds/104underpass.jpg","width":400,"height":246},"location":{"latitude":47.802073,"longitude":-122.382307},"owner":null,"isActive":true},{"id":"9156","terminalId":"8","terminal":"Edmonds","title":"WSF Edmonds VMS Sign","displayName":"Edmonds VMS Sign","image":{"url":"https://images.wsdot.wa.gov/wsf/edmonds/104vms_wts.jpg","width":400,"height":294},"location":{"latitude":47.790573,"longitude":-122.366986},"owner":null,"isActive":true},{"id":"9155","terminalId":"8","terminal":"Edmonds","title":"WSF Edmonds W Dayton St","displayName":"Edmonds W Dayton St","image":{"url":"https://images.wsdot.wa.gov/wsf/edmonds/104dayton.jpg","width":400,"height":294},"location":{"latitude":47.809182,"longitude":-122.383213},"owner":null,"isActive":true},{"id":"9038","terminalId":"9","terminal":"Fauntleroy","title":"WSF Fauntleroy Ferry Holding","displayName":"Fauntleroy Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntleroy.jpg","width":400,"height":245},"location":{"latitude":47.5232,"longitude":-122.39359},"owner":null,"isActive":true},{"id":"9404","terminalId":"9","terminal":"Fauntleroy","title":"WSF Fauntleroy Lincoln Park looking North","displayName":"Fauntleroy Lincoln Park looking North","image":{"url":"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntlincoln.jpg","width":400,"height":294},"location":{"latitude":47.530459,"longitude":-122.392633},"owner":null,"isActive":true},{"id":"9403","terminalId":"9","terminal":"Fauntleroy","title":"WSF Fauntleroy Trenton St looking North","displayName":"Fauntleroy Trenton St looking North","image":{"url":"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/faunttrenton.jpg","width":400,"height":294},"location":{"latitude":47.524794,"longitude":-122.392652},"owner":null,"isActive":true},{"id":"9377","terminalId":"9","terminal":"Fauntleroy","title":"WSF Fauntleroy Way and Cloverdale St.","displayName":"Fauntleroy Way and Cloverdale St.","image":{"url":"https://www.seattle.gov/trafficcams/images/Fauntleroy_SW_Cloverdale_NS.jpg","width":400,"height":246},"location":{"latitude":47.526718,"longitude":-122.392883},"owner":{"name":"City of Seattle","url":"http://web6.seattle.gov/travelers/"},"isActive":true},{"id":"9402","terminalId":"9","terminal":"Fauntleroy","title":"WSF Fauntleroy Way looking North","displayName":"Fauntleroy Way looking North","image":{"url":"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntterminal.jpg","width":400,"height":294},"location":{"latitude":47.52263,"longitude":-122.392938},"owner":null,"isActive":true},{"id":"1233","terminalId":"10","terminal":"Friday Harbor","title":"WSF Friday Harbor Ferry Holding","displayName":"Friday Harbor Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/fridayharbor/friholding.jpg","width":400,"height":245},"location":{"latitude":48.5351,"longitude":-123.0066},"owner":null,"isActive":true},{"id":"9502","terminalId":"10","terminal":"Friday Harbor","title":"WSF Friday Harbor Upper Holding","displayName":"Friday Harbor Upper Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/fridayharbor/upperholding.jpg","width":400,"height":245},"location":{"latitude":48.533251,"longitude":-123.014861},"owner":null,"isActive":true},{"id":"9154","terminalId":"12","terminal":"Kingston","title":"WSF Kingston Barber","displayName":"Kingston Barber","image":{"url":"https://images.wsdot.wa.gov/orflow/104vc02314.jpg","width":335,"height":244},"location":{"latitude":47.808285,"longitude":-122.517503},"owner":null,"isActive":true},{"id":"9152","terminalId":"12","terminal":"Kingston","title":"WSF Kingston Ferry Sign East","displayName":"Kingston Ferry Sign East","image":{"url":"https://images.wsdot.wa.gov/wsf/kingston/fse/fse.jpg","width":400,"height":294},"location":{"latitude":47.80941,"longitude":-122.52564},"owner":null,"isActive":true},{"id":"9153","terminalId":"12","terminal":"Kingston","title":"WSF Kingston Ferry Sign West","displayName":"Kingston Ferry Sign West","image":{"url":"https://images.wsdot.wa.gov/wsf/kingston/fsw/fsw.jpg","width":400,"height":294},"location":{"latitude":47.80941,"longitude":-122.52564},"owner":null,"isActive":true},{"id":"10266","terminalId":"12","terminal":"Kingston","title":"WSF Kingston Lindvog Rd","displayName":"Kingston Lindvog Rd","image":{"url":"https://images.wsdot.wa.gov/orflow/104vc02390.jpg","width":335,"height":244},"location":{"latitude":47.802667,"longitude":-122.503472},"owner":null,"isActive":true},{"id":"9813","terminalId":"12","terminal":"Kingston","title":"WSF Kingston SR 104 at Toll Booths","displayName":"Kingston SR 104 at Toll Booths","image":{"url":"https://images.wsdot.wa.gov/orflow/104vc02466.jpg","width":335,"height":244},"location":{"latitude":47.797035,"longitude":-122.496861},"owner":null,"isActive":true},{"id":"9151","terminalId":"12","terminal":"Kingston","title":"WSF Kingston Terminal","displayName":"Kingston Terminal","image":{"url":"https://images.wsdot.wa.gov/orflow/104vc02465.jpg","width":335,"height":209},"location":{"latitude":47.797124,"longitude":-122.495519},"owner":null,"isActive":true},{"id":"9692","terminalId":"13","terminal":"Lopez Island","title":"WSF Lopez Ferry Approach","displayName":"Lopez Ferry Approach","image":{"url":"https://images.wsdot.wa.gov/wsf/lopez/approach.jpg","width":400,"height":246},"location":{"latitude":48.56895,"longitude":-122.884565},"owner":null,"isActive":true},{"id":"10113","terminalId":"13","terminal":"Lopez Island","title":"WSF Lopez Ferry Holding Looking North","displayName":"Lopez Ferry Holding Looking North","image":{"url":"https://images.wsdot.wa.gov/wsf/lopez/holding3.jpg","width":400,"height":321},"location":{"latitude":48.569207,"longitude":-122.883996},"owner":null,"isActive":true},{"id":"9693","terminalId":"13","terminal":"Lopez Island","title":"WSF Lopez Ferry Holding Looking South","displayName":"Lopez Ferry Holding Looking South","image":{"url":"https://images.wsdot.wa.gov/wsf/lopez/holding.jpg","width":400,"height":321},"location":{"latitude":48.569207,"longitude":-122.883996},"owner":null,"isActive":true},{"id":"10112","terminalId":"13","terminal":"Lopez Island","title":"WSF Lopez Ferry Holding Middle","displayName":"Lopez Ferry Holding Middle","image":{"url":"https://images.wsdot.wa.gov/wsf/lopez/holding2.jpg","width":400,"height":321},"location":{"latitude":48.569207,"longitude":-122.883996},"owner":null,"isActive":true},{"id":"9162","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 6.9: 76th St SW North - WSF Mukilteo","displayName":"SR 525 at MP 6.9: 76th St SW North - WSF Mukilteo","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00695.jpg","width":335,"height":249},"location":{"latitude":47.928385,"longitude":-122.300644},"owner":null,"isActive":true},{"id":"9163","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 6.9: 76th St SW South - WSF Mukilteo","displayName":"SR 525 at MP 6.9: 76th St SW South - WSF Mukilteo","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00694.jpg","width":335,"height":249},"location":{"latitude":47.92825,"longitude":-122.300562},"owner":null,"isActive":true},{"id":"9161","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 7.4: Clover Ln - WSF Mukilteo","displayName":"SR 525 at MP 7.4: Clover Ln - WSF Mukilteo","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00740.jpg","width":335,"height":249},"location":{"latitude":47.933469,"longitude":-122.306348},"owner":null,"isActive":true},{"id":"9728","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 8.1: 5th St South - WSF Mukilteo","displayName":"SR 525 at MP 8.1: 5th St South - WSF Mukilteo","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00819.jpg","width":335,"height":249},"location":{"latitude":47.944755,"longitude":-122.304359},"owner":null,"isActive":true},{"id":"9394","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 8.2: 5th St North - WSF Mukilteo","displayName":"SR 525 at MP 8.2: 5th St North - WSF Mukilteo","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00820.jpg","width":335,"height":249},"location":{"latitude":47.944899,"longitude":-122.304287},"owner":null,"isActive":true},{"id":"9944","terminalId":"14","terminal":"Mukilteo","title":"SR 525 at MP 8.4: 1st Street","displayName":"SR 525 at MP 8.4: 1st Street","image":{"url":"https://images.wsdot.wa.gov/nw/525vc00858.jpg","width":335,"height":209},"location":{"latitude":47.948838,"longitude":-122.301103},"owner":null,"isActive":true},{"id":"9164","terminalId":"14","terminal":"Mukilteo","title":"WSF Mukilteo Holding","displayName":"Mukilteo Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/Mukilteo/Terminal/mukterm.jpg","width":400,"height":246},"location":{"latitude":47.948756,"longitude":-122.302007},"owner":null,"isActive":true},{"id":"9689","terminalId":"15","terminal":"Orcas Island","title":"WSF Orcas Ferry Booth","displayName":"Orcas Ferry Booth","image":{"url":"https://images.wsdot.wa.gov/wsf/orcas/booth.jpg","width":400,"height":288},"location":{"latitude":48.598694,"longitude":-122.945556},"owner":null,"isActive":true},{"id":"9688","terminalId":"15","terminal":"Orcas Island","title":"WSF Orcas Ferry Holding","displayName":"Orcas Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/orcas/holding.jpg","width":400,"height":288},"location":{"latitude":48.598694,"longitude":-122.945556},"owner":null,"isActive":true},{"id":"9742","terminalId":"16","terminal":"Point Defiance","title":"WSF Point Defiance Booth","displayName":"Point Defiance Booth","image":{"url":"https://images.wsdot.wa.gov/wsf/PointDefiance/PtDefBooth.jpg","width":400,"height":245},"location":{"latitude":47.30365,"longitude":-122.514751},"owner":null,"isActive":true},{"id":"9741","terminalId":"16","terminal":"Point Defiance","title":"WSF Point Defiance Holding","displayName":"Point Defiance Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/PointDefiance/PtDefHolding.jpg","width":400,"height":245},"location":{"latitude":47.303365,"longitude":-122.514782},"owner":null,"isActive":true},{"id":"9168","terminalId":"17","terminal":"Port Townsend","title":"WSF Port Townsend Street","displayName":"Port Townsend Street","image":{"url":"https://images.wsdot.wa.gov/wsf/PortTownsend/Street/ptStreet.jpg","width":400,"height":245},"location":{"latitude":48.112086,"longitude":-122.760466},"owner":null,"isActive":true},{"id":"9167","terminalId":"17","terminal":"Port Townsend","title":"WSF Port Townsend Terminal","displayName":"Port Townsend Terminal","image":{"url":"https://images.wsdot.wa.gov/wsf/PortTownsend/terminal/ptterm.jpg","width":400,"height":246},"location":{"latitude":48.112086,"longitude":-122.760466},"owner":null,"isActive":true},{"id":"9035","terminalId":"7","terminal":"Seattle","title":"WSF Seattle Ferry Main Vehicle Holding","displayName":"Seattle Ferry Main Vehicle Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/colman/seattlemain.jpg","width":400,"height":246},"location":{"latitude":47.60285,"longitude":-122.3382},"owner":null,"isActive":true},{"id":"9039","terminalId":"20","terminal":"Southworth","title":"WSF Southworth Ferry Holding","displayName":"Southworth Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/southworth/holding.jpg","width":400,"height":245},"location":{"latitude":47.51189,"longitude":-122.4973},"owner":null,"isActive":true},{"id":"9391","terminalId":"20","terminal":"Southworth","title":"WSF Southworth Ferry Terminal","displayName":"Southworth Ferry Terminal","image":{"url":"https://images.wsdot.wa.gov/wsf/southworth/terminal.jpg","width":400,"height":245},"location":{"latitude":47.51189,"longitude":-122.4973},"owner":null,"isActive":true},{"id":"9046","terminalId":"21","terminal":"Tahlequah","title":"WSF Tahlequah @ SW Tahlequah Rd","displayName":"Tahlequah @ SW Tahlequah Rd","image":{"url":"https://images.wsdot.wa.gov/wsf/Tahlequah/VMSSign/VMSSign.jpg","width":400,"height":245},"location":{"latitude":47.333079,"longitude":-122.506957},"owner":null,"isActive":true},{"id":"9045","terminalId":"21","terminal":"Tahlequah","title":"WSF Tahlequah Ferry Holding","displayName":"Tahlequah Ferry Holding","image":{"url":"https://images.wsdot.wa.gov/wsf/Tahlequah/holding/holding.jpg","width":400,"height":245},"location":{"latitude":47.332941,"longitude":-122.506968},"owner":null,"isActive":true},{"id":"9717","terminalId":"22","terminal":"Vashon Island","title":"WSF Vashon Ferry Holding (South)","displayName":"Vashon Ferry Holding (South)","image":{"url":"https://images.wsdot.wa.gov/wsf/vashon/HoldingSouth.jpg","width":400,"height":245},"location":{"latitude":47.510459,"longitude":-122.463852},"owner":null,"isActive":true},{"id":"9043","terminalId":"22","terminal":"Vashon Island","title":"WSF Vashon Hwy & 112th (North)","displayName":"Vashon Hwy & 112th (North)","image":{"url":"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00004.jpg","width":400,"height":294},"location":{"latitude":47.505682,"longitude":-122.46173},"owner":null,"isActive":true},{"id":"9044","terminalId":"22","terminal":"Vashon Island","title":"WSF Vashon Hwy & 112th (South)","displayName":"Vashon Hwy & 112th (South)","image":{"url":"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00003.jpg","width":400,"height":294},"location":{"latitude":47.505512,"longitude":-122.461681},"owner":null,"isActive":true},{"id":"9041","terminalId":"22","terminal":"Vashon Island","title":"WSF Vashon Hwy & Bunker (North)","displayName":"Vashon Hwy & Bunker (North)","image":{"url":"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00001.jpg","width":400,"height":294},"location":{"latitude":47.507541,"longitude":-122.46291},"owner":null,"isActive":true},{"id":"9042","terminalId":"22","terminal":"Vashon Island","title":"WSF Vashon Hwy & Bunker (South)","displayName":"Vashon Hwy & Bunker (South)","image":{"url":"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00002.jpg","width":400,"height":294},"location":{"latitude":47.507367,"longitude":-122.46284},"owner":null,"isActive":true}];
+  <div id="vertexMagnifier" class="vertex-magnifier" hidden aria-hidden="true">
+    <canvas id="vertexMagnifierCanvas" width="160" height="160"></canvas>
+    <div id="vertexMagnifierMeta" class="vertex-magnifier-meta"></div>
+  </div>
+
+  <dialog id="resetAiHistoryDialog" aria-labelledby="resetAiHistoryTitle">
+      <form id="resetAiHistoryForm" method="dialog">
+        <h2 id="resetAiHistoryTitle">Reset diagnostic history?</h2>
+        <p>
+          This aborts the isolated diagnostic run, clears every retained image,
+          prompt, and result, and starts a fresh history generation. It does not
+          affect automatic scheduling.
+        </p>
+        <div class="field">
+          <label for="resetAiHistoryConfirmation"
+            >Type the exact confirmation</label
+          >
+          <input
+            id="resetAiHistoryConfirmation"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="CONFIRM reset-camera-ai-history camera-ai-history:local"
+          />
+        </div>
+        <div class="button-row">
+          <button id="cancelResetAiHistoryBtn" class="secondary" type="button">
+            Cancel
+          </button>
+          <button
+            id="confirmResetAiHistoryBtn"
+            class="danger"
+            type="submit"
+            disabled
+          >
+            Reset history
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+    const catalog = [{id:"9048",terminalId:"1",terminal:"Anacortes",title:"WSF Anacortes Ferry Holding",displayName:"Anacortes Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/anacortes/holding/anahold.jpg",width:400,height:245,
+        },
+        location: { latitude:48.503437,longitude:-122.679509},owner:null,isActive:true,
+      },
+      {
+        id:"9047",terminalId:"1",terminal:"Anacortes",title:"WSF Anacortes Ferry Terminal",displayName:"Anacortes Ferry Terminal",image: {
+          url:"https://images.wsdot.wa.gov/wsf/anacortes/terminal/anaterm.jpg",width:400,height:245,
+        },
+        location: { latitude:48.505975,longitude:-122.679048},owner:null,isActive:true,
+      },
+      {
+        id:"9049",terminalId:"1",terminal:"Anacortes",title:"WSF Anacortes Ferry Terminal Rd",displayName:"Anacortes Ferry Terminal Rd",image: {
+          url:"https://images.wsdot.wa.gov/wsf/anacortes/road/anaroad.jpg",width:400,height:245,
+        },
+        location: { latitude:48.501976,longitude:-122.679337},owner:null,isActive:true,
+      },
+      {
+        id:"9478",terminalId:"3",terminal:"Bainbridge Island",title:"SR 305 at MP 0.2: High School Rd North",displayName:"SR 305 at MP 0.2: High School Rd North",image: {
+          url:"https://images.wsdot.wa.gov/orflow/305vc00028.jpg",width:335,height:249,
+        },
+        location: { latitude:47.635773,longitude:-122.515529},owner:null,isActive:true,
+      },
+      {
+        id:"9479",terminalId:"3",terminal:"Bainbridge Island",title:"SR 305 at MP 0.2: High School Rd South",displayName:"SR 305 at MP 0.2: High School Rd South",image: {
+          url:"https://images.wsdot.wa.gov/orflow/305vc00029.jpg",width:335,height:249,
+        },
+        location: { latitude:47.635773,longitude:-122.515529},owner:null,isActive:true,
+      },
+      {
+        id:"9477",terminalId:"3",terminal:"Bainbridge Island",title:"SR 305 at MP 0.2: Winslow Way North",displayName:"SR 305 at MP 0.2: Winslow Way North",image: {
+          url:"https://images.wsdot.wa.gov/orflow/305vc00023.jpg",width:335,height:209,
+        },
+        location: { latitude:47.624849,longitude:-122.514133},owner:null,isActive:true,
+      },
+      {
+        id:"9476",terminalId:"3",terminal:"Bainbridge Island",title:"SR 305 at MP 0.2: Winslow Way South",displayName:"SR 305 at MP 0.2: Winslow Way South",image: {
+          url:"https://images.wsdot.wa.gov/orflow/305vc00022.jpg",width:335,height:209,
+        },
+        location: { latitude:47.624849,longitude:-122.514133},owner:null,isActive:true,
+      },
+      {
+        id:"9040",terminalId:"3",terminal:"Bainbridge Island",title:"WSF Bainbridge Ferry Holding",displayName:"Bainbridge Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Bainbridge/Bainbridge.jpg",width:400,height:421,
+        },
+        location: { latitude:47.62314,longitude:-122.5112},owner:null,isActive:true,
+      },
+      {
+        id:"9037",terminalId:"4",terminal:"Bremerton",title:"WSF Bremerton Ferry Holding",displayName:"Bremerton Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/bremerton/holding/holding.jpg",width:400,height:246,
+        },
+        location: { latitude:47.56265,longitude:-122.62535},owner:null,isActive:true,
+      },
+      {
+        id:"9173",terminalId:"5",terminal:"Clinton",title:"WSF Clinton Dock",displayName:"Clinton Dock",image: {
+          url:"https://images.wsdot.wa.gov/wsf/clinton/boothdock.jpg",width:400,height:137,
+        },
+        location: { latitude:47.974813,longitude:-122.351516},owner: {
+          name:"Whidbeytel.com ",url:"https://www.whidbeytel.com/cams/clinton/",
+        },
+        isActive:true,
+      },
+      {
+        id:"9174",terminalId:"5",terminal:"Clinton",title:"WSF Clinton E SR 525",displayName:"Clinton E SR 525",image: {
+          url:"https://images.wsdot.wa.gov/wsf/clinton/clinteast.jpg",width:400,height:140,
+        },
+        location: { latitude:47.97919,longitude:-122.356762},owner: {
+          name:"Whidbeytel.com ",url:"https://www.whidbeytel.com/cams/clinton/",
+        },
+        isActive:true,
+      },
+      {
+        id:"9166",terminalId:"5",terminal:"Clinton",title:"WSF Clinton Terminal",displayName:"Clinton Terminal",image: {
+          url:"https://images.wsdot.wa.gov/wsf/clinton/terminal/clinton.jpg",width:400,height:421,
+        },
+        location: { latitude:47.974718,longitude:-122.352079},owner:null,isActive:true,
+      },
+      {
+        id:"9172",terminalId:"5",terminal:"Clinton",title:"WSF Clinton Uphill",displayName:"Clinton Uphill",image: {
+          url:"https://images.wsdot.wa.gov/wsf/clinton/boothhill.jpg",width:400,height:137,
+        },
+        location: { latitude:47.974718,longitude:-122.352079},owner: {
+          name:"Whidbeytel.com",url:"https://www.whidbeytel.com/cams/clinton/",
+        },
+        isActive:true,
+      },
+      {
+        id:"9175",terminalId:"5",terminal:"Clinton",title:"WSF Clinton W SR 525",displayName:"Clinton W SR 525",image: {
+          url:"https://images.wsdot.wa.gov/wsf/clinton/clintwest.jpg",width:400,height:140,
+        },
+        location: { latitude:47.979638,longitude:-122.359076},owner: {
+          name:"Whidbeytel.com",url:"https://www.whidbeytel.com/cams/clinton/",
+        },
+        isActive:true,
+      },
+      {
+        id:"9170",terminalId:"11",terminal:"Coupeville ",title:"WSF Coupeville Street",displayName:"Coupeville Street",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Keystone/Street/keyStreet.jpg",width:400,height:245,
+        },
+        location: { latitude:48.159349,longitude:-122.672701},owner:null,isActive:true,
+      },
+      {
+        id:"9169",terminalId:"11",terminal:"Coupeville ",title:"WSF Coupeville Terminal",displayName:"Coupeville Terminal",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Keystone/terminal/keyterm.jpg",width:400,height:245,
+        },
+        location: { latitude:48.159349,longitude:-122.672701},owner:null,isActive:true,
+      },
+      {
+        id:"9157",terminalId:"8",terminal:"Edmonds",title:"WSF Edmonds Holding",displayName:"Edmonds Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/edmonds/holding.jpg",width:400,height:421,
+        },
+        location: { latitude:47.809746,longitude:-122.383209},owner:null,isActive:true,
+      },
+      {
+        id:"9160",terminalId:"8",terminal:"Edmonds",title:"WSF Edmonds Pine",displayName:"Edmonds Pine",image: {
+          url:"https://images.wsdot.wa.gov/wsf/edmonds/104pine.jpg",width:400,height:246,
+        },
+        location: { latitude:47.802181,longitude:-122.382463},owner:null,isActive:true,
+      },
+      {
+        id:"9159",terminalId:"8",terminal:"Edmonds",title:"WSF Edmonds Underpass",displayName:"Edmonds Underpass",image: {
+          url:"https://images.wsdot.wa.gov/wsf/edmonds/104underpass.jpg",width:400,height:246,
+        },
+        location: { latitude:47.802073,longitude:-122.382307},owner:null,isActive:true,
+      },
+      {
+        id:"9156",terminalId:"8",terminal:"Edmonds",title:"WSF Edmonds VMS Sign",displayName:"Edmonds VMS Sign",image: {
+          url:"https://images.wsdot.wa.gov/wsf/edmonds/104vms_wts.jpg",width:400,height:294,
+        },
+        location: { latitude:47.790573,longitude:-122.366986},owner:null,isActive:true,
+      },
+      {
+        id:"9155",terminalId:"8",terminal:"Edmonds",title:"WSF Edmonds W Dayton St",displayName:"Edmonds W Dayton St",image: {
+          url:"https://images.wsdot.wa.gov/wsf/edmonds/104dayton.jpg",width:400,height:294,
+        },
+        location: { latitude:47.809182,longitude:-122.383213},owner:null,isActive:true,
+      },
+      {
+        id:"9038",terminalId:"9",terminal:"Fauntleroy",title:"WSF Fauntleroy Ferry Holding",displayName:"Fauntleroy Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntleroy.jpg",width:400,height:245,
+        },
+        location: { latitude:47.5232,longitude:-122.39359},owner:null,isActive:true,
+      },
+      {
+        id:"9404",terminalId:"9",terminal:"Fauntleroy",title:"WSF Fauntleroy Lincoln Park looking North",displayName:"Fauntleroy Lincoln Park looking North",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntlincoln.jpg",width:400,height:294,
+        },
+        location: { latitude:47.530459,longitude:-122.392633},owner:null,isActive:true,
+      },
+      {
+        id:"9403",terminalId:"9",terminal:"Fauntleroy",title:"WSF Fauntleroy Trenton St looking North",displayName:"Fauntleroy Trenton St looking North",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/faunttrenton.jpg",width:400,height:294,
+        },
+        location: { latitude:47.524794,longitude:-122.392652},owner:null,isActive:true,
+      },
+      {
+        id:"9377",terminalId:"9",terminal:"Fauntleroy",title:"WSF Fauntleroy Way and Cloverdale St.",displayName:"Fauntleroy Way and Cloverdale St.",image: {
+          url:"https://www.seattle.gov/trafficcams/images/Fauntleroy_SW_Cloverdale_NS.jpg",width:400,height:246,
+        },
+        location: { latitude:47.526718,longitude:-122.392883},owner: {
+          name:"City of Seattle",url:"http://web6.seattle.gov/travelers/",
+        },
+        isActive:true,
+      },
+      {
+        id:"9402",terminalId:"9",terminal:"Fauntleroy",title:"WSF Fauntleroy Way looking North",displayName:"Fauntleroy Way looking North",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fauntleroy/terminal/fauntterminal.jpg",width:400,height:294,
+        },
+        location: { latitude:47.52263,longitude:-122.392938},owner:null,isActive:true,
+      },
+      {
+        id:"1233",terminalId:"10",terminal:"Friday Harbor",title:"WSF Friday Harbor Ferry Holding",displayName:"Friday Harbor Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fridayharbor/friholding.jpg",width:400,height:245,
+        },
+        location: { latitude:48.5351,longitude:-123.0066},owner:null,isActive:true,
+      },
+      {
+        id:"9502",terminalId:"10",terminal:"Friday Harbor",title:"WSF Friday Harbor Upper Holding",displayName:"Friday Harbor Upper Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/fridayharbor/upperholding.jpg",width:400,height:245,
+        },
+        location: { latitude:48.533251,longitude:-123.014861},owner:null,isActive:true,
+      },
+      {
+        id:"9154",terminalId:"12",terminal:"Kingston",title:"WSF Kingston Barber",displayName:"Kingston Barber",image: {
+          url:"https://images.wsdot.wa.gov/orflow/104vc02314.jpg",width:335,height:244,
+        },
+        location: { latitude:47.808285,longitude:-122.517503},owner:null,isActive:true,
+      },
+      {
+        id:"9152",terminalId:"12",terminal:"Kingston",title:"WSF Kingston Ferry Sign East",displayName:"Kingston Ferry Sign East",image: {
+          url:"https://images.wsdot.wa.gov/wsf/kingston/fse/fse.jpg",width:400,height:294,
+        },
+        location: { latitude:47.80941,longitude:-122.52564},owner:null,isActive:true,
+      },
+      {
+        id:"9153",terminalId:"12",terminal:"Kingston",title:"WSF Kingston Ferry Sign West",displayName:"Kingston Ferry Sign West",image: {
+          url:"https://images.wsdot.wa.gov/wsf/kingston/fsw/fsw.jpg",width:400,height:294,
+        },
+        location: { latitude:47.80941,longitude:-122.52564},owner:null,isActive:true,
+      },
+      {
+        id:"10266",terminalId:"12",terminal:"Kingston",title:"WSF Kingston Lindvog Rd",displayName:"Kingston Lindvog Rd",image: {
+          url:"https://images.wsdot.wa.gov/orflow/104vc02390.jpg",width:335,height:244,
+        },
+        location: { latitude:47.802667,longitude:-122.503472},owner:null,isActive:true,
+      },
+      {
+        id:"9813",terminalId:"12",terminal:"Kingston",title:"WSF Kingston SR 104 at Toll Booths",displayName:"Kingston SR 104 at Toll Booths",image: {
+          url:"https://images.wsdot.wa.gov/orflow/104vc02466.jpg",width:335,height:244,
+        },
+        location: { latitude:47.797035,longitude:-122.496861},owner:null,isActive:true,
+      },
+      {
+        id:"9151",terminalId:"12",terminal:"Kingston",title:"WSF Kingston Terminal",displayName:"Kingston Terminal",image: {
+          url:"https://images.wsdot.wa.gov/orflow/104vc02465.jpg",width:335,height:209,
+        },
+        location: { latitude:47.797124,longitude:-122.495519},owner:null,isActive:true,
+      },
+      {
+        id:"9692",terminalId:"13",terminal:"Lopez Island",title:"WSF Lopez Ferry Approach",displayName:"Lopez Ferry Approach",image: {
+          url:"https://images.wsdot.wa.gov/wsf/lopez/approach.jpg",width:400,height:246,
+        },
+        location: { latitude:48.56895,longitude:-122.884565},owner:null,isActive:true,
+      },
+      {
+        id:"10113",terminalId:"13",terminal:"Lopez Island",title:"WSF Lopez Ferry Holding Looking North",displayName:"Lopez Ferry Holding Looking North",image: {
+          url:"https://images.wsdot.wa.gov/wsf/lopez/holding3.jpg",width:400,height:321,
+        },
+        location: { latitude:48.569207,longitude:-122.883996},owner:null,isActive:true,
+      },
+      {
+        id:"9693",terminalId:"13",terminal:"Lopez Island",title:"WSF Lopez Ferry Holding Looking South",displayName:"Lopez Ferry Holding Looking South",image: {
+          url:"https://images.wsdot.wa.gov/wsf/lopez/holding.jpg",width:400,height:321,
+        },
+        location: { latitude:48.569207,longitude:-122.883996},owner:null,isActive:true,
+      },
+      {
+        id:"10112",terminalId:"13",terminal:"Lopez Island",title:"WSF Lopez Ferry Holding Middle",displayName:"Lopez Ferry Holding Middle",image: {
+          url:"https://images.wsdot.wa.gov/wsf/lopez/holding2.jpg",width:400,height:321,
+        },
+        location: { latitude:48.569207,longitude:-122.883996},owner:null,isActive:true,
+      },
+      {
+        id:"9162",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 6.9: 76th St SW North - WSF Mukilteo",displayName:"SR 525 at MP 6.9: 76th St SW North - WSF Mukilteo",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00695.jpg",width:335,height:249,
+        },
+        location: { latitude:47.928385,longitude:-122.300644},owner:null,isActive:true,
+      },
+      {
+        id:"9163",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 6.9: 76th St SW South - WSF Mukilteo",displayName:"SR 525 at MP 6.9: 76th St SW South - WSF Mukilteo",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00694.jpg",width:335,height:249,
+        },
+        location: { latitude:47.92825,longitude:-122.300562},owner:null,isActive:true,
+      },
+      {
+        id:"9161",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 7.4: Clover Ln - WSF Mukilteo",displayName:"SR 525 at MP 7.4: Clover Ln - WSF Mukilteo",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00740.jpg",width:335,height:249,
+        },
+        location: { latitude:47.933469,longitude:-122.306348},owner:null,isActive:true,
+      },
+      {
+        id:"9728",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 8.1: 5th St South - WSF Mukilteo",displayName:"SR 525 at MP 8.1: 5th St South - WSF Mukilteo",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00819.jpg",width:335,height:249,
+        },
+        location: { latitude:47.944755,longitude:-122.304359},owner:null,isActive:true,
+      },
+      {
+        id:"9394",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 8.2: 5th St North - WSF Mukilteo",displayName:"SR 525 at MP 8.2: 5th St North - WSF Mukilteo",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00820.jpg",width:335,height:249,
+        },
+        location: { latitude:47.944899,longitude:-122.304287},owner:null,isActive:true,
+      },
+      {
+        id:"9944",terminalId:"14",terminal:"Mukilteo",title:"SR 525 at MP 8.4: 1st Street",displayName:"SR 525 at MP 8.4: 1st Street",image: {
+          url:"https://images.wsdot.wa.gov/nw/525vc00858.jpg",width:335,height:209,
+        },
+        location: { latitude:47.948838,longitude:-122.301103},owner:null,isActive:true,
+      },
+      {
+        id:"9164",terminalId:"14",terminal:"Mukilteo",title:"WSF Mukilteo Holding",displayName:"Mukilteo Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Mukilteo/Terminal/mukterm.jpg",width:400,height:246,
+        },
+        location: { latitude:47.948756,longitude:-122.302007},owner:null,isActive:true,
+      },
+      {
+        id:"9689",terminalId:"15",terminal:"Orcas Island",title:"WSF Orcas Ferry Booth",displayName:"Orcas Ferry Booth",image: {
+          url:"https://images.wsdot.wa.gov/wsf/orcas/booth.jpg",width:400,height:288,
+        },
+        location: { latitude:48.598694,longitude:-122.945556},owner:null,isActive:true,
+      },
+      {
+        id:"9688",terminalId:"15",terminal:"Orcas Island",title:"WSF Orcas Ferry Holding",displayName:"Orcas Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/orcas/holding.jpg",width:400,height:288,
+        },
+        location: { latitude:48.598694,longitude:-122.945556},owner:null,isActive:true,
+      },
+      {
+        id:"9742",terminalId:"16",terminal:"Point Defiance",title:"WSF Point Defiance Booth",displayName:"Point Defiance Booth",image: {
+          url:"https://images.wsdot.wa.gov/wsf/PointDefiance/PtDefBooth.jpg",width:400,height:245,
+        },
+        location: { latitude:47.30365,longitude:-122.514751},owner:null,isActive:true,
+      },
+      {
+        id:"9741",terminalId:"16",terminal:"Point Defiance",title:"WSF Point Defiance Holding",displayName:"Point Defiance Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/PointDefiance/PtDefHolding.jpg",width:400,height:245,
+        },
+        location: { latitude:47.303365,longitude:-122.514782},owner:null,isActive:true,
+      },
+      {
+        id:"9168",terminalId:"17",terminal:"Port Townsend",title:"WSF Port Townsend Street",displayName:"Port Townsend Street",image: {
+          url:"https://images.wsdot.wa.gov/wsf/PortTownsend/Street/ptStreet.jpg",width:400,height:245,
+        },
+        location: { latitude:48.112086,longitude:-122.760466},owner:null,isActive:true,
+      },
+      {
+        id:"9167",terminalId:"17",terminal:"Port Townsend",title:"WSF Port Townsend Terminal",displayName:"Port Townsend Terminal",image: {
+          url:"https://images.wsdot.wa.gov/wsf/PortTownsend/terminal/ptterm.jpg",width:400,height:246,
+        },
+        location: { latitude:48.112086,longitude:-122.760466},owner:null,isActive:true,
+      },
+      {
+        id:"9035",terminalId:"7",terminal:"Seattle",title:"WSF Seattle Ferry Main Vehicle Holding",displayName:"Seattle Ferry Main Vehicle Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/colman/seattlemain.jpg",width:400,height:246,
+        },
+        location: { latitude:47.60285,longitude:-122.3382},owner:null,isActive:true,
+      },
+      {
+        id:"9039",terminalId:"20",terminal:"Southworth",title:"WSF Southworth Ferry Holding",displayName:"Southworth Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/southworth/holding.jpg",width:400,height:245,
+        },
+        location: { latitude:47.51189,longitude:-122.4973},owner:null,isActive:true,
+      },
+      {
+        id:"9391",terminalId:"20",terminal:"Southworth",title:"WSF Southworth Ferry Terminal",displayName:"Southworth Ferry Terminal",image: {
+          url:"https://images.wsdot.wa.gov/wsf/southworth/terminal.jpg",width:400,height:245,
+        },
+        location: { latitude:47.51189,longitude:-122.4973},owner:null,isActive:true,
+      },
+      {
+        id:"9046",terminalId:"21",terminal:"Tahlequah",title:"WSF Tahlequah @ SW Tahlequah Rd",displayName:"Tahlequah @ SW Tahlequah Rd",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Tahlequah/VMSSign/VMSSign.jpg",width:400,height:245,
+        },
+        location: { latitude:47.333079,longitude:-122.506957},owner:null,isActive:true,
+      },
+      {
+        id:"9045",terminalId:"21",terminal:"Tahlequah",title:"WSF Tahlequah Ferry Holding",displayName:"Tahlequah Ferry Holding",image: {
+          url:"https://images.wsdot.wa.gov/wsf/Tahlequah/holding/holding.jpg",width:400,height:245,
+        },
+        location: { latitude:47.332941,longitude:-122.506968},owner:null,isActive:true,
+      },
+      {
+        id:"9717",terminalId:"22",terminal:"Vashon Island",title:"WSF Vashon Ferry Holding (South)",displayName:"Vashon Ferry Holding (South)",image: {
+          url:"https://images.wsdot.wa.gov/wsf/vashon/HoldingSouth.jpg",width:400,height:245,
+        },
+        location: { latitude:47.510459,longitude:-122.463852},owner:null,isActive:true,
+      },
+      {
+        id:"9043",terminalId:"22",terminal:"Vashon Island",title:"WSF Vashon Hwy & 112th (North)",displayName:"Vashon Hwy & 112th (North)",image: {
+          url:"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00004.jpg",width:400,height:294,
+        },
+        location: { latitude:47.505682,longitude:-122.46173},owner:null,isActive:true,
+      },
+      {
+        id:"9044",terminalId:"22",terminal:"Vashon Island",title:"WSF Vashon Hwy & 112th (South)",displayName:"Vashon Hwy & 112th (South)",image: {
+          url:"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00003.jpg",width:400,height:294,
+        },
+        location: { latitude:47.505512,longitude:-122.461681},owner:null,isActive:true,
+      },
+      {
+        id:"9041",terminalId:"22",terminal:"Vashon Island",title:"WSF Vashon Hwy & Bunker (North)",displayName:"Vashon Hwy & Bunker (North)",image: {
+          url:"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00001.jpg",width:400,height:294,
+        },
+        location: { latitude:47.507541,longitude:-122.46291},owner:null,isActive:true,
+      },
+      {
+        id:"9042",terminalId:"22",terminal:"Vashon Island",title:"WSF Vashon Hwy & Bunker (South)",displayName:"Vashon Hwy & Bunker (South)",image: {
+          url:"https://images.wsdot.wa.gov/wsf/vashon/VSHvc00002.jpg",width:400,height:294,
+        },
+        location: { latitude:47.507367,longitude:-122.46284},owner:null,isActive:true,
+      },
+    ];
     const includeTypes = [
       ["queue_lane", "queue_lane"],
       ["holding_lane", "holding_lane"],
       ["holding_lot", "holding_lot"],
-      ["ferry_slip", "ferry_slip"]
+      ["ferry_slip", "ferry_slip"],
     ];
     const excludeTypes = [
       ["intersection_break", "intersection_break"],
@@ -555,16 +1403,17 @@
       ["crosswalk_break", "crosswalk_break"],
       ["parking_exclusion", "parking_exclusion"],
       ["opposing_lane_exclusion", "opposing_lane_exclusion"],
-      ["other_exclusion", "other_exclusion"]
+      ["other_exclusion", "other_exclusion"],
     ];
-    const colors = { include: ["#22c55e", "#38bdf8", "#f97316", "#e879f9", "#facc15"], exclude: ["#ef4444", "#fb7185", "#f43f5e", "#dc2626", "#f87171"] };
+    const colors = { include: ["#22c55e", "#38bdf8", "#f97316", "#e879f9", "#facc15"], exclude: ["#ef4444", "#fb7185", "#f43f5e", "#dc2626", "#f87171"] ,
+    };
     const occupancyStates = ["empty", "minority_full", "majority_full", "full"];
     // map label shortcut keys
     const benchmarkShortcutStates = {
       1: occupancyStates[0],
       2: occupancyStates[1],
       3: occupancyStates[2],
-      4: occupancyStates[3]
+      4: occupancyStates[3],
     };
     const storageKey = "ferry-fyi-manual-camera-polygons-v2";
     const state = loadInitialState();
@@ -578,7 +1427,11 @@
     const ctx = canvas.getContext("2d");
     const canvasShell = document.querySelector(".canvas-shell");
     const canvasViewport = document.querySelector(".canvas-viewport");
-    const img = new Image();
+    const vertexMagnifier = document.getElementById("vertexMagnifier");
+    const vertexMagnifierCanvas = document.getElementById("vertexMagnifierCanvas");
+    const vertexMagnifierContext = vertexMagnifierCanvas.getContext("2d");
+    const vertexMagnifierMeta = document.getElementById("vertexMagnifierMeta");
+    let img = new Image();
     const currentBox = document.getElementById("currentBox");
     const polyList = document.getElementById("polyList");
     const jsonOut = document.getElementById("jsonOut");
@@ -586,10 +1439,28 @@
     const cameraMeta = document.getElementById("cameraMeta");
     const summary = document.getElementById("summary");
     const saveStatus = document.getElementById("saveStatus");
-    const saveIndicator = document.querySelector(".save-indicator");
+    const saveBtn = document.getElementById("saveBtn");
+    const saveLabel = document.getElementById("saveLabel");
+    const saveIcon = document.getElementById("saveIcon");
+    const annotationPersistence = {
+      currentSnapshot: null,
+      savedSnapshot: null,
+      loading: true,
+      saving: false,
+      saved: false,
+      error: "",
+    };
     const detectionStatus = document.getElementById("detectionStatus");
     const detectImageBtn = document.getElementById("detectImageBtn");
     const clearDetectionsBtn = document.getElementById("clearDetectionsBtn");
+    const cropPreviewBtn = document.getElementById("cropPreviewBtn");
+    const cropPreviewPanel = document.getElementById("cropPreviewPanel");
+    const cropPreviewMeta = document.getElementById("cropPreviewMeta");
+    const cropPreviewWarning = document.getElementById("cropPreviewWarning");
+    const cropPreviewSource = document.getElementById("cropPreviewSource");
+    const cropPreviewPrepared = document.getElementById("cropPreviewPrepared");
+    const cropPreviewSourceCaption = document.getElementById("cropPreviewSourceCaption");
+    const cropPreviewPreparedCaption = document.getElementById("cropPreviewPreparedCaption");
     const reviewedInput = document.getElementById("reviewedInput");
     const benchmarkRole = document.getElementById("benchmarkRole");
     const benchmarkFrame = document.getElementById("benchmarkFrame");
@@ -613,6 +1484,17 @@
     const captureRunStatus = document.getElementById("captureRunStatus");
     const captureRunList = document.getElementById("captureRunList");
     const startCaptureBtn = document.getElementById("startCaptureBtn");
+    const aiReadiness = document.getElementById("aiReadiness");
+    const aiStatus = document.getElementById("aiStatus");
+    const aiRuns = document.getElementById("aiRuns");
+    const aiRunDetail = document.getElementById("aiRunDetail");
+    const runAiDiagnosticBtn = document.getElementById("runAiDiagnosticBtn");
+    const loadMoreAiRunsBtn = document.getElementById("loadMoreAiRunsBtn");
+    const openResetAiHistoryBtn = document.getElementById("openResetAiHistoryBtn");
+    const resetAiHistoryDialog = document.getElementById("resetAiHistoryDialog");
+    const resetAiHistoryForm = document.getElementById("resetAiHistoryForm");
+    const resetAiHistoryConfirmation = document.getElementById("resetAiHistoryConfirmation");
+    const confirmResetAiHistoryBtn = document.getElementById("confirmResetAiHistoryBtn");
     const inspectorMenuButton = document.getElementById("inspectorMenuButton");
     const inspectorCloseButton = document.getElementById("inspectorCloseButton");
     const inspectorBackdrop = document.getElementById("inspectorBackdrop");
@@ -628,18 +1510,28 @@
     const benchmarkDraftStorageKey = "ferry-fyi-dev-camera-detection-benchmark-draft";
     const debuggerAuthorizationAttemptKey = "ferry-fyi-dev-camera-detection-authorization-attempted";
     const debuggerAuthorizationRefreshedKey = "ferry-fyi-dev-camera-detection-authorization-refreshed";
+    const debuggerRecoveryKey = "ferry-fyi-dev-camera-detection-recovery";
+    const debuggerInteractiveAttemptKey = "ferry-fyi-dev-camera-detection-interactive-attempt";
+    const debuggerRecoveryTtl = 15 * 60 * 1000;
+    const resetAiHistoryPhrase = "CONFIRM reset-camera-ai-history camera-ai-history:local";
     const activeDebuggerPath = window.location.pathname.replace(/\/+$/, "");
     // detect app-served routes
     const isAppDebuggerRoute = activeDebuggerPath === debuggerRouteBase
       || activeDebuggerPath === `${debuggerRouteBase}/editor`
-      || activeDebuggerPath === `${debuggerRouteBase}/benchmarks`
+      || activeDebuggerPath === `${debuggerRouteBase}/ai` || activeDebuggerPath === `${debuggerRouteBase}/benchmarks`
       || activeDebuggerPath === `${debuggerRouteBase}/capture`;
     const startsInCaptureMode = activeDebuggerPath === `${debuggerRouteBase}/capture`;
     const startsInEditorMode = activeDebuggerPath === `${debuggerRouteBase}/editor`;
-    const startsInBenchmarkMode = !startsInEditorMode && !startsInCaptureMode;
-    const activeDebuggerMode = startsInEditorMode ? "editor" : startsInCaptureMode ? "capture" : "benchmarks";
+    const startsInAiMode = activeDebuggerPath === `${debuggerRouteBase}/ai`;
+    const startsInBenchmarkMode = !startsInEditorMode && !startsInCaptureMode&& !startsInAiMode;
+    const activeDebuggerMode = startsInEditorMode ? "editor" : startsInAiMode ? "ai" : startsInCaptureMode ? "capture" : "benchmarks";
     const debuggerAuthorizationPath = `/?authorizeCameraDetectionDebugger=${activeDebuggerMode}`;
-    document.body.dataset.toolMode = startsInBenchmarkMode ? "benchmark" : startsInCaptureMode ? "capture" : "editor";
+    let authorizationRedirecting = false;
+    let authorizationRecoveryPending = false;
+    let recoveredRequestSucceeded = false;
+    let recoveredAuthorizationFailed = false;
+    let activeSafeSave = null;
+    document.body.dataset.toolMode = startsInBenchmarkMode ? "benchmark" : startsInAiMode ? "ai" : startsInCaptureMode ? "capture" : "editor";
     const appApiBase = isAppDebuggerRoute
       ? "/api/debug/camera-detection"
       : "";
@@ -654,16 +1546,46 @@
     function toolFetch(path, options = {}) {
       const method = String(options.method || "GET").toUpperCase();
       const isMutation = method !== "GET";
+      // share recovery across every privileged mutation
+      if (isMutation && appMutationBase) return ownerToolFetch(path, options);
+      const base = isMutation ? appMutationBase : appApiBase;
+      return fetch(`${base}${path}`, options);
+    }
+    // authorize private debugger reads and writes
+    async function ownerToolFetch(path, options = {}) {
+      const requestUrl = new URL(`${appMutationBase}${path}`, window.location.origin);
+      // private same-origin boundary
+      if (!appMutationBase || requestUrl.origin !== window.location.origin || !requestUrl.pathname.startsWith("/api/admin/camera-detection/")) {
+        throw new Error("Private camera diagnostics require the Ferry FYI development route.");
+      }
       const headers = new Headers(options.headers || {});
-      const appAccessToken = isMutation && appApiBase
-        ? sessionStorage.getItem(debuggerTokenStorageKey) || ""
-        : "";
-      // app mutation guard
-      if (isMutation && appAccessToken) {
+      const appAccessToken = appApiBase ? sessionStorage.getItem(debuggerTokenStorageKey) || "" : "";
+      // bearer token guard
+      if (appAccessToken) {
         headers.set("Authorization", `Bearer ${appAccessToken}`);
       }
-      const base = isMutation ? appMutationBase : appApiBase;
-      return fetch(`${base}${path}`, { ...options, headers });
+      const safeSave = safeDebuggerSave(path, options);
+      // retain an in-flight save even if a concurrent read fails first
+      if (safeSave) activeSafeSave = safeSave;
+      try {
+        const response = await fetch(requestUrl, { ...options, headers });
+        // successful authorization guard
+        if (response.ok && !authorizationRedirecting) {
+          recoveredRequestSucceeded = true;
+          // consume recovery before releasing its loop guard
+          if (!authorizationRecoveryPending) sessionStorage.removeItem(debuggerAuthorizationAttemptKey);
+        }
+        // one refresh redirect guard
+        if (response.status === 401) {
+          // a rejected refreshed credential cannot start another recovery cycle
+          if (authorizationRecoveryPending) recoveredAuthorizationFailed = true;
+          recoverDebuggerSession(path, options);
+        }
+        return response;
+      } finally {
+        // another request cannot clear the active save snapshot
+        if (activeSafeSave === safeSave) activeSafeSave = null;
+      }
     }
     // unwrap standard api envelopes
     function debuggerResponseBody(payload) {
@@ -677,9 +1599,7 @@
     function benchmarkSaveError(response, payload) {
       // expired authorization guard
       if (isAppDebuggerRoute && response.status === 401) {
-        sessionStorage.removeItem(debuggerTokenStorageKey);
         const error = new Error("Save authorization is missing or expired. Unsaved labels are retained in this browser.");
-        error.authorizationRequired = true;
         return error;
       }
       const message = payload && typeof payload === "object" && typeof payload.error === "string"
@@ -705,6 +1625,172 @@
     function writeBenchmarkDraft() {
       sessionStorage.setItem(benchmarkDraftStorageKey, JSON.stringify(benchmarkLabels));
     }
+
+    // retain only local workspace data across the existing authentication handoff
+    function debuggerWorkspace() {
+      // preserve polygons and unfinished editor work
+      if (startsInEditorMode) return {
+        draft: exportPayload(),
+        editing,
+        selectedVertex,
+        drawing,
+        currentPoints,
+        details: { role: polygonRole.value, type: areaType.value, id: areaId.value, label: areaLabel.value },
+      };
+      // preserve capture inputs without retaining an executable operation
+      if (startsInCaptureMode) return {
+        sessionId: captureSessionId.value,
+        imageLimit: captureImageLimit.value,
+        timeLimit: captureTimeLimit.value,
+        interval: captureInterval.value,
+        inputs: captureScheduleInputs,
+        cameraIds: selectedCaptureCameraIds(),
+      };
+      // preserve benchmark focus alongside its separately retained labels
+      if (startsInBenchmarkMode) return { role: benchmarkRole.value, frameId: activeBenchmarkFrameId, areaId: activeBenchmarkAreaId };
+      return { selectedRunId: aiSelectedRunId };
+    }
+
+    // identify only explicitly submitted idempotent JSON saves
+    function safeDebuggerSave(path, options) {
+      const method = String(options.method || "GET").toUpperCase();
+      return method === "POST" && ["/save-annotations", "/save-benchmark-labels"].includes(path) && typeof options.body === "string" ? { path, body: options.body } : null;
+    }
+
+    // explicit user actions may start a fresh bounded recovery after a failed cycle
+    function allowDebuggerRecovery() {
+      // automatic resume and navigation retain their one-attempt guards
+      if (authorizationRecoveryPending || authorizationRedirecting) return;
+      sessionStorage.removeItem(debuggerAuthorizationAttemptKey);
+      sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
+      sessionStorage.removeItem(debuggerRecoveryKey);
+      sessionStorage.removeItem(debuggerInteractiveAttemptKey);
+      recoveredAuthorizationFailed = false;
+    }
+
+    // redirect once only after the complete recovery snapshot is safely retained
+    function recoverDebuggerSession(path, options) {
+      // concurrent and repeated authentication failures must not loop
+      if (!isAppDebuggerRoute || authorizationRedirecting || sessionStorage.getItem(debuggerAuthorizationAttemptKey)) return;
+      const method = String(options.method || "GET").toUpperCase();
+      const pendingSave = safeDebuggerSave(path, options) || activeSafeSave;
+      try {
+        // snapshot the latest labels before navigation can interrupt the request caller
+        if (startsInBenchmarkMode) writeBenchmarkDraft();
+        sessionStorage.setItem(debuggerRecoveryKey, JSON.stringify({
+          version: 1,
+          createdAt: Date.now(),
+          nonce: crypto.randomUUID(),
+          mode: activeDebuggerMode,
+          returnPath: `${activeDebuggerPath}${window.location.search}${window.location.hash}`,
+          workspace: { ...debuggerWorkspace(), interruptedMutation: method !== "GET" },
+          ...(pendingSave ? { pendingSave } : {}),
+        }));
+        sessionStorage.setItem(debuggerAuthorizationAttemptKey, "true");
+        sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
+        sessionStorage.removeItem(debuggerTokenStorageKey);
+        authorizationRedirecting = true;
+        window.location.assign(debuggerAuthorizationPath);
+      } catch (_) {
+        // unavailable storage cannot justify discarding unsaved work
+        detectionStatus.textContent = "Session recovery could not retain this workspace. Download a backup before signing in again.";
+      }
+    }
+
+    // accept recovery data only for this same-origin detection page
+    function readDebuggerRecovery() {
+      try {
+        const recovery = JSON.parse(sessionStorage.getItem(debuggerRecoveryKey) || "null");
+        // bounded matching envelope guard
+        if (recovery?.version !== 1 || !Number.isFinite(recovery.createdAt) || recovery.createdAt <= 0 || recovery.mode !== activeDebuggerMode || typeof recovery.nonce !== "string" || !recovery.nonce || recovery.nonce.length > 128 || typeof recovery.returnPath !== "string" || !recovery.returnPath.startsWith("/") || recovery.returnPath.startsWith("//") || recovery.returnPath.includes("\\") || !recovery.workspace || typeof recovery.workspace !== "object") return null;
+        const returnUrl = new URL(recovery.returnPath, window.location.origin);
+        // keep workspace restoration inside the originating page
+        if (returnUrl.origin !== window.location.origin || returnUrl.pathname !== activeDebuggerPath) return null;
+        return recovery;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // restore editing controls after camera loading resets their defaults
+    function restoreEditorWorkspace(workspace) {
+      const target = workspace.editing;
+      // restore only an existing occupancy or exclusion polygon
+      if (target && ["allowedAreas", "excludedAreas"].includes(target.collection) && Number.isInteger(target.index) && target.index >= 0) {
+        beginEditing(target.collection, target.index);
+        const pointCount = editingArea()?.polygon.length || 0;
+        selectedVertex = Number.isInteger(workspace.selectedVertex) && workspace.selectedVertex >= 0 && workspace.selectedVertex < pointCount ? workspace.selectedVertex : null;
+      }
+      const points = workspace.currentPoints;
+      // retain a valid unfinished drawing without persisting it as a closed polygon
+      if (workspace.drawing === true && Array.isArray(points) && points.every((point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) {
+        drawing = true;
+        currentPoints = points;
+      }
+      const details = workspace.details;
+      // preserve unapplied property edits
+      if (details && ["include", "exclude"].includes(details.role)) {
+        polygonRole.value = details.role;
+        syncSegmentedControl(polygonRoleControl, polygonRole);
+        updateTypeOptions(false);
+        // permit only supported polygon types
+        if ([...areaType.options].some((option) => option.value === details.type)) areaType.value = details.type;
+        syncCustomSelect(areaType);
+        areaId.value = typeof details.id === "string" ? details.id : "";
+        areaLabel.value = typeof details.label === "string" ? details.label : "";
+      }
+      render();
+    }
+
+    // restore capture inputs without replaying a start or management action
+    function restoreCaptureWorkspace(workspace) {
+      captureSessionId.value = typeof workspace.sessionId === "string" ? workspace.sessionId : captureSessionId.value;
+      // retain editable numeric fields within their input contracts
+      for (const [field, value] of [[captureImageLimit, workspace.imageLimit], [captureTimeLimit, workspace.timeLimit], [captureInterval, workspace.interval]]) {
+        // malformed field guard
+        if (typeof value === "string" && (value === "" || Number.isFinite(Number(value)))) field.value = value;
+      }
+      // preserve the two manually chosen schedule inputs
+      if (Array.isArray(workspace.inputs) && workspace.inputs.length === 2 && new Set(workspace.inputs).size === 2 && workspace.inputs.every((key) => ["image", "time", "interval"].includes(key))) captureScheduleInputs = workspace.inputs;
+      const selectedIds = new Set(Array.isArray(workspace.cameraIds) ? workspace.cameraIds : []);
+      // restrict restored selections to currently eligible rendered cameras
+      for (const checkbox of captureCameraList.querySelectorAll("input")) checkbox.checked = selectedIds.has(checkbox.value);
+      calculateCaptureSchedule();
+    }
+
+    // consume each matching handoff once without clearing a newer recovery
+    function finishDebuggerRecovery(recovery) {
+      // browser back or an incomplete sign-in must not consume unconfirmed save intent
+      if (!authorizationRecoveryPending) return;
+      authorizationRecoveryPending = false;
+      // only successful owner verification releases a failed-refresh guard
+      if (recoveredRequestSucceeded && !recoveredAuthorizationFailed && !authorizationRedirecting) sessionStorage.removeItem(debuggerAuthorizationAttemptKey);
+      // retain unrelated or newly started handoffs
+      if (readDebuggerRecovery()?.nonce !== recovery?.nonce) return;
+      sessionStorage.removeItem(debuggerRecoveryKey);
+      sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
+    }
+
+    // consume a confirmed safe save before issuing its single retry
+    function takeRecoveredSave(recovery) {
+      const age = Date.now() - recovery.createdAt;
+      // stale or unconfirmed context may restore drafts but never initiate a write
+      if (sessionStorage.getItem(debuggerAuthorizationRefreshedKey) !== recovery.nonce || age < 0 || age > debuggerRecoveryTtl) return null;
+      const pendingSave = recovery.pendingSave;
+      try {
+        delete recovery.pendingSave;
+        sessionStorage.setItem(debuggerRecoveryKey, JSON.stringify(recovery));
+        sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
+        // allow only the two idempotent JSON save endpoints
+        if (!pendingSave || !["/save-annotations", "/save-benchmark-labels"].includes(pendingSave.path) || typeof pendingSave.body !== "string") return null;
+        const payload = JSON.parse(pendingSave.body);
+        // malformed pending body guard
+        if (!payload || typeof payload !== "object") return null;
+        return pendingSave;
+      } catch (_) {
+        return null;
+      }
+    }
     const annotationFileName = "/camera-detection-areas.json";
     const annotationDisplayName = "shared/data/camera-detection-areas.json";
     const cameraOverridesFileName = "/camera-display-overrides.json";
@@ -713,10 +1799,12 @@
     let editing = null;
     let selectedVertex = null;
     let draggingVertex = null;
+    let dragPointerPosition = null;
     let movedDuringDrag = false;
     let suppressNextClick = false;
     let filteredCameras = [...catalog];
     let zoom = Number(localStorage.getItem(`${storageKey}-zoom`) || "1");
+    let zoomMode = "fit";
     let placedLabelBoxes = [];
     let detectionCameraId = null;
     let detectionImageUrl = null;
@@ -730,11 +1818,20 @@
     let benchmarkPendingRevision = 0;
     let benchmarkFailedRevision = 0;
     let benchmarkDraftRestored = false;
-    let benchmarkAuthorizationRedirecting = false;
     let benchmarkNotesSaveTimer = null;
     let captureRuns = [];
     let capturePollTimer = null;
     let captureScheduleInputs = ["time", "interval"];
+    let aiRunSummaries = [];
+    let aiNextCursor = null;
+    let aiActiveRunId = null;
+    let aiSelectedRunId = null;
+    let aiPollTimer = null;
+    let aiPollCount = 0;
+    let aiUiGeneration = 0;
+    let aiDetailRevision = 0;
+    let aiAbortController = new AbortController();
+    const aiObjectUrls = new Set();
     let activeBenchmarkFrameId = null;
     let activeBenchmarkAreaId = null;
     let benchmarkImageReady = false;
@@ -747,18 +1844,29 @@
     const activeTouchPointers = new Map();
     let pinchGesture = null;
     let pinchPointerIds = new Set();
+    let imageRequestSequence = 0;
+    let benchmarkImageGeometry = null;
 
-    // reserve space around the bottom label dock
+    // reserve bounded workspace space above the fixed label dock
     function syncBenchmarkDockClearance() {
       // benchmark route guard
       if (!startsInBenchmarkMode) return;
-      const clearance = Math.ceil(benchmarkLabeler.getBoundingClientRect().height + 16);
+      const bottom = Number.parseFloat(getComputedStyle(benchmarkLabeler).bottom) || 8;
+      const clearance = Math.ceil(benchmarkLabeler.getBoundingClientRect().height + bottom + 8);
       document.documentElement.style.setProperty("--benchmark-dock-clearance", `${clearance}px`);
     }
 
     // observe responsive dock height
     const benchmarkDockObserver = new ResizeObserver(syncBenchmarkDockClearance);
     benchmarkDockObserver.observe(benchmarkLabeler);
+
+    // refit responsive image space without overriding an explicit zoom choice
+    const imageViewportObserver = new ResizeObserver(() => {
+      // only loaded camera workspaces in fit mode follow container resizing
+      if ((!startsInEditorMode && !startsInBenchmarkMode) || zoomMode !== "fit" || !img.complete || !img.naturalWidth || canvasViewport.clientHeight <= 0) return;
+      fitZoomToViewport();
+    });
+    imageViewportObserver.observe(canvasViewport);
 
     // toggle the compact inspector drawer
     function setInspectorOpen(open, restoreFocus = false) {
@@ -807,7 +1915,7 @@
     function customSelectPresentation(option) {
       return {
         label: option?.dataset.label || option?.textContent?.trim() || "Choose an option",
-        meta: option?.dataset.meta || ""
+        meta: option?.dataset.meta || "",
       };
     }
 
@@ -990,7 +2098,8 @@
       });
       select.addEventListener("change", () => syncCustomSelect(select));
       const observer = new MutationObserver(() => syncCustomSelect(select));
-      observer.observe(select, { attributes: true, childList: true, subtree: true });
+      observer.observe(select, { attributes: true, childList: true, subtree: true ,
+      });
       syncCustomSelect(select);
     }
 
@@ -1016,16 +2125,29 @@
       }
     }
 
+    // retain only usable camera dimensions
+    function validatedFrameSize(frameSize) {
+      const width = frameSize?.width;
+      const height = frameSize?.height;
+      // invalid dimension guard
+      if (!Number.isSafeInteger(width) || width <= 0 || width > 20000 || !Number.isSafeInteger(height) || height <= 0 || height > 20000) return null;
+      return { width, height };
+    }
+
+    // normalize saved annotations without dropping geometry
     function normalizeImport(input) {
       const annotations = {};
       const source = input && input.cameras ? input.cameras : input && input.annotations ? input.annotations : {};
       Object.entries(source || {}).forEach(([cameraId, cameraData]) => {
+        const frameSize = validatedFrameSize(cameraData.frameSize);
         annotations[cameraId] = {
           allowedAreas: Array.isArray(cameraData.allowedAreas) ? cameraData.allowedAreas : [],
           // preserve detector eligibility
           detectionEnabled: cameraData.detectionEnabled !== false,
           excludedAreas: Array.isArray(cameraData.excludedAreas) ? cameraData.excludedAreas : Array.isArray(cameraData.exclusionAreas) ? cameraData.exclusionAreas : [],
-          reviewed: Boolean(cameraData.reviewed)
+          // preserve saved source geometry
+          ...(frameSize ? { frameSize } : {}),
+          reviewed: Boolean(cameraData.reviewed),
         };
       });
       return { annotations };
@@ -1047,7 +2169,8 @@
     }
 
     function cameraAnnotation(cameraId) {
-      state.annotations[cameraId] ||= { allowedAreas: [], detectionEnabled: true, excludedAreas: [], reviewed: false };
+      state.annotations[cameraId] ||= { allowedAreas: [], detectionEnabled: true, excludedAreas: [], reviewed: false ,
+      };
       state.annotations[cameraId].allowedAreas ||= [];
       // default detector eligibility
       state.annotations[cameraId].detectionEnabled = state.annotations[cameraId].detectionEnabled !== false;
@@ -1066,7 +2189,7 @@
       benchmarkLabels.frames[frame.frameId] ||= {
         areaStates: {},
         cameraId: frame.cameraId,
-        notes: ""
+        notes: "",
       };
       return benchmarkLabels.frames[frame.frameId];
     }
@@ -1191,6 +2314,7 @@
 
     // mark benchmark data unsaved
     function markBenchmarkDirty() {
+      allowDebuggerRecovery();
       benchmarkDirtyRevision += 1;
       renderBenchmarkPersistence();
     }
@@ -1234,7 +2358,7 @@
       const labels = {
         blink: "Blink Poly",
         hide: "Hide Poly",
-        show: "Show Poly"
+        show: "Show Poly",
       };
       const label = labels[benchmarkPolygonMode];
       polygonVisibilityBtn.textContent = label;
@@ -1268,7 +2392,7 @@
       return target instanceof HTMLInputElement
         || target instanceof HTMLTextAreaElement
         || target instanceof HTMLSelectElement
-        || target instanceof HTMLElement && target.isContentEditable;
+        || (target instanceof HTMLElement && target.isContentEditable);
     }
 
     // handle benchmark labeling shortcuts
@@ -1343,8 +2467,8 @@
         const states = benchmarkLabels.frames[frame.frameId]?.areaStates || {};
         return {
           labeled: total.labeled + areas.filter((area) => occupancyStates.includes(states[area.id])).length,
-          total: total.total + areas.length
-        };
+          total: total.total + areas.length,
+          };
       }, { labeled: 0, total: 0 });
       const setName = benchmarkRole.value === "all" ? "All" : benchmarkRole.value === "control" ? "Control" : "Test";
       const restoreMessage = benchmarkDraftRestored ? "Unsaved labels restored. " : "";
@@ -1355,8 +2479,10 @@
     async function loadBenchmarkData() {
       try {
         const [manifestResponse, labelsResponse] = await Promise.all([
-          toolFetch(`/camera-benchmark.json?_=${Date.now()}`, { cache: "no-store" }),
-          toolFetch(`/camera-benchmark-labels.json?_=${Date.now()}`, { cache: "no-store" })
+          toolFetch(`/camera-benchmark.json?_=${Date.now()}`, { cache: "no-store" ,
+          }),
+          toolFetch(`/camera-benchmark-labels.json?_=${Date.now()}`, { cache: "no-store" ,
+          }),
         ]);
         // benchmark response guard
         if (!manifestResponse.ok || !labelsResponse.ok) throw new Error("Benchmark files unavailable");
@@ -1386,7 +2512,10 @@
 
     // create a filesystem-safe capture name
     function defaultCaptureSessionId() {
-      return `capture-${new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, "")}`;
+      return `capture-${new Date()
+        .toISOString()
+        .slice(0, 19)
+        .replace(/[^0-9]/g, "")}`;
     }
 
     // list cameras eligible for occupancy capture
@@ -1573,7 +2702,8 @@
         return;
       }
       try {
-        const response = await toolFetch(`/capture-runs?_=${Date.now()}`, { cache: "no-store" });
+        const response = await toolFetch(`/capture-runs?_=${Date.now()}`, { cache: "no-store" ,
+        });
         // capture list response guard
         if (!response.ok) throw new Error("Capture runs unavailable");
         captureRuns = await response.json();
@@ -1588,7 +2718,9 @@
     async function mutateCaptureRun(path, method = "POST", body) {
       const response = await toolFetch(path, {
         method,
-        ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
+        ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) ,
+            }
+          : {}),
       });
       const payload = await response.json();
       // mutation response guard
@@ -1598,6 +2730,7 @@
 
     // launch one bounded capture session
     async function startCaptureRun() {
+      allowDebuggerRecovery();
       const cameraIds = selectedCaptureCameraIds();
       const imageLimit = Math.floor(captureScheduleValue("image") || 0);
       const durationSeconds = Math.round((captureScheduleValue("time") || 0) * 60);
@@ -1612,7 +2745,7 @@
           durationSeconds,
           imageLimit,
           intervalSeconds,
-          sessionId: captureSessionId.value.trim().toLowerCase()
+          sessionId: captureSessionId.value.trim().toLowerCase(),
         });
         captureSessionId.value = defaultCaptureSessionId();
         await loadCaptureRuns();
@@ -1625,6 +2758,7 @@
 
     // handle one run management action
     async function manageCaptureRun(action, sessionId) {
+      allowDebuggerRecovery();
       try {
         let resultMessage = "";
         // stop action
@@ -1654,6 +2788,458 @@
       }
     }
 
+    const terminalAiRunStatuses = new Set(["completed", "partial", "failed", "cancelled", "interrupted", "outcome_unknown"]);
+
+    // create an inert text element
+    function createTextElement(tagName, className, text) {
+      const element = document.createElement(tagName);
+      // optional class guard
+      if (className) element.className = className;
+      element.textContent = String(text ?? "");
+      return element;
+    }
+
+    // format one retained byte count
+    function formatAiBytes(bytes) {
+      const value= Number(bytes) || 0;
+      // small byte count guard
+      if (value < 1024) return `${value} B`;
+      // small kibibyte count guard
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KiB`;
+      return `${(value / (1024 * 1024)).toFixed(1)} MiB`;
+    }
+
+    // format one retained timestamp
+    function formatAiTime(timestamp) {
+      // absent completion guard
+      if (!Number.isFinite(timestamp)) return"pending";
+      return new Date(timestamp).toLocaleString();
+    }
+
+    // read one owner json response
+    async function readOwnerJson(response, fallbackMessage) {
+      let payload = null;
+      try {
+        payload = debuggerResponseBody(await response.json());
+      } catch {
+        // preserve bounded fallback error
+      }
+      // failed owner response guard
+      if (!response.ok) {
+        const message = payload && typeof payload.error === "string" ? payload.error : response.status === 403 ? "Owner access is required." : fallbackMessage;
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+      return payload;
+    }
+
+    // revoke private artifact urls
+    function revokeAiObjectUrls() {
+      // retained url pass
+      for (const objectUrl of aiObjectUrls) {
+        URL.revokeObjectURL(objectUrl);
+      }
+      aiObjectUrls.clear();
+    }
+
+    // stop active diagnostic ui work
+    function stopAiUiWork() {
+      clearTimeout(aiPollTimer);
+      aiPollTimer = null;
+      aiAbortController.abort();
+      aiAbortController = new AbortController();
+      aiUiGeneration += 1;
+      aiDetailRevision += 1;
+      revokeAiObjectUrls();
+    }
+
+    // replace one panel with a safe message
+    function renderAiMessage(container, message) {
+      container.replaceChildren(createTextElement("div", "ai-empty", message));
+    }
+
+    // render manual diagnostic readiness
+    function renderAiReadiness(status) {
+      const readinessCards = [
+        ["Manual diagnostics", status.configured && status.storageAvailable ? "Ready" : "Not ready", status.detail || "Configuration status unavailable."],
+        ["Automatic scheduler", status.automaticEnabled ? "Enabled" : "Disabled", "Manual runs remain independent from this switch."],
+        ["Model", status.model || "Not configured", status.missingConfiguration?.length ? `Missing: ${status.missingConfiguration.join(", ")}` : "Dedicated diagnostic configuration."],
+        ["Persistent storage", status.storageAvailable ? formatAiBytes(status.storageBytes) : "Unavailable", `${formatAiBytes(status.storageLimitBytes)} limit`],
+      ];
+      const cards = [];
+      // readiness card pass
+      for (const [label, value, detail] of readinessCards) {
+        const card = createTextElement("div", "ai-readiness-card", "");
+        card.append(createTextElement("b", "", label), createTextElement("span", "", `${value} · ${detail}`));
+        cards.push(card);
+      }
+      aiReadiness.replaceChildren(...cards);
+      runAiDiagnosticBtn.disabled = !status.configured || !status.storageAvailable || Boolean(status.activeRunId);
+      openResetAiHistoryBtn.disabled = !status.storageAvailable;
+      aiStatus.textContent = status.error
+        ? `Diagnostics unavailable. ${status.error}`
+        : status.activeRunId
+          ? `Run ${status.activeRunId} is active. Timing and backoff gates are bypassed for this isolated iteration.`
+          : status.configured && status.storageAvailable
+            ? "Ready for an immediate isolated run. Previous diagnostic state will be reused until reset."
+            : status.detail || "Manual diagnostic configuration is incomplete.";
+    }
+
+    // render retained run summaries
+    function renderAiRunSummaries() {
+      // empty history guard
+      if (!aiRunSummaries.length) {
+        renderAiMessage(aiRuns, "No diagnostic runs are retained in this history generation.");
+        return;
+      }
+      const buttons = [];
+      // summary pass
+      for (const run of aiRunSummaries) {
+        const button = createTextElement("button", "ai-run-button", "");
+        button.type = "button";
+        button.dataset.runId = run.runId;
+        button.setAttribute("aria-pressed", String(run.runId === aiSelectedRunId));
+        button.append(createTextElement("strong", "", `${run.status} · ${run.runId}`), createTextElement("span", "", `${formatAiTime(run.startedAt)} · ${run.imageCount} images · ${run.attemptCount} attempts${run.error ? ` · ${run.error}` : ""}`));
+        buttons.push(button);
+      }
+      aiRuns.replaceChildren(...buttons);
+    }
+
+    // retain one authenticated artifact blob
+    async function loadAiArtifact(runId, artifact, generation, revision) {
+      const response = await ownerToolFetch(`/ai/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(artifact.artifactId)}`, { cache: "no-store", signal: aiAbortController.signal });
+      // artifact response guard
+      if (!response.ok) {
+        await readOwnerJson(response, "Artifact unavailable");
+      }
+      const blob = await response.blob();
+      // stale artifact guard
+      if (generation !== aiUiGeneration || revision !== aiDetailRevision) return null;
+      const objectUrl = URL.createObjectURL(blob);
+      aiObjectUrls.add(objectUrl);
+      return { blob, objectUrl };
+    }
+
+    // render one downloadable artifact
+    async function renderAiArtifact(runId, artifact, container, label, generation, revision, inlineImage = false) {
+      const artifactContainer = createTextElement("div", inlineImage ? "ai-image-artifact" : "ai-artifact", "");
+      const placeholder = createTextElement("div", "ai-card-meta", `Loading ${label}...`);
+      artifactContainer.append(placeholder);
+      container.append(artifactContainer);
+      try {
+        const loaded = await loadAiArtifact(runId, artifact, generation, revision);
+        // stale artifact guard
+        if (!loaded) return;
+        placeholder.remove();
+        // inline image guard
+        if (inlineImage && (artifact.contentType === "image/png" || artifact.contentType === "image/jpeg")) {
+          const figure = createTextElement("figure", "ai-image-frame", "");
+          const image = document.createElement("img");
+          image.src = loaded.objectUrl;
+          image.alt = label;
+          figure.append(image, createTextElement("figcaption", "", `${label} · ${formatAiBytes(artifact.size)} · ${artifact.sha256}`));
+          artifactContainer.append(figure);
+        } else {
+          const evidence = createTextElement("pre", "ai-evidence", await loaded.blob.text());
+          evidence.setAttribute("aria-label", label);
+          artifactContainer.append(evidence);
+        }
+        const actions = createTextElement("div", "ai-artifact-row", "");
+        const download = createTextElement("a", "", `Download ${label}`);
+        download.href = loaded.objectUrl;
+        download.download = `${runId}-${artifact.artifactId}`;
+        actions.append(download);
+        artifactContainer.append(actions);
+      } catch (error) {
+        // aborted artifact guard
+        if (error.name === "AbortError") return;
+        placeholder.textContent = `${label} unavailable. ${error.message || ""}`;
+      }
+    }
+
+    // format half-open pixel edges without implying width and height
+    function packedBoundsLabel(bounds) {
+      // malformed display metadata guard
+      if (!Array.isArray(bounds) || bounds.length !== 4) return "?";
+      return `[${bounds[0]},${bounds[1]}→${bounds[2]},${bounds[3]})`;
+    }
+
+    // summarize independently rotated component placement
+    function packedSectionSummary(sections) {
+      // preserve legacy processor displays without section metadata
+      if (!Array.isArray(sections) || sections.length === 0) return "";
+      const details = sections.map((section, index) => {
+        const source = packedBoundsLabel(section.sourceBounds);
+        const packed = packedBoundsLabel(section.packedBounds);
+        const lanes = Array.isArray(section.laneIds) ? section.laneIds.join(", ") : "none";
+        return `section ${index + 1}: source ${source} · packed ${packed} · rotation ${section.rotationDegrees ?? "?"}° · lanes ${lanes || "none"}`;
+      });
+      return `${sections.length} packed sections · ${details.join("; ")}`;
+    }
+
+    // render one diagnostic image record
+    async function renderAiImage(run, imageRecord, container, generation, revision) {
+      const card = createTextElement("article", "ai-card", "");
+      const sectionSummary = packedSectionSummary(imageRecord.sections);
+      const transformSummary = sectionSummary || `rotation ${imageRecord.rotationDegrees ?? "?"}°`;
+      card.append(
+        createTextElement("h4", "", `${imageRecord.cameraId} · ${imageRecord.disposition}`),
+        createTextElement(
+          "div",
+          "ai-card-meta",
+          `${imageRecord.sourceWidth || "?"}×${imageRecord.sourceHeight || "?"} source · ${imageRecord.width || "?"}×${imageRecord.height || "?"} prepared · ${transformSummary} · lanes ${(imageRecord.laneIds || []).join(", ") || "none"}${imageRecord.error ? ` · ${imageRecord.error}` : ""}`
+        )
+      );
+      const imageGrid = createTextElement("div", "ai-image-grid", "");
+      card.append(imageGrid);
+      container.append(card);
+      // source artifact guard
+      if (imageRecord.source) {
+        await renderAiArtifact(run.runId, imageRecord.source, imageGrid, `${imageRecord.cameraId} source`, generation, revision, true);
+      }
+      // prepared artifact guard
+      if (imageRecord.prepared) {
+        await renderAiArtifact(run.runId, imageRecord.prepared, imageGrid, `${imageRecord.cameraId} prepared`, generation, revision, true);
+      }
+      // missing image evidence guard
+      if (!imageRecord.source && !imageRecord.prepared) {
+        imageGrid.append(createTextElement("div", "ai-card-meta", "No retained image artifact for this skipped or failed camera."));
+      }
+    }
+
+    // render one provider attempt
+    async function renderAiAttempt(run, attempt, container, generation, revision) {
+      const card = createTextElement("article", "ai-card", "");
+      card.append(
+        createTextElement("h4", "", `${attempt.kind} attempt · ${attempt.attemptId}`),
+        createTextElement("div", "ai-card-meta", `${attempt.status} · cameras ${attempt.cameraIds.join(", ") || "none"}${Number.isFinite(attempt.httpStatus) ? ` · HTTP ${attempt.httpStatus}` : ""}${attempt.error ? ` · ${attempt.error}` : ""}`)
+      );
+      container.append(card);
+      // request evidence guard
+      if (attempt.request) {
+        card.append(createTextElement("h4", "", "Exact prompt, schema, and image mapping"));
+        await renderAiArtifact(run.runId, attempt.request, card, "provider request", generation, revision);
+      }
+      // response evidence guard
+      if (attempt.response) {
+        card.append(createTextElement("h4", "", "Sanitized provider response"));
+        await renderAiArtifact(run.runId, attempt.response, card, "provider response", generation, revision);
+      }
+      // strict result guard
+      if (attempt.resultsJson !== undefined && attempt.resultsJson !== null) {
+        card.append(createTextElement("h4", "", "Strict parsed results"), createTextElement("pre", "ai-evidence", attempt.resultsJson));
+      }
+    }
+
+    // render full retained run evidence
+    async function renderAiRunDetail(run, generation) {
+      aiSelectedRunId = run.runId;
+      aiDetailRevision += 1;
+      const revision = aiDetailRevision;
+      revokeAiObjectUrls();
+      renderAiRunSummaries();
+      const detailChildren = [];
+      const summaryCard = createTextElement("article", "ai-card", "");
+      summaryCard.append(createTextElement("h4", "", `${run.status} · ${run.runId}`), createTextElement("div", "ai-card-meta", `Started ${formatAiTime(run.startedAt)} · completed ${formatAiTime(run.completedAt)} · generation ${run.generation}${run.error ? ` · ${run.error}` : ""}`));
+      detailChildren.push(summaryCard);
+      const imagesContainer = createTextElement("div", "", "");
+      imagesContainer.append(createTextElement("h4", "", "Acquired, reused, skipped, and failed images"));
+      detailChildren.push(imagesContainer);
+      const attemptsContainer = createTextElement("div", "", "");
+      attemptsContainer.append(createTextElement("h4", "", "Ordered provider attempts"));
+      detailChildren.push(attemptsContainer);
+      const stateCard = createTextElement("article", "ai-card", "");
+      stateCard.append(createTextElement("h4", "", "Physical-lane aggregation and reusable diagnostic state"));
+      stateCard.append(run.stateJson ? createTextElement("pre", "ai-evidence", run.stateJson) : createTextElement("div", "ai-card-meta", "No finalized state is retained yet."));
+      detailChildren.push(stateCard);
+      aiRunDetail.replaceChildren(...detailChildren);
+      // image evidence pass
+      for (const imageRecord of run.images || []) {
+        // stale detail guard
+        if (generation !== aiUiGeneration || revision !== aiDetailRevision) return;
+        await renderAiImage(run, imageRecord, imagesContainer, generation, revision);
+      }
+      // attempt evidence pass
+      for (const attempt of run.attempts || []) {
+        // stale detail guard
+        if (generation !== aiUiGeneration || revision !== aiDetailRevision) return;
+        await renderAiAttempt(run, attempt, attemptsContainer, generation, revision);
+      }
+      // empty image guard
+      if (!(run.images || []).length) imagesContainer.append(createTextElement("div", "ai-card-meta", "No image records are committed yet."));
+      // empty attempt guard
+      if (!(run.attempts || []).length) attemptsContainer.append(createTextElement("div", "ai-card-meta", "No provider attempts are committed yet."));
+    }
+
+    // load one retained diagnostic run
+    async function loadAiRun(runId) {
+      const generation = aiUiGeneration;
+      try {
+        const response = await ownerToolFetch(`/ai/runs/${encodeURIComponent(runId)}`, {
+          cache: "no-store",
+          signal: aiAbortController.signal,
+        });
+        const run = await readOwnerJson(response, "Diagnostic run unavailable");
+        // stale run guard
+        if (generation !== aiUiGeneration) return null;
+        await renderAiRunDetail(run, generation);
+        return run;
+      } catch (error) {
+        // aborted run guard
+        if (error.name === "AbortError") return null;
+        aiStatus.textContent = `Could not load diagnostic run. ${error.message || ""}`;
+        return null;
+      }
+    }
+
+    // schedule bounded active-run polling
+    function scheduleAiPoll(runId) {
+      clearTimeout(aiPollTimer);
+      // inactive route guard
+      if (!startsInAiMode || !runId) return;
+      // bounded polling guard
+      if (aiPollCount >= 150) {
+        aiStatus.textContent = "Automatic polling stopped after five minutes. Reload the page to check the retained run.";
+        return;
+      }
+      aiPollTimer = setTimeout(async () => {
+        aiPollCount += 1;
+        const run = await loadAiRun(runId);
+        // missing or stale run guard
+        if (!run || run.runId !== aiActiveRunId) return;
+        // terminal run guard
+        if (terminalAiRunStatuses.has(run.status)) {
+          aiActiveRunId = null;
+          runAiDiagnosticBtn.disabled = false;
+          await loadAiHistory(false);
+          return;
+        }
+        scheduleAiPoll(runId);
+      }, 2000);
+    }
+
+    // load readiness and paginated history
+    async function loadAiHistory(append = false) {
+      const generation = aiUiGeneration;
+      const cursor = append ? aiNextCursor : null;
+      const query = new URLSearchParams({ limit: "20" });
+      // pagination cursor guard
+      if (cursor) query.set("cursor", cursor);
+      try {
+        const response = await ownerToolFetch(`/ai?${query.toString()}`, {
+          cache: "no-store",
+          signal: aiAbortController.signal,
+        });
+        const status = await readOwnerJson(response, "Diagnostic readiness unavailable");
+        // stale history guard
+        if (generation !== aiUiGeneration) return;
+        renderAiReadiness(status);
+        aiActiveRunId = status.activeRunId;
+        aiNextCursor = status.nextCursor;
+        aiRunSummaries = append ? [...aiRunSummaries, ...(status.runs || [])] : status.runs || [];
+        loadMoreAiRunsBtn.hidden = !aiNextCursor;
+        // selected run preservation guard
+        if (!aiRunSummaries.some((run) => run.runId === aiSelectedRunId)) {
+          aiSelectedRunId = aiActiveRunId || aiRunSummaries[0]?.runId || null;
+        }
+        renderAiRunSummaries();
+        // selected detail guard
+        if (aiSelectedRunId) await loadAiRun(aiSelectedRunId);
+        else renderAiMessage(aiRunDetail, "No retained diagnostic run is selected.");
+        // active polling guard
+        if (aiActiveRunId) {
+          aiPollCount = 0;
+          scheduleAiPoll(aiActiveRunId);
+        }
+      } catch (error) {
+        // aborted history guard
+        if (error.name === "AbortError") return;
+        aiStatus.textContent = `Could not load diagnostic history. ${error.message || ""}`;
+        runAiDiagnosticBtn.disabled = true;
+      }
+    }
+
+    // start one isolated immediate iteration
+    async function startAiDiagnosticRun() {
+      // duplicate click guard
+      if (runAiDiagnosticBtn.disabled || aiActiveRunId) return;
+      allowDebuggerRecovery();
+      runAiDiagnosticBtn.disabled = true;
+      aiStatus.textContent = "Starting an immediate isolated diagnostic iteration...";
+      try {
+        const response = await ownerToolFetch("/ai/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        // active-run conflict guard
+        if (response.status === 409) {
+          aiStatus.textContent = "A diagnostic run is already active.";
+          await loadAiHistory(false);
+          return;
+        }
+        const payload = await readOwnerJson(response, "Could not start diagnostic run");
+        // run identity guard
+        if (!payload || typeof payload.runId !== "string") throw new Error("Start response did not include a run ID.");
+        aiActiveRunId = payload.runId;
+        aiSelectedRunId = payload.runId;
+        aiPollCount = 0;
+        aiStatus.textContent = `Run ${payload.runId} started. Timing and backoff gates were bypassed.`;
+        await loadAiHistory(false);
+      } catch (error) {
+        aiStatus.textContent = `Could not start diagnostic run. ${error.message || ""}`;
+        runAiDiagnosticBtn.disabled = false;
+      }
+    }
+
+    // clear local views before a committed reset
+    function clearAiHistoryView() {
+      stopAiUiWork();
+      aiRunSummaries = [];
+      aiNextCursor = null;
+      aiActiveRunId = null;
+      aiSelectedRunId = null;
+      aiPollCount = 0;
+      loadMoreAiRunsBtn.hidden = true;
+      renderAiMessage(aiRuns, "No diagnostic runs are retained in this history generation.");
+      renderAiMessage(aiRunDetail, "History reset is in progress.");
+    }
+
+    // commit a typed diagnostic history reset
+    async function resetAiHistory() {
+      // typed confirmation guard
+      if (resetAiHistoryConfirmation.value !== resetAiHistoryPhrase) return;
+      allowDebuggerRecovery();
+      resetAiHistoryDialog.close();
+      clearAiHistoryView();
+      aiStatus.textContent = "Resetting diagnostic history...";
+      openResetAiHistoryBtn.disabled = true;
+      try {
+        const response = await ownerToolFetch("/ai/reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "reset-camera-ai-history",
+            target: "camera-ai-history:local",
+            confirmation: resetAiHistoryPhrase,
+          }),
+          signal: aiAbortController.signal,
+        });
+        await readOwnerJson(response, "Could not reset diagnostic history");
+        aiStatus.textContent = "Diagnostic history reset. The next run starts with fresh diagnostic state.";
+        await loadAiHistory(false);
+      } catch (error) {
+        // aborted reset guard
+        if (error.name === "AbortError") return;
+        aiStatus.textContent = `Could not reset diagnostic history. ${error.message || ""}`;
+        await loadAiHistory(false);
+      } finally {
+        resetAiHistoryConfirmation.value = "";
+        confirmResetAiHistoryBtn.disabled = true;
+      }
+    }
+
     // load immutable benchmark image
     function loadBenchmarkFrame(frameId = benchmarkFrame.value) {
       const frame = benchmarkManifest.frames.find((candidate) => candidate.frameId === frameId);
@@ -1672,6 +3258,7 @@
       resetBenchmarkHighlightBlink();
       // lock labels during image load
       benchmarkImageReady = false;
+      benchmarkImageGeometry = null;
       renderBenchmarkLabeler();
       const camera = selectedCamera();
       const frameLabels = ensureBenchmarkFrameLabels(frame);
@@ -1685,34 +3272,49 @@
       clearEditing();
       defaultsFor(camera);
       detectionStatus.textContent = "Stored benchmark frame loaded. Run the detector to compare its boxes with human labels.";
-      img.onload = () => {
+      const requestId = ++imageRequestSequence;
+      const requestedImage = new Image();
+      img = requestedImage;
+      requestedImage.onload = () => {
+        // stale benchmark image guard
+        if (img !== requestedImage || imageRequestSequence !== requestId || activeBenchmarkFrameId !== frame.frameId || selectedCamera().id !== frame.cameraId) return;
+        const loadedFrameSize = validatedFrameSize({ width: requestedImage.naturalWidth, height: requestedImage.naturalHeight });
+        // invalid benchmark image guard
+        if (!loadedFrameSize) return;
+        benchmarkImageGeometry = { cameraId: frame.cameraId, frameId: frame.frameId, frameSize: loadedFrameSize };
         benchmarkImageReady = true;
         renderLoadedImage();
       };
-      img.onerror = () => {
+      requestedImage.onerror = () => {
+        // stale benchmark failure guard
+        if (img !== requestedImage || imageRequestSequence !== requestId || activeBenchmarkFrameId !== frame.frameId) return;
         benchmarkImageReady = false;
+        benchmarkImageGeometry = null;
         renderBenchmarkLabeler();
         benchmarkStatus.textContent = "Benchmark frame failed to load.";
       };
-      img.src = `${toolEndpoint(`/camera-benchmark-frame/${frame.file.split("/").pop()}`)}?_=${Date.now()}`;
+      requestedImage.src = `${toolEndpoint(`/camera-benchmark-frame/${frame.file.split("/").pop()}`)}?_=${Date.now()}`;
       renderBenchmarkStatus(`Loaded ${frame.cameraName}.`);
     }
 
     // persist benchmark labels
-    async function saveBenchmarkLabels(successMessage, requestedRevision) {
+    async function saveBenchmarkLabels(successMessage, requestedRevision, recoveredBody) {
       try {
+        const body = typeof recoveredBody === "string" ? recoveredBody : JSON.stringify(benchmarkLabels);
+        writeBenchmarkDraft();
         const response = await toolFetch("/save-benchmark-labels", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(benchmarkLabels)
+          body,
         });
         const payload = debuggerResponseBody(await response.json());
         // save response guard
         if (!response.ok) throw benchmarkSaveError(response, payload);
-        sessionStorage.removeItem(benchmarkDraftStorageKey);
-        sessionStorage.removeItem(debuggerAuthorizationAttemptKey);
-        sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
-        benchmarkDraftRestored = false;
+        const currentDraftSaved = JSON.stringify(benchmarkLabels.frames) === JSON.stringify(JSON.parse(body).frames);
+        // an older response cannot discard newer benchmark work
+        if (currentDraftSaved) sessionStorage.removeItem(benchmarkDraftStorageKey);
+        else writeBenchmarkDraft();
+        benchmarkDraftRestored = !currentDraftSaved;
         benchmarkSavedRevision = Math.max(benchmarkSavedRevision, requestedRevision);
         benchmarkFailedRevision = 0;
         renderBenchmarkPersistence();
@@ -1723,12 +3325,6 @@
         benchmarkFailedRevision = Math.max(benchmarkFailedRevision, requestedRevision);
         renderBenchmarkPersistence();
         benchmarkStatus.textContent = `Could not save benchmark labels. ${error.message || ""}`;
-        // one automatic authorization recovery
-        if (error.authorizationRequired && !sessionStorage.getItem(debuggerAuthorizationAttemptKey)) {
-          sessionStorage.setItem(debuggerAuthorizationAttemptKey, "true");
-          benchmarkAuthorizationRedirecting = true;
-          window.location.assign(debuggerAuthorizationPath);
-        }
         return false;
       }
     }
@@ -1911,6 +3507,8 @@
       editing = null;
       selectedVertex = null;
       draggingVertex = null;
+      dragPointerPosition = null;
+      vertexMagnifier.hidden = true;
       movedDuringDrag = false;
       suppressNextClick = false;
     }
@@ -1985,18 +3583,42 @@
       populateCameras(cameraSelect.value);
     }
 
+    // resolve camera-owned frame geometry
+    function canonicalFrameSize(camera) {
+      const actualFrameSize = validatedFrameSize({ width: camera.actualWidth, height: camera.actualHeight });
+      // verified image geometry branch
+      if (actualFrameSize) return actualFrameSize;
+      const savedFrameSize = validatedFrameSize(cameraAnnotation(camera.id).frameSize);
+      // saved geometry branch
+      if (savedFrameSize) return savedFrameSize;
+      return { width: camera.image.width, height: camera.image.height };
+    }
+
+    // resolve the active display geometry
+    function displayFrameSize(camera) {
+      const benchmark = activeBenchmarkFrame();
+      // immutable benchmark geometry branch
+      if (benchmark && benchmarkImageGeometry?.cameraId === camera.id && benchmarkImageGeometry.frameId === benchmark.frameId) return benchmarkImageGeometry.frameSize;
+      return canonicalFrameSize(camera);
+    }
+
+    // resolve camera-owned frame width
     function frameWidth(camera) {
-      return camera.actualWidth || camera.image.width;
+      return displayFrameSize(camera).width;
     }
 
+    // resolve camera-owned frame height
     function frameHeight(camera) {
-      return camera.actualHeight || camera.image.height;
+      return displayFrameSize(camera).height;
     }
 
-    function setActualFrameSize(camera) {
-      if (!img.naturalWidth || !img.naturalHeight) return;
-      camera.actualWidth = img.naturalWidth;
-      camera.actualHeight = img.naturalHeight;
+    // record one verified editor image size
+    function setActualFrameSize(camera, loadedImage) {
+      const actualFrameSize = validatedFrameSize({ width: loadedImage.naturalWidth, height: loadedImage.naturalHeight });
+      // invalid loaded image guard
+      if (!actualFrameSize) return;
+      camera.actualWidth = actualFrameSize.width;
+      camera.actualHeight = actualFrameSize.height;
     }
 
     function normalized(points, camera) {
@@ -2011,7 +3633,9 @@
     }
 
     function clampZoom(value) {
-      return Math.max(0.25, Math.min(4, Number(value) || 1));
+      // short responsive workspaces may need a fit scale below the manual preset minimum
+      const minimum = zoomMode === "fit" ? Number.EPSILON : 0.25;
+      return Math.max(minimum, Math.min(4, Number(value) || 1));
     }
 
     // reflect the active pan interaction
@@ -2029,13 +3653,15 @@
       localStorage.setItem(`${storageKey}-zoom`, String(zoom));
     }
 
+    // redraw inverse-sized overlays whenever the image zoom changes
     function setZoom(value) {
       zoom = clampZoom(value);
-      applyZoom();
+      render();
     }
 
     // preserve a point while zooming
     function setZoomAroundImagePoint(value, imagePoint, clientPoint) {
+      zoomMode = "manual";
       setZoom(value);
       const camera = selectedCamera();
       const rect = canvas.getBoundingClientRect();
@@ -2047,6 +3673,7 @@
 
     // fit the full image inside the viewport
     function fitZoomToViewport() {
+      zoomMode = "fit";
       const camera = selectedCamera();
       const viewportStyle = getComputedStyle(canvasViewport);
       const wrapStyle = getComputedStyle(canvas.parentElement);
@@ -2067,14 +3694,19 @@
       canvasViewport.scrollTop = 0;
     }
 
-    // reset each newly loaded image view
+    // restore native size without fetching or changing annotations
+    function showOriginalSize() {
+      zoomMode = "original";
+      setZoom(1);
+      canvasViewport.scrollLeft = 0;
+      canvasViewport.scrollTop = 0;
+    }
+
+    // fit each newly loaded image after establishing its native geometry
     function renderLoadedImage() {
       zoom = 1;
       render();
-      // compact viewport guard
-      if (mobileViewport.matches) fitZoomToViewport();
-      canvasViewport.scrollLeft = 0;
-      canvasViewport.scrollTop = 0;
+      fitZoomToViewport();
     }
 
     // step around the visible image center
@@ -2116,10 +3748,12 @@
         imagePoint: canvasPointAt(midpoint[0], midpoint[1]),
         pointerIds: [firstId, secondId],
         startDistance: Math.max(1, distance([first.clientX, first.clientY], [second.clientX, second.clientY])),
-        startZoom: zoom
+        startZoom: zoom,
       };
       panGesture = null;
       draggingVertex = null;
+      dragPointerPosition = null;
+      vertexMagnifier.hidden = true;
       suppressNextClick = true;
       syncPanCursor();
     }
@@ -2148,12 +3782,53 @@
       return best.distance <= threshold ? best : null;
     }
 
-    function distanceToSegment(point, start, end) {
+    // share the rendered palette with boundary snapping
+    function polygonColor(collection, index) {
+      const palette = colors[collection === "allowedAreas" ? "include" : "exclude"];
+      return palette[index % palette.length];
+    }
+
+    // search every eligible boundary from the current cursor without retaining a snap target
+    function snapToOtherPolygonBoundary(point, camera) {
+      const annotation = cameraAnnotation(camera.id);
+      const activeColor = polygonColor(editing.collection, editing.index);
+      let nearest = null;
+      let nearestDistance = Infinity;
+      // include both occupancy and exclusion targets
+      for (const collection of ["allowedAreas", "excludedAreas"]) {
+        // exclude the active polygon and repeated palette colors
+        for (const [index, area] of annotation[collection].entries()) {
+          // same-color targets cannot define a snap
+          if (polygonColor(collection, index) === activeColor) continue;
+          const points = denormalized(area.polygon, camera);
+          // include the closing edge and keep deterministic ties
+          for (const [edgeIndex, start] of points.entries()) {
+            const candidate = closestPointOnSegment(point, start, points[(edgeIndex + 1) % points.length]);
+            const candidateDistance = distance(point, candidate);
+            // keep only a strictly nearer target
+            if (candidateDistance < nearestDistance) {
+              nearest = candidate;
+              nearestDistance = candidateDistance;
+            }
+          }
+        }
+      }
+      return nearest;
+    }
+
+    // project onto an edge interior or its nearest endpoint in native image pixels
+    function closestPointOnSegment(point, start, end) {
       const dx = end[0] - start[0];
       const dy = end[1] - start[1];
-      if (dx === 0 && dy === 0) return distance(point, start);
+      // repeated vertices define a point rather than an invalid projection
+      if (dx === 0 && dy === 0) return start;
       const t = Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)));
-      return distance(point, [start[0] + t * dx, start[1] + t * dy]);
+      return [start[0] + t * dx, start[1] + t * dy];
+    }
+
+    // share the exact projection with edge insertion hit testing
+    function distanceToSegment(point, start, end) {
+      return distance(point, closestPointOnSegment(point, start, end));
     }
 
     function nearestEdge(points, point, threshold) {
@@ -2173,7 +3848,7 @@
         const yi = polygon[i][1];
         const xj = polygon[j][0];
         const yj = polygon[j][1];
-        const intersects = ((yi > point[1]) !== (yj > point[1])) && (point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi || Number.EPSILON) + xi);
+        const intersects = yi > point[1]!== yj > point[1]&& point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi || Number.EPSILON) + xi;
         if (intersects) inside = !inside;
       }
       return inside;
@@ -2183,8 +3858,10 @@
       const camera = selectedCamera();
       const annotation = cameraAnnotation(camera.id);
       const rows = [
-        ...annotation.allowedAreas.map((area, index) => ({ area, index, collection: "allowedAreas" })),
-        ...annotation.excludedAreas.map((area, index) => ({ area, index, collection: "excludedAreas" }))
+        ...annotation.allowedAreas.map((area, index) => ({ area, index, collection: "allowedAreas" ,
+        })),
+        ...annotation.excludedAreas.map((area, index) => ({ area, index, collection: "excludedAreas" ,
+        })),
       ];
       for (const row of rows.reverse()) {
         if (pointInPolygon(point, denormalized(row.area.polygon, camera))) return row;
@@ -2201,24 +3878,113 @@
       persistAnnotations();
     }
 
+    // keep the detail view beside the vertex and inside the visible viewport
+    function positionVertexMagnifier(point) {
+      const camera = selectedCamera();
+      const rect = canvas.getBoundingClientRect();
+      const x = rect.left + point[0] / frameWidth(camera) * rect.width;
+      const y = rect.top + point[1] / frameHeight(camera) * rect.height;
+      const width = vertexMagnifier.offsetWidth;
+      const height = vertexMagnifier.offsetHeight;
+      const viewportWidth = document.documentElement.clientWidth;
+      const viewportHeight = window.innerHeight;
+      let left = x + 24;
+      let top = y - height / 2;
+      // flip away from the right viewport edge
+      if (left + width > viewportWidth - 8) {
+        left = x - width - 24;
+        // narrow viewports may only have room above or below the point
+        if (left < 8) {
+          left = x - width / 2;
+          top = y - height - 24;
+          // prefer below when there is no room above
+          if (top < 8) top = y + 24;
+        }
+      }
+      vertexMagnifier.style.left = `${Math.max(8, Math.min(left, viewportWidth - width - 8))}px`;
+      vertexMagnifier.style.top = `${Math.max(8, Math.min(top, viewportHeight - height - 8))}px`;
+    }
+
+    // magnify the loaded source and thin outlines without labels or edit handles
+    function renderVertexMagnifier() {
+      const area = editingArea();
+      const vertex = area?.polygon[draggingVertex];
+      // only an active vertex drag with a real camera frame can show a crop
+      if (!startsInEditorMode || draggingVertex === null || !vertex || !img.complete || !img.naturalWidth) {
+        vertexMagnifier.hidden = true;
+        return;
+      }
+      const camera = selectedCamera();
+      const point = denormalized([vertex], camera)[0];
+      const scale = Math.max(4, zoom * 2);
+      const context = vertexMagnifierContext;
+      const size = vertexMagnifierCanvas.width;
+      const center = size / 2 + 0.5;
+      context.fillStyle = "#020617";
+      context.fillRect(0, 0, size, size);
+      context.imageSmoothingEnabled = false;
+      context.save();
+      context.translate(center, center);
+      context.scale(scale, scale);
+      context.translate(-point[0], -point[1]);
+      context.drawImage(img, 0, 0, frameWidth(camera), frameHeight(camera));
+      context.lineWidth = 1 / scale;
+      const annotation = cameraAnnotation(camera.id);
+      // retain both occupancy and exclusion boundary context
+      for (const collection of ["allowedAreas", "excludedAreas"]) {
+        // omit fills and handles so positioning pixels remain visible
+        for (const [index, polygon] of annotation[collection].entries()) {
+          const points = denormalized(polygon.polygon, camera);
+          context.beginPath();
+          // draw each closed boundary at a one-screen-pixel width
+          points.forEach(([x, y], pointIndex) => {
+            // start a fresh polygon path
+            if (pointIndex === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          context.closePath();
+          // match the selected polygon's white main-canvas boundary
+          context.strokeStyle = editing?.collection === collection && editing.index === index ? "#ffffff" : polygonColor(collection, index);
+          context.stroke();
+        }
+      }
+      context.restore();
+      context.beginPath();
+      context.moveTo(center, 4);
+      context.lineTo(center, center - 4);
+      context.moveTo(center, center + 4);
+      context.lineTo(center, size - 4);
+      context.moveTo(4, center);
+      context.lineTo(center - 4, center);
+      context.moveTo(center + 4, center);
+      context.lineTo(size - 4, center);
+      context.strokeStyle = "#020617";
+      context.lineWidth = 2;
+      context.stroke();
+      context.strokeStyle = "#ffffff";
+      context.lineWidth = 1;
+      context.stroke();
+      vertexMagnifierMeta.textContent = `${Number(scale.toFixed(1))}× · x ${point[0].toFixed(1)} · y ${point[1].toFixed(1)}`;
+      vertexMagnifier.hidden = false;
+      positionVertexMagnifier(point);
+    }
+
+    // keep unnumbered edit handles fixed in screen pixels
     function drawEditHandles(camera) {
       const area = editingArea();
+      // active polygon guard
       if (!area) return;
       const points = denormalized(area.polygon, camera);
-      drawPolygon(points, "#ffffff", area.label || area.id, true);
+      drawPolygon(points, "#ffffff", area.label || area.id, true, true, false);
+      // inverse zoom preserves marker size without changing vertex coordinates
       points.forEach(([x, y], index) => {
         ctx.beginPath();
-        ctx.arc(x, y, index === selectedVertex ? 4.5 : 3, 0, Math.PI * 2);
+        ctx.arc(x, y, (index === selectedVertex ? 4.5 : 3) / zoom, 0, Math.PI * 2);
         ctx.fillStyle = index === selectedVertex ? "#facc15" : "#ffffff";
         ctx.fill();
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1 / zoom;
         ctx.strokeStyle = "#020617";
         ctx.stroke();
-        ctx.font = "bold 8px system-ui";
-        ctx.lineWidth = 1.5;
-        ctx.strokeText(String(index + 1), x + 5, y + 3);
-        ctx.fillStyle = "#facc15";
-        ctx.fillText(String(index + 1), x + 5, y + 3);
       });
     }
 
@@ -2229,7 +3995,8 @@
       const maxX = Math.max(...xs);
       const minY = Math.min(...ys);
       const maxY = Math.max(...ys);
-      return { minX, maxX, minY, maxY, center: [(minX + maxX) / 2, (minY + maxY) / 2] };
+      return { minX, maxX, minY, maxY, center: [(minX + maxX) / 2, (minY + maxY) / 2] ,
+      };
     }
 
     function polygonCentroid(points) {
@@ -2255,7 +4022,7 @@
         left: center[0] - width / 2,
         right: center[0] + width / 2,
         top: center[1] - height / 2,
-        bottom: center[1] + height / 2
+        bottom: center[1] + height / 2,
       };
     }
 
@@ -2278,16 +4045,18 @@
         .sort((a, b) => distance(a, centroid) - distance(b, centroid));
     }
 
+    // keep polygon text and its halo fixed in screen pixels
     function drawPlacedLabel(points, color, label, closed) {
-      ctx.font = "bold 10px system-ui";
+      ctx.font = `bold ${10 / zoom}px system-ui`;
       const width = ctx.measureText(label).width;
-      const height = 12;
+      const height = 12 / zoom;
       const candidates = closed ? labelCandidates(points).filter((candidate) => pointInPolygon(candidate, points)) : [points[Math.max(0, points.length - 1)]];
       const fallback = candidates[0] || polygonBounds(points).center;
-      const center = candidates.find((candidate) => !placedLabelBoxes.some((box) => boxesOverlap(labelBox(candidate, width, height), box))) || fallback;
+      // compare native-coordinate boxes with screen-sized spacing
+      const center = candidates.find((candidate) => !placedLabelBoxes.some((box) => boxesOverlap(labelBox(candidate, width, height), box, 3 / zoom))) || fallback;
       const box = labelBox(center, width, height);
       placedLabelBoxes.push(box);
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1 / zoom;
       ctx.strokeStyle = "#020617";
       ctx.strokeText(label, box.left, center[1] + height / 3);
       ctx.fillStyle = color;
@@ -2296,6 +4065,7 @@
 
     // draw one polygon overlay
     function drawPolygon(points, color, label, closed, shaded = true, showVertices = true) {
+      // an unfinished polygon may have no vertices yet
       if (!points.length) return;
       ctx.beginPath();
       points.forEach(([x, y], index) => {
@@ -2303,7 +4073,7 @@
         else ctx.lineTo(x, y);
       });
       if (closed) ctx.closePath();
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.5 / zoom;
       ctx.strokeStyle = color;
       ctx.stroke();
       // optional interior shading
@@ -2315,10 +4085,10 @@
       if (showVertices) {
         points.forEach(([x, y]) => {
           ctx.beginPath();
-          ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.5 / zoom, 0, Math.PI * 2);
           ctx.fillStyle = color;
           ctx.fill();
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1 / zoom;
           ctx.strokeStyle = "#020617";
           ctx.stroke();
         });
@@ -2370,15 +4140,20 @@
       const camera = selectedCamera();
       const benchmark = activeBenchmarkFrame();
       const editingLocked = !startsInEditorMode || Boolean(benchmark);
-      setActualFrameSize(camera);
-      // match the loaded image shape
-      canvasViewport.style.aspectRatio = `${frameWidth(camera)} / ${frameHeight(camera)}`;
-      canvas.width = frameWidth(camera);
-      canvas.height = frameHeight(camera);
       applyZoom();
+      // rasterize zoomed overlays at display resolution rather than enlarging thin bitmap strokes
+      const rasterScale = Math.max(1, zoom);
+      const rasterWidth = Math.ceil(frameWidth(camera) * rasterScale);
+      const rasterHeight = Math.ceil(frameHeight(camera) * rasterScale);
+      // reuse the backing buffer while dragging instead of reallocating on every move
+      if (canvas.width !== rasterWidth || canvas.height !== rasterHeight) {
+        canvas.width = rasterWidth;
+        canvas.height = rasterHeight;
+      }
+      ctx.setTransform(rasterScale, 0, 0, rasterScale, 0, 0);
       cameraTitle.textContent = benchmark ? `${benchmark.cameraName} — ${benchmark.role} benchmark` : `${camera.id} — ${camera.terminal}: ${camera.displayName || camera.title}`;
       cameraMeta.textContent = benchmark ? `${benchmark.capturedAt}; immutable ${benchmark.sha256.slice(0, 12)}…` : `${frameWidth(camera)}×${frameHeight(camera)} actual; ${camera.image.url}`;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, frameWidth(camera), frameHeight(camera));
       // loaded image guard
       if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, frameWidth(camera), frameHeight(camera));
       placedLabelBoxes = [];
@@ -2405,11 +4180,17 @@
       } else {
         // draw allowed polygons
         annotation.allowedAreas.forEach((area, index) => {
-          const color = colors.include[index % colors.include.length];
+          // selected polygons use only the white editing overlay
+          if (editing?.collection === "allowedAreas" && editing.index === index) return;
+          const color = polygonColor("allowedAreas", index);
           drawPolygon(denormalized(area.polygon, camera), color, area.label || area.id, true);
         });
         // draw excluded polygons
-        annotation.excludedAreas.forEach((area, index) => drawPolygon(denormalized(area.polygon, camera), colors.exclude[index % colors.exclude.length], area.label || area.id, true));
+        annotation.excludedAreas.forEach((area, index) => {
+          // selected exclusions share the white-only editing presentation
+          if (editing?.collection === "excludedAreas" && editing.index === index) return;
+          drawPolygon(denormalized(area.polygon, camera), polygonColor("excludedAreas", index), area.label || area.id, true);
+        });
         drawEditHandles(camera);
         drawPolygon(currentPoints, "#ffffff", "current", false);
       }
@@ -2430,6 +4211,7 @@
       renderBenchmarkLabeler();
       renderList();
       renderSummary();
+      renderVertexMagnifier();
     }
 
     // render polygon cards
@@ -2442,8 +4224,10 @@
       // benchmark list removal
       if (benchmark) return;
       const rows = [
-        ...annotation.allowedAreas.map((area, index) => ({ area, index, role: "include", collection: "allowedAreas" })),
-        ...annotation.excludedAreas.map((area, index) => ({ area, index, role: "exclude", collection: "excludedAreas" }))
+        ...annotation.allowedAreas.map((area, index) => ({ area, index, role: "include", collection: "allowedAreas" ,
+        })),
+        ...annotation.excludedAreas.map((area, index) => ({ area, index, role: "exclude", collection: "excludedAreas" ,
+        })),
       ];
       // empty camera guard
       if (!rows.length) {
@@ -2489,10 +4273,35 @@
       return true;
     }
 
+    // retain shareable editor view state without adding history entries
+    function persistCameraUrlState() {
+      // other modes own separate navigation and selection controls
+      if (!startsInEditorMode || !cameraSelect.value) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("camera", cameraSelect.value);
+      url.searchParams.set("filter", filterSelect.value);
+      // avoid redundant history writes while preserving unrelated query and hash state
+      if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url.href);
+    }
+
+    // restore the filter before resolving a camera against its actual visible list
+    function restoreCameraUrlState() {
+      const params = new URLSearchParams(window.location.search);
+      const requestedFilter = params.get("filter");
+      // reject unsupported filters before rebuilding camera options
+      const validFilter = [...filterSelect.options].some((option) => option.value === requestedFilter);
+      filterSelect.value = validFilter ? requestedFilter : "all";
+      syncCustomSelect(filterSelect);
+      populateCameras(params.get("camera") ?? catalog[0].id);
+    }
+
+    // rebuild the filtered list and persist the resolved selection
     function populateCameras(preferredId) {
       filteredCameras = catalog.filter((camera) => cameraHas(camera, filterSelect.value));
+      // retain the existing all-camera fallback when no camera matches
       if (!filteredCameras.length) filteredCameras = [...catalog];
       cameraSelect.innerHTML = "";
+      // keep native and custom options in the same catalog order
       filteredCameras.forEach((camera) => {
         const annotation = cameraAnnotation(camera.id);
         const option = document.createElement("option");
@@ -2506,6 +4315,7 @@
       const stillVisible = filteredCameras.some((camera) => camera.id === preferredId);
       cameraSelect.value = stillVisible ? preferredId : filteredCameras[0].id;
       syncCustomSelect(cameraSelect);
+      persistCameraUrlState();
     }
 
     function renderSummary() {
@@ -2516,22 +4326,50 @@
       summary.innerHTML = `<div class="metric"><b>${annotated}/${catalog.length}</b>Annotated</div><div class="metric"><b>${reviewedCount}/${catalog.length}</b>Reviewed</div><div class="metric"><b>${includeCount}</b>Occupancy</div><div class="metric"><b>${excludeCount}</b>Exclusions</div>`;
     }
 
-    function setSaveStatus(message) {
-      saveStatus.textContent = message;
-      saveIndicator.dataset.state = /^(Could not|Save needs)/.test(message) ? "error" : "ready";
-      saveIndicator.title = message;
+    // reflect server persistence without confusing browser autosave with saved edits
+    function renderAnnotationPersistence() {
+      // editor-only save controls
+      if (!startsInEditorMode) return;
+      const status = annotationPersistence.loading ? "loading"
+        : annotationPersistence.saving ? "saving"
+        : annotationPersistence.error ? "error"
+        : annotationPersistence.currentSnapshot !== annotationPersistence.savedSnapshot ? "dirty"
+        : annotationPersistence.saved ? "saved" : "ready";
+      const labels = { loading: "Save", ready: "Save", dirty: "Save", saving: "Saving…", saved: "Saved", error: "Retry save" };
+      const messages = {
+        loading: "Loading saved annotations…",
+        ready: `Loaded ${annotationDisplayName}.`,
+        dirty: "Unsaved changes. Save to update the server.",
+        saving: "Saving annotations to the server…",
+        saved: "Saved to the server.",
+        error: annotationPersistence.error,
+      };
+      saveBtn.dataset.state = status;
+      saveBtn.disabled = status === "loading" || status === "saving" || status === "saved";
+      saveBtn.setAttribute("aria-busy", String(status === "loading" || status === "saving"));
+      saveBtn.title = messages[status];
+      saveLabel.textContent = labels[status];
+      saveIcon.setAttribute("href", `/dev/camera-detection/icons.svg#icon-${status === "saved" ? "check" : status === "saving" ? "refresh" : "save"}`);
+      saveStatus.dataset.state = status;
+      // announce transitions rather than every dragged point
+      if (saveStatus.textContent !== messages[status]) saveStatus.textContent = messages[status];
     }
 
+    // load the confirmed server baseline
     async function loadDefaultAnnotations() {
       try {
         const response = await toolFetch(`${annotationFileName}?_=${Date.now()}`, { cache: "no-store" });
+        // failed baseline guard
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
         const imported = normalizeImport(await response.json());
         state.annotations = imported.annotations;
         localStorage.setItem(storageKey, JSON.stringify(state));
-        setSaveStatus(`Loaded ${annotationDisplayName}.`);
-      } catch (error) {
-        setSaveStatus(`Could not auto-load ${annotationDisplayName}. If you opened the HTML directly, run run-annotator.sh so Save can overwrite the app data file.`);
+        annotationPersistence.savedSnapshot = JSON.stringify(exportPayload().cameras);
+      } catch (_) {
+        annotationPersistence.error = "Could not load saved annotations from the server. Browser drafts and backup controls remain available.";
+      } finally {
+        annotationPersistence.loading = false;
+        renderExport();
       }
     }
 
@@ -2547,20 +4385,42 @@
       }
     }
 
-    async function saveDefaultAnnotations() {
-      // non-editor mutation guard
-      if (!startsInEditorMode) return;
+    // save one immutable draft snapshot to the server
+    async function saveDefaultAnnotations(recoveredBody) {
+      // editor and duplicate-submission guards
+      if (!startsInEditorMode || annotationPersistence.loading || annotationPersistence.saving) return;
+      // manual retry is a new intent while automatic replay remains bounded
+      if (typeof recoveredBody !== "string") allowDebuggerRecovery();
       renderExport();
+      const body = typeof recoveredBody === "string" ? recoveredBody : jsonOut.value;
+      const submittedSnapshot = JSON.stringify(JSON.parse(body).cameras);
+      annotationPersistence.saving = true;
+      annotationPersistence.error = "";
+      renderAnnotationPersistence();
+      let failureMessage = "Could not reach the server to save annotations.";
       try {
         const response = await toolFetch("/save-annotations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: jsonOut.value
+          body,
         });
-        if (!response.ok) throw new Error(await response.text());
-        setSaveStatus(`Saved ${annotationDisplayName}.`);
-      } catch (error) {
-        setSaveStatus(`Save needs the local server. Run run-annotator.sh, then open http://127.0.0.1:8787/. Backup download still works.`);
+        failureMessage = response.status === 401
+          ? "Save authorization could not be restored. Download a backup before signing in again."
+          : response.status === 403 ? "Only the owner can save annotations."
+          : `The server rejected the save (HTTP ${response.status}).`;
+        // server rejection guard
+        if (!response.ok) throw new Error(failureMessage);
+        failureMessage = "The server did not confirm the save.";
+        const result = debuggerResponseBody(await response.json());
+        // confirmed persistence guard
+        if (result?.ok !== true) throw new Error(failureMessage);
+        annotationPersistence.savedSnapshot = submittedSnapshot;
+        annotationPersistence.saved = true;
+      } catch (_) {
+        annotationPersistence.error = `${failureMessage} Changes are retained in this browser. Try again when ready.`;
+      } finally {
+        annotationPersistence.saving = false;
+        renderExport();
       }
     }
 
@@ -2568,12 +4428,14 @@
       const cameras = {};
       catalog.forEach((camera) => {
         const annotation = cameraAnnotation(camera.id);
+        const savedFrameSize = canonicalFrameSize(camera);
         cameras[camera.id] = {
           terminal: camera.terminal,
           terminalId: camera.terminalId,
           displayName: camera.displayName || camera.title,
           title: camera.title,
-          frameSize: { width: frameWidth(camera), height: frameHeight(camera) },
+          frameSize: { width: savedFrameSize.width, height: savedFrameSize.height ,
+          },
           imageUrl: camera.image.url,
           // export detector eligibility
           detectionEnabled: annotation.detectionEnabled,
@@ -2581,7 +4443,7 @@
           requiresDaylightReview: false,
           allowedAreas: annotation.allowedAreas,
           excludedAreas: annotation.excludedAreas,
-          excludedAreaNotes: ["Manual annotation: exclude all cars outside include polygons and all cars inside excluded polygons, including intersections, side streets, parking, opposing traffic, shoulders, sidewalks, and non-ferry lanes."]
+          excludedAreaNotes: ["Manual annotation: exclude all cars outside include polygons and all cars inside excluded polygons, including intersections, side streets, parking, opposing traffic, shoulders, sidewalks, and non-ferry lanes."],
         };
       });
       return {
@@ -2592,16 +4454,27 @@
         status: "manual-partial-review",
         source: {
           annotatedAt: new Date().toISOString(),
-          notes: "Manual polygons drawn in ferry-fyi-camera-polygon-annotator. allowedAreas are countable queue/holding regions. excludedAreas are holes/breaks/ignore regions that split or suppress detection."
+          notes: "Manual polygons drawn in ferry-fyi-camera-polygon-annotator. allowedAreas are countable queue/holding regions. excludedAreas are holes/breaks/ignore regions that split or suppress detection.",
         },
         reviewedCameraIds: catalog.filter((camera) => cameraAnnotation(camera.id).reviewed).map((camera) => camera.id),
         cameraIds: catalog.map((camera) => camera.id),
-        cameras
+        cameras,
       };
     }
 
+    // compare stable camera data rather than the generated annotation timestamp
     function renderExport() {
-      jsonOut.value = JSON.stringify(exportPayload(), null, 2);
+      const payload = exportPayload();
+      jsonOut.value = JSON.stringify(payload, null, 2);
+      // editor-only dirty tracking
+      if (!startsInEditorMode) return;
+      const snapshot = JSON.stringify(payload.cameras);
+      // new draft edits replace stale failure messages
+      if (annotationPersistence.currentSnapshot !== null && snapshot !== annotationPersistence.currentSnapshot) {
+        annotationPersistence.error = "";
+      }
+      annotationPersistence.currentSnapshot = snapshot;
+      renderAnnotationPersistence();
     }
 
     function loadCamera(refresh = false) {
@@ -2609,9 +4482,11 @@
       if (!startsInEditorMode) return;
       const camera = selectedCamera();
       syncCustomSelect(cameraSelect);
+      persistCameraUrlState();
       activeBenchmarkFrameId = null;
       activeBenchmarkAreaId = null;
       benchmarkImageReady = false;
+      benchmarkImageGeometry = null;
       benchmarkNotes.value = "";
       reviewedInput.disabled = false;
       document.getElementById("refreshImageBtn").disabled = false;
@@ -2621,22 +4496,99 @@
       detectionImageUrl = null;
       clearDetectionsBtn.disabled = true;
       detectionStatus.textContent = "Load a camera image, then detect vehicles with the local container.";
+      clearCropPreview();
       currentPoints = [];
       drawing = false;
       clearEditing();
       defaultsFor(camera);
-      img.onload = renderLoadedImage;
-      img.onerror = () => {
+      const requestId = ++imageRequestSequence;
+      const requestedImage = new Image();
+      img = requestedImage;
+      requestedImage.onload = () => {
+        // camera-owned image guard
+        if (img !== requestedImage || imageRequestSequence !== requestId || selectedCamera().id !== camera.id) return;
+        setActualFrameSize(camera, requestedImage);
+        renderExport();
+        renderLoadedImage();
+      };
+      requestedImage.onerror = () => {
+        // stale camera failure guard
+        if (img !== requestedImage || imageRequestSequence !== requestId || selectedCamera().id !== camera.id) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         currentBox.textContent = "Image failed to load. Try Refresh image.";
         renderList();
       };
-      img.src = camera.image.url + (camera.image.url.includes("?") ? "&" : "?") + `_=${refresh ? Date.now() : Math.floor(Date.now() / 60000)}`;
+      requestedImage.src = camera.image.url + (camera.image.url.includes("?") ? "&" : "?") + `_=${refresh ? Date.now() : Math.floor(Date.now() / 60000)}`;
       renderExport();
+    }
+
+    // release one saved crop preview
+    function clearCropPreview() {
+      cropPreviewPanel.hidden = true;
+      cropPreviewSource.removeAttribute("src");
+      cropPreviewPrepared.removeAttribute("src");
+      cropPreviewMeta.textContent = "";
+      cropPreviewWarning.textContent = "";
+    }
+
+    // compare the browser draft with returned saved geometry
+    function cropPreviewMatchesDraft(savedConfigJson, cameraId) {
+      try {
+        const parsed = JSON.parse(savedConfigJson);
+        const savedCamera = parsed?.cameras?.[cameraId] || parsed?.camera || parsed;
+        const draft = cameraAnnotation(cameraId);
+        return (
+          JSON.stringify({
+            allowedAreas: savedCamera.allowedAreas || [],
+            excludedAreas: savedCamera.excludedAreas || [],
+          }) ===
+          JSON.stringify({
+            allowedAreas: draft.allowedAreas,
+            excludedAreas: draft.excludedAreas,
+          })
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    // request native-scale preprocessing from saved polygons
+    async function previewSavedCrop() {
+      allowDebuggerRecovery();
+      const camera = selectedCamera();
+      cropPreviewBtn.disabled = true;
+      detectionStatus.textContent = "Acquiring the current source and preprocessing saved polygons...";
+      try {
+        const response = await ownerToolFetch("/crop-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cameraId: camera.id }),
+        });
+        const preview = await readOwnerJson(response, "Crop preview unavailable");
+        // stale camera guard
+        if (selectedCamera().id !== camera.id) return;
+        const matchesDraft = cropPreviewMatchesDraft(preview.savedConfigJson, camera.id);
+        cropPreviewSource.src = `data:${preview.source.contentType};base64,${preview.source.imageBase64}`;
+        cropPreviewPrepared.src = `data:image/png;base64,${preview.prepared.imageBase64}`;
+        cropPreviewSourceCaption.textContent = `Exact acquired source · ${preview.prepared.sourceWidth}×${preview.prepared.sourceHeight}`;
+        const sectionSummary = packedSectionSummary(preview.prepared.sections);
+        const transformSummary = sectionSummary || `rotation ${preview.prepared.rotationDegrees}°`;
+        cropPreviewPreparedCaption.textContent = `Prepared PNG · ${preview.prepared.width}×${preview.prepared.height} · ${transformSummary}`;
+        cropPreviewMeta.textContent = `${camera.displayName || camera.title} · saved digest ${preview.annotationDigest} · lanes ${preview.prepared.laneIds.join(", ") || "none"}`;
+        cropPreviewWarning.dataset.match = String(matchesDraft);
+        cropPreviewWarning.textContent = matchesDraft ? "Saved polygons match the current browser draft." : "This preview uses saved polygons. The browser draft has unsaved geometry changes.";
+        cropPreviewPanel.hidden = false;
+        detectionStatus.textContent = "Saved crop preview ready. No detector or model inference was run.";
+      } catch (error) {
+        detectionStatus.textContent = `Could not create saved crop preview. ${error.message || ""}`;
+      } finally {
+        cropPreviewBtn.disabled = false;
+      }
     }
 
     // request detections for displayed image
     async function detectCurrentImage() {
+      allowDebuggerRecovery();
       const camera = selectedCamera();
       const imageUrl = img.src;
       const frameId = activeBenchmarkFrameId;
@@ -2651,8 +4603,8 @@
           body: JSON.stringify({
             ...(frameId ? { frameId } : { imageUrl }),
             allowedAreas: cameraAnnotation(camera.id).allowedAreas,
-            excludedAreas: cameraAnnotation(camera.id).excludedAreas
-          })
+            excludedAreas: cameraAnnotation(camera.id).excludedAreas,
+          }),
         });
         const payload = await response.json();
         // detector payload guard
@@ -2684,18 +4636,45 @@
     }
 
     // map client coordinates into image space
-    function canvasPointAt(clientX, clientY) {
+    function canvasPointAt(clientX, clientY, clampToImage = true) {
       const camera = selectedCamera();
       const rect = canvas.getBoundingClientRect();
-      return [
-        Math.max(0, Math.min(frameWidth(camera), ((clientX - rect.left) / rect.width) * frameWidth(camera))),
-        Math.max(0, Math.min(frameHeight(camera), ((clientY - rect.top) / rect.height) * frameHeight(camera)))
-      ];
+      const x = ((clientX - rect.left) / rect.width) * frameWidth(camera);
+      const y = ((clientY - rect.top) / rect.height) * frameHeight(camera);
+      return clampToImage
+        ? [Math.max(0, Math.min(frameWidth(camera), x)), Math.max(0, Math.min(frameHeight(camera), y))]
+        : [x, y];
     }
 
     // map one pointer into image space
     function canvasPoint(event) {
       return canvasPointAt(event.clientX, event.clientY);
+    }
+
+    // recompute from the cursor for pointer movement and live modifier changes
+    function updateDraggedVertex(pointer, ctrlKey) {
+      // only an active editor vertex can be moved
+      if (!startsInEditorMode || draggingVertex === null || !editing) return;
+      const area = editingArea();
+      // camera changes may invalidate the edited polygon
+      if (!area) return;
+      const camera = selectedCamera();
+      const points = denormalized(area.polygon, camera);
+      const point = canvasPoint(pointer);
+      const snapped = ctrlKey
+        ? snapToOtherPolygonBoundary(canvasPointAt(pointer.clientX, pointer.clientY, false), camera)
+        : null;
+      points[draggingVertex] = snapped ?? point;
+      movedDuringDrag = true;
+      updateEditingPolygon(points);
+      render();
+    }
+
+    // apply ctrl immediately without waiting for another pointer movement
+    function updateVertexDragModifier(event) {
+      // unrelated keys and inactive drags cannot change geometry
+      if (event.key !== "Control" || !dragPointerPosition) return;
+      updateDraggedVertex(dragPointerPosition, event.ctrlKey);
     }
 
     // enlarge touch edit targets
@@ -2718,7 +4697,8 @@
       lastPointerType = event.pointerType || "mouse";
       // touch tracking branch
       if (event.pointerType === "touch") {
-        activeTouchPointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
+        activeTouchPointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY ,
+        });
         // pinch start guard
         if (!pinchGesture && activeTouchPointers.size >= 2) beginPinchGesture();
         // active pinch guard
@@ -2730,12 +4710,15 @@
       // pan gesture branch
       if (spacePan || event.button === 1) {
         event.preventDefault();
+        draggingVertex = null;
+        dragPointerPosition = null;
+        vertexMagnifier.hidden = true;
         panGesture = {
           pointerId: event.pointerId,
           startX: event.clientX,
           startY: event.clientY,
           scrollLeft: canvasViewport.scrollLeft,
-          scrollTop: canvasViewport.scrollTop
+          scrollTop: canvasViewport.scrollTop,
         };
         suppressNextClick = true;
         canvas.setPointerCapture(event.pointerId);
@@ -2756,6 +4739,7 @@
       if (!nearest) return;
       selectedVertex = nearest.index;
       draggingVertex = nearest.index;
+      dragPointerPosition = { clientX: event.clientX, clientY: event.clientY };
       movedDuringDrag = false;
       suppressNextClick = true;
       canvas.setPointerCapture(event.pointerId);
@@ -2765,7 +4749,8 @@
     canvas.addEventListener("pointermove", (event) => {
       // touch tracking branch
       if (event.pointerType === "touch" && activeTouchPointers.has(event.pointerId)) {
-        activeTouchPointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
+        activeTouchPointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY ,
+        });
         // pinch movement guard
         if (pinchGesture && pinchPointerIds.has(event.pointerId)) {
           event.preventDefault();
@@ -2784,14 +4769,8 @@
       if (!startsInEditorMode) return;
       // vertex-drag guard
       if (draggingVertex === null || !editing) return;
-      const area = editingArea();
-      // active area guard
-      if (!area) return;
-      const points = denormalized(area.polygon, selectedCamera());
-      points[draggingVertex] = canvasPoint(event);
-      movedDuringDrag = true;
-      updateEditingPolygon(points);
-      render();
+      dragPointerPosition = { clientX: event.clientX, clientY: event.clientY };
+      updateDraggedVertex(dragPointerPosition, event.ctrlKey);
     });
 
     // finish pan or vertex gestures
@@ -2825,6 +4804,8 @@
       // vertex-drag guard
       if (draggingVertex === null) return;
       draggingVertex = null;
+      dragPointerPosition = null;
+      vertexMagnifier.hidden = true;
       suppressNextClick = movedDuringDrag;
       movedDuringDrag = false;
       // captured vertex guard
@@ -2835,6 +4816,17 @@
 
     window.addEventListener("pointerup", finishCanvasPointer);
     window.addEventListener("pointercancel", finishCanvasPointer);
+    // keep snapping synchronized with modifier changes during a held drag
+    window.addEventListener("keydown", updateVertexDragModifier);
+    window.addEventListener("keyup", updateVertexDragModifier);
+    // hide detail when vertex capture is interrupted
+    canvas.addEventListener("lostpointercapture", (event) => {
+      // other gestures retain their existing capture lifecycle
+      if (draggingVertex !== null) finishCanvasPointer(event);
+    });
+    // keep the floating crop attached during scrolling or viewport changes
+    window.addEventListener("scroll", renderVertexMagnifier, true);
+    window.addEventListener("resize", renderVertexMagnifier);
     canvas.addEventListener("auxclick", (event) => {
       // middle-click navigation guard
       if (event.button === 1) event.preventDefault();
@@ -2917,7 +4909,8 @@
       if (nextCollection !== editing.collection) {
         cameraAnnotation(selectedCamera().id)[editing.collection].splice(editing.index, 1);
         cameraAnnotation(selectedCamera().id)[nextCollection].push(area);
-        editing = { collection: nextCollection, index: cameraAnnotation(selectedCamera().id)[nextCollection].length - 1 };
+        editing = { collection: nextCollection, index: cameraAnnotation(selectedCamera().id)[nextCollection].length - 1 ,
+        };
       }
       save();
       populateDetailFields(area, editing.collection);
@@ -2951,7 +4944,7 @@
         id: areaId.value.trim() || `manual_${camera.id}_${collection}_${annotation[collection].length + 1}`,
         type: areaType.value,
         label: areaLabel.value.trim() || areaId.value.trim(),
-        polygon: normalized(currentPoints, camera)
+        polygon: normalized(currentPoints, camera),
       });
       annotation.reviewed = true;
       drawing = false;
@@ -2971,7 +4964,7 @@
         allowedAreas: [],
         detectionEnabled: cameraAnnotation(selectedCamera().id).detectionEnabled,
         excludedAreas: [],
-        reviewed: false
+        reviewed: false,
       };
       clearEditing();
       save();
@@ -2996,7 +4989,7 @@
       render();
     });
 
-    document.getElementById("saveBtn").addEventListener("click", saveDefaultAnnotations);
+    saveBtn.addEventListener("click", saveDefaultAnnotations);
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
       renderExport();
@@ -3024,7 +5017,6 @@
       state.annotations = imported.annotations;
       clearEditing();
       save();
-      setSaveStatus(`Loaded ${file.name}. Click Save JSON to overwrite ${annotationDisplayName}.`);
       populateCameras(selectedCamera().id);
       loadCamera(true);
     });
@@ -3040,6 +5032,9 @@
       loadCamera();
     });
     document.getElementById("refreshImageBtn").addEventListener("click", () => loadCamera(true));
+    cropPreviewBtn.addEventListener("click", previewSavedCrop);
+    // close the saved preview
+    document.getElementById("closeCropPreviewBtn").addEventListener("click", clearCropPreview);
     detectImageBtn.addEventListener("click", detectCurrentImage);
     clearDetectionsBtn.addEventListener("click", clearDetections);
     document.getElementById("nextUnlabeledBtn").addEventListener("click", loadNextUnlabeledFrame);
@@ -3056,12 +5051,14 @@
       applyBenchmarkState(frame, area.id, button.dataset.state);
     });
     saveBenchmarkBtn.addEventListener("click", () => {
+      allowDebuggerRecovery();
       clearTimeout(benchmarkNotesSaveTimer);
       benchmarkNotesSaveTimer = null;
       queueBenchmarkSave("Benchmark labels saved.");
     });
     // calculate capture schedules from the latest two inputs
-    [[captureImageLimit, "image"], [captureTimeLimit, "time"], [captureInterval, "interval"]].forEach(([field, key]) => {
+    [[captureImageLimit, "image"], [captureTimeLimit, "time"], [captureInterval, "interval"],
+    ].forEach(([field, key]) => {
       field.addEventListener("input", () => calculateCaptureSchedule(key));
     });
     captureCameraList.addEventListener("change", renderCaptureScheduleSummary);
@@ -3080,6 +5077,37 @@
       if (!button) return;
       manageCaptureRun(button.dataset.captureAction, button.dataset.sessionId);
     });
+    runAiDiagnosticBtn.addEventListener("click", startAiDiagnosticRun);
+    // request the next summary page
+    loadMoreAiRunsBtn.addEventListener("click", () => loadAiHistory(true));
+    // choose one retained run
+    aiRuns.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-run-id]");
+      // run selection guard
+      if (!button) return;
+      aiSelectedRunId = button.dataset.runId;
+      await loadAiRun(aiSelectedRunId);
+    });
+    // open typed reset confirmation
+    openResetAiHistoryBtn.addEventListener("click", () => {
+      resetAiHistoryConfirmation.value = "";
+      confirmResetAiHistoryBtn.disabled = true;
+      resetAiHistoryDialog.showModal();
+      resetAiHistoryConfirmation.focus();
+    });
+    // cancel history reset
+    document.getElementById("cancelResetAiHistoryBtn").addEventListener("click", () => {
+      resetAiHistoryDialog.close();
+    });
+    // validate exact reset text
+    resetAiHistoryConfirmation.addEventListener("input", () => {
+      confirmResetAiHistoryBtn.disabled = resetAiHistoryConfirmation.value !== resetAiHistoryPhrase;
+    });
+    // submit one confirmed reset
+    resetAiHistoryForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      resetAiHistory();
+    });
     bindSegmentedControl(polygonRoleControl, polygonRole);
     bindSegmentedControl(benchmarkRoleControl, benchmarkRole);
     benchmarkRole.addEventListener("change", () => {
@@ -3096,6 +5124,7 @@
       markBenchmarkDirty();
       scheduleBenchmarkNotesSave();
     });
+    document.getElementById("zoomOriginalBtn").addEventListener("click", showOriginalSize);
     document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-1));
     document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(1));
     document.getElementById("zoomFitBtn").addEventListener("click", fitZoomToViewport);
@@ -3104,10 +5133,8 @@
     inspectorMenuButton.addEventListener("click", () => setInspectorOpen(true));
     inspectorCloseButton.addEventListener("click", () => setInspectorOpen(false, true));
     inspectorBackdrop.addEventListener("click", () => setInspectorOpen(false, true));
-    mobileViewport.addEventListener("change", (event) => {
+    mobileViewport.addEventListener("change", () => {
       setInspectorOpen(false);
-      // newly compact viewport guard
-      if (event.matches) fitZoomToViewport();
     });
     // enable benchmark keyboard shortcuts
     window.addEventListener("keydown", handleBenchmarkShortcut);
@@ -3143,12 +5170,18 @@
     // clear temporary pan state
     window.addEventListener("blur", () => {
       spacePan = false;
+      draggingVertex = null;
+      dragPointerPosition = null;
+      movedDuringDrag = false;
+      vertexMagnifier.hidden = true;
       syncPanCursor();
     });
+    // stop private artifact work on navigation
+    window.addEventListener("pagehide", stopAiUiWork);
     // protect unsaved benchmark work
     window.addEventListener("beforeunload", (event) => {
       // persisted or recovery draft guard
-      if (benchmarkAuthorizationRedirecting || benchmarkSavedRevision >= benchmarkDirtyRevision) return;
+      if (authorizationRedirecting || benchmarkSavedRevision >= benchmarkDirtyRevision) return;
       event.preventDefault();
       event.returnValue = "";
     });
@@ -3173,34 +5206,99 @@
       initializeCustomSelects();
       updateTypeOptions();
       setInspectorOpen(false);
+      const recovery = readDebuggerRecovery();
+      authorizationRecoveryPending = Boolean(recovery && sessionStorage.getItem(debuggerAuthorizationRefreshedKey) === recovery.nonce && Date.now() >= recovery.createdAt && Date.now() - recovery.createdAt <= debuggerRecoveryTtl);
+      const pendingSave = recovery ? takeRecoveredSave(recovery) : null;
+      // ai route setup
+      if (startsInAiMode) {
+        const restoredRunId = typeof recovery?.workspace.selectedRunId === "string" && recovery.workspace.selectedRunId.length <= 128 ? recovery.workspace.selectedRunId : null;
+        // preserve selected retained evidence without resubmitting a paid or destructive action
+        if (restoredRunId) aiSelectedRunId = restoredRunId;
+        await loadAiHistory(false);
+        // retain a selection from an older history page without restarting its run
+        if (recoveredRequestSucceeded && restoredRunId && aiSelectedRunId !== restoredRunId) {
+          aiSelectedRunId = restoredRunId;
+          renderAiRunSummaries();
+          await loadAiRun(restoredRunId);
+        }
+        // make interrupted mutation handling explicit after a successful refresh
+        if (recovery) {
+          // preserve the readiness message alongside recovery feedback
+          if (recoveredRequestSucceeded) aiStatus.textContent = `Session restored. ${aiStatus.textContent}${recovery.workspace.interruptedMutation ? " The previous action was not retried; try it again if still wanted." : ""}`;
+          finishDebuggerRecovery(recovery);
+        }
+        return;
+      }
       // benchmark blink loop
       if (startsInBenchmarkMode) resetBenchmarkHighlightBlink();
       await Promise.all([loadDefaultAnnotations(), loadCameraDisplayOverrides()]);
+      // overlay the editor draft only after recording the server baseline
+      if (startsInEditorMode && recovery?.workspace.draft?.cameras) {
+        state.annotations = normalizeImport(recovery.workspace.draft).annotations;
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        renderExport();
+      }
       // capture route setup
       if (startsInCaptureMode) {
         captureSessionId.value = defaultCaptureSessionId();
         renderCaptureCameras(true);
         calculateCaptureSchedule();
+        // retained inputs never authorize replaying a capture mutation
+        if (recovery) restoreCaptureWorkspace(recovery.workspace);
         await loadCaptureRuns();
-        return;
-      }
-      await loadBenchmarkData();
-      populateCameras(catalog[0].id);
-      // benchmark route guard
-      if (startsInBenchmarkMode) {
-        benchmarkRole.value = startingBenchmarkRole();
-        syncSegmentedControl(benchmarkRoleControl, benchmarkRole);
-        populateBenchmarkFrames();
-        loadNextUnlabeledFrame();
-        const authorizationRefreshed = sessionStorage.getItem(debuggerAuthorizationRefreshedKey) === "true";
-        sessionStorage.removeItem(debuggerAuthorizationRefreshedKey);
-        // retry the interrupted save once
-        if (benchmarkDraftRestored && authorizationRefreshed) {
-          await queueBenchmarkSave("Benchmark labels saved after authorization refresh.");
+        // return control after capture session recovery
+        if (recovery) {
+          captureRunStatus.textContent = `${authorizationRecoveryPending ? "Session restored." : "Session recovery is incomplete."} Capture inputs were retained; the previous action was not retried.`;
+          finishDebuggerRecovery(recovery);
         }
         return;
       }
+      await loadBenchmarkData();
+      // wait for saved annotations before resolving filtered deep links
+      if (startsInEditorMode) {
+        restoreCameraUrlState();
+        // restore browser history without refetching an unchanged camera image
+        window.addEventListener("popstate", () => {
+          const previousCameraId = cameraSelect.value;
+          restoreCameraUrlState();
+          // only a different camera needs a new frame and editing state
+          if (cameraSelect.value !== previousCameraId) loadCamera();
+        });
+      } else {
+        populateCameras(catalog[0].id);
+      }
+      // benchmark route guard
+      if (startsInBenchmarkMode) {
+        const recoveredRole = recovery?.workspace.role;
+        benchmarkRole.value = [...benchmarkRole.options].some((option) => option.value === recoveredRole) ? recoveredRole : startingBenchmarkRole();
+        syncSegmentedControl(benchmarkRoleControl, benchmarkRole);
+        populateBenchmarkFrames(recovery?.workspace.frameId);
+        const recoveredFrame = filteredBenchmarkFrames().find((frame) => frame.frameId === recovery?.workspace.frameId);
+        // retain benchmark focus when its immutable frame still exists
+        if (recoveredFrame) {
+          loadBenchmarkFrame(recoveredFrame.frameId);
+          focusBenchmarkArea(recovery.workspace.areaId);
+        } else loadNextUnlabeledFrame();
+        // retry only the exact confirmed rejected save body
+        if (pendingSave?.path === "/save-benchmark-labels" && benchmarkDraftRestored) {
+          const savedDraft = JSON.parse(pendingSave.body);
+          const requestedRevision = JSON.stringify(savedDraft.frames) === JSON.stringify(benchmarkLabels.frames) ? benchmarkDirtyRevision : 0;
+          await saveBenchmarkLabels("Benchmark labels saved after authorization refresh.", requestedRevision, pendingSave.body);
+        }
+        // finish only this matched recovery cycle
+        if (recovery) finishDebuggerRecovery(recovery);
+        return;
+      }
       loadCamera();
+      // restore draft details before any automatic safe-save retry
+      if (recovery) {
+        restoreEditorWorkspace(recovery.workspace);
+        // a missing baseline must not trigger an automatic overwrite
+        if (pendingSave?.path === "/save-annotations" && annotationPersistence.savedSnapshot !== null) await saveDefaultAnnotations(pendingSave.body);
+        // other interrupted actions remain manual after session recovery
+        if (!pendingSave && recovery.workspace.interruptedMutation) detectionStatus.textContent = `${authorizationRecoveryPending ? "Session restored." : "Draft restored."} The previous action was not retried; try it again if still wanted.`;
+        finishDebuggerRecovery(recovery);
+      }
     }
 
     initialize();

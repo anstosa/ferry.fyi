@@ -77,6 +77,7 @@ resource "aws_iam_role_policy" "github_deploy" {
         ]
         Resource = [
           "${aws_ecs_task_definition.web.arn_without_revision}:*",
+          "arn:aws:ecs:${var.aws_region}:${var.aws_account_id}:task-definition/${local.name_prefix}-web-migration:*",
           "${aws_ecs_task_definition.detector.arn_without_revision}:*"
         ]
       },
@@ -98,7 +99,7 @@ resource "aws_iam_role_policy" "github_deploy" {
         Action = [
           "ecs:RunTask"
         ]
-        Resource = "${aws_ecs_task_definition.web.arn_without_revision}:*"
+        Resource = "arn:aws:ecs:${var.aws_region}:${var.aws_account_id}:task-definition/${local.name_prefix}-web-migration:*"
         Condition = {
           ArnEquals = {
             "ecs:cluster" = aws_ecs_cluster.app.arn
@@ -112,6 +113,14 @@ resource "aws_iam_role_policy" "github_deploy" {
           "ecs:DescribeTasks"
         ]
         Resource = "arn:aws:ecs:${var.aws_region}:${var.aws_account_id}:task/${aws_ecs_cluster.app.name}/*"
+      },
+      {
+        Sid    = "ReadRustSchedulerDeploymentEvidence"
+        Effect = "Allow"
+        Action = [
+          "logs:GetLogEvents"
+        ]
+        Resource = "arn:aws:logs:${var.aws_region}:${var.aws_account_id}:log-group:${aws_cloudwatch_log_group.web.name}:log-stream:ecs/web/*"
       },
       {
         Sid    = "ListProductionTasks"

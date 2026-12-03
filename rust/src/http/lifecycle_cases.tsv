@@ -1,0 +1,7 @@
+ordinary	terminate	none
+interrupt	interrupt	none
+restart	restart	none
+background-timeout	terminate	background
+http-timeout	restart	http
+development-rejection	terminate	development
+database-rejection	terminate	database

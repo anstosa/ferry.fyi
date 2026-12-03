@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { without } from "shared/lib/arrays";
 
 import CloseIcon from "~/static/images/icons/solid/times.svg";
@@ -138,8 +139,12 @@ export const Toast: FunctionComponent<PropsWithChildren<Props>> = ({
     };
   }, [id, persistentId, persistent]);
 
-  // hide queued notifications within each slot
-  if (!id || (persistent ? persistentId : topId) !== id) {
+  // hide queued notifications and wait for the browser before mounting
+  if (
+    !id ||
+    (persistent ? persistentId : topId) !== id ||
+    typeof document === "undefined"
+  ) {
     return null;
   }
 
@@ -148,7 +153,8 @@ export const Toast: FunctionComponent<PropsWithChildren<Props>> = ({
     ? "bottom-0 mb-[calc(var(--route-footer-height)+var(--safe-area-inset-bottom))]"
     : "bottom-0 mb-safe-bottom";
 
-  return (
+  // escape animated route containers so the footer offset is viewport-relative
+  return createPortal(
     <motion.div
       ref={toastRef}
       className={clsx(
@@ -183,6 +189,7 @@ export const Toast: FunctionComponent<PropsWithChildren<Props>> = ({
       )}
       {Icon && <Icon className="text-4xl mr-4" />}
       {children}
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 };

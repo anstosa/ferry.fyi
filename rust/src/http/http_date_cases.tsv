@@ -1,0 +1,88 @@
+absent	comparable	ABSENT	UTC	-
+empty	comparable	EMPTY	UTC	-
+only-space	comparable	SPACE	UTC	-
+imf-fixdate	comparable	Wed, 21 Oct 2015 07:28:00 GMT	UTC	-
+imf-los-angeles	comparable	Wed, 21 Oct 2015 07:28:00 GMT	America/Los_Angeles	-
+imf-case	comparable	wEd, 21 oCt 2015 07:28:00 gMt	UTC	-
+imf-wrong-weekday	comparable	Mon, 21 Oct 2015 07:28:00 GMT	UTC	-
+imf-expanded-month	comparable	Wed, 21 OcToBeR 2015 07:28 GMT	UTC	-
+imf-leading-token	comparable	Foo, 21 Oct 2015 07:28:00 GMT	UTC	-
+rfc850-recent	comparable	Wednesday, 21-Oct-15 07:28:00 GMT	UTC	-
+rfc850-archive	comparable	Sunday, 06-Nov-94 08:49:37 GMT	UTC	-
+rfc850-pivot-49	comparable	Friday, 01-Jan-49 00:00:00 GMT	UTC	-
+rfc850-pivot-50	comparable	Saturday, 01-Jan-50 00:00:00 GMT	UTC	-
+asctime-utc-clock	comparable	Wed Oct 21 07:28:00 2015	UTC	0
+asctime-la-clock	comparable	Wed Oct 21 07:28:00 2015	America/Los_Angeles	-420
+asctime-single-day	comparable	Sun Nov  6 08:49:37 1994	America/Los_Angeles	-480
+asctime-explicit-zone	comparable	Wed Oct 21 07:28:00 2015 GMT	America/Los_Angeles	-
+named-day-no-clock	comparable	Wed, 21 Oct 2015 GMT	America/Los_Angeles	-
+named-local	comparable	October 21, 2015	America/Los_Angeles	-420
+named-zone-ut	comparable	Wed, 21 Oct 2015 07:28:00 UT	UTC	-
+named-zone-est	comparable	Wed, 21 Oct 2015 07:28:00 EST	UTC	-
+named-zone-pdt	comparable	Wed, 21 Oct 2015 07:28:00 PDT	UTC	-
+named-attached-z	comparable	Wed, 21 Oct 2015 07:28:00Z	UTC	-
+named-attached-offset	comparable	Wed, 21 Oct 2015 07:28:00+0200	UTC	-
+short-clock-offset	comparable	Wed, 21 Oct 2015 07:28 +0200	UTC	-
+named-gmt-offset	comparable	Wed, 21 Oct 2015 07:28:00 GMT+02:30	UTC	-
+named-offset-3-and-half	comparable	Wed, 21 Oct 2015 07:28:00 -0330	UTC	-
+named-next-day	comparable	Wed, 21 Oct 2015 24:00:00 GMT	UTC	-
+named-date-rollover	comparable	Wed, 30 Feb 2015 07:28:00 GMT	UTC	-
+named-date-zero-day	comparable	Wed, 00 Oct 2015 07:28:00 GMT	UTC	-
+named-fraction	comparable	Wed, 21 Oct 2015 07:28:00.1234 GMT	UTC	-
+named-invalid-minute	comparable	Wed, 21 Oct 2015 07:60:00 GMT	UTC	-
+numeric-local-slash	comparable	10/21/2015	America/Los_Angeles	-420
+numeric-legacy-local-dashes	comparable	2015-2-4	America/Los_Angeles	-480
+numeric-explicit-gmt	comparable	2015-10-21 07:28:00 GMT	America/Los_Angeles	-
+numeric-legacy-zero-year	comparable	0000-12-01 GMT	America/Los_Angeles	-
+iso-epoch	comparable	1970-01-01	America/Los_Angeles	-
+iso-date-only	comparable	2015-10-21	America/Los_Angeles	-
+iso-year-month	comparable	2015-10	America/Los_Angeles	-
+iso-year	comparable	2015	America/Los_Angeles	-
+iso-partial-date-time	comparable	2015T07:28Z	America/Los_Angeles	-
+iso-zoned	comparable	2015-10-21T07:28:00Z	UTC	-
+iso-lowercase-fraction	comparable	2015-10-21t07:28:00.1122z	UTC	-
+iso-short-fraction	comparable	2015-10-21T07:28:00.7Z	UTC	-
+iso-offset-colon	comparable	2015-10-21T07:28:00+02:30	UTC	-
+iso-offset-compact	comparable	2015-10-21T07:28:00+0230	UTC	-
+iso-offset-negative	comparable	2015-10-21T07:28:00-0330	UTC	-
+iso-local-time	comparable	2015-10-21T07:28:00	America/Los_Angeles	-420
+iso-local-gap-use-old-offset	comparable	2015-03-08T02:30:00	America/Los_Angeles	-480
+iso-local-fold-use-earlier-offset	comparable	2015-11-01T01:30:00	America/Los_Angeles	-420
+iso-leap-rollover	comparable	2015-02-30	UTC	-
+iso-24-hour	comparable	2015-10-21T24:00:00.000Z	UTC	-
+iso-bad-24-hour	comparable	2015-10-21T24:00:00.001Z	UTC	-
+iso-reject-leap-second	comparable	2015-10-21T07:28:60Z	UTC	-
+iso-reject-25-hour	comparable	2015-10-21T25:00:00Z	UTC	-
+iso-reject-empty-clock	comparable	2015-10-21T	UTC	-
+iso-reject-offset-range	comparable	2015-10-21T07:28:00+24:00	UTC	-
+iso-reject-month	comparable	2015-13-10	UTC	-
+iso-extended-year	comparable	-000001-12-31T23:59:59.999Z	UTC	-
+iso-clip-inclusive	comparable	+275760-09-13T00:00:00.000Z	UTC	-
+iso-clip-outside	comparable	+275760-09-13T00:00:00.001Z	UTC	-
+legacy-second-overflow	comparable	Wed, 21 Oct 2015 07:28:60 GMT	UTC	-
+legacy-second-overflow-99	comparable	Wed, 21 Oct 2015 07:28:99 GMT	UTC	-
+legacy-short-single-zero	comparable	0	America/Los_Angeles	-480
+legacy-short-single-month	comparable	12	America/Los_Angeles	-480
+legacy-short-single-outside-month	comparable	13	America/Los_Angeles	-
+legacy-short-single-year	comparable	50	America/Los_Angeles	-480
+legacy-long-year	comparable	10000	America/Los_Angeles	-480
+legacy-free-comment	comparable	Wed, 21 Oct 2015 07:28:00 GMT (office)	UTC	-
+legacy-nested-comment	comparable	Wed, 21 Oct 2015 07:28:00 GMT (a (b)) (c)	UTC	-
+legacy-unclosed-suffix	comparable	Wed, 21 Oct 2015 07:28:00 GMT (a	UTC	-
+legacy-invalid-word	comparable	not a validator date	UTC	-
+legacy-fractional-overflow	deferred-accepted	Wed, 21 Oct 2015 07:28:60.5 GMT	UTC	-
+legacy-mid-field-comment	deferred-accepted	Wed, 21 Oct 2015 07:28:00 (office) GMT	UTC	-
+legacy-invalid-after-number	deferred-invalid	2015 1 LEXICAL-INVALID	UTC	-
+legacy-offset-without-clock	deferred-invalid	Wed, 21 Oct 2015 +0000	UTC	-
+legacy-named-month-first-number-year	comparable	Wed, 32 Apr 1 00:00:00 GMT	UTC	-
+legacy-numeric-after-rejected-iso	comparable	0001-01-32	UTC	0
+format-epoch	emit	0	UTC	-
+format-before-epoch	emit	-1	UTC	-
+format-discard-subsecond	emit	1735670123987	UTC	-
+format-leap-year	emit	951782400000	UTC	-
+format-common-century	emit	-2203891200000	UTC	-
+format-year-zero	emit	-62167219200000	UTC	-
+format-negative-year	emit	-62198755200000	UTC	-
+format-timeclip-min	emit	-8640000000000000	UTC	-
+format-timeclip-max	emit	8640000000000000	UTC	-
+format-timeclip-rejected	emit	8640000000000001	UTC	-

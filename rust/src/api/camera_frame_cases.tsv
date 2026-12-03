@@ -1,0 +1,11 @@
+case	method	path	tracker_state	frame_state	selected_ids	status	x_robots_tag	body_kind	envelope	source_updated_at
+missing-ids	GET	/api/cameras/frames	ok	empty	-	200	-	frames	route	null
+trimmed-ids	GET	/api/cameras/frames?ids=%209172%2C%20%2C9173%2C	ok	mixed	9172,9173	200	-	frames	route	80
+duplicate-ids	GET	/api/cameras/frames?ids=9172,9172,9173	ok	mixed	9172,9172,9173	200	-	frames	route	80
+unknown-filtered	GET	/api/cameras/frames?ids=9172,unknown,9173	ok	mixed	9172,9173	200	-	frames	route	80
+array-query-is-empty	GET	/api/cameras/frames?ids=9172&ids=9173	ok	empty	-	200	-	frames	route	null
+empty-segments	GET	/api/cameras/frames?ids=,,,%20	ok	empty	-	200	-	frames	route	null
+null-source	GET	/api/cameras/frames?ids=9172	ok	null	9172	200	-	frames	route	null
+one-source	GET	/api/cameras/frames?ids=9172	ok	one	9172	200	-	frames	route	100
+tracker-failed	GET	/api/cameras/frames?ids=9172	error	unused	9172	500	noindex, noarchive	internal-error	error-handler	-
+frame-head	HEAD	/api/cameras/frames?ids=9172	ok	one	9172	200	-	frames	route	100

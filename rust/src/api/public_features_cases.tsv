@@ -1,0 +1,7 @@
+case	method	leaderboards	automatic	status	content_length	x_robots_tag	body
+seeded-existing	GET	on	off	200	144	-	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"automaticLeaderboardCheckinsEnabled":false,"leaderboardsEnabled":true}}
+both-enabled	GET	on	on	200	143	-	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"automaticLeaderboardCheckinsEnabled":true,"leaderboardsEnabled":true}}
+parent-killed	GET	kill	on	200	145	-	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"automaticLeaderboardCheckinsEnabled":false,"leaderboardsEnabled":false}}
+missing-defaults	GET	missing	missing	200	145	-	{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"automaticLeaderboardCheckinsEnabled":false,"leaderboardsEnabled":false}}
+automatic-read-failed	GET	on	error	500	98	noindex, noarchive	{"body":{"error":"internal_error"},"wsfStatus":{"coreReady":true,"offline":false,"warming":false}}
+head-both-enabled	HEAD	on	on	200	143	-	@empty

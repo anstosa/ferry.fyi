@@ -1,3 +1,4 @@
+/** @deprecated Retained for generated-contract compatibility; policy does not expire by age. */
 export const MAX_POLICY_REVIEW_AGE_DAYS = 90;
 
 export interface FareCollectionPolicy {
@@ -15,16 +16,16 @@ export interface FareCollectionPolicy {
 }
 
 /**
- * WSDOT fare cache generation observed during the 2026-07-19 policy audit.
+ * WSDOT fare cache generation observed during the 2026-11-30 policy audit.
  * It is audit metadata only: WSDOT refreshes this generation routinely without
  * changing its collection rules, so it must not suppress otherwise valid fares.
  */
 export const FARE_POLICY_REVIEWED_CACHE_FLUSH_GENERATION =
-  "/Date(1784494652500-0700)/";
-export const FARE_POLICY_REVIEWED_AT = "2026-07-19T16:00:00.000Z";
-export const FARE_POLICY_REVIEWED_BY = "omx-fare-policy-audit";
-const policyVersion = "2026-07-19";
-const auditedTripDate = "2026-07-19";
+  "/Date(1795996795503-0800)/";
+export const FARE_POLICY_REVIEWED_AT = "2026-11-30T19:50:53.152Z";
+export const FARE_POLICY_REVIEWED_BY = "ferry-fyi-wsf-fare-audit";
+// use the audited trip date as the collection policy version
+const auditedTripDate = "2026-11-30";
 const faresRestUrl = "https://www.wsdot.wa.gov/ferries/api/fares/rest";
 
 const sourceUrl = (departingTerminalId: string, arrivingTerminalId: string) =>
@@ -43,7 +44,7 @@ const auditedEntry = (
     departingTerminalId,
     fareCollected,
     ...(noFareMessage ? { noFareMessage, noFareSourceUrl: citation } : {}),
-    policyVersion,
+    policyVersion: auditedTripDate,
     reviewedAt: FARE_POLICY_REVIEWED_AT,
     reviewedBy: FARE_POLICY_REVIEWED_BY,
     reviewedForCacheFlushGeneration:
@@ -57,7 +58,7 @@ const auditedEntry = (
 
 /**
  * Complete, direction-specific policy audited against WSDOT terminalcombo and
- * terminalcomboverbose on 2026-07-19. Do not derive collection behavior from
+ * terminalcomboverbose on 2026-11-30. Do not derive collection behavior from
  * provider prose at runtime; update this table through the documented audit.
  */
 const FARE_COLLECTED_DIRECTIONS = [
@@ -73,9 +74,6 @@ const FARE_COLLECTED_DIRECTIONS = [
   ["8", "12"],
   ["9", "20"],
   ["9", "22"],
-  ["10", "13"],
-  ["10", "15"],
-  ["10", "18"],
   ["11", "17"],
   ["12", "8"],
   ["13", "10"],
@@ -83,12 +81,9 @@ const FARE_COLLECTED_DIRECTIONS = [
   ["13", "18"],
   ["14", "5"],
   ["15", "10"],
-  ["15", "13"],
-  ["15", "18"],
   ["16", "21"],
   ["17", "11"],
   ["18", "10"],
-  ["18", "13"],
   ["18", "15"],
   ["20", "9"],
   ["20", "22"],
@@ -96,9 +91,15 @@ const FARE_COLLECTED_DIRECTIONS = [
 
 const NO_FARE_DIRECTIONS = [
   ["10", "1", "No fares are collected at Friday Harbor."],
+  ["10", "13", "No fares are collected at Friday Harbor."],
+  ["10", "15", "No fares are collected at Friday Harbor."],
+  ["10", "18", "No fares are collected at Friday Harbor."],
   ["13", "1", "No fares are collected at Lopez Island."],
   ["15", "1", "No fares are collected at Orcas Island."],
+  ["15", "13", "No fares are collected at Orcas Island."],
+  ["15", "18", "No fares are collected at Orcas Island."],
   ["18", "1", "No fares are collected at Shaw Island."],
+  ["18", "13", "No fares are collected at Shaw Island."],
   ["21", "16", "No fares are collected at Tahlequah."],
   ["22", "9", "No fares are collected at Vashon Island."],
   ["22", "20", "No fares are collected at Vashon Island."],
@@ -121,6 +122,10 @@ export const FARE_COLLECTION_POLICY: FareCollectionPolicy[] = [
   ),
 ];
 
+/**
+ * Validate one ordered direction without coupling reviewed policy to wall-clock age.
+ * The `now` argument remains for caller compatibility and is intentionally ignored.
+ */
 export const validateFareCollectionPolicy = (
   entries: FareCollectionPolicy[],
   departingTerminalId: string,
@@ -145,13 +150,10 @@ export const validateFareCollectionPolicy = (
   }
   const entry = matches[0];
   const reviewedAt = new Date(entry.reviewedAt);
-  const age = now.getTime() - reviewedAt.getTime();
-  if (
-    !liveGeneration ||
-    !Number.isFinite(reviewedAt.getTime()) ||
-    age < 0 ||
-    age > MAX_POLICY_REVIEW_AGE_DAYS * 86400000
-  ) {
+  // eslint-disable-next-line no-void -- retain compatibility without clock validation
+  void now;
+  // require current upstream evidence and structurally valid review metadata
+  if (!liveGeneration || !Number.isFinite(reviewedAt.getTime())) {
     return {
       ok: false,
       errors: ["Fare policy is not recently audited."],

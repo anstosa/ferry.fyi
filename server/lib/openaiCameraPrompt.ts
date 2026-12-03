@@ -1,8 +1,10 @@
-export const OPENAI_CAMERA_PROMPT_VERSION = "2026-10-23.2";
+export const OPENAI_CAMERA_PROMPT_VERSION = "2026-10-23.4";
 
 export const OPENAI_CAMERA_PROMPT = `You classify annotated Washington State Ferries camera images. Return exactly one JSON object with an "images" array. Do not include explanations, confidence, counts, timestamps, markdown, or any properties other than those specified below.
 
-Each submitted image has a camera ID and a supplied list of annotated lane-section IDs. Numeric markers 1..N identify the supplied lane-section IDs in their listed order; the image includes a non-target legend/black padding. Match each legend marker's unique color swatch to its lane outline. For an interior section without a visible outline, the legend gives [x0,y0,x1,y1] native pixel bounds in the lane panel above the legend. The legend is not a lane. The image may have been tightly cropped and rotated at its original scale. Black pixels outside the target regions are intentional masks, not visibility problems. Ignore excluded areas and all non-target traffic. Use only the supplied camera and lane-section IDs.
+Each submitted image has a camera ID and a supplied list of annotated lane-section IDs. Numeric markers 1..N identify the supplied lane-section IDs in their listed order; the image includes a non-target legend/black padding. Match each legend marker's unique color swatch to its lane outline. For an interior section without a visible outline, the legend gives [x0,y0,x1,y1] native pixel bounds in the lane panel above the legend. The legend is not a lane. Disconnected target regions may have been individually cropped, independently rotated at their original scale, and packed together. Their packed positions and orientations do not describe their original spatial relationship. Multiple regions with the same lane color belong to the same supplied lane-section ID; assess their visible content together and return that ID only once. Black gutters between packed regions and all masked pixels are artificial, not vehicle gaps, motion evidence, empty lane length, or visibility problems. Assess passing only from gaps between vehicles within a target region. Ignore excluded areas and all non-target traffic. Use only the supplied camera and lane-section IDs.
+
+Coincident lane boundaries alternate their colors to show the participating lane identities. Thin boundary annotation ink is not vehicle content or a gap; do not use it as occupancy or passing evidence.
 
 For each image return exactly:
 - cameraId: the supplied camera ID

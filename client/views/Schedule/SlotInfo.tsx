@@ -87,7 +87,7 @@ import {
   getForecastRiskPresentation,
   isForecastFull,
 } from "./forecastRiskPresentation";
-import { getGalleyStatus } from "./galleyHours";
+import { type GalleyPill, getGalleyStatus } from "./galleyHours";
 import { getCurrentSlot } from "./nowDivider";
 import { getProjectedTiming } from "./projectedTiming";
 import {
@@ -1544,7 +1544,7 @@ export const SlotInfo = (props: Props): ReactElement => {
   // render details card
   const renderDetails = (): ReactNode => {
     const { vessel } = slot;
-    const { classId, hasGalley, hasWiFi, name } = vessel;
+    const { classId, hasWiFi, name } = vessel;
     const vesselAsset = vesselAssets[vessel.id];
     const {
       passengerCapacityLabel,
@@ -1590,26 +1590,16 @@ export const SlotInfo = (props: Props): ReactElement => {
         vesselCard,
       });
     }
-    const galleyStatus = getGalleyStatus({
+    const galleyChip = getGalleyStatus({
       currentTime: time,
+      departureTime: timing.departureTime,
+      hasDeparted,
+      isCancelled: isConfirmedCancelled,
       route,
-      sailingTime: DateTime.fromSeconds(slot.time),
-      schedule,
       slot,
     });
-    const galleyChipStatus =
-      hasGalley && galleyStatus === "open" ? "open" : "closed";
-    const galleyChipLabel = hasGalley
-      ? `Galley ${galleyChipStatus.toUpperCase()}`
-      : "NO Galley";
-    const amenityChips: Array<{
-      label: string;
-      status: typeof galleyStatus;
-    }> = [
-      {
-        label: galleyChipLabel,
-        status: galleyChipStatus,
-      },
+    const amenityChips: GalleyPill[] = [
+      ...(galleyChip ? [galleyChip] : []),
       {
         label: hasWiFi ? "Wi-Fi ON" : "Wi-Fi OFF",
         status: hasWiFi ? "open" : "closed",
@@ -1728,8 +1718,10 @@ export const SlotInfo = (props: Props): ReactElement => {
                         "border-[#00c853] bg-[#eafff1] text-[#008c3a] dark:border-[#39ff88] dark:bg-[#003f1c] dark:text-[#39ff88]",
                       status === "closed" &&
                         "border-red-dark bg-red-light text-red-dark dark:border-red-light dark:bg-red-dark dark:text-white",
-                      status === "unknown" &&
-                        "border-gray-medium bg-white text-gray-darkest dark:border-gray-dark dark:bg-black/20 dark:text-white"
+                      status === "soon" &&
+                        "border-yellow-dark bg-yellow-lightest text-yellow-darkest dark:border-yellow-medium dark:bg-yellow-dark/30 dark:text-yellow-lightest",
+                      status === "neutral" &&
+                        "border-gray-medium bg-white text-gray-darkest dark:border-gray-medium dark:bg-gray-darkest dark:text-gray-light"
                     )}
                     key={label}
                   >

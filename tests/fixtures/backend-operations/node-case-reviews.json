@@ -1,0 +1,3095 @@
+{
+  "schema": 2,
+  "operationProjectionSha256": "ce019de133b30dfd87a17f6b358e6131ab4a838f8fa1f29885243482b2632f64",
+  "operations": {
+    "suggestStartingAddress": {
+      "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
+      "cases": [
+        {
+          "file": "tests/server/address-suggestions.test.ts",
+          "titles": [
+            "address suggestion api privacy boundary",
+            "accepts a body-only query with no cacheable origin data"
+          ],
+          "sourceSha256": "219f3f825d731f27395beb13edb45f37ad5ce2b8dcb9f565568d502a4d9bede1",
+          "behavior": "A body-only POST trims the query, invokes the injected autocomplete once, and returns the result with no-store and noindex/noarchive."
+        },
+        {
+          "file": "tests/server/address-suggestions.test.ts",
+          "titles": [
+            "address suggestion api privacy boundary",
+            "keeps invalid, cross-site and limited requests off google"
+          ],
+          "sourceSha256": "219f3f825d731f27395beb13edb45f37ad5ce2b8dcb9f565568d502a4d9bede1",
+          "behavior": "Malformed bodies, external origins and denied quota never reach the injected autocomplete."
+        }
+      ]
+    },
+    "recommendSailing": {
+      "operationSha256": "718cf3aaa96e323e82a6df4766ac3c9e783b84c1e6f9a07c0e177781cb635839",
+      "cases": [
+        {
+          "file": "tests/server/sailing-recommendations.test.ts",
+          "titles": [
+            "leave-now sailing recommendations",
+            "admits both protocol routes through one process budget"
+          ],
+          "sourceSha256": "78f6387d226f42c11f6002b8ed5c050134a54438d15d2b6909d2fe12af21e024",
+          "behavior": "The base recommendation path is admitted and starts the only provider call in the shared-budget case."
+        }
+      ]
+    },
+    "listTerminals": {
+      "operationSha256": "8f82d5e05090cd998840ec6548aa885d03d922c84af46ef8d424e56f21f0d370",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "returns the keyed terminal directory in a no-store envelope"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The directory returns the keyed terminal map in the ordinary API envelope with no-store."
+        }
+      ]
+    },
+    "getTerminal": {
+      "operationSha256": "c9cf7abe64291b5a2ea12d39fcc5fa65bc5f25a7e8b58bc0d83aa4322cb40318",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "distinguishes available, warming, and missing terminals"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Terminal detail forwards the path ID and returns 200 data, 503 warming, or 404 resource_not_found in the envelope."
+        }
+      ]
+    },
+    "getBulletinFreshness": {
+      "operationSha256": "cb16db070d2e4f8d512da88e427360f5a0cea21d969208f02d3ef0644d8ac75c",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "reads bulletin freshness without starting work and skips a still-fresh refresh"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The freshness GET reads the timestamp without starting refresh or terminal-detail work."
+        }
+      ]
+    },
+    "getCurrentSchedule": {
+      "operationSha256": "9d812d73dce462d3713d1766f84213c1a2b73d4811257078bb9127fd9af950b7",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "uses the current ferry service day without requiring a date segment"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "A two-segment GET uses the current ferry-day seam and returns the schedule and timestamp in the envelope."
+        }
+      ]
+    },
+    "getDatedSchedule": {
+      "operationSha256": "6e5f7db71eb0bd759c52536ea4ce2deb16b032ce07766f50d50ab46aaedad5fc",
+      "cases": [
+        {
+          "file": "tests/server/schedule-api.test.ts",
+          "titles": [
+            "schedule API",
+            "returns cached schedules without blocking on WSDOT or estimates"
+          ],
+          "sourceSha256": "fce11bad64b1c3993c57c96a1b0859a4e7ea0ffd7af61f0f0da0c7bc32a3b43e",
+          "behavior": "A dated cache hit returns the selected schedule without calling history, WSDOT, or estimate work."
+        },
+        {
+          "file": "tests/server/schedule-api.test.ts",
+          "titles": [
+            "schedule API",
+            "returns historical crossings when WSF has no schedule"
+          ],
+          "sourceSha256": "fce11bad64b1c3993c57c96a1b0859a4e7ea0ffd7af61f0f0da0c7bc32a3b43e",
+          "behavior": "The dated route returns historical crossing data for a historical service day when the WSF cache lacks a schedule."
+        }
+      ]
+    },
+    "listVessels": {
+      "operationSha256": "ffae00461e218a3810ef2e18af5d7d36bf704748c8668cab346768a7cf246e38",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "keeps the fleet directory separate from the coherent snapshot"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The directory returns only the keyed vessel map, with no refresh."
+        }
+      ]
+    },
+    "getVesselSnapshot": {
+      "operationSha256": "1f6b23ec29c61f05b9cfa68280179aa4a787cf6f994bfe17a1b859e65256cbea",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "keeps the fleet directory separate from the coherent snapshot"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Snapshot routes before vessel detail and returns both fleet data and sourceUpdatedAt without refreshing."
+        }
+      ]
+    },
+    "getVessel": {
+      "operationSha256": "b91025fd8911cac71d758d4e38903d62d23c49cf9f7a478a3655f91781e918e3",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "distinguishes available, warming, and missing vessels"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Vessel detail forwards the ID and maps available, warming and absent records to 200, 503 and 404."
+        }
+      ]
+    },
+    "getCameraFrames": {
+      "operationSha256": "9ec93477925f3e8940b4432477978c47996b513f69f115f9a83933f67e395b5c",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "normalizes the frame id list and returns the no-store observation envelope"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The camera handler trims query IDs, omits empty items, and returns the frame observation envelope with no-store."
+        }
+      ]
+    },
+    "getCameraLineDetection": {
+      "operationSha256": "4b1529de4ff9a18af61393f0b2c1c3ffc49276ace12ece623176cbce58081e0c",
+      "cases": [
+        {
+          "file": "tests/server/camera-line-detection.test.ts",
+          "titles": [
+            "camera line detection API",
+            "rejects invalid camera ids before service work"
+          ],
+          "sourceSha256": "31081b6ca7d9d8edd0d10499c813874ac7c4f20114cfbfc86ad60165b6f19133",
+          "behavior": "A bad camera ID is deduplicated and returns the exact typed 400 body."
+        },
+        {
+          "file": "tests/server/camera-line-detection.test.ts",
+          "titles": [
+            "camera line detection API",
+            "uses cached-only options for plain public line detection requests"
+          ],
+          "sourceSha256": "31081b6ca7d9d8edd0d10499c813874ac7c4f20114cfbfc86ad60165b6f19133",
+          "behavior": "The route calls detection with cached-only options rather than requesting live provider work."
+        }
+      ]
+    },
+    "getFareCatalog": {
+      "operationSha256": "3fc76bfb90b25c7793d92ace9948706c636fd850c8ef014be2f8ff87918c2838",
+      "cases": [
+        {
+          "file": "tests/server/fare-api.test.ts",
+          "titles": [
+            "anonymous fare API",
+            "serves a fresh catalog from the database without another WSDOT request"
+          ],
+          "sourceSha256": "bcee9cf7f30e01d3182c85ef3fb9e3de8ced73c5fef3a9ab8dd3ee067d298493",
+          "behavior": "A fresh stored catalog is returned without making a WSDOT request."
+        }
+      ]
+    },
+    "quoteFare": {
+      "operationSha256": "c873ac7d63d5ebb3d874d3da02247ed46236af5519e571b05d160433260bef8d",
+      "cases": [
+        {
+          "file": "tests/server/fare-api.test.ts",
+          "titles": [
+            "anonymous fare API",
+            "returns stale and warms a quote at the freshness boundary"
+          ],
+          "sourceSha256": "bcee9cf7f30e01d3182c85ef3fb9e3de8ced73c5fef3a9ab8dd3ee067d298493",
+          "behavior": "A boundary-aged quote returns a typed stale response and starts exactly one warm for the canonical quote request."
+        }
+      ]
+    },
+    "getCurrentUser": {
+      "operationSha256": "5bf42a3c8b9e14832f2d0662423ee0bb48c465c8212a84cb53dc699e2919eaf8",
+      "cases": [
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "returns the current DB-backed app metadata"
+          ],
+          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "behavior": "An authenticated GET returns the composed app metadata from the mocked account state."
+        }
+      ]
+    },
+    "updateCurrentUser": {
+      "operationSha256": "226ce240022d4de4d5fa9a684498d2bc34a48fc0501560dc0d5c4ff1957f370d",
+      "cases": [
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "updates only allowed app metadata fields in the DB"
+          ],
+          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "behavior": "The authenticated update persists normalized allowlisted metadata and discards privileged fields."
+        }
+      ]
+    },
+    "deleteCurrentUser": {
+      "operationSha256": "4547315f66ffded5990ffc903d8bc2432e8f1d8ba0add9b75767e8fba4ae9682",
+      "cases": [
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "permanently deletes only the authenticated account after confirmation"
+          ],
+          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "behavior": "Confirmed DELETE returns the exact completion payload, sets no-store and calls the mocked deletion service for the authenticated subject."
+        },
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "requires exact destructive confirmation before deleting an account"
+          ],
+          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "behavior": "Lowercase confirmation is rejected with 400 without calling account deletion."
+        }
+      ]
+    },
+    "getTicket": {
+      "operationSha256": "7db49946cf5b00920d571e3ae156f44405acfda5ab727cbd50839055f72965da",
+      "cases": [
+        {
+          "file": "tests/server/tickets-route.test.ts",
+          "titles": [
+            "ticket API account persistence",
+            "keeps anonymous lookups public"
+          ],
+          "sourceSha256": "9367d8ca562c80efbf7a31653391c13cde2f1fe606e154b8447e87faebf99466",
+          "behavior": "A ticket lookup without a bearer token succeeds and uses no associated subject."
+        },
+        {
+          "file": "tests/server/tickets-route.test.ts",
+          "titles": [
+            "ticket API account persistence",
+            "returns not found when the lookup has no ticket"
+          ],
+          "sourceSha256": "9367d8ca562c80efbf7a31653391c13cde2f1fe606e154b8447e87faebf99466",
+          "behavior": "A missing ticket yields 404 with the exact ticket_not_found body."
+        },
+        {
+          "file": "tests/server/tickets-route.test.ts",
+          "titles": [
+            "ticket API account persistence",
+            "scopes authenticated lookups to the validated subject"
+          ],
+          "sourceSha256": "9367d8ca562c80efbf7a31653391c13cde2f1fe606e154b8447e87faebf99466",
+          "behavior": "An authenticated ticket lookup forwards the path token and the validated subject to the ticket service."
+        }
+      ]
+    },
+    "getTerminalLeaderboard": {
+      "operationSha256": "0e82a1bed193762479e580212e357c1168506f1636b32501aea3a5d4b3e7c5b0",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "keeps public terminal and vessel rankings global-only"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "The globally disabled terminal board is 404 with noindex; when enabled it defaults to all and queries only the terminal ID without subject authorization."
+        }
+      ]
+    },
+    "getVesselLeaderboard": {
+      "operationSha256": "236837736004092d683225f199b56f87141df97feb91d3d41796684edc4dfe24",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "keeps public terminal and vessel rankings global-only"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "The globally disabled vessel board is 404 and no-store; the enabled route resolves the vessel period and rejects an unsupported period."
+        }
+      ]
+    },
+    "getPublicFeatures": {
+      "operationSha256": "fc3254fc3409fa47a63a87562f860e499547f51b307c156babb81caac67ac3c7",
+      "cases": [
+        {
+          "file": "tests/server/feature-api.test.ts",
+          "titles": [
+            "feature API delivery",
+            "keeps anonymous feature delivery global-only"
+          ],
+          "sourceSha256": "9d38bb3e39700f67858ce270dd8dc36e4e78802ea530e7ee96e2929b305bc198",
+          "behavior": "Anonymous flags return the global values without requesting subject-aware flags."
+        }
+      ]
+    },
+    "refreshVesselsInternal": {
+      "operationSha256": "4f976aa125f9ddc5da1c6fdbf32f42a8a90972cdad9dda6511d39509c56194eb",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "shares an in-flight vessel refresh and admits a later successful retry"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Coalesced callers share one refresh; failures return private-detail-free 502 without taking a snapshot, and a later successful call returns a snapshot."
+        }
+      ]
+    },
+    "http.health.get.healthz": {
+      "operationSha256": "ed7ec9e5412d9ca55e801430ed63de524a2ddb16bfdeb445cded42e3b2e11ca8",
+      "cases": [
+        {
+          "file": "tests/server/server-runtime.test.ts",
+          "titles": [
+            "server runtime health checks",
+            "serves /healthz before HTTPS redirects"
+          ],
+          "sourceSha256": "c3b4c77b5b1907aeceec413f96aee16010aad14069bea9cc77704cd16409bca9",
+          "behavior": "HTTP /healthz returns 200 and plain ok before the redirect handler."
+        }
+      ]
+    },
+    "http.health.get.readyz": {
+      "operationSha256": "248d90f9c449a90e7a7f6f85abea857ca5bd0524c2d5d24c3c059704f07fdf10",
+      "cases": [
+        {
+          "file": "tests/server/server-runtime.test.ts",
+          "titles": [
+            "server runtime health checks",
+            "keeps readiness false until initialization and hides dependency detail"
+          ],
+          "sourceSha256": "c3b4c77b5b1907aeceec413f96aee16010aad14069bea9cc77704cd16409bca9",
+          "behavior": "Pre-initialization and failed-probe requests return 503 without database detail, and the pre-initialization response sets no-store and Retry-After: 5."
+        }
+      ]
+    },
+    "http.legacy-ad-report-host.get.root": {
+      "operationSha256": "71ca7692f1c0a43732f6d5fa0c28a1dca6c5c42b8af79b3c2c0a4e558c5461e4",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "moves previously issued links to the canonical report path"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "The legacy report host root returns a no-store shell pointing to its redirect script."
+        }
+      ]
+    },
+    "http.legacy-ad-report-host.get.legacy-ad-report-redirect-js": {
+      "operationSha256": "2bc7ad87b143bd24b4fdd6f34a881b805ad5a8849fcf63388a2cd3f5c6218b73",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "moves previously issued links to the canonical report path"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "The legacy report host script is served and targets the canonical report origin and path."
+        }
+      ]
+    },
+    "http.ad-reports.get.ad-reports": {
+      "operationSha256": "d2ab7fc99eb94ffdd8a92d997e1b1f6a450e7dabe20ac2f13239e8c28dfd3b80",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "serves a branded analytics-free no-store shell"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "The report shell is branded, omits analytics, and supplies no-store, CSP and noindex headers."
+        }
+      ]
+    },
+    "http.ad-reports.get.ad-reports-report-css": {
+      "operationSha256": "a3aa3a6ff94d0fbf03b98903b0745095bfd003d2cd41d2efbaf63857d81557b4",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "serves app-styled report assets from the same path"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "The report stylesheet returns 200 with text/css and the expected branded styling."
+        }
+      ]
+    },
+    "http.ad-reports.get.ad-reports-report-js": {
+      "operationSha256": "3f42be9d1b4935b93e8b7d5b719eb3abd487862e6a2210c00e09fb264029099c",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "serves app-styled report assets from the same path"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "The report script returns 200 with JavaScript content type and the same-origin report data path."
+        }
+      ]
+    },
+    "http.ad-reports.post.ad-reports-report-data": {
+      "operationSha256": "88cfdfeb09f379d7c1f8d3e3908bb46688e26ce19230c7346d4d24de7b0f487f",
+      "cases": [
+        {
+          "file": "tests/server/ad-report-static.test.ts",
+          "titles": [
+            "same-origin advertiser reports",
+            "exchanges a body secret for one campaign-scoped aggregate report"
+          ],
+          "sourceSha256": "4f60f112b849b0ef9940b61e474c2ec004a201c6b66589f322de7d3be25eb32c",
+          "behavior": "Posting the body token calls the mocked report service with that token and returns campaign-scoped aggregate data."
+        }
+      ]
+    },
+    "http.ad-reports.post.ad-reports-report-export": {
+      "operationSha256": "2b0786c38c15fb3c289486d90eb063f21a8749f4bcba96a7a670b7dca6ccc863",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "exports only a valid body-token report as a no-store CSV attachment"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "An invalid token yields plain 404 without CSV encoding; the valid body token returns an exact no-store CSV attachment."
+        }
+      ]
+    },
+    "http.revenuecat-webhook.post.api-supporter-revenuecat-webhook-production": {
+      "operationSha256": "7873431b020fc495e4afb9f6258820a46443f14a58744c132aba536cb9909532",
+      "cases": [
+        {
+          "file": "tests/server/revenuecat-webhook-route.test.ts",
+          "titles": [
+            "RevenueCat webhook route",
+            "persists a valid exact-byte webhook before acknowledgement"
+          ],
+          "sourceSha256": "93f245f26a55ce939d0f3c522d0d16a7fc5e2bbecb8f7a2e20c2bbadb00c1831",
+          "behavior": "A signed production event reaches ingestion with the declared environment and event ID then returns raw acknowledged status."
+        },
+        {
+          "file": "tests/server/revenuecat-webhook-route.test.ts",
+          "titles": [
+            "RevenueCat webhook route",
+            "rejects unsigned webhook requests before persistence"
+          ],
+          "sourceSha256": "93f245f26a55ce939d0f3c522d0d16a7fc5e2bbecb8f7a2e20c2bbadb00c1831",
+          "behavior": "An unsigned production webhook gets 401 without calling the ingestion seam."
+        }
+      ]
+    },
+    "http.revenuecat-webhook.post.api-supporter-revenuecat-webhook-sandbox": {
+      "operationSha256": "6c1340937b1b39ae3f80cf3de80700666bd21f5bcc1195bbe0ac8643d2f4bba4",
+      "cases": [
+        {
+          "file": "tests/server/revenuecat-webhook-route.test.ts",
+          "titles": [
+            "RevenueCat webhook route",
+            "authenticates the exact sandbox bytes without accepting reserialization"
+          ],
+          "sourceSha256": "93f245f26a55ce939d0f3c522d0d16a7fc5e2bbecb8f7a2e20c2bbadb00c1831",
+          "behavior": "Equivalent but reserialized JSON fails signature before ingestion; the signed bytes yield the sandbox environment, exact digest and unwrapped acknowledgement."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.head.api-leaderboards-native-config": {
+      "operationSha256": "b0f822371979f41f87dd2992b7bdb5c91de13806d5ca49eeee97ecb541629134",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-native-methods.test.ts",
+          "titles": [
+            "isolated native method admission",
+            "rejects HEAD for config and status before authentication"
+          ],
+          "sourceSha256": "4afd9b1c0695f7d34fe48c252d9039b816488759673d44ac432d15f49efc5d3a",
+          "behavior": "Explicit HEAD on config returns bodyless no-store 404 without authenticating or touching services."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.head.api-leaderboards-native-status": {
+      "operationSha256": "3f208996365f80e7338fa77743455be76f4849aef2b89bc73ff86cc4f16c0b7b",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-native-methods.test.ts",
+          "titles": [
+            "isolated native method admission",
+            "rejects HEAD for config and status before authentication"
+          ],
+          "sourceSha256": "4afd9b1c0695f7d34fe48c252d9039b816488759673d44ac432d15f49efc5d3a",
+          "behavior": "Explicit HEAD on status returns bodyless no-store 404 without authenticating or touching services."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.get.api-leaderboards-native-config": {
+      "operationSha256": "3241df16fc8b2b88defea1bff24fdf34476e52b55d50b90bcba087a4449c7ff0",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-automatic-native-boundary.test.ts",
+          "titles": [
+            "automatic native exact routes",
+            "dispatches exactly four query-free methods and scopes"
+          ],
+          "sourceSha256": "57b1146351dc23887cd5d740faab9621ac27ef353d5d81c42bbe25100b2baa3e",
+          "behavior": "GET configuration receives only config-read scope and returns raw no-store detector settings."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.get.api-leaderboards-native-status": {
+      "operationSha256": "043ae82e97dda3c01a15b18d89b96acb83f00f44630a33290357da5fee27879f",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-automatic-native-boundary.test.ts",
+          "titles": [
+            "automatic native exact routes",
+            "dispatches exactly four query-free methods and scopes"
+          ],
+          "sourceSha256": "57b1146351dc23887cd5d740faab9621ac27ef353d5d81c42bbe25100b2baa3e",
+          "behavior": "GET status receives only status-read scope and preserves the raw no-store automatic participation state."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.post.api-leaderboards-native-candidates": {
+      "operationSha256": "17d8744d0ac7d2b28a5d9101cf8a9a300a616f46e991905ae78ed631363ee139",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-automatic-native-boundary.test.ts",
+          "titles": [
+            "automatic native exact routes",
+            "dispatches exactly four query-free methods and scopes"
+          ],
+          "sourceSha256": "57b1146351dc23887cd5d740faab9621ac27ef353d5d81c42bbe25100b2baa3e",
+          "behavior": "POST candidates requires the candidates-write scope and returns raw no-store JSON."
+        }
+      ]
+    },
+    "http.native-automatic-leaderboard.delete.api-leaderboards-native-enrollment": {
+      "operationSha256": "385a01c46c70e3821fc1d642acf43f7b10dffb833650468655506decfd082430",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-automatic-native-boundary.test.ts",
+          "titles": [
+            "automatic native exact routes",
+            "dispatches exactly four query-free methods and scopes"
+          ],
+          "sourceSha256": "57b1146351dc23887cd5d740faab9621ac27ef353d5d81c42bbe25100b2baa3e",
+          "behavior": "DELETE enrollment requires revoke scope and returns the raw versioned revocation result with no-store."
+        }
+      ]
+    },
+    "http.native-boundary.all.not-found": {
+      "operationSha256": "536609ea291abc5318db026e35f637ab86cbfa548db4787cacc4e41e57eb41a3",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-native-methods.test.ts",
+          "titles": [
+            "isolated native method admission",
+            "returns a raw terminal 404 for an unsupported native method or path"
+          ],
+          "sourceSha256": "4afd9b1c0695f7d34fe48c252d9039b816488759673d44ac432d15f49efc5d3a",
+          "behavior": "Wrong method and unknown path stay inside the native no-store JSON 404 boundary."
+        }
+      ]
+    },
+    "http.api.options.cors-preflight": {
+      "operationSha256": "2940c231f65ee72291c25c2c59e05a957dcff44a3272e21fc48a20a68894f5fd",
+      "cases": [
+        {
+          "file": "tests/server/api.test.ts",
+          "titles": [
+            "API route policy",
+            "rejects an untrusted sensitive preflight"
+          ],
+          "sourceSha256": "a79325b0c96838eb9b51156a70a40f438c66ad34b77e76bf9048e08a01b75c8c",
+          "behavior": "An untrusted Origin on a sensitive preflight is denied with 403 and origin_not_allowed."
+        }
+      ]
+    },
+    "http.api-ota.post.api-ota-manifest": {
+      "operationSha256": "574bcdbcf21f2922603f280e99b123bb9a529b111c37bb534ca8d734afe5b82d",
+      "cases": [
+        {
+          "file": "tests/server/api.test.ts",
+          "titles": [
+            "full API error boundary",
+            "keeps OTA body-parser failures outside the API envelope"
+          ],
+          "sourceSha256": "a79325b0c96838eb9b51156a70a40f438c66ad34b77e76bf9048e08a01b75c8c",
+          "behavior": "Malformed OTA JSON returns raw invalid_request without the ordinary WSF envelope."
+        },
+        {
+          "file": "tests/server/ota-manifest.test.ts",
+          "titles": [
+            "OTA manifest API",
+            "returns a newer release for the requested configured channel"
+          ],
+          "sourceSha256": "b1d3e445839f020a8af4092dde9f879e403df4e984c4da21f0a4bd380dc2f22e",
+          "behavior": "A valid channel update returns the exact top-level OTA release, outside the ordinary API envelope."
+        },
+        {
+          "file": "tests/server/ota-manifest.test.ts",
+          "titles": [
+            "OTA manifest API",
+            "returns a safe no-update manifest when the index cannot be loaded"
+          ],
+          "sourceSha256": "b1d3e445839f020a8af4092dde9f879e403df4e984c4da21f0a4bd380dc2f22e",
+          "behavior": "A mocked index failure returns the exact unwrapped no-update protocol response."
+        }
+      ]
+    },
+    "http.api-ads.post.api-ads-exposures": {
+      "operationSha256": "7bdae032d02421debf43eeec93770d2e8520e653e5d9f0b58d37d9fdfad0c927",
+      "cases": [
+        {
+          "file": "tests/server/ads-route.test.ts",
+          "titles": [
+            "public ads route",
+            "issues a no-store exposure for a canonical placement"
+          ],
+          "sourceSha256": "9ad0cae31f1e410b16c1ecb2bce3d8c643f9a89f2f45dc22cd9c6ab31eb8434e",
+          "behavior": "The exposure response is no-store and calls the injected issuer with the canonical placement key."
+        }
+      ]
+    },
+    "http.api-ads.post.api-ads-measure": {
+      "operationSha256": "dc376f39c9c8cc7421eb5b55cd5f268b8b1a203d25e9ccffc4960596058497a8",
+      "cases": [
+        {
+          "file": "tests/server/ads-route.test.ts",
+          "titles": [
+            "public ads route",
+            "accepts idempotent measurement claims without returning nonce state"
+          ],
+          "sourceSha256": "9ad0cae31f1e410b16c1ecb2bce3d8c643f9a89f2f45dc22cd9c6ab31eb8434e",
+          "behavior": "Posting a viewable claim yields 204 and passes the token and event to the mock; it does not measure DB idempotency."
+        }
+      ]
+    },
+    "http.api-ads.post.api-ads-click": {
+      "operationSha256": "d96fed7083a0f7d412a6ee19b0ecca7608f1aa67cafb325999daa2a41ff7199f",
+      "cases": [
+        {
+          "file": "tests/server/ads-route.test.ts",
+          "titles": [
+            "public ads route",
+            "returns only the persisted native click destination"
+          ],
+          "sourceSha256": "9ad0cae31f1e410b16c1ecb2bce3d8c643f9a89f2f45dc22cd9c6ab31eb8434e",
+          "behavior": "A click POST returns exactly the target URL supplied by the injected click lookup."
+        }
+      ]
+    },
+    "http.api-terminals.post.api-terminals-bulletins-refresh": {
+      "operationSha256": "bc55cace6a8184677e47790b3dda35e5bd7017188ffc9b947610d060ff92fae2",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "reads bulletin freshness without starting work and skips a still-fresh refresh"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "A bulletin refresh request at exactly sixty seconds old serves the timestamp without starting work."
+        },
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "shares a stale bulletin refresh and admits fresh work after failure"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Two stale callers share one refresh; both see a bounded 502 on failure, and a later call retries with updated freshness."
+        }
+      ]
+    },
+    "http.api-schedule.post.api-schedule-departingid-arrivingid": {
+      "operationSha256": "a98b12b05917c3e68194fa606fb9900fe0b1c1dc197d1148128b212a53ca66b4",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "keeps both manual schedule POST paths cache-only"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The undated POST reads the current ferry-day cache without invoking refresh-capable work."
+        }
+      ]
+    },
+    "http.api-schedule.post.api-schedule-departingid-arrivingid-date": {
+      "operationSha256": "a9eade2c9046b69d0e61330b2c7d9cbdcc5226f645914d0556fed88bd67bb166",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "keeps both manual schedule POST paths cache-only"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "The dated POST passes the exact date to the cache; a miss is an enveloped 404 without invoking refresh-capable work."
+        }
+      ]
+    },
+    "http.api-sailing-recommendations.post.api-sailing-recommendations-v2": {
+      "operationSha256": "781022934977bb9d517910619bf35f1868992a2e471380dbd27fcbbb14c6927f",
+      "cases": [
+        {
+          "file": "tests/server/sailing-recommendations.test.ts",
+          "titles": [
+            "leave-now sailing recommendations",
+            "admits both protocol routes through one process budget"
+          ],
+          "sourceSha256": "78f6387d226f42c11f6002b8ed5c050134a54438d15d2b6909d2fe12af21e024",
+          "behavior": "The v2 path shares the earlier request's admission budget and expresses exhaustion without an extra provider call."
+        }
+      ]
+    },
+    "http.api-features.get.api-features-me": {
+      "operationSha256": "1492412103ecd59239efe7eb62082b93bef7bfe15f6fa3f8e826aafdd4276a85",
+      "cases": [
+        {
+          "file": "tests/server/feature-api.test.ts",
+          "titles": [
+            "feature API delivery",
+            "requires a token for subject-aware flags"
+          ],
+          "sourceSha256": "9d38bb3e39700f67858ce270dd8dc36e4e78802ea530e7ee96e2929b305bc198",
+          "behavior": "Subject-aware flags reject an anonymous request and use the validated subject for a bearer request."
+        }
+      ]
+    },
+    "http.api-tickets.delete.api-tickets-ticketid": {
+      "operationSha256": "5bcf7e7ff7eaa9b186fc766ae3501c39c913a0234b3fc3d26c826554294748d3",
+      "cases": [
+        {
+          "file": "tests/server/tickets-route.test.ts",
+          "titles": [
+            "ticket API account persistence",
+            "requires authentication before deleting persisted ticket data"
+          ],
+          "sourceSha256": "9367d8ca562c80efbf7a31653391c13cde2f1fe606e154b8447e87faebf99466",
+          "behavior": "Anonymous removal receives 401; validated removal returns empty 204 and calls forget once for the exact subject and path token."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-automatic-disable": {
+      "operationSha256": "0b72c6139db3598faef050ce221c24ce407735aada22debdee78fc501d021c0b",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "binds cleanup acknowledgement to the authenticated subject"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Cleanup refuses a different subject and extra request data before dispatch."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-automatic-enrollments": {
+      "operationSha256": "133d852a66265c0d72204e206c0207bd92d99c771bee1f60596929cff7a3c376",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Enrollment creation returns 201 and binds the bootstrap input to the authenticated subject."
+        }
+      ]
+    },
+    "http.api-leaderboards.get.api-leaderboards-automatic-enrollments": {
+      "operationSha256": "b22f369ff625f266d759ffe0f1510b45d06f6df846aaebd49c97b354c77c5fe8",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Listing returns versioned enrollment state for the authenticated subject."
+        }
+      ]
+    },
+    "http.api-leaderboards.put.api-leaderboards-automatic-enrollments-enrollmentid-health": {
+      "operationSha256": "5ec206aeec94ba8f0021aceb82ff610a777357ae97d5e68f7180f7462e4b0082",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Health update forwards subject, path enrollment ID and parsed health payload."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-automatic-enrollments-enrollmentid-rotate": {
+      "operationSha256": "1189dc8c8f1d77b0bac80e6a162a88eceedd2fef3107360c7f56f638b0082ce4",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Rotation forwards subject, path enrollment ID and parsed installation nonce."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-automatic-enrollments-enrollmentid-rotation-acknowledge": {
+      "operationSha256": "58466ca05e2ee9f5905d0f4b75c7691c0a6b9e96db351e05d28bdda01ec2188f",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Rotation acknowledgement forwards the same scope to the distinct acknowledgement operation."
+        }
+      ]
+    },
+    "http.api-leaderboards.delete.api-leaderboards-automatic-enrollments-enrollmentid": {
+      "operationSha256": "3f763d246bc71378c8443851a51f96ec5908b1797c8dabc14d3e2abd89179e56",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "routes the complete device lifecycle through the enrollment service"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Revocation returns 204 and invokes the revocation operation for the exact subject and enrollment."
+        }
+      ]
+    },
+    "http.api-leaderboards.delete.api-leaderboards-account": {
+      "operationSha256": "a32f70a358ef6a49e270b1ff8ff3048186f3a111473b0591afb3cf5e914ac79c",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "anonymizes only the authenticated leaderboard account in one transaction"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Deletion ignores a body-supplied other subject and anonymizes the authenticated subject inside the one transaction seam."
+        }
+      ]
+    },
+    "http.api-leaderboards.get.api-leaderboards-checkins-terminals-terminalid-status": {
+      "operationSha256": "e4787e2fc7d988c4397c8d74aaf14e7079ea1fd36ea6e2d4e430ce9b3750ee05",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "reports terminal check-in only while the credited presence remains active"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Lookup is bound to authenticated subject and terminal ID, and an equal exit time ends active status."
+        }
+      ]
+    },
+    "http.api-leaderboards.get.api-leaderboards-checkins-vessels-vesselid-status": {
+      "operationSha256": "d5908626b6a1ffe4844cd2c34c3c0c80c684162d12fd642bc6f27ca20bb9779e",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "queries vessel check-in only for a currently stable sailing"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "At-dock status is false without history lookup; a stable sailing queries its exact derived ID for the authenticated subject."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-checkins-vessels": {
+      "operationSha256": "d097211a69f42f1e1660e13d22d92d2b5db56d0a8e2b07298c26621507c80811",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-vessel-checkin.test.ts",
+          "titles": [
+            "manual vessel check-ins from WSF status",
+            "credits a current WSF sailing once and rejects it when stale"
+          ],
+          "sourceSha256": "3a28f8bef20ff58763db99d7a6e006c85ad219b578f496f7fc2fb4425a86cb52",
+          "behavior": "A current sailing credits once, a replay reports duplicate, and stale evidence receives typed 422."
+        }
+      ]
+    },
+    "http.api-leaderboards.get.api-leaderboards-preferences": {
+      "operationSha256": "0b69a89174bc564b387ef92fafbff255ca570adfa6cfabc7d80743cace298461",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "defaults the supporter badge on and records an explicit choice"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "The response defaults the badge to visible without marking an explicit choice."
+        }
+      ]
+    },
+    "http.api-leaderboards.put.api-leaderboards-preferences": {
+      "operationSha256": "e2cae8e58f18b445e4b3a99b444b65f06c4a23b0c025a001bde10373f5073847",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "defaults the supporter badge on and records an explicit choice"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "The update records the explicit opt-out and returns its new value."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-presence-terminals": {
+      "operationSha256": "6b2a21de5c3904cb306bf6fecdf62454b0c481e128c27edbb09285be0f0c1f43",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "keeps manual terminal shapes at the five-minute freshness boundary"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "The manual presence endpoint returns recorded:true for the current observation."
+        }
+      ]
+    },
+    "http.api-leaderboards.post.api-leaderboards-checkins-terminals": {
+      "operationSha256": "19d26b50217dc7eb5c12a341889512862f34999561bc68c74cbd56a2bf1f7fca",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-policy-routes.test.ts",
+          "titles": [
+            "leaderboard policy routes",
+            "keeps manual terminal shapes at the five-minute freshness boundary"
+          ],
+          "sourceSha256": "1e92ba6a197b29cb0e276929b9ff3aaca850e126f85cabfd0cacaa47cffd504f",
+          "behavior": "Exactly five-minute-old evidence is accepted; one millisecond older produces typed 422 without a new check-in."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-camera-detection-areas-json": {
+      "operationSha256": "8d1ddee9e620a65172c3feabad04866579868b4d0477413c93c46ed428bb3b77",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves repository JSON without an API document page"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns annotation JSON with the fixture camera ID."
+        },
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "development debug mount boundary",
+            "allows a public camera GET but ends HEAD and POST before child routing"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The real public camera mount admits the annotation GET to its child, which returns JSON."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-camera-display-overrides-json": {
+      "operationSha256": "00ac39e046ca141c229b539886d710604f7711a885ec3dfb7198ad40ea41359c",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves repository JSON without an API document page"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the selected fixture display overrides."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-camera-benchmark-json": {
+      "operationSha256": "457d237ec81de544ec516da673e1ff1daa1075a49bf14540b7caa9c767c39383",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the exact fixture manifest bytes as JSON."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-camera-benchmark-labels-json": {
+      "operationSha256": "77c3c6a20b13943632b3f9c5526e4cd9df92763e5f902be86da708fe62c6d494",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the exact fixture labels bytes as JSON."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-capture-runs": {
+      "operationSha256": "b4141ff683d44aab2b953dcedc8d52e3b35901efe22074bb268506595d319562",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "lists, imports, and deletes completed capture runs"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child lists the completed fixture run with its session and frame count."
+        }
+      ]
+    },
+    "http.api-debug-camera.get.api-debug-camera-detection-camera-benchmark-frame-filename": {
+      "operationSha256": "b4c6acc303de25cb9d8aa297688058b6131f00e4536f41afee2e90117f3b8aa2",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child serves manifest-selected no-store JPEG bytes and rejects an unrecognized frame."
+        }
+      ]
+    },
+    "http.api-debug.post.api-debug-alert": {
+      "operationSha256": "40e98bc373bee14031de7cfb0d94998151c8852d8cba65cbfeef98901fc2dc6f",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "development debug mount boundary",
+            "keeps the separate debug alert POST reachable"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The separate alert POST still forwards the original payload and exact index to the mocked persistence seam."
+        }
+      ]
+    },
+    "http.api-admin.get.api-admin-features": {
+      "operationSha256": "ae23a3d3183a7fb27ab4d830088141a67e8a9125c360e1b665b57e3da9bcae09",
+      "cases": [
+        {
+          "file": "tests/server/admin/authorization.test.ts",
+          "titles": [
+            "owner admin authorization",
+            "allows the owner to retain the current feature endpoint behavior"
+          ],
+          "sourceSha256": "b72191cd3c3cc0f00305d9f4dc58c815f14b01c6a4a2b6a03306338132a60b60",
+          "behavior": "The verified owner receives legacy compact flags with no-store."
+        }
+      ]
+    },
+    "http.api-admin.put.api-admin-features": {
+      "operationSha256": "78b5685932fd8cd390a8431f9b298e9943d0c31eef9371960f0a735a130220c1",
+      "cases": [
+        {
+          "file": "tests/server/admin/authorization.test.ts",
+          "titles": [
+            "owner admin authorization",
+            "rejects attempts to enable automatic check-ins while allowing leaderboard updates"
+          ],
+          "sourceSha256": "b72191cd3c3cc0f00305d9f4dc58c815f14b01c6a4a2b6a03306338132a60b60",
+          "behavior": "Legacy mutation rejects automatic enablement and retains ordinary owner leaderboard updates."
+        }
+      ]
+    },
+    "http.api-admin.post.api-admin-test-confirmed-safe-action": {
+      "operationSha256": "92a7c1701e256d07e6f1a56d2aaa5b28e5e75a7e25612a4046f8ab7541eb72c1",
+      "cases": [
+        {
+          "file": "tests/server/admin/confirmation.test.ts",
+          "titles": [
+            "admin typed confirmation",
+            "allows the test-only guarded action with its server-derived phrase"
+          ],
+          "sourceSha256": "61fbf9ff90ecf36c0352aaac37973de6a9bd44bc549e914f9dffc62c4ee83a24",
+          "behavior": "The test-only owner route accepts the exact action/target phrase and observes it removed before the handler."
+        }
+      ]
+    },
+    "http.api-admin-users.get.api-admin-users": {
+      "operationSha256": "9a38ba738cb1824adcc47bbf4d5bae1d86ad2c17351c9238ddf2ec2a1400b12d",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "lists a bounded page of directory users for the owner console"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "The handler forwards the page and query, returns the directory page, and rejects a negative page."
+        }
+      ]
+    },
+    "http.api-admin-users.get.api-admin-users-lookup": {
+      "operationSha256": "840a5a66cfd24f925b742ca124e4ae51a1f9c494440ac3fda8cc0ee9647f555a",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "requires one exact user lookup selector and returns minimized support data"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "Email-only lookup returns the minimized subject body; specifying both email and subject yields 400."
+        }
+      ]
+    },
+    "http.api-admin-users.delete.api-admin-users-subject": {
+      "operationSha256": "4e5b7d7884b094249053034354ca81261bd8e364ef4e35ac5e9abc582bedf027",
+      "cases": [
+        {
+          "file": "tests/server/admin/users.test.ts",
+          "titles": [
+            "owner user-data deletion route",
+            "does not invoke deletion when confirmation targets another user"
+          ],
+          "sourceSha256": "b1a436bf2e7923abe617cf67ea96c9a239409682745c8bdaed092c5278effba5",
+          "behavior": "A confirmation for another subject returns 400 and does not invoke deletion."
+        },
+        {
+          "file": "tests/server/admin/users.test.ts",
+          "titles": [
+            "owner user-data deletion route",
+            "requires the subject-bound typed confirmation before deleting data"
+          ],
+          "sourceSha256": "b1a436bf2e7923abe617cf67ea96c9a239409682745c8bdaed092c5278effba5",
+          "behavior": "The exact confirmation invokes deletion only for the path subject and returns the explicit retained-identity result with no-store."
+        }
+      ]
+    },
+    "http.api-admin-users.post.api-admin-users-subject-force-sign-out": {
+      "operationSha256": "54c159a38918e4833abfabf111a51a143f020dcfd0a781e07c82751d87b6c0a3",
+      "cases": [
+        {
+          "file": "tests/server/admin/force-sign-out.test.ts",
+          "titles": [
+            "owner force sign-out route",
+            "never invokes sign-out if confirmation belongs to another user"
+          ],
+          "sourceSha256": "c8b6c0eb12db081d6f48f6abbafbd63b1cb50f03235958d20068d8c0044dad7f",
+          "behavior": "A mismatched subject target returns 400 without invoking sign-out."
+        },
+        {
+          "file": "tests/server/admin/force-sign-out.test.ts",
+          "titles": [
+            "owner force sign-out route",
+            "requires a subject-bound confirmation and returns truthful partial capability"
+          ],
+          "sourceSha256": "c8b6c0eb12db081d6f48f6abbafbd63b1cb50f03235958d20068d8c0044dad7f",
+          "behavior": "Confirmed force sign-out targets the path subject and explicitly reports partial success and unavailable provider session revocation."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads": {
+      "operationSha256": "c2d576879d3a881fe86919220625e2dbd659693eb0aa42e353ce4281e4615cf6",
+      "cases": [
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "gets all ad settings and requires the global confirmation target"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "The GET returns the exact configuration from the ads service."
+        }
+      ]
+    },
+    "http.api-admin-ads.put.api-admin-ads-global": {
+      "operationSha256": "77aff707247b0969c760fd8dc96b8f39d0fdb88e8d79230c5305206250707d04",
+      "cases": [
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "gets all ad settings and requires the global confirmation target"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "Global updates reject missing confirmation and return the full configuration after verified dispatch."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads-campaigns": {
+      "operationSha256": "78eca97290220391232d13ccd1161a310c38f63526877c73446aeee7db60119d",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "lists campaigns and share summaries and preserves CSV attachment routing"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The campaign list forwards the exact placement filter and returns the resulting list."
+        }
+      ]
+    },
+    "http.api-admin-ads.post.api-admin-ads-campaigns": {
+      "operationSha256": "5638dae331c2e8a3a3a18cfd943349fce43f2b7ecb71f1bf235b9bbe1b622ee8",
+      "cases": [
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "binds campaign scheduling to the selected directional placement"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "Creation binds the directional schedule placement, returns 201 and rejects a wrong confirmation."
+        },
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "rejects unknown navigation terminals before scheduling or saving"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "An unknown navigation terminal returns 400 without invoking campaign scheduling."
+        }
+      ]
+    },
+    "http.api-admin-ads.post.api-admin-ads-campaigns-id-end": {
+      "operationSha256": "8a903bfcfdea2c3cee0f1fd7bd9e99c1a37652598e064c62c33a7f35e509a1f6",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds campaign ending, share creation, and share revocation to separate targets"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Ending rejects a different campaign confirmation before invoking the exact path campaign once."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads-reports-inventory": {
+      "operationSha256": "cc163bb9f95de71009e77548d6180a3968cfc84c31ce76324da90196e6a232e4",
+      "cases": [
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "forwards the selected placement into the inventory drill-down"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "The report handler forwards the date range and exact placement key."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads-reports-campaigns-id-csv": {
+      "operationSha256": "e5c637ab1dd7869bd4325bdd38edef47ffcf2b087738fa15812661ac7b057183",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "lists campaigns and share summaries and preserves CSV attachment routing"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "CSV routing uses the unsuffixed campaign ID, forwards the returned report to encoding and sends the exact download filename and bytes."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads-reports-campaigns-id": {
+      "operationSha256": "e154078c0121d708f5fe5f7a7f5c74234d33daccab1c7644916ca8a1851b5d78",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "lists campaigns and share summaries and preserves CSV attachment routing"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The JSON route returns the report for the exact path ID."
+        }
+      ]
+    },
+    "http.api-admin-ads.get.api-admin-ads-campaigns-id-shares": {
+      "operationSha256": "c2b2204ce329a3e8a4d75bed7c8ff15b9d5260e8f876b56a3c7a994c9ff7ed53",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "lists campaigns and share summaries and preserves CSV attachment routing"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Share listing forwards only the route campaign ID and returns its share summaries."
+        }
+      ]
+    },
+    "http.api-admin-ads.post.api-admin-ads-campaigns-id-shares": {
+      "operationSha256": "77e5d55bdd97c694b98e79cea7f74be4e8a34eff467b3954fbb620edb72d4222",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds campaign ending, share creation, and share revocation to separate targets"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Issuing a share rejects a different campaign target without work and returns 201 after a confirmed create for the exact campaign."
+        }
+      ]
+    },
+    "http.api-admin-ads.post.api-admin-ads-shares-id-revoke": {
+      "operationSha256": "f0c0ec7758b3605948bc3b3318e29146458b4e81558d7482ef0f8b767e4c5ee9",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds campaign ending, share creation, and share revocation to separate targets"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Revocation rejects a different share ID before dispatch and revokes the exact path share once."
+        }
+      ]
+    },
+    "http.api-admin-ads.put.api-admin-ads-placements-key": {
+      "operationSha256": "11ba632ab0dfdc5a314219de5c7b489f8e393b46a7ade161ba7bf717b010bd2a",
+      "cases": [
+        {
+          "file": "tests/server/admin/ads-route.test.ts",
+          "titles": [
+            "admin ad routes",
+            "binds placement saves to the safe route key and returns the full configuration"
+          ],
+          "sourceSha256": "078c68c85c77ef1202939e567d3fe4a2679c443b6a00ad3fc3eb8bead98866cc",
+          "behavior": "A legal directional key is forwarded with the settings; encoded slashes and ambiguous legacy placement keys are rejected."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.get.api-admin-leaderboards-metrics": {
+      "operationSha256": "5078ac8febfa92b2f6bbb63e9094300b6f958c8db5231beefd6dbf4f63a11f09",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "guards check-in moderation with a target-bound confirmation"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "The metrics GET returns the count produced by the injected service."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.get.api-admin-leaderboards-subjects-subject": {
+      "operationSha256": "fe7dc4a8d51bedde2a4db156aae073a3ab4d92d24b49fb05d47dcacb9e25aa8b",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "bounds subject lookup and requires the exact hide, opt-out, or reset action"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The owner lookup rejects limit above 100 before service work and forwards the decoded subject and exact pagination."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.delete.api-admin-leaderboards-checkins-id": {
+      "operationSha256": "ee2816948f1783c23aaa10fbc909edf6cca8539a6422cfc74faa11e27deb0304",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "guards check-in moderation with a target-bound confirmation"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "The confirmed path dispatches the route-derived check-in ID and returns its deletion result."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.post.api-admin-leaderboards-subjects-subject-hide": {
+      "operationSha256": "6d5b5c9e3c65b0f67500b83c63eaff2f5c303f599469c7a70b2a3828b17dbf58",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "bounds subject lookup and requires the exact hide, opt-out, or reset action"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Hide rejects a foreign confirmation target and hides only the decoded path subject."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.post.api-admin-leaderboards-subjects-subject-opt-out": {
+      "operationSha256": "e83862e08846e19bee9334bbc74978e7c11b4b2dd239c07a960ff97ccf347b32",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "bounds subject lookup and requires the exact hide, opt-out, or reset action"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Opt-out rejects a hide action or foreign target before invoking the exact decoded subject."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.post.api-admin-leaderboards-subjects-subject-reset": {
+      "operationSha256": "e7e3e451aeebb6de4d0db8660821caa70a575435cc12d291b01a35c0a3b0a304",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "bounds subject lookup and requires the exact hide, opt-out, or reset action"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Reset rejects a foreign target, invokes only the decoded path subject and returns the reset result."
+        }
+      ]
+    },
+    "http.api-admin-leaderboards.post.api-admin-leaderboards-rebuild": {
+      "operationSha256": "5f78239d48824e61ff8f942750312f2579ccf21af7497e421c79e73077e55bb3",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "confirms the fixed leaderboard rebuild and reports a busy operation without retrying"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The rebuild route denies a different operation target, dispatches only leaderboard-rebuild and returns 409 for an already-running job without retrying."
+        }
+      ]
+    },
+    "http.api-admin-openai-cameras.get.api-admin-openai-cameras": {
+      "operationSha256": "be827f8011bcc406acf1bc0bf74dd9e6dc896eccca9901cca194b7aa1174571d",
+      "cases": [
+        {
+          "file": "tests/server/admin/authorization.test.ts",
+          "titles": [
+            "owner admin authorization",
+            "allows cached camera inspection for the verified owner without caching"
+          ],
+          "sourceSha256": "b72191cd3c3cc0f00305d9f4dc58c815f14b01c6a4a2b6a03306338132a60b60",
+          "behavior": "Verified owner inspection calls only the cached camera status seam and returns no-store state."
+        }
+      ]
+    },
+    "http.api-admin-content.get.api-admin-content": {
+      "operationSha256": "25665dd2799a7514f45946456c0ed756f590e19e8713af303da04b462ccfd63b",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "reads owner content and binds announcement edits to the path ID"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The owner content GET returns the fixture announcement listing without caching."
+        }
+      ]
+    },
+    "http.api-admin-content.post.api-admin-content-announcements": {
+      "operationSha256": "a2877e6b00946e288b294b895ab9de8fe27cb53a9e9dcc51b9aafa7a93284e98",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "creates an announcement only after a server-confirmed lifecycle action"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "A confirmed creation forwards the exact draft fields and produces the 201 announcement response."
+        }
+      ]
+    },
+    "http.api-admin-content.put.api-admin-content-announcements-id": {
+      "operationSha256": "511a4f6dd780d18d13a59bc258abadea17b54680f3e719b0d08d99dea0f47979",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "reads owner content and binds announcement edits to the path ID"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Editing rejects a different announcement confirmation and forwards the path ID and intended title."
+        }
+      ]
+    },
+    "http.api-admin-content.put.api-admin-content-maintenance": {
+      "operationSha256": "0a80256b12364c749f5de6f173b91929d50977f430a3ea79b566db73e6bdd19e",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds maintenance, crawler policy, and leaderboard discovery to distinct controls"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "A different site target cannot change maintenance; exact confirmation forwards the new banner settings."
+        }
+      ]
+    },
+    "http.api-admin-content.put.api-admin-content-settings": {
+      "operationSha256": "b3164457027285339d30e9495dda91c7cfccb14d12389dc6acd86c9e213f553d",
+      "cases": [
+        {
+          "file": "tests/server/admin/support-moderation-content-route.test.ts",
+          "titles": [
+            "admin support, moderation, and announcement routes",
+            "saves site controls together behind one target-bound confirmation"
+          ],
+          "sourceSha256": "79970b1e5c914d70b44b227e5cd3100c606a7d0241874eb2daac8c7ae1598db6",
+          "behavior": "Confirmed settings update passes maintenance, crawler, indexing and sharing fields in one application call."
+        }
+      ]
+    },
+    "http.api-admin-content.put.api-admin-content-crawler-policy": {
+      "operationSha256": "643388f118f474c8cc9fffc9691e4555b229026b631c86d37de8eb2c74aa331a",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds maintenance, crawler policy, and leaderboard discovery to distinct controls"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The discovery target cannot change the crawler policy; exact confirmation forwards the new crawler behavior."
+        }
+      ]
+    },
+    "http.api-admin-content.put.api-admin-content-leaderboard-discovery": {
+      "operationSha256": "54aa3384c7a17e23dc6c47481a2da1651a64b0e61ce5f6c86274ed7ab73534c6",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "binds maintenance, crawler policy, and leaderboard discovery to distinct controls"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The crawler target cannot change leaderboard discovery; exact confirmation forwards the explicit indexing control."
+        }
+      ]
+    },
+    "http.api-admin-notifications.get.api-admin-notifications": {
+      "operationSha256": "3d607472dc9160aff290651d1abda8f91df8e5ee77e5d54a50d1524f938a91bb",
+      "cases": [
+        {
+          "file": "tests/server/admin/notifications-route.test.ts",
+          "titles": [
+            "owner notification controls",
+            "returns only bounded aggregate state, not messages, recipients, or delivery history"
+          ],
+          "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
+          "behavior": "The owner response returns the aggregate control dashboard without recipients, messages, delivery history or audit data."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-pause": {
+      "operationSha256": "1a98cbe338dad7bf8079aa10b26773435c33c43d61ff086dc0bc6ceb8ab38841",
+      "cases": [
+        {
+          "file": "tests/server/admin/notifications-route.test.ts",
+          "titles": [
+            "owner notification controls",
+            "requires a route-bound typed confirmation before pausing or resuming"
+          ],
+          "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
+          "behavior": "Unconfirmed pause has no effect, while a verified pause calls the policy seam with true."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-resume": {
+      "operationSha256": "5419fe038d5a36587f53b9cc14ea158965c0c4d974989122ca6b3d7d1f820043",
+      "cases": [
+        {
+          "file": "tests/server/admin/notifications-route.test.ts",
+          "titles": [
+            "owner notification controls",
+            "requires a route-bound typed confirmation before pausing or resuming"
+          ],
+          "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
+          "behavior": "Verified resume calls the policy seam with false and returns resumed status."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-broadcast-preview": {
+      "operationSha256": "d20cd2f64f1d47960ca68d33e223e43578dd925cdbe3039934506c46ba905dce",
+      "cases": [
+        {
+          "file": "tests/server/admin/notifications-route.test.ts",
+          "titles": [
+            "owner notification controls",
+            "previews aggregate counts and requires route-bound confirmation before a broadcast send"
+          ],
+          "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
+          "behavior": "Preview forwards broadcast mode and returns aggregate recipient count."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-broadcast-send": {
+      "operationSha256": "ea898dca0194408f8ad63b17a0b786b05df425c7ed91353227a494c4675ec9d3",
+      "cases": [
+        {
+          "file": "tests/server/admin/notifications-route.test.ts",
+          "titles": [
+            "owner notification controls",
+            "previews aggregate counts and requires route-bound confirmation before a broadcast send"
+          ],
+          "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
+          "behavior": "Unconfirmed send never invokes submission; the confirmed response explicitly distinguishes acceptance from delivery."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-targeted-subject-preview": {
+      "operationSha256": "30d5fa0502a212cec390677e0e61b7b65e4ff8fbc626d6d0568f6cbfae0d6867",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "separates targeted and owner test previews from confirmed sends"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "Preview resolves the decoded target from the URL and returns its aggregate count without sending."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-targeted-subject-send": {
+      "operationSha256": "754b5f0fb499f4eef9545dacdafd70c8226629e513cde8b5dd471f4a5cc78185",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "separates targeted and owner test previews from confirmed sends"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "A different target is denied before dispatch; the confirmed send normalizes content and passes only the URL target to the sender."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-test-preview": {
+      "operationSha256": "7dbf91a5e390354fe2d6c9323a99afaa3a7da98519cb5b8493e0353168b52703",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "separates targeted and owner test previews from confirmed sends"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "A caller-supplied recipient is ignored and preview is scoped to the authenticated owner without sending."
+        }
+      ]
+    },
+    "http.api-admin-notifications.post.api-admin-notifications-test-send": {
+      "operationSha256": "b3df34870e9ba8d58842be6a2fc305307cef4f081b1f8200462420a550204bd8",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "separates targeted and owner test previews from confirmed sends"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "A wrong owner target is denied before work; a confirmed request sends only to the authenticated owner despite the body recipient."
+        }
+      ]
+    },
+    "http.api-admin-operations.get.api-admin-operations": {
+      "operationSha256": "c65bd9d388f80c8835ae33126f0c285ee20388432f104b39f41a9ed23f99936b",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations-route.test.ts",
+          "titles": [
+            "owner admin operations route",
+            "blocks non-owner callers before operation status or execution"
+          ],
+          "sourceSha256": "81b4dadb5336546395b0da023fd069b583e16777fc7b2ae9a09c1fb11cc10e3d",
+          "behavior": "A non-owner GET receives 403 before the mocked operation-status service is called."
+        }
+      ]
+    },
+    "http.api-admin-operations.post.api-admin-operations-operation-run": {
+      "operationSha256": "608b82272ec63b55b69b75b75204242d8f783c897615f0b3c777a6caf8fc38c9",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations-route.test.ts",
+          "titles": [
+            "owner admin operations route",
+            "rejects unknown operation names rather than accepting command input"
+          ],
+          "sourceSha256": "81b4dadb5336546395b0da023fd069b583e16777fc7b2ae9a09c1fb11cc10e3d",
+          "behavior": "A name outside the operation allowlist returns 404 without executing the service."
+        },
+        {
+          "file": "tests/server/admin/operations-route.test.ts",
+          "titles": [
+            "owner admin operations route",
+            "requires the operation-bound typed confirmation before triggering"
+          ],
+          "sourceSha256": "81b4dadb5336546395b0da023fd069b583e16777fc7b2ae9a09c1fb11cc10e3d",
+          "behavior": "A missing confirmation returns 400 without dispatch; an exact confirmation invokes the named operation."
+        }
+      ]
+    },
+    "http.api-admin-tickets.get.api-admin-tickets": {
+      "operationSha256": "d44492056ef4696987181694a39dd416a9d5ce423b2cfaa86d75a3605ca41194",
+      "cases": [
+        {
+          "file": "tests/server/admin/tickets-route.test.ts",
+          "titles": [
+            "admin ticket lookup routes",
+            "returns settings and requires typed confirmation to change them"
+          ],
+          "sourceSha256": "a19026de4e28be9fa9e9e1054abea85316ffef8db137071c01fa10ea736048a5",
+          "behavior": "The settings GET returns the injected lookup configuration unchanged."
+        }
+      ]
+    },
+    "http.api-admin-tickets.put.api-admin-tickets-settings": {
+      "operationSha256": "88b99c064c72027d826648d54c836ac21d521b108afb6a4fabab76a9b17adef8",
+      "cases": [
+        {
+          "file": "tests/server/admin/tickets-route.test.ts",
+          "titles": [
+            "admin ticket lookup routes",
+            "returns 400 without resetting runtime when saving fails"
+          ],
+          "sourceSha256": "a19026de4e28be9fa9e9e1054abea85316ffef8db137071c01fa10ea736048a5",
+          "behavior": "A rejected save returns 400 and does not reset lookup runtime."
+        },
+        {
+          "file": "tests/server/admin/tickets-route.test.ts",
+          "titles": [
+            "admin ticket lookup routes",
+            "returns settings and requires typed confirmation to change them"
+          ],
+          "sourceSha256": "a19026de4e28be9fa9e9e1054abea85316ffef8db137071c01fa10ea736048a5",
+          "behavior": "An unconfirmed settings change returns 400; the exact confirmed target saves the selected profile."
+        }
+      ]
+    },
+    "http.api-admin-terminal-locations.get.api-admin-terminal-locations": {
+      "operationSha256": "ce32018adcadbbdf2f5ee6cfd7f28aa4420079725027cc26047859c1e4bd6aad",
+      "cases": [
+        {
+          "file": "tests/server/admin/terminal-locations-route.test.ts",
+          "titles": [
+            "owner terminal locations routes",
+            "lists terminal points for the owner"
+          ],
+          "sourceSha256": "935d5957e6478b38bbf5097b66ebc1457964695cea6d55f3366bfa20150a13f6",
+          "behavior": "The owner GET returns terminal points with no-store."
+        }
+      ]
+    },
+    "http.api-admin-terminal-locations.put.api-admin-terminal-locations-terminalid": {
+      "operationSha256": "8fcd5dad474a2bda7e88c6548f95b04972afbcaeef9c3553b76dac8e9b4ca71d",
+      "cases": [
+        {
+          "file": "tests/server/admin/terminal-locations-route.test.ts",
+          "titles": [
+            "owner terminal locations routes",
+            "reports validation and storage failures safely"
+          ],
+          "sourceSha256": "935d5957e6478b38bbf5097b66ebc1457964695cea6d55f3366bfa20150a13f6",
+          "behavior": "Known validation detail maps to a bounded 400, while an unexpected store error produces a generic 503."
+        },
+        {
+          "file": "tests/server/admin/terminal-locations-route.test.ts",
+          "titles": [
+            "owner terminal locations routes",
+            "saves confirmed points for the route-derived terminal"
+          ],
+          "sourceSha256": "935d5957e6478b38bbf5097b66ebc1457964695cea6d55f3366bfa20150a13f6",
+          "behavior": "The confirmed update sends the route terminal ID and exact editable points to persistence."
+        }
+      ]
+    },
+    "http.api-admin-features.get.api-admin-features-leaderboards": {
+      "operationSha256": "1ca29482ba997e3820bfb4d6e679d3b73d6ea7c0b76b6d5b94f5be7f3c49a3e4",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "reads only the exact parent or child feature state requested"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The owner GET reads and returns only the requested parent flag."
+        }
+      ]
+    },
+    "http.api-admin-features.get.api-admin-features-automaticleaderboardcheckins": {
+      "operationSha256": "87f228f3169a51f4da2288304ebef29afa5cc6c1701ba0b323065c646767fcc2",
+      "cases": [
+        {
+          "file": "tests/server/p2-owner-mutation-contracts.test.ts",
+          "titles": [
+            "owner mutation contracts",
+            "reads only the exact parent or child feature state requested"
+          ],
+          "sourceSha256": "507b6d75558760c8e108749f4b463ebcfcc75c4c93fe61ce057f9fa0547284fe",
+          "behavior": "The owner GET reads and returns only the requested automatic child flag."
+        }
+      ]
+    },
+    "http.api-admin-features.put.api-admin-features-leaderboards": {
+      "operationSha256": "7f4eed83080eef9f7ac1b8461dd445dbae04b54ae7537ef2529cb57b72b64f96",
+      "cases": [
+        {
+          "file": "tests/server/admin/features-route.test.ts",
+          "titles": [
+            "admin feature controls",
+            "requires typed confirmation for the kill switch while allowing explicit subject access updates"
+          ],
+          "sourceSha256": "52148ce0991cd1c3ec2470aaa0e6383e37379bc1f46a2f821e11d2241a6946be",
+          "behavior": "An ordinary update changes the explicit parent-flag subject list without changing the kill switch."
+        }
+      ]
+    },
+    "http.api-admin-features.put.api-admin-features-automaticleaderboardcheckins": {
+      "operationSha256": "d2dd9cf8ccf69b551d90d594a500583b3b0701083d4a53098328b9ba0dfb5691",
+      "cases": [
+        {
+          "file": "tests/server/admin/features-route.test.ts",
+          "titles": [
+            "admin feature controls",
+            "controls automatic rollout independently with an exact kill target"
+          ],
+          "sourceSha256": "52148ce0991cd1c3ec2470aaa0e6383e37379bc1f46a2f821e11d2241a6946be",
+          "behavior": "The automatic flag's ordinary update enables the exact flag and preserves its separate kill-switch state."
+        }
+      ]
+    },
+    "http.api-admin-features.put.api-admin-features-leaderboards-kill-switch": {
+      "operationSha256": "27422352849bab6e758231b517da0807da070170fdf30eb01ce8b6229eb7963a",
+      "cases": [
+        {
+          "file": "tests/server/admin/features-route.test.ts",
+          "titles": [
+            "admin feature controls",
+            "requires typed confirmation for the kill switch while allowing explicit subject access updates"
+          ],
+          "sourceSha256": "52148ce0991cd1c3ec2470aaa0e6383e37379bc1f46a2f821e11d2241a6946be",
+          "behavior": "An unconfirmed kill-switch request fails; the parent flag's exact confirmed target passes only the kill-switch change."
+        }
+      ]
+    },
+    "http.api-admin-features.put.api-admin-features-automaticleaderboardcheckins-kill-switch": {
+      "operationSha256": "5a66ee7394558638525716db794b4764eed2faee0e10feac0609bab46037001c",
+      "cases": [
+        {
+          "file": "tests/server/admin/features-route.test.ts",
+          "titles": [
+            "admin feature controls",
+            "controls automatic rollout independently with an exact kill target"
+          ],
+          "sourceSha256": "52148ce0991cd1c3ec2470aaa0e6383e37379bc1f46a2f821e11d2241a6946be",
+          "behavior": "The automatic flag's separate confirmed kill-switch call does not mutate the parent flag."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview": {
+      "operationSha256": "5e894ff5994015dbee4d09c5be03ab5e000bea491a6af6ae20de6e969247a72a",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "accepts only the saved camera identity for crop preview"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "The crop handler rejects caller-supplied polygons and arbitrary source URLs."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai": {
+      "operationSha256": "2d266f12e033e139f6fbddd42a90189799c9faa89a74a7c3950b0627b193acae",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "returns raw owner history and an accepted immediate run"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "The history request preserves the raw owner response and passes the explicit limit to the service."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs": {
+      "operationSha256": "4a71fad1e43805cf9dcbd4089b43c540a9809b077fc80355787dd4ebf854c97f",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "returns raw owner history and an accepted immediate run"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "A valid immediate-run request returns a raw 202 response containing the fixture run ID."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid": {
+      "operationSha256": "ff717e9e88f9b34ed41ea83bb4dcaaa5262ecf476b3fd9a75ba6ae2239ad8a63",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "returns only an owner run detail and its safe missing-run error"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "A non-owner cannot read the run; the authorized response is raw no-store data and a known missing run returns a bounded 404."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid": {
+      "operationSha256": "5a6f8085e3ffe3ec1dff1e2ef0c0d301405837f91d06ba1e719eec316b62ffe5",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "serves manifest artifacts as authenticated no-store non-sniffable bytes"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "The owner gets exact text bytes as a no-store, no-sniff attachment rather than executable HTML."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset": {
+      "operationSha256": "5103f380df936c702a5f2f57cdf221a29ee981ef048e5af88b304deec0bc0a21",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-ai.test.ts",
+          "titles": [
+            "owner-only camera diagnostic api",
+            "requires a typed reset phrase tied to local diagnostic history"
+          ],
+          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "behavior": "The route refuses reset without confirmation and invokes it once with the exact local-history target."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-detection-areas-json": {
+      "operationSha256": "eaef121552de2f02fda6e58a800e4b52d1a8f1f556baa015bd37a6e02cba90cc",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves repository JSON without an API document page"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns annotation JSON with the fixture camera ID."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-display-overrides-json": {
+      "operationSha256": "24dc471511c17b9b77ab3b6472f28ef5e0af408044c260bfbd277a18090f45f9",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves repository JSON without an API document page"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the selected fixture display overrides."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-save-annotations": {
+      "operationSha256": "8ee4f993ccd0021fd610f45d3d0c9f62f67b44aeab393f449f0b007af98ceee1",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "atomically saves valid camera edits back to JSON"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The child saves valid annotation edits and stamps its writer identity."
+        },
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "rejects malformed normalized polygons without changing JSON"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "Invalid polygons receive 400 without any byte change."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-benchmark-json": {
+      "operationSha256": "4eb7d969feee41e672e98a32558eb980985ff1ccc79e436f71c7c36e5420a9c8",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the exact fixture manifest bytes as JSON."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-benchmark-labels-json": {
+      "operationSha256": "db01c3c0ce742acf1a4add53fc994b3155ae3ce35c782c932a65826f87a4ffab",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child returns the exact fixture labels bytes as JSON."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-capture-runs": {
+      "operationSha256": "859ea911ee19c1717ca6eef2e5fecc156a5b145c7a4fcaefcd8b5a21ca0a7ce0",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "lists, imports, and deletes completed capture runs"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child lists the completed fixture run with its session and frame count."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-capture-runs": {
+      "operationSha256": "0f79a5560f5cfc9850c4f033b7e9242e43806d163dbaf0d70c6d73e2ecfcffb2",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "starts bounded capture runs for eligible cameras"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The child returns 202 and persists the bounded request for the harmless fixture recorder."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-capture-runs-sessionid-stop": {
+      "operationSha256": "d0f3e403d88308fa3e7a38a01f6a40a630187f76a5e0f448be054d058fbc8f1e",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "marks a known capture for cooperative stop and rejects an unknown run"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The child writes the exact cooperative stop marker for a known run and rejects a missing run."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-capture-runs-sessionid-import": {
+      "operationSha256": "051a91d0d7f4e6ba3ffaa4ea54533c4946edab7b58a019ea9a6ca3a819531819",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "lists, imports, and deletes completed capture runs"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "One fixture frame is imported byte-for-byte and repeated import adds none."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.delete.api-admin-camera-detection-capture-runs-sessionid": {
+      "operationSha256": "16ac7e47bb79d67b6cef80eb6408311e1810eabde54e41bad54c9e8f79687b5d",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "lists, imports, and deletes completed capture runs"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The child deletes a completed fixture but retains the root."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-benchmark-frame-filename": {
+      "operationSha256": "169dab76679f1c836b69d1f9814d7cd8e74a67c3dedb964395582f99892080a1",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves benchmark bytes and rejects an unknown frame by name"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The common camera child serves manifest-selected no-store JPEG bytes and rejects an unrecognized frame."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-save-benchmark-labels": {
+      "operationSha256": "d1d8135ac2cc4e7e453da806228d5dcd7e269df082e0dde46444f5ec14ffff8d",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "validates and saves benchmark labels"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "Selecting an occupancy state persists that value and a timestamp."
+        }
+      ]
+    },
+    "http.api-admin-camera-debug.post.api-admin-camera-detection-detect-current-image": {
+      "operationSha256": "48a6a87b270ad334909fd9e3d1f3e7fc391679ceda8b9c594fdf76695834176a",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "proxies immutable benchmark bytes to the configured detector"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "A manifest frame is passed to the injected detector with the expected method and type, returning its raw result."
+        }
+      ]
+    },
+    "http.api-ios-migration.get.api-ios-migration-status": {
+      "operationSha256": "3f84ba1ad3f74efc8209bdb56f81568c0945dba52fe2292600f88120fc60ef82",
+      "cases": [
+        {
+          "file": "tests/server/ios-migration.test.ts",
+          "titles": [
+            "iOS account migration API",
+            "reports eligibility only after Google authentication"
+          ],
+          "sourceSha256": "351e90f87f3491b271c01509ff41284659be2778d8df6072ae15899c43416cd4",
+          "behavior": "The authorized Google fixture returns eligible state and email with no-store."
+        }
+      ]
+    },
+    "http.api-ios-migration.post.api-ios-migration-verification-email": {
+      "operationSha256": "b4fce1d39a7cb0d4f8ef0885f7bed4229a71dcec5f962c50d636ba27104f5df6",
+      "cases": [
+        {
+          "file": "tests/server/ios-migration.test.ts",
+          "titles": [
+            "iOS account migration API",
+            "rate-limits verification before another Auth0 email request"
+          ],
+          "sourceSha256": "351e90f87f3491b271c01509ff41284659be2778d8df6072ae15899c43416cd4",
+          "behavior": "The second request gets 429 before a repeat email submission."
+        },
+        {
+          "file": "tests/server/ios-migration.test.ts",
+          "titles": [
+            "iOS account migration API",
+            "requests verification for the matching database identity"
+          ],
+          "sourceSha256": "351e90f87f3491b271c01509ff41284659be2778d8df6072ae15899c43416cd4",
+          "behavior": "Verification targets the exact matched email, provider and connection and returns explicit sent status."
+        }
+      ]
+    },
+    "http.api-ios-migration.post.api-ios-migration-link": {
+      "operationSha256": "3e515ca854d85243b87e8cd208632e1337a0cf7cabda93c801bba4d8943d55d8",
+      "cases": [
+        {
+          "file": "tests/server/ios-migration.test.ts",
+          "titles": [
+            "iOS account migration API",
+            "links only a separately authenticated matching database identity"
+          ],
+          "sourceSha256": "351e90f87f3491b271c01509ff41284659be2778d8df6072ae15899c43416cd4",
+          "behavior": "A separate token is checked before linking the exact primary and secondary identities."
+        },
+        {
+          "file": "tests/server/ios-migration.test.ts",
+          "titles": [
+            "iOS account migration API",
+            "rejects a secondary identity with a different email"
+          ],
+          "sourceSha256": "351e90f87f3491b271c01509ff41284659be2778d8df6072ae15899c43416cd4",
+          "behavior": "A different secondary email is rejected before linking."
+        }
+      ]
+    },
+    "http.api-supporter.get.api-supporter": {
+      "operationSha256": "ab81b6c1c4aecc7752f73524cf4ae6d9fb0af55b421e8d579001e5ad5febb0f2",
+      "cases": [
+        {
+          "file": "tests/server/supporter-route.test.ts",
+          "titles": [
+            "supporter route",
+            "returns private supporter status and rejects a stale authenticated token"
+          ],
+          "sourceSha256": "7c4628b0fa148eff6c1cb9909cdd9e845683f7076059a82b709aa035b29d07cf",
+          "behavior": "Status is bound to subject and issued-at and is no-store/noindex; an authorization loss yields typed 401."
+        }
+      ]
+    },
+    "http.api-supporter.post.api-supporter-reconcile": {
+      "operationSha256": "55ce6359ab4f385557b6291f6ee2ae3b1d2f1c3bd30a3cbd16c3eaeeb1b73ab6",
+      "cases": [
+        {
+          "file": "tests/server/supporter-route.test.ts",
+          "titles": [
+            "supporter route",
+            "distinguishes completed, pending, and unavailable supporter verification"
+          ],
+          "sourceSha256": "7c4628b0fa148eff6c1cb9909cdd9e845683f7076059a82b709aa035b29d07cf",
+          "behavior": "Successful reconciliation is complete, provider uncertainty returns cached state as pending, and a missing safe snapshot yields typed 503."
+        }
+      ]
+    },
+    "http.api-supporter.put.api-supporter-preferences": {
+      "operationSha256": "ed1c4f806ae4bbf47ddd0e7a9fc1146888fc11f10464ac1b1f98c92621ea94f6",
+      "cases": [
+        {
+          "file": "tests/server/supporter-route.test.ts",
+          "titles": [
+            "supporter route",
+            "updates the authenticated account's ad preference"
+          ],
+          "sourceSha256": "7c4628b0fa148eff6c1cb9909cdd9e845683f7076059a82b709aa035b29d07cf",
+          "behavior": "The supporter preference update is bound to the authenticated subject and forwards the requested ads setting."
+        }
+      ]
+    },
+    "http.api-supporter.post.api-supporter-management": {
+      "operationSha256": "e721cd0c83e1de4258abc77340b57c474d09474793d376164c7e0511c232a5fd",
+      "cases": [
+        {
+          "file": "tests/server/supporter-route.test.ts",
+          "titles": [
+            "supporter route",
+            "binds management links to the authenticated subject and exposes Retry-After"
+          ],
+          "sourceSha256": "7c4628b0fa148eff6c1cb9909cdd9e845683f7076059a82b709aa035b29d07cf",
+          "behavior": "The mocked one-time link is bound to the authenticated subject rather than a body subject and rate limit exposes exact Retry-After."
+        }
+      ]
+    },
+    "http.api-boundary.all.not-found-and-error": {
+      "operationSha256": "09d8803ad03a6dbd1be6d99f4de2fde5d5b4ae53d5d31a036e2e15de99d80130",
+      "cases": [
+        {
+          "file": "tests/server/api.test.ts",
+          "titles": [
+            "wrapApiResponse",
+            "isolates unknown and thrown API failures as JSON"
+          ],
+          "sourceSha256": "a79325b0c96838eb9b51156a70a40f438c66ad34b77e76bf9048e08a01b75c8c",
+          "behavior": "Unmatched and thrown requests return 404 api_not_found and 500 internal_error JSON with no private diagnostics."
+        }
+      ]
+    },
+    "http.development-camera-pages.get.dev-camera-detection": {
+      "operationSha256": "5b14957489b00a7ea8428045000aa0a80205850aaef629643aad90755447e776",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves all five standalone debugger pages"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The standalone page router serves HTML at the root path."
+        }
+      ]
+    },
+    "http.development-camera-pages.get.dev-camera-detection-editor": {
+      "operationSha256": "29649a75b3465d5b3f3c1328de447e2df39df2f0112a5201f337a218538c64a0",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves all five standalone debugger pages"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The standalone page router serves HTML at the editor path."
+        }
+      ]
+    },
+    "http.development-camera-pages.get.dev-camera-detection-ai": {
+      "operationSha256": "3f6a9e25573d7f322740de7acb9fa80115afa7d005ac8f3fbadccf5c4d96705b",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves all five standalone debugger pages"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The standalone page router serves HTML at the AI path."
+        }
+      ]
+    },
+    "http.development-camera-pages.get.dev-camera-detection-benchmarks": {
+      "operationSha256": "ddf2869853401e4e04e6ace7b627bb5175eaa48cde13befc87d1970887f76271",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves all five standalone debugger pages"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The standalone page router serves HTML at the benchmarks path."
+        }
+      ]
+    },
+    "http.development-camera-pages.get.dev-camera-detection-capture": {
+      "operationSha256": "bbcaf9a4c3eed2d870fb160be841160864d0342721a97f5487a63d0d11cebcd3",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "camera detection development debugger",
+            "serves all five standalone debugger pages"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The standalone page router serves HTML at the capture path."
+        }
+      ]
+    },
+    "http.development-boundary.all.vite": {
+      "operationSha256": "895aa158549aad7bf52b562614621a06800f93eb00ca6217852833a022418619",
+      "cases": [
+        {
+          "file": "tests/server/development-middleware-order.test.ts",
+          "titles": [
+            "development middleware composition",
+            "keeps API, policy, Vite, and static handling in that order"
+          ],
+          "sourceSha256": "d4c762434225e48c139d7b6b3a082a46a4adaf427f959853eee26342f2f966df",
+          "behavior": "The injected development web handler owns its entrypoint after API and public policy and before static fallback."
+        }
+      ]
+    },
+    "http.static.get.index-html": {
+      "operationSha256": "468e527cde0357a558215cd1da153d93383a01ba16fb19350d06e72d783dbcdf",
+      "cases": [
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "redirects GET and HEAD index.html before the limiter with document headers"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "GET and HEAD redirect to root with 301, no-store document headers and Vary: Host without invoking quota."
+        }
+      ]
+    },
+    "http.static-policy.get.robots-txt": {
+      "operationSha256": "062a532a76039b01a381f8a8d8c80965a604862db833e6610bc70c71eee2804f",
+      "cases": [
+        {
+          "file": "tests/server/admin/public-content-static.test.ts",
+          "titles": [
+            "persisted public-content static delivery",
+            "reads changed persisted policy through a separate router before static fallback"
+          ],
+          "sourceSha256": "9cbd574caabd74a173476ed73ef7d656a703f0e3995cdeed1fb9595615284004",
+          "behavior": "A new router instance observes the changed crawler policy rather than serving stale static robots bytes."
+        }
+      ]
+    },
+    "http.static-policy.get.sitemap-xml": {
+      "operationSha256": "f9ee7bfc2add440c4e1996758f74ab9669659e66307428e1d830d355716723b0",
+      "cases": [
+        {
+          "file": "tests/server/admin/public-content-static.test.ts",
+          "titles": [
+            "persisted public-content static delivery",
+            "reads changed persisted policy through a separate router before static fallback"
+          ],
+          "sourceSha256": "9cbd574caabd74a173476ed73ef7d656a703f0e3995cdeed1fb9595615284004",
+          "behavior": "Sitemap dispatch observes the mocked indexing flag both before and after persisted policy changes."
+        }
+      ]
+    },
+    "http.static-policy.get.llms-txt": {
+      "operationSha256": "3be0214fd9b6db681b89beb928110a1ca8163b91c589701ef44998ee83d4cb0c",
+      "cases": [
+        {
+          "file": "tests/server/admin/public-content-static.test.ts",
+          "titles": [
+            "persisted public-content static delivery",
+            "reads changed persisted policy through a separate router before static fallback"
+          ],
+          "sourceSha256": "9cbd574caabd74a173476ed73ef7d656a703f0e3995cdeed1fb9595615284004",
+          "behavior": "The set of published guide links changes with mocked leaderboard indexing state."
+        }
+      ]
+    },
+    "http.static-policy.get.openapi-json": {
+      "operationSha256": "0947b23ede6d45737c6526a09165718369b2f45847bff790b1758c1eea568dc8",
+      "cases": [
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "serves the packaged OpenAPI bytes before the static-source copy"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "The policy handler prefers packaged OpenAPI bytes, applies JSON/discovery cache and passes the dedicated limiter."
+        }
+      ]
+    },
+    "http.static-policy.get.well-known-security-txt": {
+      "operationSha256": "002e8caafb69cbc2184eac1d8e3740e20cd2337385166354f65afc65d743db84",
+      "cases": [
+        {
+          "file": "tests/server/security-txt.test.ts",
+          "titles": [
+            "security.txt",
+            "publishes a maintainable RFC 9116 contact"
+          ],
+          "sourceSha256": "d41a308b3a9511a76ac37cab6047da4821d82b19bdce4c273243801f7e77df9f",
+          "behavior": "The HTTP discovery response is plain text with the canonical URL, contact and future expiry bounds."
+        }
+      ]
+    },
+    "http.static-policy.get.well-known-assetlinks-json": {
+      "operationSha256": "9f5dd01af90439b2339f6ccf901e0ef410850bac6938ac0a15bdad77cb23ca99",
+      "cases": [
+        {
+          "file": "tests/server/assetlinks.test.ts",
+          "titles": [
+            "Android App Links",
+            "serves both signing certificates from the required path"
+          ],
+          "sourceSha256": "ace194081aef9fc39877149f6c6391a9675857346507de62b43079704b17a78b",
+          "behavior": "The Android App Links discovery path returns both configured signing fingerprints."
+        }
+      ]
+    },
+    "http.static.get.asset-wildcard": {
+      "operationSha256": "592fc508bdd63bfabe993dcfdc2193aed726e08bb28469e8a5b087139946ced6",
+      "cases": [
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "serves built assets before applying the browser navigation limiter"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "A built asset is served byte-for-byte before quota while a browser navigation gets 429."
+        }
+      ]
+    },
+    "http.browser.get.index-html.shadowed": {
+      "operationSha256": "470292427dd1ec9b2392e7fb47a283843653f5687332eed90fcf5af3eebabfe9",
+      "cases": [
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "keeps the browser router's own index redirect with no-store and Vary Host"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "The standalone browser router redirects index.html to slash with no-store and Vary Host and Accept before invoking the renderer."
+        }
+      ]
+    },
+    "http.browser.get.wildcard": {
+      "operationSha256": "81d4245bc3a7cafb6eac2dc736b6344881c5a234ad1731ad62888f6c05c301d9",
+      "cases": [
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "forwards document runtime and leaves static asset caching to express"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "The browser route forwards the full effective document URL, preserves the returned document header, and uses navigation quota."
+        }
+      ]
+    },
+    "http.browser.get.ssr-logical-routes": {
+      "operationSha256": "db54ecf0becb9ff7e5b791e99c31fcd4a1595e05abb0966b15ca32880d8fa596",
+      "cases": [
+        {
+          "file": "tests/server/ssr-canonical-resolver.test.ts",
+          "titles": [
+            "public SSR canonical resolver",
+            "handles unknown, callback, static, and manifest redirects without terminals"
+          ],
+          "sourceSha256": "5dc367bfe762ee12e835dcb75c5e39694f081f91d93038dd02803ca43e9ebf25",
+          "behavior": "The resolver distinguishes not-found, private, eligible static and manifest redirect classifications without loading terminals or retaining tracking query."
+        },
+        {
+          "file": "tests/server/ssr-static-router.test.ts",
+          "titles": [
+            "SSR static router boundary",
+            "forwards document runtime and leaves static asset caching to express"
+          ],
+          "sourceSha256": "30199ab3b910230b5106f3212a7bec5e191be6d1340927bafae92102d02860f0",
+          "behavior": "Eligible browser navigation passes the original effective URL to the document runtime while serving built assets separately."
+        }
+      ]
+    },
+    "guard.api-debug-camera.get-only": {
+      "operationSha256": "fb1bc53fa2daa3cdc3c24495985e07f06e84ad7e0fc19a06d6f9cd5a5447a7a5",
+      "cases": [
+        {
+          "file": "tests/server/camera-detection-debugger.test.ts",
+          "titles": [
+            "development debug mount boundary",
+            "allows a public camera GET but ends HEAD and POST before child routing"
+          ],
+          "sourceSha256": "21fb8e96485badb7772ffd5c9268039f56e9d5ea8f1fab581cd6fd62c7b0c01f",
+          "behavior": "The actual public camera parent admits GET but ends HEAD and malformed annotation POST before child routing."
+        }
+      ]
+    },
+    "job.capacity-observation-retention": {
+      "operationSha256": "d4552fbc0be3a1bbe0f68e5b231812b91f9c823ee55096fb53fd4a664a27cd26",
+      "cases": [
+        {
+          "file": "tests/server/capacity-observations.test.ts",
+          "titles": [
+            "capacity observation persistence",
+            "purges expired ids without updating retained evidence"
+          ],
+          "sourceSha256": "c866171776dac1400f308dd4e5a59643b4c6ffc907dc8fca2ce3925b891161fe",
+          "behavior": "The retention service deletes expired observation IDs under a bounded batch and does not update retained evidence."
+        }
+      ]
+    },
+    "job.google-routes-usage-export": {
+      "operationSha256": "024ae41ff46970c1350f780fe2788f9e589589f395d9151cb028461484800451",
+      "cases": [
+        {
+          "file": "tests/server/google-routes-monitoring-export.test.ts",
+          "titles": [
+            "Google Routes usage export",
+            "returns the dynamic exported series count"
+          ],
+          "sourceSha256": "1d911ff7095b395690891edfd722c9c5e78d7c5254c13b5b2a7824ac5aa1e08d",
+          "behavior": "The service forwards the exact usage snapshots to its injected writer and returns month and number of exported series."
+        }
+      ]
+    },
+    "job.camera-line-detection-refresh": {
+      "operationSha256": "9adcfb8c42308d31af370a2e49a924f26dc620a034bbddcb35fe52a6394dc8ee",
+      "cases": [
+        {
+          "file": "tests/server/camera-line-detection.test.ts",
+          "titles": [
+            "CameraLineDetectionService",
+            "refreshes configured cameras serially"
+          ],
+          "sourceSha256": "31081b6ca7d9d8edd0d10499c813874ac7c4f20114cfbfc86ad60165b6f19133",
+          "behavior": "The refresh service does not overlap detector calls for configured cameras."
+        }
+      ]
+    },
+    "job.openai-camera-line-detection-refresh": {
+      "operationSha256": "2ddab39d9cd2a4c29797be81b2a257bf0bbfcd2066184d93d575f5e2ac556662",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "does not heartbeat a pending camera operation beyond its slot"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "A pending fixed-slot lease permits a successor and late former completion cannot replace the successor state."
+        },
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "reclaims a crashed camera operation before the next clock boundary"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The expiring fixed-slot lease blocks work before expiry and allows one mocked camera refresh at the next invocation."
+        }
+      ]
+    },
+    "job.clear-wsf-memory-cache": {
+      "operationSha256": "19390ad10d64fe76fc973356f8a188bac584379c3bbf6b8f715dda71b7fb8edc",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "preserves the route catalog while clearing the schedule cache"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The completed operation purges schedule memory while retaining the route catalog and avoids a long refresh."
+        }
+      ]
+    },
+    "job.demand-events-refresh": {
+      "operationSha256": "0652cee0dea20a72a901cf8098cd9e0088cabacc84fce96a3b8de72759891776",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "runs both demand collectors once even when one fails"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The actual registry starts both collectors once, does not retry failure, and emits fixed text without upstream error details."
+        }
+      ]
+    },
+    "job.fare-catalog-refresh": {
+      "operationSha256": "c0ef9c45782e9e8cd100cb1df06ba5d9a00257eb42f37a2e3ab65447cb46db5b",
+      "cases": [
+        {
+          "file": "tests/server/fare-cache-warmup.test.ts",
+          "titles": [
+            "fare catalog warmup",
+            "warms every fare-collection direction and skips no-fare directions"
+          ],
+          "sourceSha256": "7cdd3643f7f76fcdd420ec3679fa6604193342c6462dbbdfa7e57fcfe1dbecc7",
+          "behavior": "The current-day job branch fetches and saves fare-collection catalogs but skips the no-fare direction."
+        }
+      ]
+    },
+    "job.leaderboard-rebuild": {
+      "operationSha256": "c343f20b01dad80c8d740d9c6b099e31509ccadfaae45ca7c77c97bb77139d54",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "executes the leaderboard rebuild body once through the registry"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The registry invokes aggregate rebuild once and publishes success after the body."
+        }
+      ]
+    },
+    "job.schedule-refresh": {
+      "operationSha256": "2c8b81342f8e3455c50e4659154b54b2e6581910f754bfd83221c21909a6fa00",
+      "cases": [
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "refreshes schedules as a background cache warmup"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The job's actual schedule-cache function delegates once to the mocked schedule refresh."
+        }
+      ]
+    },
+    "job.supporter-entitlement-reconcile": {
+      "operationSha256": "3c74c7778d25602cb82115f96aec06c39494a22f592b49c78d53baddab7c46f6",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "dispatches supporter recovery and expired-window cleanup independently"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The registry recovery operation dispatches only pending reconciliation rather than expired-window cleanup."
+        }
+      ]
+    },
+    "job.supporter-provider-action-window-cleanup": {
+      "operationSha256": "ea5519a646dbec5440893e4187359224005e3c69534644b92d4ce4ac21c6cd2c",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "dispatches supporter recovery and expired-window cleanup independently"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The registry cleanup operation calls expired-window cleanup without repeating reconciliation."
+        }
+      ]
+    },
+    "job.tide-forecast-refresh": {
+      "operationSha256": "ab950a818420a177fcec84bafbf65a346008aabddc176b92cd4098497a0273b1",
+      "cases": [
+        {
+          "file": "tests/server/tide-ingestion.test.ts",
+          "titles": [
+            "tide ingestion",
+            "does not fetch forecasts again inside the refresh TTL"
+          ],
+          "sourceSha256": "e337afabb731592e08314f17318979cc24dcee353671f0fa09d9e727d3915556",
+          "behavior": "The non-forced job branch persists the mapped terminal forecast and skips a second fetch inside the TTL."
+        }
+      ]
+    },
+    "job.weather-forecast-refresh": {
+      "operationSha256": "4fc4bb34c25a9f9724b9219035b181b0529ebcf9b5b52de7d0a4d5ed29d7e6b7",
+      "cases": [
+        {
+          "file": "tests/server/weather-ingestion.test.ts",
+          "titles": [
+            "weather ingestion",
+            "does not fetch forecasts again inside the refresh TTL"
+          ],
+          "sourceSha256": "ae9bbf3eec82ac469ee089c0a0ed0335b6cd756e62cf14967f03c2751e3dc3ba",
+          "behavior": "The non-forced job branch persists forecasts with the expected upsert key and skips a second fetch inside the TTL."
+        }
+      ]
+    },
+    "job.wsf-daily-refresh": {
+      "operationSha256": "728a71d3082c69549ba765ab54faabfb8e6435377a718d588a3ab2ae7e84aa78",
+      "cases": [
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "updates normal route vessel assignments during daily refresh"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The daily job body invokes normal-route vessel assignment inference."
+        }
+      ]
+    },
+    "job.wsf-long-refresh": {
+      "operationSha256": "56e3d2b2532a9b341d1b93d583ce4ca293214a3694245bb87d5a97a400bbe265",
+      "cases": [
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "clears warming state when long refresh fails"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The long refresh makes warming state recoverable when its camera phase fails."
+        }
+      ]
+    },
+    "job.wsf-refresh": {
+      "operationSha256": "58ce171a589e7378120c5febf602a942ccc27e943a10b860bbf82a1d932acc36",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "recovers a stale lease and executes the named WSF no-notification path"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "A stale lease is recovered; the named operation runs long, no-notification status, and schedule work then clears the owned token."
+        }
+      ]
+    },
+    "job.wsf-short-notifying-refresh": {
+      "operationSha256": "1c59fb40df5c2f792feec75ac22fafd21428ba283efc4d4e38846ddb48495581",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "shares the WSF lease between a manual refresh and scheduled notifying work"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "A present manual lease blocks the scheduled notifying path before it invokes the short refresh."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "skips overlapping short refreshes"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The notifying short job body suppresses overlapping refresh work while the first capacity update is pending."
+        }
+      ]
+    },
+    "job.wsf-short-refresh": {
+      "operationSha256": "bd2e94e5183823020fd04f1a9aab79e77c903b4138a9b31bd0952c3fe59ca0a4",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "renews a pending lease so another process cannot acquire after its initial TTL"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The ordinary heartbeat extends the mock lease and prevents a duplicate short refresh after the initial TTL."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "refreshes user-facing status without sending notifications"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The short fallback's body refreshes vessel/capacity status without invoking any notification family."
+        }
+      ]
+    },
+    "job.wsf-notifying-refresh": {
+      "operationSha256": "69a034ea034df2543a022cab0bb099923f0e60c1fc1f9c8d73b3240242a6735e",
+      "cases": [
+        {
+          "file": "tests/server/admin/operations.test.ts",
+          "titles": [
+            "admin operation leases",
+            "orders notifying WSF startup through long, short, and schedule work"
+          ],
+          "sourceSha256": "85701fade999eb3b5a6d18f3816e322a998ee6e3907b42f70a266eeb2dc498d2",
+          "behavior": "The full notifying registry path invokes long work, notification-capable short work, then schedules and does not call web-only status refresh."
+        }
+      ]
+    },
+    "job.ad-exposure-cleanup": {
+      "operationSha256": "b0d37f4cb7600e3ab5870329ee5f78b534a1d02de5331a072e2194a9fa98e647",
+      "cases": [
+        {
+          "file": "tests/server/ad-tracking-service.test.ts",
+          "titles": [
+            "first-party ad measurement",
+            "returns the exact bounded cleanup batch size"
+          ],
+          "sourceSha256": "f2d9ebc3d3b3b510eaf6f0732011e92b3788624800f760088844bdbbf37357ef",
+          "behavior": "The cleanup service passes the supplied limit to its mocked SQL seam with FOR UPDATE SKIP LOCKED and returns the number of rows reported deleted."
+        },
+        {
+          "file": "tests/server/p2-ad-cleanup-cadence.test.ts",
+          "titles": [
+            "ad exposure cleanup registration",
+            "limits continuously full cleanup to twenty batches per callback"
+          ],
+          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "behavior": "A callback never dispatches a twenty-first cleanup when all batches return 5,000."
+        },
+        {
+          "file": "tests/server/p2-ad-cleanup-cadence.test.ts",
+          "titles": [
+            "ad exposure cleanup registration",
+            "tracks hourly cleanup and stops after the first partial batch"
+          ],
+          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "behavior": "The pinned scheduling declaration registers at minute 45, tracks the callback and awaits each batch; a partial batch stops the loop."
+        }
+      ]
+    },
+    "job.automatic-leaderboard-cleanup": {
+      "operationSha256": "3c58e748f0c0ff3616af3d541ac18c9056d25221752834d2a557c3efe7fc8e74",
+      "cases": [
+        {
+          "file": "tests/server/leaderboard-automatic-cleanup.test.ts",
+          "titles": [
+            "automatic leaderboard cleanup lifecycle",
+            "prunes receipts before enrollments and configs"
+          ],
+          "sourceSha256": "862e6e7fb2d9349871cba8d83069e800face6ba20d35fe89d8e162daebb1c499",
+          "behavior": "The cleanup body preserves receipt, enrollment, then configuration order while returning fixture outcome counts."
+        },
+        {
+          "file": "tests/server/leaderboard-automatic-cleanup.test.ts",
+          "titles": [
+            "automatic leaderboard cleanup lifecycle",
+            "schedules one daily dependency-safe cleanup"
+          ],
+          "sourceSha256": "862e6e7fb2d9349871cba8d83069e800face6ba20d35fe89d8e162daebb1c499",
+          "behavior": "The production scheduling helper registers the 03:30 daily callback with the injected scheduler."
+        }
+      ]
+    },
+    "job.revenuecat-event-reconciliation": {
+      "operationSha256": "07144414699994e7ad5aec2dd610d269b180b1a352f4e96095369c2848da9cb7",
+      "cases": [
+        {
+          "file": "tests/server/revenuecat-webhook-route.test.ts",
+          "titles": [
+            "RevenueCat webhook route",
+            "acknowledges before deferred reconciliation resolves and dispatches its durable event once"
+          ],
+          "sourceSha256": "93f245f26a55ce939d0f3c522d0d16a7fc5e2bbecb8f7a2e20c2bbadb00c1831",
+          "behavior": "The raw 200 acknowledges before deferred processing completes; the controller dispatches the durable event ID once to the mocked reconciliation seam."
+        }
+      ]
+    },
+    "job.forecast-estimate-refresh": {
+      "operationSha256": "4d8396b97f1b2396e0b0c03d87156066268cfbbf08ba4ffbb48a3197545d8cf4",
+      "cases": [
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "starts estimates without blocking short refresh and admits the next run at five minutes"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The short refresh returns while the injected estimate is pending, suppresses overlap and at 299,999 ms does not start; it dispatches again at 300,000 ms."
+        }
+      ]
+    },
+    "job.request-vessel-refresh": {
+      "operationSha256": "67f5211aff8b15c00323cbc17bed1148cb457a71a04a891530ceca9caad587ec",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "shares an in-flight vessel refresh and admits a later successful retry"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Coalesced callers share one refresh; failures return private-detail-free 502 without taking a snapshot, and a later successful call returns a snapshot."
+        }
+      ]
+    },
+    "job.request-bulletin-refresh": {
+      "operationSha256": "4a53aad48f105418f2fb2152137d3f850bbb3cbabd1fe453fb8e1c14891df295",
+      "cases": [
+        {
+          "file": "tests/server/ferry-read-route-contracts.test.ts",
+          "titles": [
+            "public ferry read routes",
+            "shares a stale bulletin refresh and admits fresh work after failure"
+          ],
+          "sourceSha256": "feeb3bb036a0847218e8129c03b8c33609a27c966f538f2b91b5f7f5d92e0a4c",
+          "behavior": "Two stale callers share one refresh; both see a bounded 502 on failure, and a later call retries with updated freshness."
+        }
+      ]
+    },
+    "job.request-fare-catalog-warm": {
+      "operationSha256": "bfd988ee9c30dcd6a2aa8cabdcb4d32c87e68ff8b9401b82ee61aa281302b6ab",
+      "cases": [
+        {
+          "file": "tests/server/public-fare-query.test.ts",
+          "titles": [
+            "public fare query service",
+            "coalesces aged catalog requests and due warming while returning the cached result"
+          ],
+          "sourceSha256": "09c8fe4efc436290bfcd92cb71b621a6b08f4c76c03d971ee6654694e3f5103c",
+          "behavior": "Two aged cache hits and due warming for the same trip share one pending request; the cached object returns before the official result is persisted."
+        },
+        {
+          "file": "tests/server/public-fare-query.test.ts",
+          "titles": [
+            "public fare query service",
+            "starts due warming for a selected trip without waiting for its provider"
+          ],
+          "sourceSha256": "09c8fe4efc436290bfcd92cb71b621a6b08f4c76c03d971ee6654694e3f5103c",
+          "behavior": "Due-only dispatch starts a selected trip without waiting and persists the official result after the provider seam resolves."
+        }
+      ]
+    },
+    "job.request-fare-quote-warm": {
+      "operationSha256": "058d716b98b7d174eea0dd3c0eb4a5f3a0a9a67764fcd3bba7d3fb3402c1d223",
+      "cases": [
+        {
+          "file": "tests/server/fare-api.test.ts",
+          "titles": [
+            "anonymous fare API",
+            "returns stale and warms a quote at the freshness boundary"
+          ],
+          "sourceSha256": "bcee9cf7f30e01d3182c85ef3fb9e3de8ced73c5fef3a9ab8dd3ee067d298493",
+          "behavior": "A boundary-aged quote returns a typed stale response and starts exactly one warm for the canonical quote request."
+        }
+      ]
+    },
+    "job.initialize-wsf-seed": {
+      "operationSha256": "a846b50ec2b13bae90e7db43c6bce27981c6810d3591787857484f9a7f33edec",
+      "cases": [
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "marks WSF ready after seed hydration and never on hydrate failure"
+          ],
+          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "behavior": "The real startup wrapper calls the seed seam before marking core ready and propagates hydration failure without publishing readiness for that call."
+        }
+      ]
+    },
+    "job.push-queue-submit": {
+      "operationSha256": "2ca08f7a399f4b9001f7f6fbf2eb7a8956599fd1fa6b90ca48eb1ee6d34b73e5",
+      "cases": [
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "fails closed instead of sending when policy storage is unavailable"
+          ],
+          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
+          "behavior": "A policy store failure prevents the simulated external send."
+        },
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "rechecks the pause policy before retrying a failed provider submission"
+          ],
+          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
+          "behavior": "An initial provider failure followed by policy pause suppresses the retry and reports not submitted."
+        }
+      ]
+    }
+  }
+}

@@ -1,13 +1,35 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAuth0RedirectUri,
+  getAuth0ReturnPath,
   getLogoutMode,
   isAuth0CallbackUrl,
   isStaleAuth0CallbackError,
   loginWithAppFlow,
   logoutWithAppFlow,
 } from "../../client/lib/auth";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("getAuth0ReturnPath", () => {
+  it("restores the local redirect intent used by Ferry FYI login", () => {
+    expect(
+      getAuth0ReturnPath({
+        redirectPath: "/admin?placement=schedule--5--14&tab=ads#placement",
+      })
+    ).toBe("/admin?placement=schedule--5--14&tab=ads#placement");
+    expect(getAuth0ReturnPath({ returnTo: "/account" })).toBe("/account");
+  });
+
+  it("rejects external callback state", () => {
+    expect(
+      getAuth0ReturnPath({ redirectPath: "https://attacker.example" })
+    ).toBe("/");
+    expect(getAuth0ReturnPath({ returnTo: "//attacker.example" })).toBe("/");
+    expect(getAuth0ReturnPath({ returnTo: "/\\attacker.example" })).toBe("/");
+  });
+});
 
 describe("getLogoutMode", () => {
   // iframe precedence contract
@@ -108,7 +130,7 @@ describe("isAuth0CallbackUrl", () => {
 });
 
 describe("loginWithAppFlow", () => {
-  it("uses popup login only inside a development iframe", async () => {
+  it("uses popup login whenever the browser is framed", async () => {
     const loginWithPopup = vi.fn().mockResolvedValue(undefined);
     const loginWithRedirect = vi.fn().mockResolvedValue(undefined);
     const authorizationParams = {
@@ -117,7 +139,6 @@ describe("loginWithAppFlow", () => {
     };
 
     await loginWithAppFlow({
-      environment: "development",
       framed: true,
       loginWithPopup,
       loginWithRedirect,
@@ -138,29 +159,41 @@ describe("loginWithAppFlow", () => {
     expect(loginWithRedirect).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["development", false],
-    ["production", true],
-    ["test", true],
-  ])(
-    "uses redirect login in %s when framed is %s",
-    async (environment, framed) => {
-      const loginWithPopup = vi.fn().mockResolvedValue(undefined);
-      const loginWithRedirect = vi.fn().mockResolvedValue(undefined);
-      const options = { appState: { redirectPath: "/tickets" } };
+  it("uses redirect login outside a frame", async () => {
+    const loginWithPopup = vi.fn().mockResolvedValue(undefined);
+    const loginWithRedirect = vi.fn().mockResolvedValue(undefined);
+    const options = { appState: { redirectPath: "/tickets" } };
 
-      await loginWithAppFlow({
-        environment,
-        framed,
-        loginWithPopup,
-        loginWithRedirect,
-        options,
-      });
+    await loginWithAppFlow({
+      framed: false,
+      loginWithPopup,
+      loginWithRedirect,
+      options,
+    });
 
-      expect(loginWithRedirect).toHaveBeenCalledWith(options);
-      expect(loginWithPopup).not.toHaveBeenCalled();
-    }
-  );
+    expect(loginWithRedirect).toHaveBeenCalledWith(options);
+    expect(loginWithPopup).not.toHaveBeenCalled();
+  });
+
+  it("uses the registered client callback when no iframe override is set", async () => {
+    vi.stubEnv("AUTH0_DEV_POPUP_REDIRECT", "");
+    vi.stubEnv("AUTH0_CLIENT_REDIRECT", "https://dev.ferry.fyi/callback");
+    const loginWithPopup = vi.fn().mockResolvedValue(undefined);
+
+    await loginWithAppFlow({
+      framed: true,
+      loginWithPopup,
+      loginWithRedirect: vi.fn(),
+      options: { appState: { redirectPath: "/admin" } },
+    });
+
+    expect(loginWithPopup).toHaveBeenCalledWith({
+      authorizationParams: {
+        prompt: "login",
+        redirect_uri: "https://dev.ferry.fyi/callback",
+      },
+    });
+  });
 });
 
 describe("logoutWithAppFlow", () => {

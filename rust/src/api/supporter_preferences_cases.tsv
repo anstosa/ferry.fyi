@@ -1,0 +1,8 @@
+case	input	effect	status	x_robots_tag	trace	expected
+missing-field	missing	unused	400	noindex, noarchive	-	invalid_request
+array-body	array	unused	400	noindex, noarchive	-	invalid_request
+nonboolean-field	string	unused	400	noindex, noarchive	-	invalid_request
+enable-ads	true	updated	200	noindex, noarchive, nofollow	set:true	updated:true
+disable-ads	false	updated	200	noindex, noarchive, nofollow	set:false	updated:false
+stale-authentication	true	unauthorized	401	noindex, noarchive	set:true	unauthorized
+unexpected-failure	false	error	500	noindex, noarchive	set:false	internal_error

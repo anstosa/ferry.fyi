@@ -1,0 +1,24 @@
+case	body	cache_state	cache_age	candidate_state	provider_state	save_state	store_find_calls	provider_calls	warm_calls	save_calls	status	x_robots_tag	body_kind	envelope
+invalid-missing	missing	unused	-	unused	unused	unused	0	0	0	0	200	-	invalid-request	route
+invalid-date	invalid-date	unused	-	unused	unused	unused	0	0	0	0	200	-	invalid-request	route
+invalid-line-item-shape	wrong-item	unused	-	unused	unused	unused	0	0	0	0	200	-	invalid-request	route
+javascript-normalized-date	feb30	candidates	0	exact	unused	unused	1	0	0	0	200	-	current-cache	route
+duplicate-selection-cache-key	duplicate	candidates	0	exact	unused	unused	1	0	0	0	200	-	current-cache	route
+fresh-cache-edge	valid	candidates	21599	exact	unused	unused	1	0	0	0	200	-	current-cache	route
+stale-cache-boundary	valid	candidates	21600	exact	unused	unused	1	0	1	0	200	-	stale-cache	route
+stale-cache-edge	valid	candidates	604800	exact	unused	unused	1	0	1	0	200	-	stale-cache	route
+expired-cache-live	valid	candidates	604801	exact	quote	ok	1	1	0	1	200	-	current-provider	route
+future-cache-live	valid	candidates	-1	exact	quote	ok	1	1	0	1	200	-	current-provider	route
+cold-cache-live	valid	empty	-	unused	quote	ok	1	1	0	1	200	-	current-provider	route
+cache-read-failed	valid	error	-	unused	quote	ok	1	1	0	1	200	-	current-provider	route
+cache-save-failed	valid	empty	-	unused	quote	error	1	1	0	1	200	-	current-provider	route
+empty-selection-bypasses-cache	empty	unused	-	unused	invalid	unused	0	1	0	0	200	-	invalid-request	route
+invalid-selection-bypasses-cache	invalid-id	unused	-	unused	invalid	unused	0	1	0	0	200	-	invalid-request	route
+provider-no-fare	valid	empty	-	unused	no-fare	unused	1	1	0	0	200	-	no-fare	route
+provider-policy	valid	empty	-	unused	policy	unused	1	1	0	0	200	-	policy	route
+generation-race-no-fallback	valid	candidates	604801	exact	generation	unused	1	1	0	0	200	-	unavailable	route
+upstream-stale-fallback	valid	candidates	604801	exact	upstream	unused	2	1	0	0	200	-	stale-fallback	route
+upstream-mismatched-fallback	valid	candidates	604801	mismatch	upstream	unused	2	1	0	0	200	-	unavailable	route
+upstream-policy-rejected	valid	candidates	604801	policy-rejected	upstream	unused	2	1	0	0	200	-	unavailable	route
+upstream-fallback-read-failed	valid	error	-	unused	upstream	unused	2	1	0	0	200	-	unavailable	route
+provider-failed	valid	empty	-	unused	error	unused	1	1	0	0	500	noindex, noarchive	internal-error	error-handler

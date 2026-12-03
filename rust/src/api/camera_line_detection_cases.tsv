@@ -1,0 +1,13 @@
+case	method	path	read_state	selected_ids	read_calls	status	x_robots_tag	body_kind	envelope
+default-configured	GET	/api/cameras/line-detection	available	default25	1	200	-	detections	route
+ordered-trimmed	GET	/api/cameras/line-detection?ids=%209166%2C9164%20	available	9166,9164	1	200	-	detections	route
+duplicate-valid	GET	/api/cameras/line-detection?ids=9164,9164,9166	available	9164,9166	1	200	-	detections	route
+duplicate-invalid	GET	/api/cameras/line-detection?ids=9164,bad,bad	unused	-	0	400	-	invalid-ids	route
+disabled-camera	GET	/api/cameras/line-detection?ids=9162	unused	-	0	400	-	invalid-ids	route
+invalid-after-cap	GET	/api/cameras/line-detection?ids=C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C20,C21,C22,C23,C24,C25,bad	unused	-	0	400	-	invalid-ids	route
+configured-cap	GET	/api/cameras/line-detection?ids=C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C20,C21,C22,C23,C24,C25,C26,C27	available	capped25	1	200	-	detections	route
+array-query-defaults	GET	/api/cameras/line-detection?ids=9164&ids=9166	available	default25	1	200	-	detections	route
+cached-only-miss	GET	/api/cameras/line-detection?ids=9164	no-cache	9164	1	200	-	detections	route
+detail-query-ignored	GET	/api/cameras/line-detection?ids=9164&includeDetections=true	available	9164	1	200	-	detections	route
+cache-read-failed	GET	/api/cameras/line-detection?ids=9164	error	9164	1	500	noindex, noarchive	internal-error	error-handler
+detection-head	HEAD	/api/cameras/line-detection?ids=9164	available	9164	1	200	-	detections	route

@@ -1,0 +1,203 @@
+schema	ferry-p3-scheduler-slots-v1
+anchor	1768449600000
+source	server/server.ts	2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7
+source	server/lib/openaiCameraSchedule.ts	1bbec9021298392a6da86877aa63cee665088faa9f66b0eea057b9e2d1828046
+source	node-schedule/lib/Invocation.js	db7a47b73958e67308b0be50992e8243f7c5bf322ac43cea34693e8fb9628253
+source	sorted-array-functions/index.js	d55ef3895f7d88805d4d6eeab000bdc8d393cb55ec4784e6242a5e09cbe2b14e
+case	active-equal	-100	0
+enqueue	daily WSF route-vessel inference	600000
+slot	daily WSF route-vessel inference	600000	87000000
+enqueue	hourly fare catalog cache refresh	900000
+slot	hourly fare catalog cache refresh	900000	4500000
+enqueue	daily WSF schedule refresh	300000
+slot	daily WSF schedule refresh	300000	86700000
+enqueue	long WSF refresh	0
+slot	long WSF refresh	0	300000
+slot	long WSF refresh	300000	600000
+slot	long WSF refresh	600000	900000
+slot	long WSF refresh	900000	1200000
+slot	long WSF refresh	1200000	1500000
+enqueue	short WSF refresh	0
+slot	short WSF refresh	0	60000
+slot	short WSF refresh	60000	120000
+slot	short WSF refresh	120000	180000
+slot	short WSF refresh	180000	240000
+slot	short WSF refresh	240000	300000
+slot	short WSF refresh	300000	360000
+slot	short WSF refresh	360000	420000
+slot	short WSF refresh	420000	480000
+slot	short WSF refresh	480000	540000
+slot	short WSF refresh	540000	600000
+slot	short WSF refresh	600000	660000
+slot	short WSF refresh	660000	720000
+slot	short WSF refresh	720000	780000
+slot	short WSF refresh	780000	840000
+slot	short WSF refresh	840000	900000
+slot	short WSF refresh	900000	960000
+slot	short WSF refresh	960000	1020000
+slot	short WSF refresh	1020000	1080000
+slot	short WSF refresh	1080000	1140000
+slot	short WSF refresh	1140000	1200000
+slot	short WSF refresh	1200000	1260000
+enqueue	camera line detection refresh	30000
+slot	camera line detection refresh	30000	90000
+slot	camera line detection refresh	90000	150000
+slot	camera line detection refresh	150000	210000
+slot	camera line detection refresh	210000	270000
+slot	camera line detection refresh	270000	330000
+slot	camera line detection refresh	330000	390000
+slot	camera line detection refresh	390000	450000
+slot	camera line detection refresh	450000	510000
+slot	camera line detection refresh	510000	570000
+slot	camera line detection refresh	570000	630000
+slot	camera line detection refresh	630000	690000
+slot	camera line detection refresh	690000	750000
+slot	camera line detection refresh	750000	810000
+slot	camera line detection refresh	810000	870000
+slot	camera line detection refresh	870000	930000
+slot	camera line detection refresh	930000	990000
+slot	camera line detection refresh	990000	1050000
+slot	camera line detection refresh	1050000	1110000
+slot	camera line detection refresh	1110000	1170000
+slot	camera line detection refresh	1170000	1230000
+enqueue	OpenAI camera pipeline	0
+slot	OpenAI camera pipeline	0	300000
+slot	OpenAI camera pipeline	300000	600000
+slot	OpenAI camera pipeline	600000	900000
+slot	OpenAI camera pipeline	900000	1200000
+slot	OpenAI camera pipeline	1200000	1500000
+enqueue	daily in-memory cache purge	0
+slot	daily in-memory cache purge	0	86400000
+enqueue	daily demand event refresh	1200000
+slot	daily demand event refresh	1200000	87600000
+advance	104
+fire	daily in-memory cache purge	0	0	100
+fire	OpenAI camera pipeline	0	1	101
+fire	short WSF refresh	0	2	102
+fire	long WSF refresh	0	3	103
+end	active-equal
+case	web-equal	-100	0
+enqueue	daily WSF schedule refresh	300000
+slot	daily WSF schedule refresh	300000	86700000
+enqueue	long WSF refresh	0
+slot	long WSF refresh	0	300000
+slot	long WSF refresh	300000	600000
+slot	long WSF refresh	600000	900000
+slot	long WSF refresh	900000	1200000
+slot	long WSF refresh	1200000	1500000
+enqueue	short WSF cache refresh	0
+slot	short WSF cache refresh	0	60000
+slot	short WSF cache refresh	60000	120000
+slot	short WSF cache refresh	120000	180000
+slot	short WSF cache refresh	180000	240000
+slot	short WSF cache refresh	240000	300000
+slot	short WSF cache refresh	300000	360000
+slot	short WSF cache refresh	360000	420000
+slot	short WSF cache refresh	420000	480000
+slot	short WSF cache refresh	480000	540000
+slot	short WSF cache refresh	540000	600000
+slot	short WSF cache refresh	600000	660000
+slot	short WSF cache refresh	660000	720000
+slot	short WSF cache refresh	720000	780000
+slot	short WSF cache refresh	780000	840000
+slot	short WSF cache refresh	840000	900000
+slot	short WSF cache refresh	900000	960000
+slot	short WSF cache refresh	960000	1020000
+slot	short WSF cache refresh	1020000	1080000
+slot	short WSF cache refresh	1080000	1140000
+slot	short WSF cache refresh	1140000	1200000
+slot	short WSF cache refresh	1200000	1260000
+enqueue	daily in-memory cache purge	0
+slot	daily in-memory cache purge	0	86400000
+advance	104
+fire	daily in-memory cache purge	0	0	100
+fire	short WSF cache refresh	0	1	101
+fire	long WSF refresh	0	2	102
+end	web-equal
+case	active-forward	-100	0
+enqueue	daily WSF route-vessel inference	600000
+slot	daily WSF route-vessel inference	600000	87000000
+enqueue	hourly fare catalog cache refresh	900000
+slot	hourly fare catalog cache refresh	900000	4500000
+enqueue	daily WSF schedule refresh	300000
+slot	daily WSF schedule refresh	300000	86700000
+enqueue	long WSF refresh	0
+slot	long WSF refresh	0	300000
+slot	long WSF refresh	300000	600000
+slot	long WSF refresh	600000	900000
+slot	long WSF refresh	900000	1200000
+slot	long WSF refresh	1200000	1500000
+enqueue	short WSF refresh	0
+slot	short WSF refresh	0	60000
+slot	short WSF refresh	60000	120000
+slot	short WSF refresh	120000	180000
+slot	short WSF refresh	180000	240000
+slot	short WSF refresh	240000	300000
+slot	short WSF refresh	300000	360000
+slot	short WSF refresh	360000	420000
+slot	short WSF refresh	420000	480000
+slot	short WSF refresh	480000	540000
+slot	short WSF refresh	540000	600000
+slot	short WSF refresh	600000	660000
+slot	short WSF refresh	660000	720000
+slot	short WSF refresh	720000	780000
+slot	short WSF refresh	780000	840000
+slot	short WSF refresh	840000	900000
+slot	short WSF refresh	900000	960000
+slot	short WSF refresh	960000	1020000
+slot	short WSF refresh	1020000	1080000
+slot	short WSF refresh	1080000	1140000
+slot	short WSF refresh	1140000	1200000
+slot	short WSF refresh	1200000	1260000
+enqueue	camera line detection refresh	30000
+slot	camera line detection refresh	30000	90000
+slot	camera line detection refresh	90000	150000
+slot	camera line detection refresh	150000	210000
+slot	camera line detection refresh	210000	270000
+slot	camera line detection refresh	270000	330000
+slot	camera line detection refresh	330000	390000
+slot	camera line detection refresh	390000	450000
+slot	camera line detection refresh	450000	510000
+slot	camera line detection refresh	510000	570000
+slot	camera line detection refresh	570000	630000
+slot	camera line detection refresh	630000	690000
+slot	camera line detection refresh	690000	750000
+slot	camera line detection refresh	750000	810000
+slot	camera line detection refresh	810000	870000
+slot	camera line detection refresh	870000	930000
+slot	camera line detection refresh	930000	990000
+slot	camera line detection refresh	990000	1050000
+slot	camera line detection refresh	1050000	1110000
+slot	camera line detection refresh	1110000	1170000
+slot	camera line detection refresh	1170000	1230000
+enqueue	OpenAI camera pipeline	0
+slot	OpenAI camera pipeline	0	300000
+slot	OpenAI camera pipeline	300000	600000
+slot	OpenAI camera pipeline	600000	900000
+slot	OpenAI camera pipeline	900000	1200000
+slot	OpenAI camera pipeline	1200000	1500000
+enqueue	daily in-memory cache purge	0
+slot	daily in-memory cache purge	0	86400000
+enqueue	daily demand event refresh	1200000
+slot	daily demand event refresh	1200000	87600000
+advance	50
+jump	310000
+advance	70
+fire	daily in-memory cache purge	0	310000	100
+fire	OpenAI camera pipeline	0	310001	101
+fire	short WSF refresh	0	310002	102
+fire	long WSF refresh	0	310003	103
+fire	camera line detection refresh	30000	310004	104
+fire	short WSF refresh	60000	310005	105
+fire	camera line detection refresh	90000	310006	106
+fire	short WSF refresh	120000	310007	107
+fire	camera line detection refresh	150000	310008	108
+fire	short WSF refresh	180000	310009	109
+fire	camera line detection refresh	210000	310010	110
+fire	short WSF refresh	240000	310011	111
+fire	camera line detection refresh	270000	310012	112
+fire	short WSF refresh	300000	310013	113
+fire	long WSF refresh	300000	310014	114
+fire	OpenAI camera pipeline	300000	310015	115
+fire	daily WSF schedule refresh	300000	310016	116
+end	active-forward

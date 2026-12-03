@@ -8,6 +8,8 @@ import hashlib
 import io
 import json
 import math
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from operator import attrgetter
 
@@ -22,7 +24,12 @@ from PIL import (
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
-_FINGERPRINT_VERSION = "ferry-fyi-camera-fingerprint-v1"
+_FINGERPRINT_VERSION = "ferry-fyi-camera-fingerprint-v3-overlap-outlines"
+_MAX_PACKED_SECTIONS = 128
+_MAX_COMPONENT_RUNS = 100_000
+_MAX_PACKING_WIDTHS = 64
+_MAX_PACKING_MASK_PIXELS = 4 * MAX_IMAGE_PIXELS
+_FOREGROUND_RUN = re.compile(b"\xff+")
 
 
 # normalized annotated area
@@ -52,6 +59,7 @@ class PreparedCameraImage:
     source_height: int
     rotation_degrees: float
     lane_ids: tuple[str, ...]
+    sections: tuple[dict[str, object], ...]
 
     # response conversion
     def as_dict(self) -> dict[str, object]:
@@ -64,7 +72,19 @@ class PreparedCameraImage:
             "sourceHeight": self.source_height,
             "rotationDegrees": self.rotation_degrees,
             "laneIds": list(self.lane_ids),
+            "sections": list(self.sections),
         }
+
+
+# retain one native-scale component and its original lane membership
+@dataclass(frozen=True, kw_only=True, slots=True)
+class _PreparedSection:
+    source_bounds: tuple[int, int, int, int]
+    image: Image.Image
+    mask: Image.Image
+    lane_masks: tuple[tuple[int, Image.Image], ...]
+    rotation_degrees: float
+    crop_bounds: tuple[int, int, int, int]
 
 
 # request validation error
@@ -439,11 +459,60 @@ def _fingerprint(image: Image.Image, mask: Image.Image, areas: CameraAreas) -> s
     return digest.hexdigest()
 
 
-# preserve visible lane identity without covering or resampling target pixels
+# expose lane edges hidden inside the combined target mask
+def _lane_annotation_edges(
+    padded_lane: Image.Image,
+    padded_combined: Image.Image,
+) -> tuple[Image.Image, Image.Image]:
+    outer_edge = ImageChops.subtract(
+        padded_lane.filter(ImageFilter.MaxFilter(3)), padded_combined
+    )
+    inner_edge = ImageChops.subtract(
+        padded_lane, padded_lane.filter(ImageFilter.MinFilter(3))
+    )
+    other_target = ImageChops.subtract(padded_combined, padded_lane)
+    concealed_edge = ImageChops.multiply(
+        inner_edge, other_target.filter(ImageFilter.MaxFilter(3))
+    )
+    outer_neighborhood = outer_edge.filter(ImageFilter.MaxFilter(3))
+    concealed_edge = ImageChops.subtract(concealed_edge, outer_neighborhood)
+    return ImageChops.lighter(outer_edge, concealed_edge), outer_edge
+
+
+# select one deterministic color stripe from coincident edge pixels
+def _coincident_edge_stripe(
+    overlap: Image.Image,
+    prior_edge_counts: Image.Image,
+) -> Image.Image:
+    stripe = Image.new("L", overlap.size, color=0)
+    draw = ImageDraw.Draw(stripe)
+    pixels = overlap.tobytes()
+    counts = prior_edge_counts.load()
+    positions: dict[int, int] = {}
+    # cycle colors across actual edge pixels regardless of line direction
+    for y in range(overlap.height):
+        offset = y * overlap.width
+        # visit only foreground runs in the sparse boundary mask
+        for match in _FOREGROUND_RUN.finditer(
+            pixels, offset, offset + overlap.width
+        ):
+            left, right = match.start() - offset, match.end() - offset
+            # retain a local slot among colors already sharing each pixel
+            for x in range(left, right):
+                prior_count = counts[x, y]
+                position = positions.get(prior_count, 0)
+                # incremental slots preserve every earlier exact-match color
+                if position % (prior_count + 1) == prior_count:
+                    draw.point((x, y), fill=255)
+                positions[prior_count] = position + 1
+    return stripe
+
+
+# preserve lane identity with only minimal native boundary ink
 def _annotate_lanes(
     image: Image.Image,
     combined_mask: Image.Image,
-    lane_masks: list[Image.Image],
+    lane_masks: Iterable[Image.Image],
     areas: tuple[CameraArea, ...],
 ) -> tuple[Image.Image, list[dict[str, object]]]:
     panel_size = (image.width + 2, image.height + 2)
@@ -459,6 +528,8 @@ def _annotate_lanes(
     annotations: list[dict[str, object]] = []
     legend_labels: list[str] = []
     needs_coordinates = False
+    painted_edges = Image.new("L", panel_size, color=0)
+    edge_counts = Image.new("L", panel_size, color=0)
     # reserve a unique outline and legend color for every supplied section
     for index, (area, lane_mask) in enumerate(zip(areas, lane_masks, strict=True)):
         padded_lane = Image.new("L", panel_size, color=0)
@@ -471,14 +542,25 @@ def _annotate_lanes(
             round(channel * 255)
             for channel in colorsys.hsv_to_rgb(index / len(areas), 0.75, 1)
         )
-        outer_edge = ImageChops.subtract(
-            padded_lane.filter(ImageFilter.MaxFilter(3)), padded_combined
+        annotation_edge, outer_edge = _lane_annotation_edges(
+            padded_lane, padded_combined
         )
-        panel.paste(Image.new("RGB", panel_size, color=color), mask=outer_edge)
+        unique_edge = ImageChops.subtract(annotation_edge, painted_edges)
+        panel.paste(Image.new("RGB", panel_size, color=color), mask=unique_edge)
+        coincident_edge = ImageChops.multiply(annotation_edge, painted_edges)
+        visible_edge = unique_edge.getbbox() is not None
+        # alternate colors when lane boundaries occupy the same native pixels
+        if coincident_edge.getbbox() is not None:
+            stripe = _coincident_edge_stripe(coincident_edge, edge_counts)
+            panel.paste(Image.new("RGB", panel_size, color=color), mask=stripe)
+            visible_edge = visible_edge or stripe.getbbox() is not None
+        painted_edges = ImageChops.lighter(painted_edges, annotation_edge)
+        edge_increment = annotation_edge.point(lambda value: 1 if value else 0)
+        edge_counts = ImageChops.add(edge_counts, edge_increment)
         marker = str(index + 1)
         legend_label = marker
         # interior or overlapping sections need an explicit positional fallback
-        if outer_edge.getbbox() is None:
+        if outer_edge.getbbox() is None or not visible_edge:
             legend_label += " [" + ",".join(str(value) for value in lane_bbox) + "]"
             needs_coordinates = True
         legend_labels.append(legend_label)
@@ -534,6 +616,7 @@ def _encode_png(
     camera_id: str,
     annotations: list[dict[str, object]],
     rotation_degrees: float,
+    sections: tuple[dict[str, object], ...],
 ) -> str:
     metadata = PngImagePlugin.PngInfo()
     metadata.add_text("cameraId", camera_id)
@@ -542,6 +625,8 @@ def _encode_png(
         json.dumps(annotations, separators=(",", ":"), ensure_ascii=True),
     )
     metadata.add_text("rotationDegrees", str(rotation_degrees))
+    metadata.add_text("layoutVersion", "independent-sections-v1")
+    metadata.add_text("sections", json.dumps(sections, separators=(",", ":")))
     buffer = io.BytesIO()
     image.save(buffer, format="PNG", pnginfo=metadata, optimize=True)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -559,6 +644,306 @@ def _rotate_crop_mask(
         expand=True,
         fillcolor=0,
     ).crop(crop_bbox)
+
+
+# discover eight-connected pixel spans without retaining one object per pixel
+def _connected_sections(
+    mask: Image.Image,
+) -> list[tuple[tuple[int, int, int, int], list[tuple[int, int, int]]]] | None:
+    pixels = mask.tobytes()
+    parents: list[int] = []
+    runs: list[tuple[int, int, int, int]] = []
+    previous: list[tuple[int, int, int]] = []
+
+    # collapse equivalent run labels with deterministic path compression
+    def root(label: int) -> int:
+        # follow only parent labels created by this scan
+        while parents[label] != label:
+            parents[label] = parents[parents[label]]
+            label = parents[label]
+        return label
+
+    # connect neighboring spans including diagonal pixel contact
+    for y in range(mask.height):
+        current: list[tuple[int, int, int]] = []
+        offset = y * mask.width
+        previous_index = 0
+        # scan binary foreground runs in native code
+        for match in _FOREGROUND_RUN.finditer(pixels, offset, offset + mask.width):
+            left, right = match.start() - offset, match.end() - offset
+            # discard rows that end before diagonal adjacency is possible
+            while previous_index < len(previous) and previous[previous_index][1] < left:
+                previous_index += 1
+            label = len(parents)
+            parents.append(label)
+            neighbor = previous_index
+            # union every connected span in the preceding row
+            while neighbor < len(previous) and previous[neighbor][0] <= right:
+                parent = root(previous[neighbor][2])
+                current_root = root(label)
+                parents[max(parent, current_root)] = min(parent, current_root)
+                neighbor += 1
+            current.append((left, right, label))
+            runs.append((y, left, right, label))
+            # retain the common crop for pathological fragmentation
+            if len(runs) > _MAX_COMPONENT_RUNS:
+                return None
+        previous = current
+    groups: dict[int, list[tuple[int, int, int]]] = {}
+    # resolve merged labels only after all rows have been visited
+    for y, left, right, label in runs:
+        groups.setdefault(root(label), []).append((y, left, right))
+    # bound optimization without rejecting a previously supported source
+    if len(groups) > _MAX_PACKED_SECTIONS:
+        return None
+    components = []
+    # retain source bounds and spans in stable source order
+    for spans in groups.values():
+        bounds = (
+            min(left for _, left, _ in spans),
+            spans[0][0],
+            max(right for _, _, right in spans),
+            spans[-1][0] + 1,
+        )
+        components.append((bounds, spans))
+    return sorted(components, key=lambda item: (item[0][1], item[0][0], item[0]))
+
+
+# apply an identical crop and native-scale rotation to pixels and identity masks
+def _prepare_section(
+    image: Image.Image,
+    mask: Image.Image,
+    lane_masks: tuple[tuple[int, Image.Image], ...],
+    source_bounds: tuple[int, int, int, int],
+) -> _PreparedSection:
+    rotation, bounds = _minimum_area_rotation(mask)
+    masked = Image.new("RGB", image.size, color="black")
+    masked.paste(image, mask=mask)
+    rotated = masked.rotate(
+        rotation, resample=Image.Resampling.BICUBIC, expand=True, fillcolor="black"
+    ).crop(bounds)
+    rotated_mask = _rotate_crop_mask(mask, rotation, bounds)
+    prepared = Image.new("RGB", rotated.size, color="black")
+    prepared.paste(rotated, mask=rotated_mask)
+    return _PreparedSection(
+        source_bounds=source_bounds,
+        image=prepared,
+        mask=rotated_mask,
+        lane_masks=tuple(
+            (index, _rotate_crop_mask(lane_mask, rotation, bounds))
+            for index, lane_mask in lane_masks
+        ),
+        rotation_degrees=rotation,
+        crop_bounds=bounds,
+    )
+
+
+# independently prepare connected regions while preserving split lane identities
+def _prepare_disconnected_sections(
+    image: Image.Image,
+    components: list[tuple[tuple[int, int, int, int], list[tuple[int, int, int]]]],
+    lane_masks: list[Image.Image],
+) -> list[_PreparedSection] | None:
+    work = sum(
+        (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) for bounds, _ in components
+    )
+    # bound aggregate lane intersections before allocating any component fragments
+    if work * len(lane_masks) > _MAX_PACKING_MASK_PIXELS:
+        return None
+    sections = []
+    allocated_pixels = 0
+    # prepare only bounded component rectangles
+    for bounds, spans in components:
+        left, top, right, bottom = bounds
+        allocated_pixels += (right - left) * (bottom - top)
+        # interlocking components may amplify rectangular working memory
+        if allocated_pixels > MAX_IMAGE_PIXELS:
+            return None
+        mask = Image.new("L", (right - left, bottom - top), color=0)
+        draw = ImageDraw.Draw(mask)
+        # reconstruct only the connected foreground inside this source rectangle
+        for y, start, end in spans:
+            draw.line((start - left, y - top, end - left - 1, y - top), fill=255)
+        fragments = []
+        # intersect each original lane with this component before any rotation
+        for index, lane_mask in enumerate(lane_masks):
+            fragment = ImageChops.multiply(lane_mask.crop(bounds), mask)
+            # omit lanes with no pixels in this connected region
+            if fragment.getbbox() is not None:
+                fragments.append((index, fragment))
+        sections.append(
+            _prepare_section(image.crop(bounds), mask, tuple(fragments), bounds)
+        )
+    return sections
+
+
+# pack native rectangles into deterministic shelves with lossless quarter turns
+def _section_layout(
+    sections: list[_PreparedSection],
+) -> tuple[tuple[int, int], list[tuple[int, int, bool]]] | None:
+    rectangles = [
+        (section.image.width + 2, section.image.height + 2) for section in sections
+    ]
+    minimum_width = max(min(size) for size in rectangles)
+    total_area = sum(width * height for width, height in rectangles)
+    widths = {minimum_width}
+    cumulative = 0
+    # include natural shelf breaks and both orientations
+    for width, height in sorted(rectangles, reverse=True):
+        widths.update((width, height))
+        cumulative += max(width, height)
+        widths.add(cumulative)
+    # explore compact and elongated canvases without an unbounded search
+    for factor in (0.5, 0.75, 1, 1.25, 1.5, 2):
+        widths.add(math.ceil(math.sqrt(total_area) * factor))
+    candidates = sorted(width for width in widths if minimum_width <= width <= 19_998)
+    # evenly sample overly large candidate inventories
+    if len(candidates) > _MAX_PACKING_WIDTHS:
+        candidates = [
+            candidates[index * (len(candidates) - 1) // (_MAX_PACKING_WIDTHS - 1)]
+            for index in range(_MAX_PACKING_WIDTHS)
+        ]
+    orders = [
+        sorted(
+            range(len(sections)),
+            key=lambda index: (
+                -max(rectangles[index]),
+                -math.prod(rectangles[index]),
+                index,
+            ),
+        ),
+        sorted(
+            range(len(sections)),
+            key=lambda index: (
+                -math.prod(rectangles[index]),
+                -max(rectangles[index]),
+                index,
+            ),
+        ),
+    ]
+    best = None
+    # measure both native rectangle orders at every bounded shelf width
+    for order in orders:
+        # candidate widths change shelf grouping but never pixel scale
+        for width_limit in candidates:
+            shelves: list[list[int]] = []
+            placements = [(0, 0, False)] * len(sections)
+            width_used = 0
+            height_used = 0
+            # place each component without overlapping another component rectangle
+            for index in order:
+                width, height = rectangles[index]
+                choices = []
+                # consider both orientations on each existing shelf
+                for shelf_index, (_, shelf_height, used) in enumerate(shelves):
+                    # transpose choices preserve every source pixel
+                    for rotated, (tile_width, tile_height) in enumerate(
+                        ((width, height), (height, width))
+                    ):
+                        # fit only inside an existing free shelf extent
+                        if (
+                            tile_height <= shelf_height
+                            and used + tile_width <= width_limit
+                        ):
+                            choices.append(
+                                (
+                                    shelf_height - tile_height,
+                                    width_limit - used - tile_width,
+                                    shelf_index,
+                                    bool(rotated),
+                                    tile_width,
+                                    tile_height,
+                                )
+                            )
+                # use the tightest existing shelf before allocating another row
+                if choices:
+                    _, _, shelf_index, rotated, tile_width, tile_height = min(choices)
+                    y, _, used = shelves[shelf_index]
+                    x = used
+                    shelves[shelf_index][2] += tile_width
+                else:
+                    orientations = [
+                        (tile_height, tile_width, bool(rotated))
+                        for rotated, (tile_width, tile_height) in enumerate(
+                            ((width, height), (height, width))
+                        )
+                        if tile_width <= width_limit
+                    ]
+                    tile_height, tile_width, rotated = min(orientations)
+                    x, y = 0, height_used
+                    shelves.append([y, tile_height, tile_width])
+                    height_used += tile_height
+                placements[index] = (x + 1, y + 1, rotated)
+                width_used = max(width_used, x + tile_width)
+            # reject allocation amplification before creating any packed canvas
+            if (
+                width_used * height_used > MAX_IMAGE_PIXELS
+                or max(width_used, height_used) > 19_998
+            ):
+                continue
+            score = (
+                width_used * height_used,
+                max(width_used, height_used),
+                height_used,
+                width_used,
+                placements,
+            )
+            # retain deterministic minimum-area shelf layout
+            if best is None or score < best[0]:
+                best = (score, (width_used, height_used), placements)
+    return None if best is None else (best[1], best[2])
+
+
+# reconstruct one packed lane panel with non-overlapping component gutters
+def _pack_sections(
+    sections: list[_PreparedSection], areas: tuple[CameraArea, ...]
+) -> tuple[Image.Image, list[dict[str, object]], tuple[dict[str, object], ...]] | None:
+    layout = _section_layout(sections)
+    # retain the common crop if no bounded native-scale layout fits
+    if layout is None:
+        return None
+    size, placements = layout
+    # bound the complete packed lane-mask inventory before allocating the canvas
+    if math.prod(size) * len(areas) > _MAX_PACKING_MASK_PIXELS:
+        return None
+    image = Image.new("RGB", size, color="black")
+    mask = Image.new("L", size, color=0)
+    lane_masks = [Image.new("L", size, color=0) for _ in areas]
+    transforms = []
+    # preserve source ordering independently from size-sorted rectangle placement
+    for section, (x, y, transposed) in zip(sections, placements, strict=True):
+        tile_image, tile_mask = section.image, section.mask
+        fragments = section.lane_masks
+        # apply only a lossless quarter turn after the independent native rotation
+        if transposed:
+            tile_image = tile_image.transpose(Image.Transpose.ROTATE_90)
+            tile_mask = tile_mask.transpose(Image.Transpose.ROTATE_90)
+            fragments = tuple(
+                (index, fragment.transpose(Image.Transpose.ROTATE_90))
+                for index, fragment in fragments
+            )
+        image.paste(tile_image, (x, y))
+        mask.paste(tile_mask, (x, y))
+        # component rectangles never overlap so existing lane fragments stay intact
+        for index, fragment in fragments:
+            lane_masks[index].paste(fragment, (x, y))
+        transforms.append(
+            {
+                "sourceBounds": section.source_bounds,
+                "packedBounds": (
+                    x + 1,
+                    y + 1,
+                    x + tile_image.width + 1,
+                    y + tile_image.height + 1,
+                ),
+                "rotationDegrees": round(
+                    section.rotation_degrees + (90 if transposed else 0), 6
+                ),
+                "laneIds": [areas[index].area_id for index, _ in fragments],
+            }
+        )
+    annotated, annotations = _annotate_lanes(image, mask, lane_masks, areas)
+    return annotated, annotations, tuple(transforms)
 
 
 # prepare one camera image request
@@ -584,38 +969,65 @@ def prepare_camera_request(
     if combined_mask.getbbox() is None:
         raise CameraPreparationError("allowed areas select no source pixels")
     fingerprint = _fingerprint(image, combined_mask, areas)
-    rotation_degrees, crop_bbox = _minimum_area_rotation(combined_mask)
-    masked_source = Image.new("RGB", image.size, color="black")
-    masked_source.paste(image, mask=combined_mask)
-    rotated_image = masked_source.rotate(
-        rotation_degrees,
-        resample=Image.Resampling.BICUBIC,
-        expand=True,
-        fillcolor="black",
-    )
-    rotated_combined_mask = _rotate_crop_mask(
-        combined_mask, rotation_degrees, crop_bbox
-    )
-    prepared_image = Image.new("RGB", rotated_combined_mask.size, color="black")
-    prepared_image.paste(rotated_image.crop(crop_bbox), mask=rotated_combined_mask)
-    rotated_lane_masks: list[Image.Image] = []
-    # lane-mask transformation
-    for area in areas.allowed:
-        lane_mask = _render_area_mask(image.size, (area,), areas.excluded)
-        rotated_lane_masks.append(
-            _rotate_crop_mask(lane_mask, rotation_degrees, crop_bbox)
-        )
+    common = _prepare_section(image, combined_mask, (), (0, 0, *image.size))
+    rotation_degrees = common.rotation_degrees
     prepared_image, annotations = _annotate_lanes(
-        prepared_image,
-        rotated_combined_mask,
-        rotated_lane_masks,
+        common.image,
+        common.mask,
+        # common-crop fallback streams lane masks instead of retaining one per lane
+        (
+            _rotate_crop_mask(
+                _render_area_mask(image.size, (area,), areas.excluded),
+                common.rotation_degrees,
+                common.crop_bounds,
+            )
+            for area in areas.allowed
+        ),
         areas.allowed,
     )
+    sections = (
+        {
+            "sourceBounds": common.source_bounds,
+            "packedBounds": (1, 1, common.image.width + 1, common.image.height + 1),
+            "rotationDegrees": round(rotation_degrees, 6),
+            "laneIds": [area.area_id for area in areas.allowed],
+        },
+    )
+    del common
+    components = _connected_sections(combined_mask)
+    # retain legacy geometry for connected masks or bounded optimization fallbacks
+    if (
+        components is not None
+        and len(components) > 1
+        and image.width * image.height * len(areas.allowed) <= _MAX_PACKING_MASK_PIXELS
+    ):
+        lane_masks = [
+            _render_area_mask(image.size, (area,), areas.excluded)
+            for area in areas.allowed
+        ]
+        disconnected = _prepare_disconnected_sections(image, components, lane_masks)
+        packed = None
+        # fragmented masks may exceed the rectangular working-memory budget
+        if disconnected is not None:
+            try:
+                packed = _pack_sections(disconnected, areas.allowed)
+            except CameraPreparationError:
+                # never reject an otherwise valid common crop for optional packing
+                packed = None
+        # legend and outline gutters must be included in the actual size saving
+        if (
+            packed is not None
+            and packed[0].width * packed[0].height
+            < prepared_image.width * prepared_image.height
+        ):
+            prepared_image, annotations, sections = packed
+            rotation_degrees = 0.0
     image_base64 = _encode_png(
         prepared_image,
         camera_id,
         annotations,
         round(rotation_degrees, 6),
+        sections,
     )
     return PreparedCameraImage(
         image_base64=image_base64,
@@ -627,4 +1039,5 @@ def prepare_camera_request(
         rotation_degrees=round(rotation_degrees, 6),
         # stable lane order
         lane_ids=tuple(area.area_id for area in areas.allowed),
+        sections=sections,
     )

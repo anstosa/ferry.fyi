@@ -36,6 +36,8 @@ import { Terms } from "~/views/Terms";
 import { TicketsPublicPage } from "~/views/TicketsPublicContent";
 import { Today } from "~/views/Today";
 
+import { preloadRouteView } from "./views/routeTabChunks";
+
 const loadAdmin = () =>
   import("~/views/Admin").then(({ Admin }) => ({ default: Admin }));
 const Admin = lazy(loadAdmin);
@@ -90,7 +92,8 @@ export const preloadBrowserRoute = async (
     await loadHome();
     return;
   }
-  if (pathname === "/today") {
+  // do not fetch ferry route chunks for the dedicated Auth0 callback
+  if (pathname === "/today" || pathname === "/callback") {
     return;
   }
   if (pathname === "/tickets") {
@@ -156,8 +159,8 @@ export const preloadBrowserRoute = async (
       pathname
     )
   ) {
-    const route = await import("~/views/Route");
-    await route.preloadRouteView(pathname);
+    // fetching the selected tab does not depend on evaluating the route shell
+    await Promise.all([loadRoute(), preloadRouteView(pathname)]);
   }
 };
 

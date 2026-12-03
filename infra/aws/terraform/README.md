@@ -7,7 +7,7 @@ It is intentionally small and reviewable: no third-party Terraform modules, no N
 
 - ECR repositories for the app image and detector image.
 - VPC with two public subnets, two reserved private app subnets, two private DB subnets, an internet gateway, a free S3 gateway endpoint, and no NAT gateway.
-- Optional public ALB with `/readyz` target-group checks on container port `4040`; ECS container liveness remains `/healthz`.
+- Optional public ALB with `/readyz` target-group checks on container port `4040`; the default Node ECS container check remains `/healthz`.
 - ACM DNS-validated certificate outputs for manual Cloudflare records.
 - ECS Fargate cluster without paid Container Insights, a singleton ARM64 web service, and an always-on x86 detector service.
 - Web task env: `PROCESS_ROLE=web`, `RUN_SCHEDULER=true`, and `CAR_DETECTION_ENDPOINT` pointing at private Cloud Map service discovery. The web process owns route notifications and recurring refresh jobs.
@@ -88,6 +88,66 @@ old task revision may be unsafe after a migration. Use the deployment workflow's
 captured task definitions, image digests, and migration-file range for a
 compatibility review before operator recovery.
 
+## Passive Rust candidate wiring
+
+`enable_rust_candidate_readiness` defaults to `false`. The default task
+definition therefore retains the existing Node `/healthz` health command and
+the `cloudflared` sidecar continues to wait for the web container's `HEALTHY`
+state.
+
+With that explicit opt-in, Terraform tells the candidate to start with
+`RUN_SCHEDULER=false`. It rejects an ALB or missing Cloudflare sidecar for
+this loopback-only image. The default legacy Node setting stays unchanged.
+The separate `rust-runtime` Docker target builds an optimized binary against
+the renderer's Debian family. Supply the reviewed public RDS CA bundle as a
+BuildKit secret named `rds_ca_bundle`; it is installed as trust material, not
+used as a credential. Pass the reviewed bundle's public digest as build
+argument `RDS_CA_BUNDLE_SHA256`; a mismatch stops the build. The regular
+deploy workflow still builds the legacy
+default target and does not select or deploy this image.
+
+A future, separately approved Rust candidate image may set the variable to
+`true` only when that immutable image contains `/app/bin/ferry-server`. The ECS
+health command then becomes the direct exec-form probe:
+
+```text
+CMD /app/bin/ferry-server --probe-ready 127.0.0.1:4040
+```
+
+This repository wiring is local candidate preparation only. It does not select
+a Rust image, enable scheduler ownership, satisfy the cold-cutover runbook, or
+authorize a plan, apply, task-definition registration, or deployment. Do not
+enable it in a tfvars file or production workspace until the candidate artifact,
+passive-readiness rehearsal, and production change have separate approval.
+
+`protected_app_release_commit` protects only images carrying the matching
+ECR tag prefix; Terraform does not add tags. Before applying a non-null pin
+during an approved release, resolve the exact candidate, migration, and
+rollback digests from the release packet. Use the
+[ECR retag procedure](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-retag.html)
+to attach `protected-release-<commit>-candidate`,
+`protected-release-<commit>-migration`, and `protected-release-<commit>-rollback`
+to those digests, fetching each manifest by digest rather than by `latest`.
+Use `aws ecr describe-images` to read each tag back and compare its digest
+with the release packet. If any tag or digest does not match, stop before
+applying the policy or proceeding with the release. Check an ECR lifecycle
+preview against the proposed policy before applying it; none of those images
+should expire.
+
+The general count is increased by two so staging the Rust and migration
+images does not shrink the previous retention window. Use digest-pinned task
+definitions regardless of tags. Remove or rotate the prefix only after the
+approved rollback window closes and a lifecycle preview confirms which images
+would then become eligible for expiration.
+
+Set `rust_scheduler_alarm_topic_arn` before enabling scheduler ownership so
+the fault metric and alarm can be verified independently. If they already exist
+from an approved production preflight, adopt the exact resources into the
+correct Terraform state before applying. Require a delivery test to a
+confirmed on-call destination; a test message received only by an automated
+subscriber does not prove someone is paged. For the edge maintenance control,
+see [Cloudflare maintenance admission](../../cloudflare/README.md).
+
 ## RDS notes
 
 PostgreSQL `17.9` is the default because read-only G003 evidence confirmed it is available in `us-west-2` with the `postgres17` parameter family.
@@ -100,14 +160,21 @@ aws rds describe-db-engine-versions \
   --engine-version 17.9
 ```
 
-`rds_deletion_protection` defaults to `false` to allow initial create iteration, but set it to `true` before cutover.
+`rds_deletion_protection` defaults to `true`. Keep it enabled in production;
+changing it to `false` requires a separately approved database teardown.
 
 ## GitHub OIDC
 
 The trust policy uses `StringEquals` for both:
 
 - `token.actions.githubusercontent.com:aud = sts.amazonaws.com`
-- `token.actions.githubusercontent.com:sub = repo:anstosa/ferry.fyi:ref:refs/heads/production`
+- `token.actions.githubusercontent.com:sub = repo:anstosa@568242/ferry.fyi@187942173:ref:refs/heads/production`
+
+This repository uses GitHub's immutable OIDC subjects. Verify the actual prefix
+with `gh api repos/anstosa/ferry.fyi/actions/oidc/customization/sub` and keep
+`github_repository` equal to the reported `sub_claim_prefix` after `repo:`.
+Replace any old name-only `github_repository` override before planning; do not
+allow both formats or broaden trust to other branches to recover a deployment.
 
 The identity policy has no `Principal` and is scoped to the ECR repository, ECS services, and ECS task roles except for AWS-required wildcard actions such as ECR auth token and ECS task-definition registration.
 
@@ -143,11 +210,13 @@ Use the CloudFront HTTPS URLs in release JSON; do not expose S3 object URLs. Bun
 ## GitHub Actions deployment variables
 
 The production deployment workflow is `.github/workflows/deploy-aws.yml`.
-It runs only from the `production` branch or manual `workflow_dispatch`, assumes the `github_deploy_role_arn` role through OIDC, pushes immutable image tags to the app and detector ECR repositories, runs `yarn db:migrate` as a one-off ECS task, then updates the web and detector services.
+It runs only from the `production` branch or manual `workflow_dispatch`, assumes the branch-scoped deployment role through OIDC, requires both native Rust retests and application checks, and publishes explicit ARM64 `rust-runtime` and standalone migration images. ECS receives immutable digests, never the Dockerfile's default Node target or a latest tag.
 
-The workflow builds the application image for ARM64 and the CPU-only detector image for x86_64 from `detector-runtime` by default, using `detector-runtime/Dockerfile`. The detector runtime listens on `detector_container_port`, which defaults to `8000`, and accepts the web service's raw image POST contract.
+The workflow clones the task definition actually serving production, retaining the native readiness check, tunnel dependency, existing scheduler command and acknowledgements. The migration runs in its own `-web-migration` family with only the database secret. It records recovery evidence, requires a clean old-owner stop at desired count zero, and starts the new Rust revision without automatic rollback. The workflow verifies the new task's digest, scheduler activation in its own log stream, the exact public release SHA and semantic contracts before OTA publication.
 
-Configure these non-secret GitHub variables at the repository or organization level before enabling the workflow. Do not set `environment: production` on this workflow for the current branch-scoped trust because that changes the GitHub OIDC `sub` claim. If a GitHub Environment is added later, change the IAM `sub` condition to `repo:anstosa/ferry.fyi:environment:production` and enforce branch restrictions in the Environment settings:
+Changes to the migration sources or detector runtime relative to the serving release intentionally stop the automated rollout before service mutation. Use a separately qualified compatibility rollout for those changes. The detector service is otherwise left untouched. See [Rust backend cutover](../../../docs/rust-backend-cutover.md) for incident and reconciliation procedures.
+
+Configure these non-secret GitHub variables at the repository or organization level before enabling the workflow. Do not set `environment: production` on this workflow for the current branch-scoped trust because that changes the GitHub OIDC `sub` claim. If a GitHub Environment is added later, change the IAM `sub` condition to `repo:anstosa@568242/ferry.fyi@187942173:environment:production` and enforce branch restrictions in the Environment settings:
 
 | Variable | Source |
 | --- | --- |

@@ -15,6 +15,7 @@ export const adminConfirmationActions = [
   "publish-announcement",
   "end-ad-campaign",
   "reset-leaderboard-profile",
+  "reset-camera-ai-history",
   "resume-notifications",
   "revoke-ad-report-share",
   "run-operation",

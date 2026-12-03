@@ -1,0 +1,11 @@
+default	GET	/robots.txt	-	-
+valid-empty	GET	/robots.txt	allow	~
+sorted-dedup	GET	/robots.txt?source=fixture	allow	/logout|/admin|/ios|/callback|/account|/leaderboards/settings|/login|/admin
+ai-disabled	GET	/robots.txt	disallow	/login|/admin|/login
+invalid-mode	GET	/robots.txt	blocked	/admin
+invalid-path	GET	/robots.txt	disallow	/admin|/test
+not-string	GET	/robots.txt	disallow	/admin|!
+not-array	GET	/robots.txt	disallow	-
+head	HEAD	/robots.txt	disallow	/account
+case-alias	GET	/ROBOTS.TXT/	allow	/admin
+head-query	HEAD	/robots.txt?source=fixture	allow	~

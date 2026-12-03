@@ -1,0 +1,32 @@
+{
+  "caseId": "supporter-reconcile-stale-token-rejection-v1",
+  "database": "disposable PostgreSQL 16",
+  "effectId": "effect.db.supporter-commit",
+  "executionStatus": "planned-runtime-validation",
+  "preconditions": [
+    "create one supporter customer and one requested reconcile generation",
+    "runner A claims the generation and pauses after the provider read",
+    "expire runner A's lease using database time",
+    "runner B claims the same requested generation with a different lease token"
+  ],
+  "steps": [
+    "allow runner B to commit a distinct provider projection",
+    "resume runner A with its stale lease token and claimed generation"
+  ],
+  "assertions": [
+    "runner A commit returns false",
+    "runner B subscription and entitlement projection remains unchanged",
+    "completed generation and runtime projection generation are not advanced by runner A",
+    "a stale failure update cannot clear runner B's lease token"
+  ],
+  "sourcePredicate": {
+    "path": "server/lib/supporter.ts",
+    "symbol": "commitSupporterReconcile",
+    "requiredChecks": [
+      "work.leaseToken !== leaseToken",
+      "work.claimedGeneration !== generation"
+    ]
+  },
+  "runtimeAuthority": "p2/runtime/P2-RUNTIME-VALIDATION-PROPOSAL.md",
+  "warning": "scenario definition only; no database execution is claimed by the static inventory"
+}

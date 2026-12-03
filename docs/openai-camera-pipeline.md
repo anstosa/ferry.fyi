@@ -13,13 +13,13 @@ endpoint is available. This endpoint reuses Pillow but never runs YOLO.
 
 The following server-only environment variables are required:
 
-| Variable                              | Meaning                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| `OPENAI_CAMERA_ENABLED`               | Must be exactly `true` to run inference; defaults disabled.               |
-| `OPENAI_CAMERA_API_KEY`               | Dedicated camera key; never falls back to `OPENAI_API_KEY`.               |
-| `OPENAI_CAMERA_MODEL`                 | Explicit model/candidate chosen for later benchmarking; no default.       |
-| `OPENAI_CAMERA_PREPROCESSOR_ENDPOINT` | Private `/prepare` URL, e.g. `http://detector:8000/prepare` in Compose.   |
-| `OPENAI_CAMERA_IMAGE_DETAIL`          | `auto` by default; `low`, `high`, and `original` depend on model support. |
+| Variable                              | Meaning                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_CAMERA_ENABLED`               | Must be exactly `true` for automatic scheduling; defaults disabled. Manual owner diagnostics do not require it. |
+| `OPENAI_CAMERA_API_KEY`               | Dedicated camera key; never falls back to `OPENAI_API_KEY`.                                                     |
+| `OPENAI_CAMERA_MODEL`                 | Explicit model/candidate chosen for later benchmarking; no default.                                             |
+| `OPENAI_CAMERA_PREPROCESSOR_ENDPOINT` | Private `/prepare` URL, e.g. `http://detector:8000/prepare` in Compose.                                         |
+| `OPENAI_CAMERA_IMAGE_DETAIL`          | `auto` by default; `low`, `high`, and `original` depend on model support.                                       |
 
 Provision keys outside Git. Changing configuration does not enable public
 rollout. Model-selection benchmarks, live activation, and production deployment
@@ -44,6 +44,10 @@ does not warm this pipeline with an off-tick startup inference.
 
 ## Sampling and search
 
+- Production and diagnostic runs require each camera's `reviewed` flag to be
+  exactly `true`. Unreviewed cameras are excluded before image preparation,
+  classification reuse, and queue-tail searches; old history remains available
+  but cannot reactivate them. Editor crop previews remain available for review.
 - Each camera can be submitted at most once per clock slot, not once per rolling
   300 seconds. A 10:01 follow-up is eligible again at 10:05, but not at 10:04.
 - One initial prompt groups the selected changed images across terminals.
@@ -67,14 +71,30 @@ does not warm this pipeline with an off-tick startup inference.
 
 ## Image preparation and results
 
-The processor validates the annotated source dimensions, masks target/excluded
-polygons, and selects a minimum-area native-scale rotated crop. It never
-downsamples. Unique-color outer outlines and a compact non-target numeric legend identify
-every ordered section without painting over countable pixels. A one-pixel
-black perimeter keeps edge outlines visible; interior sections without visible
-outlines include native pixel bounds in the legend. The annotation gutter may
+The processor validates the annotated source dimensions and masks target/excluded
+polygons. It individually crops and rotates disconnected effective regions at
+native scale, then rectangle-packs them with optional lossless quarter turns and
+two-pixel gutters. Touching/overlapping lanes stay together; exclusions can split
+one lane across several packed regions without duplicating its classification.
+A deterministic bounded search selects a packed layout only if the final
+annotated image has less pixel area than the common rotated crop. Connected
+masks, non-improving layouts, and excessive fragmentation retain the common crop.
+It never downsamples. Unique-color outlines and a compact non-target numeric legend identify
+every ordered section. Outer outlines stay outside the target mask where possible.
+Shared or nested boundaries hidden by another lane use only one pixel of native
+boundary ink, and coincident outlines alternate colors rather than hiding an
+earlier lane. Lane interiors are never filled or shaded. A one-pixel black
+perimeter keeps outer edges visible; interior sections also include native pixel
+bounds in the legend. The annotation gutter may
 increase dimensions beyond the minimum-area lane crop, but never rescales it. Non-right-angle rotation
 uses interpolation, not scaling.
+
+Preview and history expose each region's original source bounds, packed output
+bounds, lane IDs, and independent rotation. Top-level rotation is zero for a
+packed composite, not a claim that every section is unrotated. The prompt tells
+the model that artificial gutters are not vehicle gaps, empty lane length, or
+passing evidence. Colored boundary ink is likewise not occupancy or passing
+evidence. The preprocessing and prompt versions invalidate old cached classifications.
 
 Canonical decoded countable-pixel fingerprints ignore outside-lane changes,
 annotation ink, and image metadata. Unchanged lane content can reuse the prior
@@ -103,6 +123,47 @@ round claim and fenced saves prevent replay across restarts and stale owners.
 Raw frames and the dedicated key are not stored there. A timed-out request can
 still have incurred provider cost; reservations prevent automatic replay, not
 an unsupported exactly-once billing guarantee.
+
+## Development-only diagnostics
+
+The Detector's **AI** tab at `/dev/camera-detection/ai` can explicitly start one
+immediate, isolated iteration. It uses the same queue-search, image freshness,
+unchanged-frame reuse, strict provider validation, and lane aggregation code as
+the scheduled pipeline. Only clock-slot, service-window, and adaptive-backoff
+eligibility are bypassed. Its real-time deadline is four minutes thirty seconds.
+It never writes the scheduled JSONB state or acquires a scheduled-operation lease.
+
+Owner-only, `no-store` routes under `/api/admin/camera-detection` provide
+`POST /crop-preview`, `GET /ai`, `POST /ai/runs`, run/artifact GETs, and
+`POST /ai/reset`. They are absent outside development. Crop preview accepts
+only a saved camera ID and uses canonical saved polygons with the exact acquired
+source image; it makes no inference call. The AI run returns 202 only after a
+durable claim and shutdown-tracked task exist. Overlap returns 409. Missing
+dedicated configuration returns 412, even if a generic OpenAI key exists.
+
+History and reusable diagnostic state live in `.cache/camera-detection-ai`, not
+the live pipeline row. Source/prepared images, exact serialized provider
+requests (including prompt, schema, and ordered image mapping), sanitized
+responses, attempt outcomes, and derived lane state remain until an explicit
+typed **Reset history**. Images are authenticated blobs; model text is inert.
+Never share this private directory or commit its contents.
+
+The store requires a local POSIX filesystem, uses private directories/files
+(0700/0600), and rejects ambiguous ownership. An exclusive acquisition gate
+serializes owner recovery and release; only positively dead same-host owners
+are recoverable. Immutable flushed artifacts/manifests become visible through
+a committed index. Capacity is bounded at 2 GiB total and 512 MiB per run, with
+4 MiB response and 256 KiB finalization reservations before dispatch. Existing
+history is not evicted to make room. Full storage fails closed before spending.
+Reset atomically changes generation before cleanup and fences late completions.
+Recovery remnants are quarantined outside current history and are never served
+or automatically deleted by a later history reset.
+
+A crash or transport failure after dispatch can leave an `outcome_unknown`
+attempt. It is retained for inspection, never automatically replayed. The key,
+authorization headers, and unexpected exception causes are not retained.
+Shutdown cancels and drains diagnostic work before releasing storage ownership.
+Real accuracy, billing, and model selection remain a separate benchmark phase.
 
 ## Validation without paid calls
 

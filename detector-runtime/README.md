@@ -30,7 +30,9 @@ Pass `X-Detection-Areas` as JSON with `allowedAreas` and `excludedAreas` polygon
 - `X-Detection-Areas`: JSON containing at least one `allowedAreas` entry. Each allowed entry requires a unique `id`, a non-empty `label`, and a normalized polygon. `excludedAreas` entries require a polygon and may include an ID/label.
 - Optional `frameSize: { "width": ..., "height": ... }` inside `X-Detection-Areas`. When supplied, it must exactly match the decoded source dimensions; mismatches return HTTP 400 instead of applying stale geometry.
 
-The endpoint masks all non-target and excluded pixels, chooses the minimum-area enclosing rotation at native scale, tightly crops the result, and adds unique-color lane-section outlines, a compact non-target numeric legend, and PNG identity metadata. A one-pixel perimeter exposes edge outlines; interior sections use explicit native pixel bounds in the legend. This annotation gutter may add pixels beyond the minimum-area crop, without scaling or covering countable pixels. It does not stretch, perspective-warp, resize, archive, or infer over the image. The response is:
+The endpoint masks all non-target and excluded pixels and finds eight-connected regions in the effective mask. Disconnected regions are individually cropped and rotated at native scale, then deterministically rectangle-packed with optional lossless quarter turns and two-pixel gutters. Touching/overlapping lanes remain together; exclusion-separated fragments retain their original lane IDs. A bounded shelf search reduces canvas area without claiming globally optimal packing. The packed result is used only when its final annotated pixel area is smaller than the original common crop; connected regions, non-improving layouts, and fragmentation beyond the optimization budget retain the common crop.
+
+Unique-color lane-section outlines, a compact non-target numeric legend, and PNG metadata preserve identity after rearrangement. A one-pixel perimeter exposes edge outlines without covering countable pixels. When another lane hides a shared or nested boundary inside the combined target mask, the processor colors only the one-pixel native boundary; coincident boundaries alternate their configured colors so one lane cannot overwrite another. It never fills or shades lane interiors. Interior sections also include explicit native pixel bounds in the legend. Annotation gutters may add pixels beyond the component crops without scaling. Non-right-angle rotations interpolate at native scale; quarter turns are lossless. The endpoint does not stretch, perspective-warp, downsample, archive, or infer over the image. The response is:
 
 ```json
 {
@@ -41,11 +43,19 @@ The endpoint masks all non-target and excluded pixels, chooses the minimum-area 
   "sourceWidth": 335,
   "sourceHeight": 249,
   "rotationDegrees": -12.5,
-  "laneIds": ["lane-section-id"]
+  "laneIds": ["lane-section-id"],
+  "sections": [{
+    "sourceBounds": [10, 20, 130, 65],
+    "packedBounds": [1, 1, 121, 46],
+    "rotationDegrees": -12.5,
+    "laneIds": ["lane-section-id"]
+  }]
 }
 ```
 
-The fingerprint covers decoded RGB pixels only where the canonical include/exclude mask is countable, along with source dimensions, lane IDs, and normalized area geometry. Labels, annotations, encoded-file differences, and pixels outside the target mask do not affect it. The PNG stores `cameraId`, `laneAnnotations`, and `rotationDegrees` text metadata; `laneAnnotations` maps compact visual markers and outline colors back to the returned lane IDs.
+Bounds use native pixel coordinates with exclusive right/bottom edges. `sections` is source-ordered regardless of packing order and maps original source rectangles to final PNG rectangles, including the annotation perimeter offset. A lane may appear in several sections but remains a single classification identity. Top-level `rotationDegrees` is zero for a composite with independently rotated sections; use each section's rotation instead. Legacy processors without `sections` remain readable by the server.
+
+The versioned fingerprint covers decoded RGB pixels only where the canonical include/exclude mask is countable, along with source dimensions, lane IDs, and normalized area geometry. Its preprocessing-version salt invalidates classifications made from older packing or outline annotations. Labels, annotations, encoded-file differences, and pixels outside the target mask do not affect it. The PNG stores `cameraId`, `laneAnnotations`, `rotationDegrees`, `layoutVersion`, and `sections` text metadata; `laneAnnotations` maps compact visual markers and outline colors back to the returned lane IDs. Packed positions, black gutters, and colored boundary pixels do not represent real lane spacing, occupancy, or passing evidence.
 
 ## Runtime
 
