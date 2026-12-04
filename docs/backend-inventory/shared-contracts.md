@@ -1,6 +1,6 @@
 # Shared contract inventory
 
-This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `f5ca3459fcb6cf62a771f0b446adcc03fe5429585dac302d7566d333bbe6a732`.
+This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `57e9fcbd586991320059a9c328bf624f15503ecf246a4fa1c89b1d30a7f2c649`.
 
 ## Coverage
 
