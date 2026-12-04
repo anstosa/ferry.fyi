@@ -234,6 +234,23 @@ fixtures for a complete audit.
    `robots.txt`, sitemap membership, rendered robots metadata, and the
    leaderboard section of `llms.txt` consistently.
 
+## AI referral measurement
+
+The `ai_referral_landing` analytics event records one observed initial
+indexable public web landing from a recognized ChatGPT or Perplexity host, only when ordinary analytics activates. The sole event
+parameter is the fixed `ai_provider` category (`chatgpt` or `perplexity`);
+the referrer remains blank and the event uses constant public page context.
+No raw referrer, path, query, fragment, new identifier or persistent storage
+is added. An unsupported, stripped or unavailable source is unobserved,
+not proof of direct traffic or zero AI referrals. SPA navigation does not
+create another landing, and the event does not qualify a useful visit.
+
+After deployment, the analytics owner can register an event-scoped GA4
+custom dimension for `ai_provider` and report event count filtered to
+`ai_referral_landing`, grouped by provider. Do not equate that count with
+unique visitors, citations, crawler requests or all AI-referred visits.
+Dashboard registration and reporting require authorized operator access.
+
 ## Indexing exclusions and not-found pages
 
 Audit the URL examples exported from each Search Console indexing category

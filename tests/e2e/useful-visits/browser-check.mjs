@@ -120,6 +120,16 @@ const productCommands = async () =>
     (entry) =>
       Array.isArray(entry) && entry[0] === "event" && entry[1] !== "page_view"
   );
+// inspect app-owned named commands in any isolated document
+const productCommandsFor = (targetPage) =>
+  targetPage.evaluate(() =>
+    (window.dataLayer ?? [])
+      .filter(
+        (entry) =>
+          "length" in entry && entry[0] === "event" && entry[1] !== "page_view"
+      )
+      .map((entry) => Array.from(entry))
+  );
 // await native positive visibility with runner-side polling independent of the paused clock
 const waitForPositiveIntersection = async (page, after = 0) => {
   await expect
@@ -133,6 +143,143 @@ const waitForPositiveIntersection = async (page, after = 0) => {
       )
     )
     .toBe(true);
+};
+// prove one initial source classification without forwarding provider traffic
+const verifyReferralLanding = async ({
+  expectedProvider,
+  mode = "eligible",
+  referrer,
+}) => {
+  const targetPage = await context.newPage();
+  const messages = [];
+  const requestStart = ledger.length;
+  const landingUrl = `${origin}/?referral=${mode}`;
+  const originalCookies = await context.cookies(origin);
+  // snapshot storage before any application code evaluates the referral
+  await targetPage.addInitScript(() => {
+    window.fixtureReferralInitialStorage = {
+      local: { ...localStorage },
+      session: { ...sessionStorage },
+    };
+  });
+  // retain renderer failures from this isolated document
+  targetPage.on("console", (message) => messages.push(message.text()));
+  targetPage.on("pageerror", (error) => messages.push(error.message));
+  await targetPage.goto(landingUrl, { referer: referrer });
+  await targetPage.locator("section").waitFor();
+  const observedReferrer = await targetPage.evaluate(() => document.referrer);
+  const observedLocation = await targetPage.evaluate(
+    () => window.location.href
+  );
+  assert(
+    observedReferrer.includes(new URL(referrer).hostname),
+    "the browser fixture must expose the supplied linking host"
+  );
+  assert(
+    observedReferrer.includes("AI_REFERRER_SENTINEL"),
+    "the browser fixture must expose sensitive source details to the classifier"
+  );
+  assert(
+    observedLocation.includes("UV_PRIVATE_ORIGIN_7f83"),
+    "the eligible canonical landing must retain its ignored private destination input"
+  );
+  assert.deepEqual(await productCommandsFor(targetPage), []);
+  assert.equal(
+    ledger
+      .slice(requestStart)
+      .filter((entry) => entry.classification === "inert-script").length,
+    0,
+    "referral observation must not activate analytics providers"
+  );
+  await targetPage.evaluate(() =>
+    window.dispatchEvent(new Event("pointerdown"))
+  );
+  // wait until deferred analytics has initialized and drained its queue
+  await targetPage.waitForFunction(() =>
+    (window.dataLayer ?? []).some(
+      (entry) => "length" in entry && entry[0] === "config"
+    )
+  );
+  // a supported source must emit its single bounded landing event
+  if (expectedProvider) {
+    await targetPage.waitForFunction(() =>
+      (window.dataLayer ?? []).some(
+        (entry) =>
+          "length" in entry &&
+          entry[0] === "event" &&
+          entry[1] === "ai_referral_landing"
+      )
+    );
+  }
+  await targetPage.waitForTimeout(20);
+  assert(
+    ledger
+      .slice(requestStart)
+      .some((entry) => entry.classification === "inert-script"),
+    "normal engagement must retain the existing deferred provider activation"
+  );
+  const initialEvents = await productCommandsFor(targetPage);
+  assert.equal(initialEvents.length, expectedProvider ? 1 : 0);
+  // verify the complete application-owned payload, not only its event name
+  if (expectedProvider) {
+    assert.deepEqual(initialEvents[0], [
+      "event",
+      "ai_referral_landing",
+      {
+        ai_provider: expectedProvider,
+        page_location: "https://ferry.fyi/",
+        page_referrer: "",
+        page_title: "Ferry FYI",
+        send_to: "G-USEFUL-FIXTURE",
+      },
+    ]);
+  }
+  const beforeNavigation = initialEvents.length;
+  await targetPage.evaluate(() =>
+    window.history.pushState(null, "", "/about?spa=private#later")
+  );
+  await targetPage.locator("#toggle").click();
+  await targetPage.locator("#toggle").click();
+  await targetPage.waitForTimeout(20);
+  assert.equal((await productCommandsFor(targetPage)).length, beforeNavigation);
+  const data = await targetPage.evaluate(() =>
+    (window.dataLayer ?? []).map((entry) =>
+      "length" in entry ? Array.from(entry) : entry
+    )
+  );
+  assert.equal(
+    data.filter(
+      (entry) => !Array.isArray(entry) && entry.event === "ferry_fyi_event"
+    ).length,
+    0
+  );
+  // compare storage before evaluation and after ordinary activation and navigation
+  const storage = await targetPage.evaluate(() => ({
+    initial: window.fixtureReferralInitialStorage,
+    final: { local: { ...localStorage }, session: { ...sessionStorage } },
+  }));
+  const finalCookies = await context.cookies(origin);
+  assert.deepEqual(storage.final, storage.initial);
+  assert.deepEqual(finalCookies, originalCookies);
+  // exclude only the controlled initial navigation from outgoing request evidence
+  const requests = ledger.slice(requestStart);
+  assert.equal(requests[0]?.url, landingUrl);
+  const subsequentRequests = requests.slice(1);
+  assert(
+    subsequentRequests.every((entry) => entry.classification !== "blocked"),
+    "referral must not attempt any unexpected collection or other network request"
+  );
+  const privateEvidence = JSON.stringify([
+    data,
+    messages,
+    storage,
+    finalCookies,
+    subsequentRequests,
+  ]);
+  assert(!privateEvidence.includes("AI_REFERRER_SENTINEL"));
+  assert(!privateEvidence.includes("UV_PRIVATE_ORIGIN_7f83"));
+  assert.deepEqual(messages, []);
+  await targetPage.close();
 };
 try {
   await page.goto(`${origin}/`);
@@ -191,7 +338,7 @@ try {
   );
   // every app-owned named product call has exact safe route context
   for (const [, name, params] of events) {
-    assert.equal(params.page_location, `${origin}/route-a`);
+    assert.equal(params.page_location, `${origin}/about`);
     assert.equal(params.page_referrer, "");
     assert.equal(params.page_title, "Ferry FYI");
     assert.equal(params.send_to, "G-USEFUL-FIXTURE");
@@ -243,7 +390,7 @@ try {
     (entry) => Array.isArray(entry) && entry[0] === "config"
   );
   assert.equal(config[1], "G-USEFUL-FIXTURE");
-  assert.equal(config[2].page_location, `${origin}/route-a`);
+  assert.equal(config[2].page_location, `${origin}/about`);
   assert.equal(config[2].page_referrer, "");
   assert.equal(config[2].page_title, "Ferry FYI");
   assert.equal(config[2].send_to, "G-USEFUL-FIXTURE");
@@ -252,8 +399,8 @@ try {
       Array.isArray(entry) && entry[0] === "event" && entry[1] === "page_view"
   );
   assert.deepEqual(pageview[2], {
-    page_path: "/route-a",
-    page_location: `${origin}/route-a`,
+    page_path: "/about",
+    page_location: `${origin}/about`,
     page_referrer: "",
     page_title: "Ferry FYI",
     send_to: "G-USEFUL-FIXTURE",
@@ -361,6 +508,35 @@ try {
   );
   assert(!JSON.stringify(edgeData).includes("UV_"));
   await edgePage.close();
+  await verifyReferralLanding({
+    expectedProvider: "chatgpt",
+    referrer:
+      "https://chatgpt.com/share/AI_REFERRER_SENTINEL?private=AI_REFERRER_SENTINEL#hidden",
+  });
+  await verifyReferralLanding({
+    expectedProvider: "perplexity",
+    referrer:
+      "https://research.perplexity.ai/AI_REFERRER_SENTINEL?private=AI_REFERRER_SENTINEL",
+  });
+  await verifyReferralLanding({
+    referrer:
+      "https://chatgpt.com.example.invalid/AI_REFERRER_SENTINEL?private=AI_REFERRER_SENTINEL",
+  });
+  // every invalid initial document must consume its attribution decision
+  for (const mode of [
+    "missing",
+    "noindex",
+    "dated",
+    "native",
+    "alternate",
+    "noncanonical",
+  ]) {
+    await verifyReferralLanding({
+      mode,
+      referrer:
+        "https://chatgpt.com/AI_REFERRER_SENTINEL?private=AI_REFERRER_SENTINEL",
+    });
+  }
   assert(
     ledger.every(
       (entry) =>

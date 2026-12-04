@@ -11,4 +11,6 @@ The browser check fulfills only manifest-bound fixture assets and exact configur
 
 The check also uses native intersection observations to prove that an edge-only (zero-area) intersection re-arms after scrolling into positive visible area.
 
-This proves production analytics and continuous-exposure hook behavior, plus a modeled fulfilled/rejected share boundary. Production action callsites are covered separately by component tests. It does not prove GA ingestion, recipient delivery, or production GTM configuration.
+This proves production analytics and continuous-exposure hook behavior, plus a modeled fulfilled/rejected share boundary. It also verifies the initial-document AI referral boundary with real render/SSR providers: supported ChatGPT and Perplexity sources become one fixed provider event after normal analytics activation, while lookalike sources and noncanonical, noindex, dated, native, alternate-host, or missing snapshots remain silent. The raw referrer is absent from app-owned commands and browser storage.
+
+Production action callsites are covered separately by component tests. The fixture uses inert provider scripts, so it proves Ferry FYI's app-owned command and request boundary; it does not prove GA ingestion, provider-side serialization, recipient delivery, or production GTM configuration.

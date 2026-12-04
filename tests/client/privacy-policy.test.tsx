@@ -58,7 +58,7 @@ describe("privacy and advertising policy", () => {
     );
 
     expect(html).toContain(
-      '<time dateTime="2026-10-05">October 5, 2026</time>'
+      '<time dateTime="2026-12-03">December 3, 2026</time>'
     );
     expect(html).toContain("cached with the account");
     expect(html).toContain("a ticket looked up");
@@ -71,6 +71,13 @@ describe("privacy and advertising policy", () => {
     expect(html).toContain("one-way hash of that token");
     expect(html).toContain("expires after two hours");
     expect(html).toContain("Google advertising signals");
+    expect(html).toContain("from ChatGPT or Perplexity");
+    expect(html).toContain("reduced on your device to a provider category");
+    expect(html).toContain(
+      "retain or transmit the referrer URL, path, query string, or fragment"
+    );
+    expect(html).toContain("we cannot identify that referral");
+    expect(html).toContain("only when our existing analytics activates");
     expect(html).toContain(
       "voluntarily turns advertisements back on from the Account page"
     );

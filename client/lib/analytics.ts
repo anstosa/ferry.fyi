@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import type ReactGA from "react-ga4";
 import { useLocation } from "react-router-dom";
 
+import { useAppRenderContext } from "~/lib/renderContext";
+import { usePublicSsrSnapshot } from "~/lib/ssrSeed";
+
 const contentSurfaces = ["schedule", "cameras", "bulletins", "fare"] as const;
 const shareSurfaces = [
   ...contentSurfaces,
@@ -15,6 +18,7 @@ export type UsefulContentSurface = (typeof contentSurfaces)[number];
 export type ShareSurface = (typeof shareSurfaces)[number];
 
 const productSchemas = {
+  ai_referral_landing: { ai_provider: ["chatgpt", "perplexity"] },
   useful_visit: {},
   useful_content_view: { surface: contentSurfaces },
   install_prompt: { result: ["opened", "accepted", "dismissed"] },
@@ -44,7 +48,10 @@ type ProductArgs<N extends ProductEventName> =
 type IntentEventName = "install_prompt" | "install_store_opened";
 type UsefulEventName = Exclude<
   ProductEventName,
-  "useful_visit" | "install_prompt" | "install_store_opened"
+  | "ai_referral_landing"
+  | "useful_visit"
+  | "install_prompt"
+  | "install_store_opened"
 >;
 type SafeContext = {
   page_location: string;
@@ -78,6 +85,7 @@ const googleAdvertisingFeatureDefaults = {
 let analyticsActivated = false;
 let analyticsPrepared = false;
 let analyticsPromise: Promise<GoogleAnalytics | null> | null = null;
+let aiReferralLandingEvaluated = false;
 let removeEngagementListeners: (() => void) | null = null;
 
 // capture only public route context at occurrence
@@ -87,6 +95,47 @@ const safeContext = (): SafeContext => ({
   page_title: "Ferry FYI",
   send_to: process.env.GOOGLE_ANALYTICS ?? "",
 });
+
+// isolate referral measurement from the landing url
+const aiReferralContext = (): SafeContext => ({
+  page_location: "https://ferry.fyi/",
+  page_referrer: "",
+  page_title: "Ferry FYI",
+  send_to: process.env.GOOGLE_ANALYTICS ?? "",
+});
+
+type AiReferralProvider = "chatgpt" | "perplexity";
+
+// reduce a transient referrer to a closed provider category
+const classifyAiReferral = (
+  referrer: string
+): AiReferralProvider | undefined => {
+  let url: URL;
+  try {
+    url = new URL(referrer);
+  } catch {
+    return undefined;
+  }
+  // reject inputs outside the documented secure origin boundary
+  if (
+    url.protocol !== "https:" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.port !== ""
+  ) {
+    return undefined;
+  }
+  const { hostname } = url;
+  // match only an apex or true dns subdomain
+  if (hostname === "chatgpt.com" || hostname.endsWith(".chatgpt.com")) {
+    return "chatgpt";
+  }
+  // match only an apex or true dns subdomain
+  if (hostname === "perplexity.ai" || hostname.endsWith(".perplexity.ai")) {
+    return "perplexity";
+  }
+  return undefined;
+};
 
 // reject unknown names and fields before any queue or provider access
 const validateProductEvent = (
@@ -356,7 +405,12 @@ export const trackUsefulEvent = <N extends UsefulEventName>(
   // omit server-side and nonqualifying names even through unsafe callers
   if (
     typeof window === "undefined" ||
-    ["useful_visit", "install_prompt", "install_store_opened"].includes(name)
+    [
+      "ai_referral_landing",
+      "useful_visit",
+      "install_prompt",
+      "install_store_opened",
+    ].includes(name)
   ) {
     return;
   }
@@ -371,6 +425,70 @@ export const trackUsefulEvent = <N extends UsefulEventName>(
     { action: "product", name: "useful_visit", params: {}, context }
   );
   activateAnalytics();
+};
+
+// record one validated public-web referral per initial document
+export const useRecordAiReferralLanding = (): void => {
+  const snapshot = usePublicSsrSnapshot();
+  const renderContext = useAppRenderContext();
+  // consume the initial document decision even when it is ineligible
+  useEffect(() => {
+    if (aiReferralLandingEvaluated || typeof document === "undefined") {
+      return;
+    }
+    aiReferralLandingEvaluated = true;
+    let requestUrl: URL;
+    try {
+      requestUrl = new URL(renderContext.requestUrl);
+    } catch {
+      return;
+    }
+    // trust only the server-validated canonical public snapshot
+    if (
+      renderContext.runtime !== "browser" ||
+      renderContext.platform !== "web" ||
+      renderContext.seoHost !== "ferry.fyi" ||
+      renderContext.seoPathname !== snapshot?.canonicalPath ||
+      requestUrl.protocol !== "https:" ||
+      requestUrl.hostname !== "ferry.fyi" ||
+      requestUrl.username !== "" ||
+      requestUrl.password !== "" ||
+      requestUrl.port !== "" ||
+      requestUrl.pathname !== snapshot?.canonicalPath ||
+      snapshot.canonicalHost !== "ferry.fyi" ||
+      snapshot.hostProfile !== "ferry.fyi" ||
+      snapshot.indexability !== "indexable" ||
+      snapshot.normalizedUrl.path !== snapshot.canonicalPath ||
+      Object.keys(snapshot.normalizedUrl.query).length !== 0
+    ) {
+      return;
+    }
+    const provider = classifyAiReferral(document.referrer);
+    // omit unknown and stripped referrers
+    if (!provider) {
+      return;
+    }
+    const params = validateProductEvent("ai_referral_landing", {
+      ai_provider: provider,
+    });
+    // retain closed-schema validation at the queue boundary
+    if (!params) {
+      return;
+    }
+    enqueue({
+      action: "product",
+      name: "ai_referral_landing",
+      params,
+      context: aiReferralContext(),
+    });
+  }, [
+    renderContext.platform,
+    renderContext.requestUrl,
+    renderContext.runtime,
+    renderContext.seoHost,
+    renderContext.seoPathname,
+    snapshot,
+  ]);
 };
 
 // capture explicit pathname pageviews before deferred transport

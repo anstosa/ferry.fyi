@@ -55,6 +55,7 @@ vi.mock("~/components/NativeAppUpdatePrompt", () => ({
 }));
 vi.mock("~/lib/analytics", () => ({
   deferAnalytics: vi.fn(),
+  useRecordAiReferralLanding: vi.fn(),
   useRecordPageViews: vi.fn(),
 }));
 vi.mock("~/lib/api", () => ({

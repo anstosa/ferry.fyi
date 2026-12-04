@@ -55,6 +55,10 @@ describe("closed product analytics", () => {
   it("keeps qualifiers private to the paired boundary", async () => {
     const analytics = await import("../../client/lib/analytics");
     const intent = unsafeTracker(analytics.trackProductEvent);
+    intent("ai_referral_landing", { ai_provider: "chatgpt" });
+    unsafeTracker(analytics.trackUsefulEvent)("ai_referral_landing", {
+      ai_provider: "chatgpt",
+    });
     intent("useful_visit", {});
     unsafeTracker(analytics.trackUsefulEvent)("useful_visit", {});
     // even exact qualifying payloads cannot bypass their required pair

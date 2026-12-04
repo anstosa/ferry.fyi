@@ -10,7 +10,7 @@ export const PrivacyPolicy = (): ReactElement => (
     <SeoHelmet seo={getSeoMetadata("/privacy")} />
 
     <p className="mt-4 text-sm">
-      Last updated: <time dateTime="2026-10-05">October 5, 2026</time>
+      Last updated: <time dateTime="2026-12-03">December 3, 2026</time>
     </p>
     <p className="mt-4">
       Ferry FYI provides Washington State Ferries schedules, service
@@ -115,6 +115,15 @@ export const PrivacyPolicy = (): ReactElement => (
       these analytics. Google Analytics is not used to select or measure Ferry
       FYI advertisements. Ferry FYI also uses local storage and cached data to
       remember app preferences and support offline use.
+    </p>
+    <p className="mt-2">
+      When you arrive on a public Ferry FYI page from ChatGPT or Perplexity, we
+      may use the browser's initial referrer to identify the provider. The
+      referrer is reduced on your device to a provider category. We do not
+      retain or transmit the referrer URL, path, query string, or fragment as
+      part of this attribution. When the browser or provider omits the referrer,
+      we cannot identify that referral. We report the provider category only
+      when our existing analytics activates.
     </p>
     <h3 className="font-bold mt-4" id="advertising">
       Advertising interactions

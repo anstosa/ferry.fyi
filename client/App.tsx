@@ -16,7 +16,11 @@ import { NativeAppUpdatePrompt } from "~/components/NativeAppUpdatePrompt";
 import { NearbyTicketNotifications } from "~/components/NearbyTicketNotifications";
 import { OtaUpdatePrompt } from "~/components/OtaUpdatePrompt";
 import { Prompt } from "~/components/Prompt";
-import { deferAnalytics, useRecordPageViews } from "~/lib/analytics";
+import {
+  deferAnalytics,
+  useRecordAiReferralLanding,
+  useRecordPageViews,
+} from "~/lib/analytics";
 import { useOnline, useWSF } from "~/lib/api";
 import {
   getConfiguredAuth0RedirectUri,
@@ -50,6 +54,7 @@ export const App = ({
   const [offlineDismissed, setOfflineDismissed] = React.useState(false);
   const [wsfDismissed, setWsfDismissed] = React.useState(false);
   const device = useDevice();
+  useRecordAiReferralLanding();
   useRecordPageViews();
   const navigate = useNavigate();
   const location = useLocation();
