@@ -38,7 +38,7 @@ const jose = require("express-oauth2-jwt-bearer/node_modules/jose");
 
 
 def check(binary: Path) -> None:
-    """Pass exact fixture traffic and prove cancellation fences without real provider calls."""
+    """pass exact fixture traffic without real provider calls"""
     admin = runpy.run_path(str(HERE / "admin_http_smoke.py"))
     pipeline = runpy.run_path(str(HERE / "openai_camera_pipeline_smoke.py"))
     model_wire = runpy.run_path(str(HERE / "openai_camera_https_smoke.py"))
@@ -53,6 +53,21 @@ def check(binary: Path) -> None:
         and saved.get("detectionEnabled", True)
         and saved["allowedAreas"]
     }
+    selected_camera = sorted(cameras)[0]
+    # select one saved unreviewed fixture
+    unreviewed_camera = next(
+        identity
+        for identity, saved in pipeline["CAMERAS"]["cameras"].items()
+        if not saved["reviewed"]
+    )
+    # select one reviewed fixture without polygons
+    missing_polygon_camera = next(
+        identity
+        for identity, saved in pipeline["CAMERAS"]["cameras"].items()
+        if saved["reviewed"]
+        and saved.get("detectionEnabled", True)
+        and not saved["allowedAreas"]
+    )
     paths = {urlsplit(config["imageUrl"]).path: key for key, config in cameras.items()}
     modified = formatdate(usegmt=True)
     fetched = []
@@ -114,7 +129,7 @@ def check(binary: Path) -> None:
         """Return strict answers while verifying outbound authorization is not retained."""
 
         def do_POST(self) -> None:
-            """Produce one deterministic grouped answer and credential-shaped evidence."""
+            """produce grouped answers and credential-shaped evidence"""
             assert self.path == "/v1/responses"
             assert self.headers["Host"] == "api.openai.com"
             assert self.headers["Authorization"] == "Bearer fixture-camera-key"
@@ -150,7 +165,15 @@ def check(binary: Path) -> None:
                 )
             prompts.append(raw)
             response = model_wire["envelope"]({"images": values})
+            response["model"] = body["model"]
+            response["usage"]["input_tokens_details"]["unknown_tokens"] = (
+                "fixture-camera-key"
+            )
+            response["usage"]["output_tokens_details"]["unknown_tokens"] = (
+                "provider-token"
+            )
             response["privateApiKey"] = "fixture-camera-key"
+            response["provider-fixture-camera-key"] = "safe fixture value"
             self.json(response)
 
     def migrate(dsn: str) -> None:
@@ -284,11 +307,32 @@ def check(binary: Path) -> None:
                             evidence == prompts[0]
                             and b"fixture-camera-key" not in evidence
                         )
+                    # verify sanitized response accounting
                     if descriptor["kind"] == "response":
+                        retained = json.loads(evidence)
                         assert (
                             b"fixture-camera-key" not in evidence
+                            and b"provider-token" not in evidence
                             and b"[redacted]" in evidence
                         )
+                        assert retained["model"] == "fixture-camera-model"
+                        assert retained["service_tier"] == "default"
+                        assert retained["usage"] == {
+                            "input_tokens": 101,
+                            "input_tokens_details": {
+                                "cached_tokens": 11,
+                                "cache_write_tokens": 7,
+                                "cache_write_tokens_details": {
+                                    "ttl_30m_tokens": 5,
+                                    "ttl_12h_tokens": 2,
+                                },
+                            },
+                            "output_tokens": 17,
+                            "output_tokens_details": {"reasoning_tokens": 3},
+                            "total_tokens": 118,
+                        }
+                        assert retained["privateApiKey"] == "[redacted]"
+                        assert retained["provider-[redacted]"] == "safe fixture value"
                     if descriptor["kind"] in ("source", "prepared"):
                         assert evidence == pipeline["PNG"]
                 second = payload(port, "POST", BASE + "/runs", 202)["runId"]
@@ -315,10 +359,79 @@ def check(binary: Path) -> None:
                 assert request(port, "GET", BASE + f"?cursor={cursor}")[0] == 400
                 assert request(port, "GET", f"{BASE}/runs/{run}")[0] == 404
                 assert not (folder / "history" / run).exists()
+                # bound only the full-inventory preparation and reuse phases here
+                assert set(fetched) == set(cameras)
+                assert len(cameras) < len(fetched) <= len(cameras) * 2
+                before_selection = (len(fetched), len(prepared), len(prompts))
+                malformed = request(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    body={"cameraId": "camera-9161"},
+                )
+                assert malformed[0] == 422, malformed
+                unknown = request(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    body={"cameraId": "9999999999999999"},
+                )
+                assert unknown[0] == 422, unknown
+                unreviewed = request(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    body={"cameraId": unreviewed_camera},
+                )
+                assert unreviewed[0] == 422, unreviewed
+                missing_polygon = request(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    body={"cameraId": missing_polygon_camera},
+                )
+                assert missing_polygon[0] == 422, missing_polygon
+                assert (len(fetched), len(prepared), len(prompts)) == before_selection
+                assert payload(port, "GET", BASE)["runs"] == []
+
+                selected_run = payload(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    202,
+                    body={"cameraId": selected_camera},
+                )["runId"]
+                selected_value = wait(port, selected_run)
+                assert selected_value["status"] == "completed", selected_value
+                assert len(selected_value["images"]) == 1
+                assert selected_value["images"][0]["cameraId"] == selected_camera
+                [selected_attempt] = selected_value["attempts"]
+                assert selected_attempt["cameraIds"] == [selected_camera]
+                assert fetched[before_selection[0] :] == [selected_camera]
+                assert prepared[before_selection[1] :] == [selected_camera]
+                assert len(prompts) == before_selection[2] + 1
+                selected_content = json.loads(prompts[-1])["input"][0]["content"]
+                assert len(selected_content) == 2
+                assert json.loads(selected_content[0]["text"])["cameraId"] == selected_camera
+
+                before_reuse = (len(fetched), len(prepared), len(prompts))
+                reused_run = payload(
+                    port,
+                    "POST",
+                    BASE + "/runs",
+                    202,
+                    body={"cameraId": selected_camera},
+                )["runId"]
+                selected_reuse = wait(port, reused_run)
+                assert selected_reuse["status"] == "completed", selected_reuse
+                assert not selected_reuse["attempts"]
+                assert len(selected_reuse["images"]) == 1
+                assert selected_reuse["images"][0]["cameraId"] == selected_camera
+                assert selected_reuse["images"][0]["disposition"] == "reused"
+                assert fetched[before_reuse[0] :] == [selected_camera]
+                assert prepared[before_reuse[1] :] == [selected_camera]
+                assert len(prompts) == before_reuse[2]
     assert sorted(fetched) == sorted(prepared)
-    assert (
-        set(fetched) == set(cameras) and len(cameras) < len(fetched) <= len(cameras) * 2
-    )
     print(
-        "Camera AI: signed isolated round, request/image/result evidence, reuse, recovery and reset passed"
+        "Camera AI: signed isolated full/selected rounds, evidence, reuse, recovery and reset passed"
     )

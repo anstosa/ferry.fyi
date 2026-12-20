@@ -1,7 +1,7 @@
 {
-  "coverageHash": "ee5c72cd7a9dc3038ffa33d3ff2a6a2f68f04ba78912581e37192dc7fc450e0a",
+  "coverageHash": "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
+  "manifestVersion": "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {
@@ -8917,12 +8917,12 @@
         "handlerChain": [
           "sha256:382f07f74b69960a19eaab5a65da7e1634e3050bb2392623d80159c559beb0b5"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107",
         "server/controllers/api/admin/cameraDetectionAi.ts"
       ],
       "differentialFixture": {
@@ -8962,7 +8962,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:82",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:107",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -8979,7 +8979,7 @@
             "owner-only camera diagnostic api",
             "accepts only the saved camera identity for crop preview"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The crop handler rejects caller-supplied polygons and arbitrary source URLs."
         }
       ]
@@ -8987,14 +8987,14 @@
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai": {
       "currentImplementation": {
         "handlerChain": [
-          "sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1"
+          "sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135",
         "server/controllers/api/admin/cameraDetectionAi.ts",
         "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
       ],
@@ -9036,7 +9036,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:110",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:135",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -9053,7 +9053,7 @@
             "owner-only camera diagnostic api",
             "returns raw owner history and an accepted immediate run"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The history request preserves the raw owner response and passes the explicit limit to the service."
         }
       ]
@@ -9061,14 +9061,14 @@
     "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs": {
       "currentImplementation": {
         "handlerChain": [
-          "sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c"
+          "sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165",
         "server/controllers/api/admin/cameraDetectionAi.ts",
         "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
       ],
@@ -9111,7 +9111,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:142",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:165",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -9128,7 +9128,7 @@
             "owner-only camera diagnostic api",
             "returns raw owner history and an accepted immediate run"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "A valid immediate-run request returns a raw 202 response containing the fixture run ID."
         }
       ]
@@ -9136,24 +9136,27 @@
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid": {
       "currentImplementation": {
         "handlerChain": [
-          "sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8"
+          "sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
         "server/controllers/api/admin/cameraDetectionAi.ts",
-        "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
+        "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+        "server/lib/openaiCameraTrialPreparedDisplay.ts#prepare-review"
       ],
       "differentialFixture": {
         "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_runs_runid.json",
         "status": "planned-not-implemented"
       },
       "effectIds": [
+        "effect.cache.runtime-memory",
         "effect.fs.camera-diagnostics",
-        "effect.process.diagnostic-owner-probe"
+        "effect.process.diagnostic-owner-probe",
+        "effect.provider.detector-compute"
       ],
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
       "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
@@ -9185,7 +9188,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:148",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -9202,22 +9205,31 @@
             "owner-only camera diagnostic api",
             "returns only an owner run detail and its safe missing-run error"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "A non-owner cannot read the run; the authorized response is raw no-store data and a known missing run returns a bounded 404."
+        },
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "delivers and caches only a digest-bound clean prepared display"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The archived run emits a no-store clean display only after replay verifies the retained frame digests, and bound previews are reused in memory."
         }
       ]
     },
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid": {
       "currentImplementation": {
         "handlerChain": [
-          "sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338"
+          "sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191",
         "server/controllers/api/admin/cameraDetectionAi.ts",
         "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
       ],
@@ -9259,7 +9271,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:158",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:191",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -9276,7 +9288,7 @@
             "owner-only camera diagnostic api",
             "serves manifest artifacts as authenticated no-store non-sniffable bytes"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The owner gets exact text bytes as a no-store, no-sniff attachment rather than executable HTML."
         }
       ]
@@ -9285,14 +9297,14 @@
       "currentImplementation": {
         "handlerChain": [
           "sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735",
-          "sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8"
+          "sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf"
         ],
-        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179"
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212",
         "server/controllers/api/admin/cameraDetectionAi.ts",
         "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
       ],
@@ -9333,7 +9345,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:212",
         "surface": "api-admin-camera-ai"
       },
       "plannedRustTest": {
@@ -9350,8 +9362,151 @@
             "owner-only camera diagnostic api",
             "requires a typed reset phrase tied to local diagnostic history"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The route refuses reset without confirmation and invokes it once with the exact local-history target."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf"
+        ],
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230",
+        "server/controllers/api/admin/cameraDetectionAi.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_trial_reviews.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.fs.camera-diagnostics"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
+      "inputDescriptor": {
+        "auth": "bearer-owner-admin",
+        "bodyParser": "no request body; registered handler owns path/query parsing",
+        "effectiveMethods": [
+          "GET",
+          "HEAD"
+        ],
+        "environment": "development",
+        "implicitHead": true,
+        "path": "/api/admin/camera-detection/ai/trial-reviews",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "paid-provider-origin",
+          "route-class-rate-limit",
+          "common-json-default-limit",
+          "bearer-auth",
+          "owner-admin",
+          "typed-confirmation-when-declared"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:230",
+        "surface": "api-admin-camera-ai"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_trial_reviews_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_admin_camera_ai",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_admin_camera_ai.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "serves and persists complete trial reviews on the private API"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The owner-mounted route returns previously saved human-only trial labels in a raw no-store response."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387"
+        ],
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237",
+        "server/controllers/api/admin/cameraDetectionAi.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_post_api_admin_camera_detection_ai_trial_reviews.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.fs.camera-diagnostics"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
+      "inputDescriptor": {
+        "auth": "bearer-owner-admin",
+        "bodyParser": "common application/json parser before registered handler validation",
+        "effectiveMethods": [
+          "POST"
+        ],
+        "environment": "development",
+        "implicitHead": false,
+        "path": "/api/admin/camera-detection/ai/trial-reviews",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "paid-provider-origin",
+          "route-class-rate-limit",
+          "common-json-default-limit",
+          "bearer-auth",
+          "owner-admin",
+          "typed-confirmation-when-declared"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:237",
+        "surface": "api-admin-camera-ai"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_admin_camera_ai_post_api_admin_camera_detection_ai_trial_reviews_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_admin_camera_ai",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_admin_camera_ai.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "serves and persists complete trial reviews on the private API"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The owner-mounted route rejects an incomplete review, then persists the complete exact-frame labels and returns their canonical receipt."
         }
       ]
     },

@@ -5,6 +5,7 @@ import path from "node:path";
 import type { CameraDetectionAreasConfig } from "shared/contracts/cameraDetection";
 import type {
   OpenaiCameraCropPreview,
+  OpenaiDiagnosticRunRequest,
   OpenaiDiagnosticStatus,
 } from "shared/contracts/openaiCameraDiagnostics";
 import { isCameraDetectionAreasConfig } from "shared/lib/cameraDetectionConfig";
@@ -29,6 +30,41 @@ export const OPENAI_CAMERA_ANNOTATION_FILE = path.resolve(
   __dirname,
   "../../shared/data/camera-detection-areas.json"
 );
+
+// accept only a bounded saved numeric identity and no browser-owned inputs
+export const parseOpenaiDiagnosticRunRequest = (
+  payload: unknown
+): OpenaiDiagnosticRunRequest => {
+  // preserve the existing bodyless full-inventory request
+  if (payload === undefined) {
+    return {};
+  }
+  // reject non-record json values before inspecting selector fields
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    Array.isArray(payload)
+  ) {
+    throw new DiagnosticStoreError(
+      422,
+      "Expected an optional saved numeric camera ID only"
+    );
+  }
+  const record = payload as Record<string, unknown>;
+  const { cameraId } = record;
+  // exclude urls, frames, geometry and any other client-provided fields
+  if (
+    Object.keys(record).some((key) => key !== "cameraId") ||
+    (cameraId !== undefined &&
+      (typeof cameraId !== "string" || !/^\d{1,16}$/.test(cameraId)))
+  ) {
+    throw new DiagnosticStoreError(
+      422,
+      "Expected an optional saved numeric camera ID only"
+    );
+  }
+  return cameraId === undefined ? {} : { cameraId };
+};
 
 // reread saved geometry instead of browser drafts or module-cached json
 export const readSavedOpenaiCameraConfig = async (
@@ -194,7 +230,10 @@ export class OpenaiCameraDiagnosticsService {
   }
 
   // track the entire iteration before acknowledging its durable start
-  async start(): Promise<{ runId: string }> {
+  async start(
+    request: OpenaiDiagnosticRunRequest = {}
+  ): Promise<{ runId: string }> {
+    const runRequest = parseOpenaiDiagnosticRunRequest(request);
     const config = (
       this.options.getConfiguration ?? getOpenaiCameraConfiguration
     )();
@@ -230,7 +269,46 @@ export class OpenaiCameraDiagnosticsService {
         const data = await readSavedOpenaiCameraConfig(
           this.options.annotationFile
         );
-        const definitions = buildOpenaiCameraDefinitions(data);
+        const allDefinitions = buildOpenaiCameraDefinitions(data);
+        const inferenceKey = getOpenaiCameraInferenceKey(
+          config.model ?? "",
+          config.detail,
+          allDefinitions
+        );
+        let definitions = allDefinitions;
+        // narrow only after the production inventory digest has been computed
+        if (runRequest.cameraId !== undefined) {
+          const { cameraId } = runRequest;
+          const saved = data.cameraIds.includes(cameraId)
+            ? data.cameras[cameraId]
+            : undefined;
+          // reject unknown identities before image, provider or run effects
+          if (!saved) {
+            throw new DiagnosticStoreError(422, "Saved camera was not found");
+          }
+          // never override the saved production review decision
+          if (saved.reviewed !== true) {
+            throw new DiagnosticStoreError(422, "Saved camera is not reviewed");
+          }
+          // never infer against a full frame without saved target geometry
+          if (!saved.allowedAreas.length) {
+            throw new DiagnosticStoreError(
+              422,
+              "This camera has no saved target polygons"
+            );
+          }
+          const selected = allDefinitions.find(
+            (definition) => definition.cameraId === cameraId
+          );
+          // preserve the production enablement boundary for manual runs
+          if (!selected) {
+            throw new DiagnosticStoreError(
+              422,
+              "Saved camera is not enabled for production detection"
+            );
+          }
+          definitions = [selected];
+        }
         // make invalid configuration a pre-spend readiness failure
         if (!definitions.length) {
           throw new DiagnosticStoreError(
@@ -257,7 +335,7 @@ export class OpenaiCameraDiagnosticsService {
         await this.execute(
           handle,
           definitions,
-          config,
+          inferenceKey,
           client,
           provider,
           signal
@@ -291,7 +369,7 @@ export class OpenaiCameraDiagnosticsService {
   private async execute(
     handle: Awaited<ReturnType<OpenaiCameraDiagnosticStore["beginRun"]>>,
     definitions: OpenaiCameraDefinition[],
-    config: Configuration,
+    inferenceKey: string,
     client: Pick<OpenaiCameraImageClient, "prepare">,
     provider: Pick<OpenaiCameraProvider, "classify">,
     signal: AbortSignal
@@ -315,11 +393,7 @@ export class OpenaiCameraDiagnosticsService {
       const state = await runOpenaiCameraDiagnosticRound({
         state: handle.state,
         definitions,
-        inferenceKey: getOpenaiCameraInferenceKey(
-          config.model ?? "",
-          config.detail,
-          definitions
-        ),
+        inferenceKey,
         signal: effectsSignal,
         isCurrent: () => store.isCurrent(handle),
         getDepartures: this.options.getDepartures ?? getOpenaiCameraDepartures,

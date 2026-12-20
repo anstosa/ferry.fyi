@@ -34,6 +34,12 @@ pub trait CameraAiMutationApplicationOwner {
         &self,
     ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send;
 
+    /// delegate one saved camera through the tracked durable run owner.
+    fn start_camera_diagnostic_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect;
+
     /// Delegate the fenced diagnostic-history reset unchanged.
     fn reset_diagnostic_history(
         &self,
@@ -124,6 +130,14 @@ where
     /// Delegate the actual tracked run start to its retained owner.
     fn start_run(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send {
         self.owner.start_diagnostic_run()
+    }
+
+    /// delegate the camera-scoped tracked run start to its retained owner.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        self.owner.start_camera_diagnostic_run(camera_id)
     }
 
     /// Delegate the actual fenced history reset to its retained owner.

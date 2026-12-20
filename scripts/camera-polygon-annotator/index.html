@@ -59,6 +59,7 @@
     #saveBtn { min-width: 86px; }
     #saveBtn[data-state="saving"] { opacity: .8; }
     #saveBtn[data-state="saving"] .icon { animation: benchmark-labeler-spin .7s linear infinite; }
+    #detectImageBtn[aria-busy="true"] .icon { animation: benchmark-labeler-spin .7s linear infinite; }
     #saveBtn[data-state="saved"] { background: #222e42; color: #8bdcb9; opacity: 1; }
     #saveBtn[data-state="error"] { border-color: rgb(224 82 96 / 45%); background: rgb(224 82 96 / 14%); color: #ffb7be; }
     #saveStatus { margin-bottom: 10px; overflow-wrap: anywhere; }
@@ -142,6 +143,11 @@
     .workspace-actions { display: flex; align-items: center; gap: 5px; flex: none; }
     .status-line { display: flex; align-items: center; gap: 7px; min-height: 28px; margin-bottom: 9px; color: var(--muted); font-size: 10px; }
     .status-line::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #5f718d; }
+    .detection-result { flex-shrink: 0; margin-bottom: 9px; padding: 9px 10px; border: 1px solid #315b68; border-radius: var(--radius); background: #0d1d29; color: #d8e8ed; font-size: 10px; line-height: 1.45; }
+    .detection-result[hidden] { display: none; }
+    .detection-result h3 { margin: 0 0 4px; color: white; font-size: 12px; }
+    .detection-result ul { margin: 6px 0; padding-left: 18px; }
+    .detection-result a { color: #9fc2ff; font-weight: 750; }
     .benchmark-panel { max-height: min(32%, 230px); margin-bottom: 10px; padding: 10px; border: 1px solid #5847b9; border-radius: var(--radius); overflow: auto; background: linear-gradient(135deg, #181839, #191432); }
     body:not([data-tool-mode="benchmark"]) .benchmark-panel { display: none; }
     body[data-tool-mode="benchmark"] .mode-editor-only { display: none; }
@@ -236,6 +242,7 @@
         border-radius: var(--radius);
         background: #0d1828;
       }
+      .ai-panel [hidden] { display: none !important; }
       .ai-page-head {
         display: flex;
         align-items: flex-start;
@@ -255,8 +262,24 @@
       }
       .ai-actions {
         display: flex;
+        flex-wrap: wrap;
         flex: none;
         gap: 7px;
+      }
+      .ai-actions a,
+      .benchmark-actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        border: 1px solid var(--line-strong);
+        border-radius: 7px;
+        background: #182235;
+        color: #dce8f6;
+        padding: 6px 10px;
+        font-size: 10px;
+        font-weight: 750;
+        text-decoration: none;
       }
       .ai-body {
         padding: 10px;
@@ -443,6 +466,337 @@
         color: var(--muted);
         font-size: 10px;
         text-align: center;
+      }
+      /* keep the trial as one unframed workspace */
+      body[data-trial-review="true"] #cameraPanel,
+      body[data-trial-review="true"] .ai-panel,
+      body[data-trial-review="true"] .ai-body,
+      body[data-trial-review="true"] .ai-history-layout,
+      body[data-trial-review="true"] .ai-run-detail,
+      body[data-trial-review="true"] .ai-detail-body,
+      .trial-frame-container,
+      .trial-review-frame {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        overflow: hidden;
+      }
+      body[data-trial-review="true"] #cameraPanel { padding: 0 12px 8px; }
+      body[data-trial-review="true"] .ai-page-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+      }
+      body[data-trial-review="true"] .ai-page-head h2 { font-size: 15px; margin: 0; }
+      body[data-trial-review="true"] .ai-page-head .eyebrow,
+      body[data-trial-review="true"] .ai-page-head p,
+      body[data-trial-review="true"] .ai-run-list,
+      body[data-trial-review="true"] .ai-section-head { display: none; }
+      body[data-trial-review="true"] .ai-actions { gap: 4px; margin: 0; flex: 0 1 auto; }
+      body[data-trial-review="true"] .ai-actions button,
+      body[data-trial-review="true"] .ai-actions a { min-height: 34px; padding: 4px 8px; font-size: 12px; }
+      body[data-trial-review="true"] #aiStatus { flex: none; min-height: 0; margin: 3px 0; font-size: 11px; }
+      body[data-trial-review="true"] #aiStatus:empty { display: none; }
+      .trial-review-notice { flex: none; color: var(--muted); font-size: 11px; line-height: 1.3; }
+      .trial-review-nav {
+        display: grid;
+        flex: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .trial-review-nav-row {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
+        gap: 4px;
+        align-items: center;
+        min-width: 0;
+      }
+      .trial-review-nav button { min-height: 36px; padding: 2px; font-size: 22px; }
+      .trial-review-nav select { min-height: 36px; font-size: 13px; padding: 4px 6px; }
+      .trial-review-workspace {
+        display: grid;
+        flex: 1 1 0;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 10px;
+        min-width: 0;
+        min-height: 0;
+        padding-top: 6px;
+      }
+      .trial-review-image-pane, .trial-review-label-panel {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .trial-image-tools {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .trial-image-tabs { display: flex; gap: 4px; }
+      .trial-image-tabs button { min-height: 32px; font-size: 12px; }
+      .trial-image-tabs button[aria-pressed="true"] { background: #20365d; border-color: #79a2ff; }
+      .trial-review-workspace .ai-image-grid {
+        display: grid;
+        flex: 1 1 0;
+        grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+        gap: 8px;
+        min-height: 0;
+        margin: 0;
+        background: #030813;
+      }
+      .trial-review-workspace .ai-image-artifact,
+      .trial-review-workspace .ai-image-frame {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .trial-review-workspace .ai-image-frame { flex: 1 1 0; }
+      .trial-review-workspace .trial-image-enlarge { position: relative; flex: 1 1 0; min-height: 0; }
+      .trial-review-workspace .ai-image-artifact[data-artifact-kind="source"] { order: 0; }
+      .trial-review-workspace .ai-image-artifact[data-artifact-kind="prepared"] { order: 1; }
+      .trial-review-workspace .ai-image-frame img,
+      .trial-image-raster,
+      .trial-lane-outlines { position: absolute; inset: .5px; width: calc(100% - 1px); height: calc(100% - 1px); max-height: none; object-fit: contain; image-rendering: auto; }
+      .trial-lane-outlines { pointer-events: none; overflow: visible; }
+      .trial-image-raster,
+      .trial-image-viewer-stage > canvas { pointer-events: none; touch-action: auto; cursor: inherit; }
+      .trial-lane-outlines path[data-lane-id] { fill: none; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+      .trial-lane-outlines path[data-muted="true"] { opacity: .2; }
+      .trial-prepared-unavailable { display: grid; place-items: center; width: 100%; height: 100%; padding: 12px; color: #b8cce5; font-size: 12px; text-align: center; }
+      .trial-review-workspace .ai-image-frame figcaption { display: block; order: -1; flex: none; margin: 0 0 3px; color: #b8cce5; font-weight: 650; }
+      @media (min-width: 801px) {
+        .trial-image-tabs { display: none; }
+      }
+      .trial-evidence-details { flex: none; max-height: 35%; overflow: auto; border: 0; border-radius: 0; background: transparent; margin: 2px 0; }
+      .trial-evidence-details summary { padding: 3px 0; }
+      .trial-image-enlarge {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-in;
+      }
+      .trial-image-enlarge:focus-visible {
+        outline: 2px solid #79a2ff;
+        outline-offset: 3px;
+      }
+      .trial-review-workspace .ai-image-frame figcaption,
+      .trial-review-workspace .ai-artifact-row a {
+        font-size: 11px;
+      }
+      .trial-image-viewer {
+        width: min(96vw, 1500px);
+        max-width: 96vw;
+        max-height: 94dvh;
+        padding: 12px;
+      }
+      .trial-image-viewer-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .trial-image-viewer-head h2 {
+        flex: 1;
+        font-size: 16px;
+        margin: 0;
+      }
+      .trial-image-viewer-body {
+        max-height: 76dvh;
+        overflow: auto;
+        background: #030813;
+      }
+      .trial-image-viewer-stage { position: relative; margin-inline: auto; }
+      .trial-image-viewer-stage > img,
+      .trial-image-viewer-stage > canvas { position: absolute; inset: .5px; width: calc(100% - 1px); height: calc(100% - 1px); object-fit: contain; image-rendering: auto; }
+      .trial-review-form, .trial-review-result {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+        gap: 4px;
+        padding: 0;
+        overflow: hidden;
+      }
+      .trial-review-lanes, .trial-review-result .ai-table-wrap {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .trial-review-lane {
+        display: grid;
+        grid-template-columns: minmax(100px, .34fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+        margin: 0;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 3px 0;
+      }
+      .trial-review-lane[data-active="true"] { background: #172439; }
+      .trial-review-lane-heading { color: #e9f2ff; min-width: 0; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+      .trial-lane-marker {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        background: #223652;
+        color: white;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 800;
+      }
+      button.trial-lane-marker {
+        width: 32px;
+        min-height: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #5776a3;
+      }
+      button.trial-lane-marker[aria-pressed="true"] {
+        background: #f5d65b;
+        border-color: #f5d65b;
+        color: #141820;
+      }
+      .trial-lane-id { display: block; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; font-weight: 500; }
+      .trial-review-lane .trial-lane-id { display: none; }
+      .trial-review-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+      .trial-review-options label {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        min-width: 0;
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: #101b2b;
+        color: #c8d8ee;
+        font-size: clamp(10px, 2.8vw, 13px);
+        font-weight: 700;
+        text-transform: none;
+        letter-spacing: normal;
+        cursor: pointer;
+      }
+      .trial-review-options label:hover { border-color: #79a2ff; }
+      .trial-review-options label:has(input:checked) { border-color: #69a37d; background: #173425; color: #e7fff0; }
+      .trial-review-options label:has(input:focus-visible) { outline: 2px solid #79a2ff; outline-offset: -2px; }
+      .trial-option-key { color: var(--muted); margin-left: 3px; font-size: 10px; }
+      .trial-review-options input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+      .trial-review-progress { color: #cfe6c0; font-size: 12px; font-weight: 700; }
+      .trial-review-footer { display: grid; flex: none; gap: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+      .trial-review-form-actions { display: flex; align-items: center; gap: 4px; }
+      .trial-review-form-actions .trial-review-progress { flex: 1; }
+      .trial-review-form-actions button { min-height: 32px; padding: 3px 6px; font-size: 11px; }
+      .trial-review-form-actions select { flex: 0 1 48%; min-height: 36px; width: auto; font-size: 12px; }
+      .trial-review-footer > button, .trial-review-result > button { flex: none; min-height: 40px; }
+      .trial-review-result h4 { flex: none; margin: 0; font-size: 14px; }
+      .ai-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      .ai-results-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: left;
+      }
+      .ai-results-table th,
+      .ai-results-table td {
+        padding: 9px 7px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+        overflow-wrap: anywhere;
+      }
+      .ai-results-table thead th {
+        color: #b8cce5;
+        font-weight: 650;
+        background: #162235;
+      }
+      .ai-results-table tbody th {
+        font-weight: 650;
+        color: #e9f2ff;
+      }
+      .ai-result-badge {
+        display: inline-block;
+        padding: 3px 6px;
+        border-radius: 5px;
+        background: #1b2a40;
+        font-size: 11px;
+        font-weight: 750;
+        color: #c5d4e9;
+        white-space: nowrap;
+      }
+      .ai-result-badge[data-value="empty"],
+      .ai-result-badge[data-value="match"] { background: #14372a; color: #9cf0c7; }
+      .ai-result-badge[data-value="low"] { background: #263c4d; color: #b5ddfa; }
+      .ai-result-badge[data-value="high"] { background: #49391a; color: #fbe19a; }
+      .ai-result-badge[data-value="full"],
+      .ai-result-badge[data-value="mismatch"] { background: #4a2530; color: #ffc4cc; }
+      .ai-result-badge[data-value="unreadable"],
+      .ai-result-badge[data-value="unscored"] { color: #b0bdcf; }
+      .ai-raw-details {
+        margin-top: 8px;
+        color: #b7c8df;
+        font-size: 12px;
+      }
+      .ai-raw-details summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+      @media (max-width: 800px) {
+        body[data-trial-review="true"] header { display: flex; min-height: 0; padding: 5px 8px; }
+        body[data-trial-review="true"] header .title-lockup { display: none; }
+        body[data-trial-review="true"] header nav { margin: 0; width: 100%; justify-content: space-between; }
+        body[data-trial-review="true"] header .route-switcher a { padding: 5px 7px; }
+        body[data-trial-review="true"] #cameraPanel { padding: 0 6px 4px; }
+        body[data-trial-review="true"] .ai-page-head h2 { font-size: 13px; }
+        body[data-trial-review="true"] .ai-actions button,
+        body[data-trial-review="true"] .ai-actions a { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+        .trial-review-nav { grid-template-columns: 1fr; gap: 3px; }
+        .trial-review-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42%) minmax(0, 1fr); gap: 6px; }
+        .trial-review-workspace .ai-image-grid { grid-template-rows: minmax(0, 1fr); gap: 0; }
+        .trial-review-workspace .ai-image-grid[data-selected-image="prepared"] .ai-image-artifact[data-artifact-kind="source"],
+        .trial-review-workspace .ai-image-grid[data-selected-image="source"] .ai-image-artifact[data-artifact-kind="prepared"] { display: none; }
+        .trial-review-workspace .ai-image-frame figcaption { display: none; }
+        .trial-review-lane { grid-template-columns: 34px minmax(0, 1fr); }
+        .trial-review-lane .trial-lane-name { display: none; }
+        .trial-review-options label { font-size: 11px; }
+        .trial-option-key { display: none; }
+        .trial-review-result .ai-results-table th,
+        .trial-review-result .ai-results-table td { padding: 5px 3px; font-size: 11px; }
+        .trial-review-result .ai-result-badge { font-size: 10px; padding: 2px 3px; }
+        .trial-review-result .trial-lane-id { display: none; }
       }
       .crop-preview-panel {
         margin-bottom: 10px;
@@ -641,10 +995,16 @@
               <option value="unreviewed">Needs review</option>
             </select>
           </div>
-          <label class="checkline mode-editor-only" for="reviewedInput">
-            <input id="reviewedInput" type="checkbox" />
-            <span>Reviewed</span>
-          </label>
+          <div class="field mode-editor-only">
+            <label class="checkline" for="reviewedInput">
+              <input id="reviewedInput" type="checkbox" />
+              <span>Reviewed</span>
+            </label>
+            <label class="checkline" for="detectionExcludedInput" title="Omit this camera from detection without deleting its polygons">
+              <input id="detectionExcludedInput" type="checkbox" />
+              <span>Exclude from detection</span>
+            </label>
+          </div>
         </div>
         <div class="field">
           <label for="camera">Camera</label>
@@ -744,11 +1104,16 @@
               >Crop preview
             </button>
             <button
-              id="detectImageBtn" class="secondary text-action" title="Run detector"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-scan"/></svg>Detect</button>
-          <button id="clearDetectionsBtn" class="ghost text-action" title="Clear detections" disabled><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-eraser"/></svg>Clear</button>
+              id="detectImageBtn" class="secondary text-action" title="Run production OpenAI detection for this saved reviewed camera" aria-busy="false"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-scan"/></svg><span id="detectImageLabel">Detect</span></button>
+          <button id="clearDetectionsBtn" class="ghost text-action" title="Clear production detection result" disabled><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-eraser"/></svg>Clear</button>
         </div>
       </div>
-      <div class="status-line camera-workspace-only" id="detectionStatus">Load a camera image, then run the detector.</div>
+      <div class="status-line camera-workspace-only" id="detectionStatus" role="status" aria-live="polite">Detect runs the production OpenAI pipeline on a fresh canonical live frame and saved reviewed polygons for this camera.</div>
+      <div class="detection-result camera-workspace-only" id="detectionResult" hidden>
+        <h3 id="detectionResultTitle"></h3>
+        <div id="detectionResultBody"></div>
+        <a id="detectionHistoryLink" href="/dev/camera-detection/ai">Open full retained AI history and evidence</a>
+      </div>
 
         <div
           class="crop-preview-panel mode-editor-only"
@@ -787,15 +1152,22 @@
         <div class="ai-panel" id="aiPanel">
           <div class="ai-page-head">
             <div>
-              <span class="eyebrow">Isolated diagnostics</span>
-              <h2>OpenAI camera round</h2>
-              <p>
+              <span class="eyebrow" id="aiPageEyebrow">Isolated diagnostics</span>
+              <h2 id="aiPageTitle">OpenAI camera round</h2>
+              <p id="aiPageDescription">
                 Run one immediate diagnostic iteration with saved polygons.
                 Manual history is independent from automatic scheduling and
                 remains on this server until reset.
               </p>
             </div>
             <div class="ai-actions">
+              <button id="refreshTrialHistoryBtn" class="secondary" type="button" hidden>
+                Refresh history
+              </button>
+              <button id="exportTrialReviewsBtn" class="secondary" type="button" hidden>
+                Export saved reviews
+              </button>
+              <a id="exitTrialReviewLink" href="/dev/camera-detection/ai" hidden>Exit review</a>
               <button id="runAiDiagnosticBtn" class="good" type="button">
                 Run diagnostic
               </button>
@@ -814,10 +1186,13 @@
             >
               Loading diagnostic readiness...
             </div>
+            <div class="trial-review-notice" id="trialReviewNotice" hidden>
+              Human labels are saved on the server separately from retained predictions. Model output stays hidden until every lane in the exact retained image is labeled and saved.
+            </div>
             <div class="ai-history-layout">
               <div class="ai-run-list">
                 <div class="ai-section-head">
-                  <h3>Persistent runs</h3>
+                  <h3 id="aiRunsHeading">Persistent runs</h3>
                   <button
                     id="loadMoreAiRunsBtn"
                     class="ghost compact"
@@ -830,7 +1205,7 @@
                 <div class="ai-runs" id="aiRuns"></div>
               </div>
               <div class="ai-run-detail">
-                <div class="ai-section-head"><h3>Run evidence</h3></div>
+                <div class="ai-section-head"><h3 id="aiDetailHeading">Run evidence</h3></div>
                 <div class="ai-detail-body" id="aiRunDetail">
                   <div class="ai-empty">
                     Choose a retained run to inspect its images, requests,
@@ -890,6 +1265,7 @@
             <select id="benchmarkFrame"></select>
           </div>
           <div class="benchmark-actions">
+            <a id="reviewTrialFramesLink" href="/dev/camera-detection/ai?review=trial">Review trial frames</a>
             <button id="nextUnlabeledBtn" class="secondary" title="Load a random unlabeled frame"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-skip-next"/></svg>Random unlabeled</button>
             <button id="emptyAllBtn" class="secondary" title="Mark every polygon empty"><svg class="icon" aria-hidden="true"><use href="/dev/camera-detection/icons.svg#icon-circle"/></svg>All empty</button>
           </div>
@@ -1452,7 +1828,12 @@
     };
     const detectionStatus = document.getElementById("detectionStatus");
     const detectImageBtn = document.getElementById("detectImageBtn");
+    const detectImageLabel = document.getElementById("detectImageLabel");
     const clearDetectionsBtn = document.getElementById("clearDetectionsBtn");
+    const detectionResult = document.getElementById("detectionResult");
+    const detectionResultTitle = document.getElementById("detectionResultTitle");
+    const detectionResultBody = document.getElementById("detectionResultBody");
+    const detectionHistoryLink = document.getElementById("detectionHistoryLink");
     const cropPreviewBtn = document.getElementById("cropPreviewBtn");
     const cropPreviewPanel = document.getElementById("cropPreviewPanel");
     const cropPreviewMeta = document.getElementById("cropPreviewMeta");
@@ -1462,6 +1843,7 @@
     const cropPreviewSourceCaption = document.getElementById("cropPreviewSourceCaption");
     const cropPreviewPreparedCaption = document.getElementById("cropPreviewPreparedCaption");
     const reviewedInput = document.getElementById("reviewedInput");
+    const detectionExcludedInput = document.getElementById("detectionExcludedInput");
     const benchmarkRole = document.getElementById("benchmarkRole");
     const benchmarkFrame = document.getElementById("benchmarkFrame");
     const benchmarkNotes = document.getElementById("benchmarkNotes");
@@ -1488,6 +1870,15 @@
     const aiStatus = document.getElementById("aiStatus");
     const aiRuns = document.getElementById("aiRuns");
     const aiRunDetail = document.getElementById("aiRunDetail");
+    const aiPageEyebrow = document.getElementById("aiPageEyebrow");
+    const aiPageTitle = document.getElementById("aiPageTitle");
+    const aiPageDescription = document.getElementById("aiPageDescription");
+    const aiRunsHeading = document.getElementById("aiRunsHeading");
+    const aiDetailHeading = document.getElementById("aiDetailHeading");
+    const trialReviewNotice = document.getElementById("trialReviewNotice");
+    const refreshTrialHistoryBtn = document.getElementById("refreshTrialHistoryBtn");
+    const exportTrialReviewsBtn = document.getElementById("exportTrialReviewsBtn");
+    const exitTrialReviewLink = document.getElementById("exitTrialReviewLink");
     const runAiDiagnosticBtn = document.getElementById("runAiDiagnosticBtn");
     const loadMoreAiRunsBtn = document.getElementById("loadMoreAiRunsBtn");
     const openResetAiHistoryBtn = document.getElementById("openResetAiHistoryBtn");
@@ -1512,6 +1903,8 @@
     const debuggerAuthorizationRefreshedKey = "ferry-fyi-dev-camera-detection-authorization-refreshed";
     const debuggerRecoveryKey = "ferry-fyi-dev-camera-detection-recovery";
     const debuggerInteractiveAttemptKey = "ferry-fyi-dev-camera-detection-interactive-attempt";
+    const trialReviewStorageKey = "ferry-fyi-dev-camera-detection-trial-reviews-v1";
+    const trialReviewDraftStorageKey = "ferry-fyi-dev-camera-detection-trial-drafts-v1";
     const debuggerRecoveryTtl = 15 * 60 * 1000;
     const resetAiHistoryPhrase = "CONFIRM reset-camera-ai-history camera-ai-history:local";
     const activeDebuggerPath = window.location.pathname.replace(/\/+$/, "");
@@ -1523,6 +1916,14 @@
     const startsInCaptureMode = activeDebuggerPath === `${debuggerRouteBase}/capture`;
     const startsInEditorMode = activeDebuggerPath === `${debuggerRouteBase}/editor`;
     const startsInAiMode = activeDebuggerPath === `${debuggerRouteBase}/ai`;
+    const trialReviewParams = new URLSearchParams(window.location.search);
+    const startsInTrialReview = startsInAiMode && trialReviewParams.get("review") === "trial";
+    const trialReviewRunId = /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(trialReviewParams.get("runId") || "")
+      ? trialReviewParams.get("runId")
+      : null;
+    let trialReviewCameraId = /^\d{1,12}$/.test(trialReviewParams.get("cameraId") || "")
+      ? trialReviewParams.get("cameraId")
+      : null;
     const startsInBenchmarkMode = !startsInEditorMode && !startsInCaptureMode&& !startsInAiMode;
     const activeDebuggerMode = startsInEditorMode ? "editor" : startsInAiMode ? "ai" : startsInCaptureMode ? "capture" : "benchmarks";
     const debuggerAuthorizationPath = `/?authorizeCameraDetectionDebugger=${activeDebuggerMode}`;
@@ -1532,6 +1933,7 @@
     let recoveredAuthorizationFailed = false;
     let activeSafeSave = null;
     document.body.dataset.toolMode = startsInBenchmarkMode ? "benchmark" : startsInAiMode ? "ai" : startsInCaptureMode ? "capture" : "editor";
+    document.body.dataset.trialReview = String(startsInTrialReview);
     const appApiBase = isAppDebuggerRoute
       ? "/api/debug/camera-detection"
       : "";
@@ -1806,9 +2208,11 @@
     let zoom = Number(localStorage.getItem(`${storageKey}-zoom`) || "1");
     let zoomMode = "fit";
     let placedLabelBoxes = [];
-    let detectionCameraId = null;
-    let detectionImageUrl = null;
-    let detections = [];
+    let selectedCameraAiRunId = null;
+    let selectedCameraAiPollTimer = null;
+    let selectedCameraAiPollCount = 0;
+    let selectedCameraAiGeneration = 0;
+    let selectedCameraAiAbortController = new AbortController();
     let benchmarkManifest = { frames: [] };
     let benchmarkLabels = { frames: {}, schemaVersion: 1, updatedAt: null };
     let cameraDisplayOverrides = {};
@@ -1830,8 +2234,15 @@
     let aiPollCount = 0;
     let aiUiGeneration = 0;
     let aiDetailRevision = 0;
+    let aiRunRequestRevision = 0;
     let aiAbortController = new AbortController();
     const aiObjectUrls = new Set();
+    const trialReviewDrafts = new Map();
+    const trialSavedFrames = new Map();
+    const trialReviewSaves = new Set();
+    let trialSavedGeneration = null;
+    let trialHistoryLoading = false;
+    let trialImageViewer = null;
     let activeBenchmarkFrameId = null;
     let activeBenchmarkAreaId = null;
     let benchmarkImageReady = false;
@@ -2789,6 +3200,14 @@
     }
 
     const terminalAiRunStatuses = new Set(["completed", "partial", "failed", "cancelled", "interrupted", "outcome_unknown"]);
+    const trialOccupancyOptions = [
+      ["empty", "Empty", "e"],
+      ["low", "Low", "l"],
+      ["high", "High", "h"],
+      ["full", "Full", "f"],
+      ["unreadable", "Unreadable", "u"],
+    ];
+    const trialOccupancyStates = new Set(trialOccupancyOptions.map(([value]) => value));
 
     // create an inert text element
     function createTextElement(tagName, className, text) {
@@ -2797,6 +3216,907 @@
       if (className) element.className = className;
       element.textContent = String(text ?? "");
       return element;
+    }
+
+    // read legacy browser labels only as explicit migration candidates
+    function readLegacyTrialReviews() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(trialReviewStorageKey) || "null");
+        // stored envelope guard
+        if (stored?.schemaVersion === 1 && stored.records && typeof stored.records === "object" && !Array.isArray(stored.records)) return stored;
+      } catch {
+        // malformed local data remains isolated from retained evidence
+      }
+      return { schemaVersion: 1, updatedAt: null, records: {} };
+    }
+
+    // identify the exact server-reviewed image pair independently of its run alias
+    function trialFrameKey(frame) {
+      return JSON.stringify([frame.generation, frame.cameraId, frame.sourceSha256, frame.preparedSha256]);
+    }
+
+    // carry both retained fingerprints when reading or saving a review
+    function trialFrameIdentity(run, imageRecord) {
+      return {
+        generation: run.generation,
+        runId: run.runId,
+        cameraId: imageRecord.cameraId,
+        sourceSha256: imageRecord.source?.sha256,
+        preparedSha256: imageRecord.prepared?.sha256,
+      };
+    }
+
+    // reject malformed saved frames before comparison or export
+    function validSavedTrialFrame(frame, generation) {
+      return frame?.generation === generation
+        && ["runId", "cameraId", "sourceSha256", "preparedSha256", "reviewedAt"].every((key) => typeof frame[key] === "string" && frame[key])
+        && Number.isFinite(frame.runStartedAt)
+        && Array.isArray(frame.labels) && frame.labels.length > 0
+        && frame.labels.every((label) => typeof label?.laneId === "string" && label.laneId && trialOccupancyStates.has(label.humanOccupancy));
+    }
+
+    // load confirmed reviews without replacing an acknowledged concurrent save
+    async function loadTrialSavedFrames(generation) {
+      const response = await ownerToolFetch("/ai/trial-reviews", { cache: "no-store", signal: aiAbortController.signal });
+      const saved = await readOwnerJson(response, "Server reviews unavailable");
+      // require the same immutable history generation
+      if (saved?.generation !== generation || !Array.isArray(saved?.frames)
+        || !Array.isArray(saved.unreviewedFrames) || saved.unreviewedFrames.length > 1024
+        || saved.unreviewedFrames.some((frame) => frame?.generation !== generation
+          || !["runId", "cameraId", "sourceSha256", "preparedSha256"].every((key) => typeof frame[key] === "string" && frame[key].length > 0 && frame[key].length <= 128))) throw new Error("Saved reviews do not match retained trial history.");
+      // discard cached labels only when the trial generation changes
+      if (trialSavedGeneration !== generation) trialSavedFrames.clear();
+      trialSavedGeneration = generation;
+      // index only canonical frame records from this generation
+      for (const frame of saved.frames) {
+        // reject malformed frames before exposing labels or exporting
+        if (validSavedTrialFrame(frame, generation)) trialSavedFrames.set(trialFrameKey(frame), frame);
+      }
+      return saved.unreviewedFrames;
+    }
+
+    // retain enough draft data for explicit retry after refresh or sign-in
+    function readTrialDrafts() {
+      try {
+        const stored = JSON.parse(sessionStorage.getItem(trialReviewDraftStorageKey) || "null");
+        return stored && typeof stored === "object" ? stored : {};
+      } catch {
+        return {};
+      }
+    }
+
+    // keep browser drafts separate from acknowledged server labels
+    function retainTrialDraft(key, choices) {
+      // clear the draft only after the server confirms the full frame
+      if (choices) trialReviewDrafts.set(key, choices);
+      else trialReviewDrafts.delete(key);
+      try {
+        const stored = readTrialDrafts();
+        // update one draft without discarding unrelated unsent frames
+        if (choices) stored[key] = choices;
+        else delete stored[key];
+        sessionStorage.setItem(trialReviewDraftStorageKey, JSON.stringify(stored));
+      } catch {
+        // memory retains choices when browser storage is unavailable
+      }
+    }
+
+    // choose the immutable prepared digest with source fallback
+    function trialReviewArtifactDigest(imageRecord) {
+      return imageRecord?.prepared?.sha256 || imageRecord?.source?.sha256 || null;
+    }
+
+    // identify one exact generation, artifact, camera and lane label
+    function trialReviewRecordKey(run, imageRecord, laneId) {
+      const digest = trialReviewArtifactDigest(imageRecord);
+      return digest ? `${run.generation}:${digest}:${imageRecord.cameraId}:${laneId}` : null;
+    }
+
+    // accept only one complete human label for this exact evidence identity
+    function validTrialReviewRecord(record, labelId, run, imageRecord, laneId) {
+      return record?.schemaVersion === 1
+        && record.labelId === labelId
+        && record.generation === run.generation
+        && record.cameraId === imageRecord.cameraId
+        && record.laneId === laneId
+        && record.sourceSha256 === (imageRecord.source?.sha256 || null)
+        && record.preparedSha256 === (imageRecord.prepared?.sha256 || null)
+        && trialOccupancyStates.has(record.humanOccupancy);
+    }
+
+    // translate occupancy into the requested car-presence evaluation
+    function trialCarPresence(occupancy) {
+      // unreadable evidence cannot establish presence or absence
+      if (occupancy === "unreadable") return null;
+      return occupancy === "empty" ? false : true;
+    }
+
+    // normalize only supported detector occupancy values
+    function normalizeTrialOccupancy(value, unreadable = false) {
+      // explicit visibility failure remains separate from empty
+      if (unreadable) return "unreadable";
+      const aliases = { empty: "empty", low: "low", minority_full: "low", high: "high", majority_full: "high", full: "full" };
+      return aliases[value] || null;
+    }
+
+    // derive a current exact-run prediction without exposing prior state
+    function trialReviewPrediction(run, imageRecord) {
+      let state = null;
+      try {
+        state = run.stateJson ? JSON.parse(run.stateJson) : null;
+      } catch {
+        // malformed state stays unavailable
+      }
+      const observation = state?.cameras?.[imageRecord.cameraId] || null;
+      const successfulStatus = run.status === "completed" || run.status === "partial";
+      const currentImage = imageRecord.disposition === "submitted" || imageRecord.disposition === "reused";
+      const currentCheckedAt = Number.isFinite(observation?.checkedAt)
+        && Number.isFinite(run.startedAt)
+        && observation.checkedAt >= run.startedAt;
+      const exactCamera = observation?.result?.cameraId === imageRecord.cameraId;
+      const error = observation?.error || imageRecord.error || run.error || null;
+      const currentEvidence = Boolean(observation?.result) && successfulStatus && currentImage && currentCheckedAt && exactCamera && !error;
+      // do not return retained result rows when freshness cannot be proven
+      if (!currentEvidence) {
+        return {
+          currentEvidence: false,
+          lanes: new Map(),
+          reason: "No current exact-run prediction is available; prior, skipped, failed, stale, or unknown state is not compared.",
+        };
+      }
+      const lanes = new Map();
+      // retain only exact section predictions for this camera
+      for (const lane of Array.isArray(observation.result.lanes) ? observation.result.lanes : []) {
+        // malformed lane guard
+        if (!lane || typeof lane.laneId !== "string" || lane.cameraId !== imageRecord.cameraId) continue;
+        const occupancy = normalizeTrialOccupancy(lane.occupancyState, lane.skippedDueToVisibility === true);
+        // unsupported model value guard
+        if (!occupancy) continue;
+        lanes.set(lane.laneId, {
+          carPresent: trialCarPresence(occupancy),
+          occupancy,
+          visibilityProblem: lane.skippedDueToVisibility === true,
+        });
+      }
+      return { currentEvidence: true, lanes, reason: null };
+    }
+
+    // compare committed human labels to the current same-camera result
+    function trialReviewComparison(humanOccupancy, modelLane) {
+      // missing current lane prediction remains explicitly unscored
+      if (!modelLane) return { carPresenceAgreement: null, occupancyAgreement: null };
+      const humanCarPresent = trialCarPresence(humanOccupancy);
+      return {
+        carPresenceAgreement: humanCarPresent === null || modelLane.carPresent === null ? null : humanCarPresent === modelLane.carPresent,
+        occupancyAgreement: humanOccupancy === modelLane.occupancy,
+      };
+    }
+
+    // name the camera without relying on editable lane geometry
+    function aiCameraName(cameraId) {
+      const camera = catalog.find((candidate) => candidate.id === cameraId);
+      return camera ? customCameraName(camera) : `Camera ${cameraId}`;
+    }
+
+    // read the immutable png's own lane legend instead of current editable polygons
+    async function readTrialLaneAnnotations(blob) {
+      // bound metadata reads to retained processor-sized images
+      if (!blob || blob.size > 16 * 1024 * 1024) return [];
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+      // reject non-png artifacts before reading chunk lengths
+      if (!signature.every((value, index) => bytes[index] === value)) return [];
+      const view = new DataView(bytes.buffer);
+      const decoder = new TextDecoder();
+      // walk bounded png text chunks without decoding or modifying the raster
+      for (let offset = 8; offset + 12 <= bytes.length;) {
+        const length = view.getUint32(offset);
+        const end = offset + 12 + length;
+        // stop on invalid chunk bounds
+        if (end > bytes.length) return [];
+        const type = decoder.decode(bytes.subarray(offset + 4, offset + 8));
+        // the processor emits uncompressed ascii lane metadata
+        if (type === "tEXt" && length <= 256 * 1024) {
+          const text = decoder.decode(bytes.subarray(offset + 8, offset + 8 + length));
+          if (text.startsWith("laneAnnotations\0")) {
+            const annotations = JSON.parse(text.slice("laneAnnotations\0".length));
+            return Array.isArray(annotations) ? annotations : [];
+          }
+        }
+        if (type === "IEND") break;
+        offset = end;
+      }
+      return [];
+    }
+
+    // preserve only bounded, exact marker identities and native pixel coordinates
+    function validTrialLaneAnnotation(annotation, laneId, laneOrder, width, height) {
+      // accept only half-open bounds inside the decoded retained image
+      const validBounds = (bounds) => Array.isArray(bounds) && bounds.length === 4
+        && bounds.every(Number.isInteger)
+        && bounds[0] >= 0 && bounds[1] >= 0 && bounds[2] <= width && bounds[3] <= height
+        && bounds[0] < bounds[2] && bounds[1] < bounds[3];
+      return annotation?.laneId === laneId && annotation.marker === String(laneOrder + 1)
+        && Array.isArray(annotation.colorRgb) && annotation.colorRgb.length === 3
+        && annotation.colorRgb.every((value) => Number.isInteger(value) && value >= 0 && value <= 255)
+        && validBounds(annotation.transformedBounds) && validBounds(annotation.legendBounds);
+    }
+
+    // draw display-only vector borders without modifying either retained artifact
+    async function createTrialLaneHighlighter(prepared, source, imageRecord, card, hint) {
+      const image = prepared.image;
+      const width = image?.naturalWidth;
+      const height = image?.naturalHeight;
+      const enlarge = image?.parentElement;
+      const unavailable = enlarge?.querySelector(".trial-prepared-unavailable");
+      // every validation failure leaves an honest unavailable state rather than the old bitmap
+      if (unavailable) unavailable.textContent = "Clean prepared view unavailable. Download the exact stored image in Evidence details.";
+      // constrain raster reads to the exact retained prepared dimensions
+      if (width !== imageRecord.width || height !== imageRecord.height || !width || !height || width * height > 4_000_000) return null;
+      try {
+        const metadata = await readTrialLaneAnnotations(prepared.blob);
+        const laneIds = trialReviewLaneIds(imageRecord);
+        const annotations = new Map();
+        // use the recorded marker colors rather than today's editable annotation palette
+        for (const [order, laneId] of laneIds.entries()) {
+          const annotation = metadata.find((entry) => entry?.laneId === laneId);
+          if (validTrialLaneAnnotation(annotation, laneId, order, width, height)) annotations.set(laneId, annotation);
+        }
+        // old artifacts without trustworthy metadata remain viewable without invented borders
+        if (!annotations.size) return null;
+        const namespace = "http://www.w3.org/2000/svg";
+        // preserve the same letterboxing as the retained image at every viewport size
+        function svgLayer(nativeWidth, nativeHeight) {
+          const svg = document.createElementNS(namespace, "svg");
+          svg.classList.add("trial-lane-outlines");
+          svg.setAttribute("viewBox", `0 0 ${nativeWidth} ${nativeHeight}`);
+          svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+          svg.setAttribute("shape-rendering", "geometricPrecision");
+          svg.setAttribute("aria-hidden", "true");
+          return svg;
+        }
+        // make stroke width independent of both fitted image scale and modal zoom
+        function border(svg, laneId, d) {
+          const path = document.createElementNS(namespace, "path");
+          path.dataset.laneId = laneId;
+          path.setAttribute("d", d);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", `rgb(${annotations.get(laneId).colorRgb.join(" ")})`);
+          path.setAttribute("stroke-width", "1");
+          path.setAttribute("vector-effect", "non-scaling-stroke");
+          path.setAttribute("stroke-linejoin", "round");
+          path.setAttribute("stroke-linecap", "round");
+          svg.append(path);
+          return path;
+        }
+        const layers = [];
+        const display = imageRecord.preparedDisplay;
+        let ringCount = 0;
+        let vertexCount = 0;
+        // accept only complete prepared-space rings bound to this exact retained source pair
+        const validContours = (lane) => annotations.has(lane?.laneId) && Array.isArray(lane.contours) && lane.contours.length > 0
+          && lane.contours.every((ring) => ++ringCount <= 512 && Array.isArray(ring) && ring.length >= 3
+            && (vertexCount += ring.length) <= 16_384
+            && ring.every((point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+              && point[0] >= 0 && point[0] <= width && point[1] >= 0 && point[1] <= height));
+        const verified = display?.sourceSha256 === imageRecord.source?.sha256
+          && display?.preparedSha256 === imageRecord.prepared?.sha256
+          && display?.width === width && display?.height === height
+          && typeof display?.imageBase64 === "string" && display.imageBase64.length <= 1_398_104
+          && Array.isArray(display?.laneContours) && display.laneContours.length === laneIds.length
+          && new Set(display.laneContours.map((lane) => lane?.laneId)).size === laneIds.length
+          && display.laneContours.every(validContours);
+        // the private processor proves its annotated replay hash before providing the clean pixels
+        if (verified) {
+          try {
+            const clean = new Image();
+            clean.src = `data:image/png;base64,${display.imageBase64}`;
+            await clean.decode();
+            // decodable bytes must still have the exact committed prepared dimensions
+            if (clean.naturalWidth === width && clean.naturalHeight === height) {
+              const canvas = document.createElement("canvas");
+              canvas.className = "trial-image-raster";
+              canvas.width = width;
+              canvas.height = height;
+              canvas.dataset.sourceSha256 = display.sourceSha256;
+              canvas.dataset.preparedSha256 = display.preparedSha256;
+              canvas.setAttribute("aria-hidden", "true");
+              const context = canvas.getContext("2d");
+              // retain source-only review if the browser cannot allocate its display canvas
+              if (context) {
+                context.drawImage(clean, 0, 0);
+                const preparedSvg = svgLayer(width, height);
+                preparedSvg.dataset.contourSource = "verified-preparation-masks";
+                // complete masks preserve closed lanes, exclusions and disconnected islands
+                for (const lane of display.laneContours) {
+                  const d = lane.contours.map((ring) => `M${ring.map(([x, y]) => `${x} ${y}`).join("L")}Z`).join("");
+                  border(preparedSvg, lane.laneId, d);
+                }
+                unavailable.remove();
+                enlarge.disabled = false;
+                enlarge.append(canvas, preparedSvg);
+                layers.push(preparedSvg);
+              }
+            }
+          } catch {
+            // a failed preview decode never reveals the old stepped or black-erased display
+          }
+        }
+        const sourceImage = source.image;
+        const sourceWidth = sourceImage?.naturalWidth;
+        const sourceHeight = sourceImage?.naturalHeight;
+        // validate the frozen source coordinates before drawing over the unmodified photograph
+        const validPolygon = (points) => Array.isArray(points) && points.length >= 3 && points.length <= 256
+          && points.every((point) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+            && point[0] >= 0 && point[0] <= sourceWidth && point[1] >= 0 && point[1] <= sourceHeight);
+        // preserve exact normalized-polygon edges, not inferred prepared-to-source transforms
+        const polygonPath = (points) => `M${points.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
+        if (sourceWidth === imageRecord.sourceWidth && sourceHeight === imageRecord.sourceHeight && Array.isArray(imageRecord.sourceLanePolygons)) {
+          const sourceSvg = svgLayer(sourceWidth, sourceHeight);
+          const definitions = document.createElementNS(namespace, "defs");
+          const exclusions = Array.isArray(imageRecord.sourceExcludedPolygons) ? imageRecord.sourceExcludedPolygons.filter(validPolygon).slice(0, 128) : [];
+          const maskId = `trial-source-mask-${aiDetailRevision}-${imageRecord.cameraId}`;
+          const mask = document.createElementNS(namespace, "mask");
+          mask.setAttribute("id", maskId);
+          mask.setAttribute("maskUnits", "userSpaceOnUse");
+          mask.setAttribute("x", -sourceWidth);
+          mask.setAttribute("y", -sourceHeight);
+          mask.setAttribute("width", sourceWidth * 3);
+          mask.setAttribute("height", sourceHeight * 3);
+          const background = document.createElementNS(namespace, "rect");
+          background.setAttribute("x", -sourceWidth);
+          background.setAttribute("y", -sourceHeight);
+          background.setAttribute("width", sourceWidth * 3);
+          background.setAttribute("height", sourceHeight * 3);
+          background.setAttribute("fill", "white");
+          mask.append(background);
+          // excluded pixels cannot inherit an allowed lane's outer border
+          for (const points of exclusions) {
+            const hole = document.createElementNS(namespace, "path");
+            hole.setAttribute("d", polygonPath(points));
+            hole.setAttribute("fill", "black");
+            mask.append(hole);
+          }
+          definitions.append(mask);
+          sourceSvg.append(definitions);
+          const seen = new Set();
+          // bind source paths only to this frame's frozen lane IDs and retained colors
+          for (const [order, polygon] of imageRecord.sourceLanePolygons.slice(0, 64).entries()) {
+            if (!annotations.has(polygon?.laneId) || seen.has(polygon.laneId) || !validPolygon(polygon.points)) continue;
+            seen.add(polygon.laneId);
+            const outline = border(sourceSvg, polygon.laneId, polygonPath(polygon.points));
+            outline.setAttribute("mask", `url(#${maskId})`);
+            const clipId = `${maskId}-lane-${order}`;
+            const clip = document.createElementNS(namespace, "clipPath");
+            clip.setAttribute("id", clipId);
+            const area = document.createElementNS(namespace, "path");
+            area.setAttribute("d", polygonPath(polygon.points));
+            clip.append(area);
+            definitions.append(clip);
+            // show exclusion boundaries only where they actually intersect this lane
+            for (const points of exclusions) {
+              border(sourceSvg, polygon.laneId, polygonPath(points)).setAttribute("clip-path", `url(#${clipId})`);
+            }
+          }
+          sourceImage.parentElement.append(sourceSvg);
+          layers.push(sourceSvg);
+        }
+        let selected = null;
+        // synchronize one selected lane across both views without hiding the other view
+        function select(laneId) {
+          selected = annotations.has(laneId) ? laneId : null;
+          for (const svg of layers) {
+            svg.dataset.highlightedLaneId = selected || "";
+            const paths = [...svg.querySelectorAll("path[data-lane-id]")];
+            for (const path of paths) path.dataset.muted = String(Boolean(selected && path.dataset.laneId !== selected));
+            // the selected lane wins coincident edges instead of being covered by muted neighbors
+            for (const path of paths) if (path.dataset.laneId === selected) svg.append(path);
+          }
+          hint.textContent = selected ? `Marker ${annotations.get(selected).marker} highlighted` : "Tap numbers to highlight";
+          for (const button of card.querySelectorAll("button.trial-lane-marker")) button.setAttribute("aria-pressed", String(button.dataset.laneId === selected));
+        }
+        return {
+          select,
+          // keep explicit lane targeting available when an old source lacks frozen geometry
+          marker(laneId, laneOrder, onSelected = null) {
+            // unavailable marker metadata must clear the previous lane's highlight
+            if (!annotations.has(laneId)) return trialMarkerButton(laneId, laneOrder, onSelected ? (id) => {
+              select(null);
+              onSelected(id);
+            } : null);
+            const button = createTextElement("button", "trial-lane-marker", laneOrder + 1);
+            button.type = "button";
+            button.dataset.laneId = laneId;
+            button.setAttribute("aria-label", `Highlight marker ${laneOrder + 1}: ${laneId}`);
+            button.setAttribute("aria-pressed", String(selected === laneId));
+            // switching the active answer also updates both display-only vector layers
+            button.addEventListener("click", () => {
+              select(selected === laneId ? null : laneId);
+              onSelected?.(laneId);
+            });
+            return button;
+          },
+        };
+      } catch {
+        // unavailable metadata never blocks independent human labeling
+        return null;
+      }
+    }
+
+    // permit manual answer targeting even if old evidence has no highlight metadata
+    function trialMarkerButton(laneId, laneOrder, onSelected) {
+      // non-review tables retain inert numbering
+      if (!onSelected) return createTextElement("span", "trial-lane-marker", laneOrder + 1);
+      const button = createTextElement("button", "trial-lane-marker", laneOrder + 1);
+      button.type = "button";
+      button.setAttribute("aria-label", `Select marker ${laneOrder + 1}: ${laneId}`);
+      button.addEventListener("click", () => onSelected(laneId));
+      return button;
+    }
+
+    // match the numbered marker order written into the exact prepared image
+    function trialLaneHeading(laneId, laneOrder, highlighter = null, onSelected = null) {
+      const heading = createTextElement("span", "", "");
+      heading.title = laneId;
+      const suffix = laneId.match(/(?:holding_lane|queue_lane|holding_lot|ferry_slip)(?:_\d+)?(?:_(?:front|back))?$/)?.[0];
+      const name = suffix ? suffix.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase()) : laneId;
+      heading.append(highlighter ? highlighter.marker(laneId, laneOrder, onSelected) : trialMarkerButton(laneId, laneOrder, onSelected), createTextElement("span", "trial-lane-name", ` ${name}`));
+      // keep full immutable identity available even when the visible label is shortened
+      if (name !== laneId) heading.append(createTextElement("small", "trial-lane-id", laneId));
+      return heading;
+    }
+
+    // make status values readable without relying on color alone
+    function aiResultBadge(value, label) {
+      const badge = createTextElement("span", "ai-result-badge", label ?? (value ? value[0].toUpperCase() + value.slice(1) : "Unavailable"));
+      badge.dataset.value = value || "unscored";
+      return badge;
+    }
+
+    // render immutable structured values as accessible inert text
+    function aiResultsTable(label, columns, rows) {
+      const wrap = createTextElement("div", "ai-table-wrap", "");
+      const table = createTextElement("table", "ai-results-table", "");
+      table.setAttribute("aria-label", label);
+      const head = table.createTHead().insertRow();
+      // build explicit column headers
+      for (const column of columns) {
+        const cell = createTextElement("th", "", column);
+        cell.scope = "col";
+        head.append(cell);
+      }
+      const body = table.createTBody();
+      // build one readable row for each retained record
+      for (const row of rows) {
+        const tr = body.insertRow();
+        // first value identifies the row
+        for (const [index, value] of row.entries()) {
+          const cell = createTextElement(index === 0 ? "th" : "td", "", "");
+          if (index === 0) cell.scope = "row";
+          cell.append(value instanceof Node ? value : document.createTextNode(String(value ?? "—")));
+          tr.append(cell);
+        }
+      }
+      wrap.append(table);
+      return wrap;
+    }
+
+    // show matches, mismatches and missing evidence distinctly
+    function trialAgreementBadge(agreement) {
+      return aiResultBadge(agreement === null ? "unscored" : agreement ? "match" : "mismatch",
+        agreement === null ? "Unscored" : agreement ? "Match" : "Mismatch");
+    }
+
+    // render committed labels before revealing current model comparisons
+    function renderTrialReviewResult(run, imageRecord, records, nextReview, highlighter) {
+      const result = createTextElement("div", "trial-review-result", "");
+      result.dataset.reviewState = "committed";
+      result.append(
+        createTextElement("h4", "", "Human vs. model"),
+        createTextElement("div", "ai-card-meta", "Labels saved on the server. Predictions are for this exact retained frame.")
+      );
+      const prediction = trialReviewPrediction(run, imageRecord);
+      // unavailable prediction guard
+      if (!prediction.currentEvidence) result.append(createTextElement("div", "ai-card-meta", prediction.reason));
+      const comparisons = records.map((record) => {
+        const modelLane = prediction.lanes.get(record.laneId) || null;
+        const comparison = trialReviewComparison(record.humanOccupancy, modelLane);
+        return { record, modelLane, comparison };
+      });
+      // summarize only scored comparisons
+      const countMatches = (field) => {
+        const scored = comparisons.filter(({ comparison }) => comparison[field] !== null);
+        return scored.length ? `${scored.filter(({ comparison }) => comparison[field]).length}/${scored.length} match` : "Not scored";
+      };
+      result.append(
+        createTextElement("div", "trial-review-progress", `Car presence: ${countMatches("carPresenceAgreement")} · Lane tags: ${countMatches("occupancyAgreement")}`),
+        aiResultsTable("Human and model lane comparisons", ["Marker / lane", "Human", "Model", "Tag match", "Car presence"], comparisons.map(({ record, modelLane, comparison }, laneOrder) => [
+          trialLaneHeading(record.laneId, laneOrder, highlighter),
+          aiResultBadge(record.humanOccupancy),
+          aiResultBadge(modelLane?.occupancy, modelLane ? undefined : "Unavailable"),
+          trialAgreementBadge(comparison.occupancyAgreement),
+          trialAgreementBadge(comparison.carPresenceAgreement),
+        ]))
+      );
+      // keep the next unfinished frame within reach after a long multi-lane review
+      if (nextReview) {
+        const next = createTextElement("button", "good", "Review next frame");
+        next.type = "button";
+        next.dataset.trialNextReview = nextReview.kind;
+        next.setAttribute("aria-keyshortcuts", "Enter");
+        next.title = "Review a random untagged frame · Enter";
+        // share one guarded action between pointer activation and the keyboard shortcut
+        next.addEventListener("click", async () => {
+          if (next.disabled) return;
+          next.disabled = true;
+          next.setAttribute("aria-busy", "true");
+          let advanced = null;
+          try {
+            aiStatus.textContent = "Finding a random unreviewed frame…";
+            advanced = await nextReview.advance();
+          } catch (error) {
+            // failed reads preserve the committed frame and expose an explicit retry
+            if (next.isConnected && error.name !== "AbortError") aiStatus.textContent = `Could not advance review. ${error.message || "Refresh history and try again."}`;
+          } finally {
+            next.removeAttribute("aria-busy");
+            // a verified end of history stays disabled instead of looping to reviewed frames
+            if (next.isConnected) next.disabled = advanced === false;
+          }
+        });
+        result.append(next);
+      }
+      return result;
+    }
+
+    // use exactly the same evidence requirements for navigation and blind labels
+    function trialReviewLaneIds(imageRecord) {
+      return [...new Set(Array.isArray(imageRecord.laneIds) ? imageRecord.laneIds.filter((laneId) => typeof laneId === "string" && laneId) : [])];
+    }
+
+    // recognize immutable paired images eligible for human review
+    function trialImageReviewable(imageRecord) {
+      const dimensions = [imageRecord.sourceWidth, imageRecord.sourceHeight, imageRecord.width, imageRecord.height];
+      return trialReviewLaneIds(imageRecord).length > 0
+        && dimensions.every((dimension) => Number.isFinite(dimension) && dimension > 0)
+        && [imageRecord.source, imageRecord.prepared].every((artifact) => artifact?.sha256 && (artifact.contentType === "image/png" || artifact.contentType === "image/jpeg"));
+    }
+
+    // recover older browser labels for explicit submission only
+    function trialLegacyRecords(run, imageRecord) {
+      const store = readLegacyTrialReviews();
+      return trialReviewLaneIds(imageRecord).map((laneId) => {
+        const labelId = trialReviewRecordKey(run, imageRecord, laneId);
+        const record = store.records[labelId];
+        return validTrialReviewRecord(record, labelId, run, imageRecord, laneId) ? record : null;
+      }).filter(Boolean);
+    }
+
+    // confirm that the server retained one supported answer for every frozen lane
+    function trialCommittedRecords(run, imageRecord, frame = trialSavedFrames.get(trialFrameKey(trialFrameIdentity(run, imageRecord)))) {
+      const laneIds = trialReviewLaneIds(imageRecord);
+      // require exact immutable evidence identity and complete lane coverage
+      if (!validSavedTrialFrame(frame, run.generation) || trialFrameKey(frame) !== trialFrameKey(trialFrameIdentity(run, imageRecord))
+          || frame.labels.length !== laneIds.length) return [];
+      const byLane = new Map(frame.labels.map((label) => [label?.laneId, label]));
+      const ordered = laneIds.map((id) => byLane.get(id));
+      return ordered.every((label) => trialOccupancyStates.has(label?.humanOccupancy)) ? ordered : [];
+    }
+
+    // build one blind all-lanes review form for an immutable retained image
+    function renderTrialReviewForm(run, imageRecord, card, onCommitted, nextReview, highlighter) {
+      const laneIds = trialReviewLaneIds(imageRecord);
+      const digest = trialReviewArtifactDigest(imageRecord);
+      // incomplete evidence guard
+      if (!trialImageReviewable(imageRecord)) {
+        card.append(createTextElement("div", "ai-card-meta", "This image is not reviewable because both immutable image artifacts, their dimensions, and recorded lane marker IDs are required."));
+        return;
+      }
+      const records = trialCommittedRecords(run, imageRecord);
+      // fully committed review guard
+      if (records.length === laneIds.length) {
+        card.append(renderTrialReviewResult(run, imageRecord, records, nextReview, highlighter));
+        return;
+      }
+      const form = createTextElement("form", "trial-review-form", "");
+      form.dataset.reviewState = "blind";
+      const identity = trialFrameIdentity(run, imageRecord);
+      const draftKey = trialFrameKey(identity);
+      const persistedDraft = trialReviewDrafts.get(draftKey) || readTrialDrafts()[draftKey];
+      const legacy = persistedDraft ? [] : trialLegacyRecords(run, imageRecord);
+      const migrateLabels = legacy.length === laneIds.length;
+      const draft = Array.isArray(persistedDraft) ? persistedDraft : migrateLabels ? legacy.map((label) => label.humanOccupancy) : [];
+      const progress = createTextElement("div", "trial-review-progress", "");
+      progress.setAttribute("aria-live", "polite");
+      const lanes = createTextElement("div", "trial-review-lanes", "");
+      const footer = createTextElement("div", "trial-review-footer", "");
+      const actions = createTextElement("div", "trial-review-form-actions", "");
+      actions.append(progress);
+      footer.append(actions);
+      form.append(lanes, footer);
+      // distinguish browser migration from a completed server review
+      if (migrateLabels) form.prepend(createTextElement("div", "ai-card-meta", "Labels from this browser are ready to save on the server."));
+      // ordered lane form pass
+      for (const [laneOrder, laneId] of laneIds.entries()) {
+        const fieldset = createTextElement("div", "trial-review-lane", "");
+        fieldset.dataset.laneId = laneId;
+        fieldset.setAttribute("role", "group");
+        fieldset.setAttribute("aria-label", `Marker ${laneOrder + 1}: ${laneId}`);
+        const legend = createTextElement("div", "trial-review-lane-heading", "");
+        legend.append(trialLaneHeading(laneId, laneOrder, highlighter, (id) => activateLane(id, false)));
+        fieldset.append(legend);
+        const options = createTextElement("div", "trial-review-options", "");
+        // occupancy option pass
+        for (const [stateIndex, [value, labelText, letter]] of trialOccupancyOptions.entries()) {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = `trial-review-${run.runId}-${imageRecord.cameraId}-${digest}-${laneOrder}`;
+          input.value = value;
+          input.setAttribute("aria-label", `${laneId} ${labelText}`);
+          input.dataset.shortcut = String(stateIndex + 1);
+          input.dataset.letterShortcut = letter;
+          input.setAttribute("aria-keyshortcuts", `${stateIndex + 1} ${letter.toUpperCase()}`);
+          label.title = `Shortcut: ${stateIndex + 1} or ${letter.toUpperCase()}`;
+          input.checked = draft[laneOrder] === value;
+          const key = createTextElement("span", "trial-option-key", stateIndex + 1);
+          key.setAttribute("aria-hidden", "true");
+          label.append(input, document.createTextNode(labelText), key);
+          options.append(label);
+        }
+        fieldset.append(options);
+        lanes.append(fieldset);
+      }
+      const commit = createTextElement("button", "good", migrateLabels ? "Save existing browser labels" : "Retry saving labels");
+      commit.type = "submit";
+      commit.hidden = true;
+      footer.append(commit);
+      // retain an in-page blind draft when navigating between frames
+      function selectedLabels() {
+        return laneIds.map((laneId) => form.querySelector(`[data-lane-id="${CSS.escape(laneId)}"] input:checked`)?.value || null);
+      }
+      // make remaining work and commit readiness immediately apparent
+      function updateProgress() {
+        const choices = selectedLabels();
+        const count = choices.filter(Boolean).length;
+        progress.textContent = `${count} of ${laneIds.length} markers labeled`;
+        commit.disabled = count !== laneIds.length;
+        trialReviewDrafts.set(draftKey, choices);
+        return choices;
+      }
+      // move the focus cue and image highlight without scrolling the outer workspace
+      function activateLane(laneId, highlight = true) {
+        form.dataset.activeLaneId = laneId || "";
+        let activeRow = null;
+        // mark only the current answer target
+        for (const row of lanes.children) {
+          const active = row.dataset.laneId === laneId;
+          row.dataset.active = String(active);
+          if (active) activeRow = row;
+        }
+        // keep the active row inside the existing lane scroll region
+        if (activeRow) {
+          const rowBounds = activeRow.getBoundingClientRect();
+          const listBounds = lanes.getBoundingClientRect();
+          if (rowBounds.top < listBounds.top) lanes.scrollTop += rowBounds.top - listBounds.top;
+          else if (rowBounds.bottom > listBounds.bottom) lanes.scrollTop += rowBounds.bottom - listBounds.bottom;
+        }
+        if (highlight) highlighter?.select(laneId);
+      }
+      // advance cyclically to the next unanswered lane or automatically commit
+      function advanceAfter(laneId) {
+        const choices = updateProgress();
+        const index = laneIds.indexOf(laneId);
+        const next = [...laneIds.slice(index + 1), ...laneIds.slice(0, index + 1)]
+          .find((id) => !choices[laneIds.indexOf(id)]);
+        if (next) activateLane(next);
+        else form.requestSubmit();
+      }
+      // use one compact picker for every fill-remaining occupancy option
+      const fill = document.createElement("select");
+      fill.setAttribute("aria-label", "Fill remaining lanes");
+      const placeholder = new Option("Fill remaining…", "");
+      placeholder.disabled = true;
+      fill.add(placeholder);
+      // use the same options as individual tags
+      for (const [value, labelText] of trialOccupancyOptions) fill.add(new Option(labelText, value));
+      fill.value = "";
+      // choose only currently untagged lanes and save the completed review
+      fill.addEventListener("change", () => {
+        const value = fill.value;
+        if (!value) return;
+        for (const fieldset of lanes.children) {
+          if (!fieldset.querySelector("input:checked")) fieldset.querySelector(`input[value="${value}"]`).checked = true;
+        }
+        fill.value = "";
+        advanceAfter(form.dataset.activeLaneId);
+      });
+      actions.append(fill);
+      // a changed answer advances even when chosen out of order
+      form.addEventListener("change", (event) => {
+        if (!(event.target instanceof HTMLInputElement) || event.target.type !== "radio") return;
+        const laneId = event.target.closest(".trial-review-lane")?.dataset.laneId;
+        if (laneId) advanceAfter(laneId);
+      });
+      // wait for an atomic server save before rendering any model output
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const selected = selectedLabels();
+        // reject incomplete selections and concurrent saves for this pair
+        if (selected.some((occupancy) => !occupancy) || trialReviewSaves.has(draftKey)) return;
+        const labels = laneIds.map((laneId, index) => ({ laneId, humanOccupancy: selected[index] }));
+        retainTrialDraft(draftKey, selected);
+        trialReviewSaves.add(draftKey);
+        const controls = form.querySelectorAll("input, select, button[type='submit']");
+        // freeze the answers associated with this request
+        controls.forEach((control) => { control.disabled = true; });
+        form.setAttribute("aria-busy", "true");
+        allowDebuggerRecovery();
+        aiStatus.textContent = "Saving review on the server…";
+        try {
+          const response = await ownerToolFetch("/ai/trial-reviews", {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...identity, labels }),
+            signal: aiAbortController.signal,
+          });
+          const saved = await readOwnerJson(response, "Review save unavailable");
+          const committed = trialCommittedRecords(run, imageRecord, saved);
+          // reject a mismatched acknowledgment instead of revealing the comparison
+          if (committed.length !== laneIds.length || committed.some((label, index) => label.humanOccupancy !== selected[index])) {
+            throw new Error("The saved response did not match this frame’s labels.");
+          }
+          // keep the server-confirmed generation available for export
+          trialSavedFrames.set(draftKey, saved);
+          trialSavedGeneration = saved.generation;
+          exportTrialReviewsBtn.disabled = false;
+          retainTrialDraft(draftKey, null);
+          // update only the currently mounted frame
+          if (form.isConnected) {
+            form.replaceWith(renderTrialReviewResult(run, imageRecord, committed, nextReview, highlighter));
+            onCommitted();
+            aiStatus.textContent = `Saved ${laneIds.length} lane${laneIds.length === 1 ? "" : "s"} on the server.`;
+          } else if (aiSelectedRunId === run.runId && trialReviewCameraId === imageRecord.cameraId) {
+            // crossing back to this frame while saving must also show the saved result
+            await renderAiRunDetail(run, aiUiGeneration);
+          }
+        } catch (error) {
+          // let the reviewer retry or refresh a conflicting saved review
+          if (form.isConnected && error.name !== "AbortError") {
+            const hint = error.status === 409 ? " Refresh to load the server’s existing review." : "";
+            aiStatus.textContent = `Could not save review. ${error.message || "Server storage is unavailable."}${hint} Your choices are retained and model output stays hidden.`;
+            commit.textContent = "Retry saving labels";
+            commit.hidden = false;
+          }
+        } finally {
+          trialReviewSaves.delete(draftKey);
+          // unlock the blind choices after a failed save
+          controls.forEach((control) => { control.disabled = false; });
+          form.removeAttribute("aria-busy");
+        }
+      });
+      card.append(form);
+      // start at the first unanswered lane without revealing a previously failed draft
+      const choices = updateProgress();
+      const first = laneIds.find((id, index) => !choices[index]);
+      if (first) activateLane(first);
+      else commit.hidden = false;
+    }
+
+    // route occupancy shortcuts only to the current blind review lane
+    function handleTrialReviewShortcut(event) {
+      // leave navigation, browser commands and open image dialogs alone
+      if (!startsInTrialReview || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
+      const target = event.target;
+      // holding enter cannot bypass the blind form's implicit-submit guard
+      if (event.repeat) {
+        if (event.key === "Enter" && target instanceof HTMLElement && target.closest(".trial-review-form")) event.preventDefault();
+        return;
+      }
+      // native dropdowns and editable controls keep their own keyboard behavior
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("select, textarea, input:not([type=radio])"))) return;
+      // enter advances only an acknowledged review, never a blind or pending form
+      if (event.key === "Enter") {
+        const control = target instanceof HTMLElement ? target.closest("button, a, summary, [role=button]") : null;
+        // radios must not implicitly submit or retry an unacknowledged blind form
+        if (!control && target instanceof HTMLElement && target.closest(".trial-review-form")) {
+          event.preventDefault();
+          return;
+        }
+        if (event.shiftKey) return;
+        const next = aiRunDetail.querySelector('[data-review-state="committed"] button[data-trial-next-review]');
+        // focused controls keep native activation rather than unexpectedly changing frames
+        if (!next || next.disabled || (control && control !== next)) return;
+        event.preventDefault();
+        next.click();
+        return;
+      }
+      const form = aiRunDetail.querySelector(".trial-review-form");
+      const laneId = form?.dataset.activeLaneId;
+      // there are no automatic answers once the review has been committed
+      if (!laneId || form.getAttribute("aria-busy") === "true") return;
+      const key = event.key.toLowerCase();
+      const row = form.querySelector(`[data-lane-id="${CSS.escape(laneId)}"]`);
+      const input = [...(row?.querySelectorAll("input[type=radio]") || [])]
+        .find((choice) => choice.dataset.shortcut === key || choice.dataset.letterShortcut === key);
+      // reuse the same answer advance path as a pointer selection
+      if (!input) return;
+      event.preventDefault();
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    // export confirmed human labels without relying on a local browser cache
+    async function exportTrialReviews() {
+      exportTrialReviewsBtn.disabled = true;
+      try {
+        allowDebuggerRecovery();
+        // include reviews saved in other tabs or browsers since this page loaded
+        await loadTrialSavedFrames(trialSavedGeneration);
+        downloadTrialReviews();
+      } catch (error) {
+        aiStatus.textContent = `Could not export saved reviews. ${error.message || ""}`;
+      } finally {
+        exportTrialReviewsBtn.disabled = false;
+      }
+    }
+
+    // flatten saved frames into the established portable scoring envelope
+    function downloadTrialReviews() {
+      const records = [...trialSavedFrames.values()]
+        .sort((left, right) => left.runStartedAt - right.runStartedAt || left.cameraId.localeCompare(right.cameraId))
+        .flatMap(({ labels, ...frame }) => labels.map((label, laneOrder) => ({
+          ...frame,
+          ...label,
+          laneOrder,
+          humanCarPresent: trialCarPresence(label.humanOccupancy),
+        })));
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        provenance: {
+          imagesEmbedded: false,
+          localOnly: false,
+          modelOutputRevealedAfterCommit: true,
+          source: "owner-private-retained-ai-artifacts",
+        },
+        records,
+        schema: "ferry-fyi.camera-detection.trial-human-validation",
+        schemaVersion: 1,
+      };
+      const url = URL.createObjectURL(new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json" }));
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = `camera-detection-trial-human-validation-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      download.click();
+      URL.revokeObjectURL(url);
+      aiStatus.textContent = `Exported ${records.length} saved lane review${records.length === 1 ? "" : "s"}.`;
+    }
+
+    // switch the existing private history view into blind trial review mode
+    function configureTrialReviewMode() {
+      // standard evidence mode guard
+      if (!startsInTrialReview) return;
+      aiPageEyebrow.textContent = "24-hour shadow trial";
+      aiPageTitle.textContent = "Review trial frames";
+      aiPageDescription.textContent = "Choose a time and camera, inspect the numbered prepared image, and tag each lane before revealing the model.";
+      aiRunsHeading.textContent = "Retained trial runs";
+      aiDetailHeading.textContent = "Blind frame review";
+      aiReadiness.hidden = true;
+      trialReviewNotice.hidden = false;
+      trialReviewNotice.textContent = "Labels save on the server before model results are revealed.";
+      refreshTrialHistoryBtn.hidden = false;
+      refreshTrialHistoryBtn.textContent = "Refresh";
+      refreshTrialHistoryBtn.setAttribute("aria-label", "Refresh history");
+      exportTrialReviewsBtn.hidden = false;
+      exportTrialReviewsBtn.textContent = "Export";
+      exportTrialReviewsBtn.setAttribute("aria-label", "Export saved reviews");
+      exportTrialReviewsBtn.disabled = true;
+      exitTrialReviewLink.hidden = false;
+      exitTrialReviewLink.textContent = "Exit";
+      exitTrialReviewLink.setAttribute("aria-label", "Exit review");
+      runAiDiagnosticBtn.hidden = true;
+      openResetAiHistoryBtn.hidden = true;
+      aiStatus.textContent = "Loading retained trial frames. Reviewing never starts inference or changes retained predictions.";
     }
 
     // format one retained byte count
@@ -2836,6 +4156,8 @@
 
     // revoke private artifact urls
     function revokeAiObjectUrls() {
+      // close any enlarged image before releasing its underlying blob
+      if (trialImageViewer?.open) trialImageViewer.close();
       // retained url pass
       for (const objectUrl of aiObjectUrls) {
         URL.revokeObjectURL(objectUrl);
@@ -2851,6 +4173,7 @@
       aiAbortController = new AbortController();
       aiUiGeneration += 1;
       aiDetailRevision += 1;
+      aiRunRequestRevision += 1;
       revokeAiObjectUrls();
     }
 
@@ -2877,6 +4200,11 @@
       aiReadiness.replaceChildren(...cards);
       runAiDiagnosticBtn.disabled = !status.configured || !status.storageAvailable || Boolean(status.activeRunId);
       openResetAiHistoryBtn.disabled = !status.storageAvailable;
+      // blind review uses readiness only to reach private retained history
+      if (startsInTrialReview) {
+        aiStatus.textContent = status.storageAvailable ? "" : status.detail || "Retained trial history is unavailable.";
+        return;
+      }
       aiStatus.textContent = status.error
         ? `Diagnostics unavailable. ${status.error}`
         : status.activeRunId
@@ -2890,7 +4218,9 @@
     function renderAiRunSummaries() {
       // empty history guard
       if (!aiRunSummaries.length) {
-        renderAiMessage(aiRuns, "No diagnostic runs are retained in this history generation.");
+        renderAiMessage(aiRuns, startsInTrialReview && trialReviewRunId
+          ? `Deep-linked retained run ${trialReviewRunId} is selected even though it is outside the current summary page.`
+          : "No diagnostic runs are retained in this history generation.");
         return;
       }
       const buttons = [];
@@ -2900,7 +4230,13 @@
         button.type = "button";
         button.dataset.runId = run.runId;
         button.setAttribute("aria-pressed", String(run.runId === aiSelectedRunId));
-        button.append(createTextElement("strong", "", `${run.status} · ${run.runId}`), createTextElement("span", "", `${formatAiTime(run.startedAt)} · ${run.imageCount} images · ${run.attemptCount} attempts${run.error ? ` · ${run.error}` : ""}`));
+        // trial summaries must not reveal provider outcome or error cues
+        if (startsInTrialReview) {
+          button.title = run.runId;
+          button.append(createTextElement("strong", "", formatAiTime(run.startedAt)), createTextElement("span", "", `${run.imageCount} image${run.imageCount === 1 ? "" : "s"}`));
+        } else {
+          button.append(createTextElement("strong", "", `${run.status} · ${run.runId}`), createTextElement("span", "", `${formatAiTime(run.startedAt)} · ${run.imageCount} images · ${run.attemptCount} attempts${run.error ? ` · ${run.error}` : ""}`));
+        }
         buttons.push(button);
       }
       aiRuns.replaceChildren(...buttons);
@@ -2921,40 +4257,172 @@
       return { blob, objectUrl };
     }
 
+    // keep vector strokes separate from the raster while enlarging retained evidence
+    function showTrialImage(objectUrl, label, display) {
+      const dialog = createTextElement("dialog", "trial-image-viewer", "");
+      const heading = createTextElement("h2", "", label);
+      dialog.setAttribute("aria-label", label);
+      const header = createTextElement("div", "trial-image-viewer-head", "");
+      const body = createTextElement("div", "trial-image-viewer-body", "");
+      const stage = createTextElement("div", "trial-image-viewer-stage", "");
+      const width = display.raster.naturalWidth || display.raster.width;
+      const height = display.raster.naturalHeight || display.raster.height;
+      let image;
+      // clone only the display background, never flatten scale-dependent borders into it
+      if (display.raster instanceof HTMLCanvasElement) {
+        image = document.createElement("canvas");
+        image.width = width;
+        image.height = height;
+        image.getContext("2d").drawImage(display.raster, 0, 0);
+        image.setAttribute("aria-label", label);
+      } else {
+        image = document.createElement("img");
+        image.src = objectUrl;
+        image.alt = label;
+      }
+      stage.style.aspectRatio = `${width} / ${height}`;
+      stage.append(image);
+      // SVG non-scaling strokes remain one css pixel at every modal zoom
+      if (display.overlay) {
+        const overlay = display.overlay.cloneNode(true);
+        const prefix = `trial-zoom-${crypto.randomUUID()}`;
+        const ids = new Map();
+        // modal fragment references must not resolve against the background frame's definitions
+        for (const element of overlay.querySelectorAll("[id]")) {
+          const previous = element.id;
+          element.id = `${prefix}-${previous}`;
+          ids.set(previous, element.id);
+        }
+        // preserve local masks and clipping after namespacing their definitions
+        for (const element of overlay.querySelectorAll("[mask], [clip-path]")) {
+          for (const attribute of ["mask", "clip-path"]) {
+            const value = element.getAttribute(attribute);
+            if (value) element.setAttribute(attribute, value.replace(/url\(#([^)]+)\)/g, (reference, id) => ids.has(id) ? `url(#${ids.get(id)})` : reference));
+          }
+        }
+        stage.append(overlay);
+      }
+      body.append(stage);
+      header.append(heading);
+      let zoomFactor = 1;
+      // preserve the native aspect ratio inside the fitted viewport or its zoomed scroll region
+      function updateZoom() {
+        const fitWidth = Math.min(body.clientWidth, window.innerHeight * .76 * width / height);
+        stage.style.width = `${fitWidth * zoomFactor}px`;
+      }
+      // zoom changes only the raster geometry, not border stroke width
+      for (const [factor, title] of [[1, "Fit"], [2, "2×"], [4, "4×"]]) {
+        const zoom = createTextElement("button", "secondary", title);
+        zoom.type = "button";
+        zoom.setAttribute("aria-pressed", String(factor === 1));
+        zoom.addEventListener("click", () => {
+          zoomFactor = factor;
+          updateZoom();
+          for (const button of header.querySelectorAll("[aria-pressed]")) button.setAttribute("aria-pressed", String(button === zoom));
+        });
+        header.append(zoom);
+      }
+      const close = createTextElement("button", "secondary", "Close");
+      close.type = "button";
+      close.addEventListener("click", () => dialog.close());
+      header.append(close);
+      dialog.append(header, body);
+      const resize = new ResizeObserver(updateZoom);
+      // release modal observers without changing retained labels or downloads
+      dialog.addEventListener("close", () => {
+        resize.disconnect();
+        dialog.remove();
+        if (trialImageViewer === dialog) trialImageViewer = null;
+      });
+      trialImageViewer = dialog;
+      document.body.append(dialog);
+      dialog.showModal();
+      updateZoom();
+      resize.observe(body);
+      close.focus();
+    }
+
     // render one downloadable artifact
-    async function renderAiArtifact(runId, artifact, container, label, generation, revision, inlineImage = false) {
+    async function renderAiArtifact(runId, artifact, container, label, generation, revision, inlineImage = false, reviewDetails = null) {
       const artifactContainer = createTextElement("div", inlineImage ? "ai-image-artifact" : "ai-artifact", "");
+      // responsive css shows both desktop views or the selected mobile view
+      if (reviewDetails) {
+        artifactContainer.dataset.artifactKind = artifact.kind;
+      }
       const placeholder = createTextElement("div", "ai-card-meta", `Loading ${label}...`);
       artifactContainer.append(placeholder);
       container.append(artifactContainer);
       try {
         const loaded = await loadAiArtifact(runId, artifact, generation, revision);
         // stale artifact guard
-        if (!loaded) return;
+        if (!loaded) return false;
         placeholder.remove();
+        let renderedImage = null;
         // inline image guard
         if (inlineImage && (artifact.contentType === "image/png" || artifact.contentType === "image/jpeg")) {
           const figure = createTextElement("figure", "ai-image-frame", "");
           const image = document.createElement("img");
+          renderedImage = image;
+          // retained prepared ink must never flash while the verified display is still loading
+          image.hidden = startsInTrialReview && artifact.kind === "prepared";
           image.src = loaded.objectUrl;
           image.alt = label;
-          figure.append(image, createTextElement("figcaption", "", `${label} · ${formatAiBytes(artifact.size)} · ${artifact.sha256}`));
+          // blind review cannot label an undecodable or stale image
+          if (startsInTrialReview) {
+            await image.decode();
+            if (generation !== aiUiGeneration || revision !== aiDetailRevision) return false;
+            const enlarge = createTextElement("button", "trial-image-enlarge", "");
+            enlarge.type = "button";
+            enlarge.setAttribute("aria-label", `Enlarge ${label}`);
+            enlarge.disabled = artifact.kind === "prepared";
+            // enlarge the selected display while leaving the original download untouched
+            enlarge.addEventListener("click", () => {
+              const raster = enlarge.querySelector("canvas.trial-image-raster") || image;
+              const overlay = enlarge.querySelector("svg.trial-lane-outlines");
+              showTrialImage(loaded.objectUrl, label, { raster, overlay });
+            });
+            enlarge.append(image);
+            // keep the original artifact downloadable, but display only a verified clean replay
+            if (artifact.kind === "prepared") {
+              const status = createTextElement("span", "trial-prepared-unavailable", "Loading verified prepared view…");
+              status.setAttribute("role", "status");
+              enlarge.append(status);
+            }
+            figure.append(enlarge);
+          } else {
+            figure.append(image);
+          }
+          const caption = createTextElement("figcaption", "", `${label} · ${formatAiBytes(artifact.size)} · ${artifact.sha256}`);
+          // compact titles identify each stacked view while evidence details retain exact hashes
+          if (reviewDetails) caption.textContent = artifact.kind === "source" ? "Original" : "Prepared";
+          figure.append(caption);
           artifactContainer.append(figure);
         } else {
           const evidence = createTextElement("pre", "ai-evidence", await loaded.blob.text());
           evidence.setAttribute("aria-label", label);
-          artifactContainer.append(evidence);
+          const details = createTextElement("details", "ai-raw-details", "");
+          details.append(createTextElement("summary", "", `Raw ${label}`), evidence);
+          artifactContainer.append(details);
         }
         const actions = createTextElement("div", "ai-artifact-row", "");
         const download = createTextElement("a", "", `Download ${label}`);
         download.href = loaded.objectUrl;
         download.download = `${runId}-${artifact.artifactId}`;
         actions.append(download);
-        artifactContainer.append(actions);
+        // collapse downloads and exact hashes into one evidence disclosure
+        if (reviewDetails) {
+          reviewDetails.append(createTextElement("div", "ai-card-meta", `${label} · ${formatAiBytes(artifact.size)} · ${artifact.sha256}`), actions);
+        } else {
+          artifactContainer.append(actions);
+        }
+        return { ...loaded, image: renderedImage };
       } catch (error) {
         // aborted artifact guard
-        if (error.name === "AbortError") return;
+        if (error.name === "AbortError") return false;
         placeholder.textContent = `${label} unavailable. ${error.message || ""}`;
+        // retain a visible error when decoding fails after the loading text was removed
+        if (!placeholder.isConnected && artifactContainer.isConnected) artifactContainer.append(placeholder);
+        return false;
       }
     }
 
@@ -3008,6 +4476,308 @@
       }
     }
 
+    // render one immutable image without revealing provider or derived state
+    async function renderTrialReviewImage(run, imageRecord, container, generation, revision, onCommitted, nextReview) {
+      const card = createTextElement("article", "trial-review-frame", "");
+      card.dataset.reviewCameraId = imageRecord.cameraId;
+      const sectionSummary = packedSectionSummary(imageRecord.sections);
+      const laneIds = trialReviewLaneIds(imageRecord);
+      const details = createTextElement("details", "ai-raw-details trial-evidence-details", "");
+      details.append(
+        createTextElement("summary", "", "Evidence details"),
+        createTextElement("div", "ai-card-meta", `Camera ${imageRecord.cameraId} · ${formatAiTime(run.startedAt)} · ${imageRecord.sourceWidth || "?"}×${imageRecord.sourceHeight || "?"} source · ${imageRecord.width || "?"}×${imageRecord.height || "?"} prepared${sectionSummary ? ` · ${sectionSummary}` : ""}`),
+        createTextElement("div", "ai-card-meta", `Prepared image legend: lane marker IDs ${laneIds.join(", ") || "none recorded"}. Labels bind to these retained IDs, not current mutable annotations.`)
+      );
+      const workspace = createTextElement("div", "trial-review-workspace", "");
+      const imagePane = createTextElement("div", "trial-review-image-pane", "");
+      const tools = createTextElement("div", "trial-image-tools", "");
+      const tabs = createTextElement("div", "trial-image-tabs", "");
+      const imageGrid = createTextElement("div", "ai-image-grid", "");
+      imageGrid.dataset.selectedImage = "prepared";
+      const labelPanel = createTextElement("div", "trial-review-label-panel", "");
+      const hint = createTextElement("span", "ai-card-meta", "Tap image to zoom");
+      // preserve the mobile tab choice while desktop always shows original above prepared
+      function selectImage(kind) {
+        imageGrid.dataset.selectedImage = kind;
+        for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.artifactKind === kind));
+      }
+      // switch between the exact prepared image and its unmodified source
+      for (const [kind, title] of [["prepared", "Prepared"], ["source", "Original"]]) {
+        const tab = createTextElement("button", "secondary", title);
+        tab.type = "button";
+        tab.dataset.artifactKind = kind;
+        tab.disabled = !imageRecord[kind];
+        tab.setAttribute("aria-pressed", String(kind === "prepared"));
+        // keep both artifacts decoded but display only the selected one
+        tab.addEventListener("click", () => selectImage(kind));
+        tabs.append(tab);
+      }
+      tools.append(tabs, hint);
+      imagePane.append(tools, imageGrid, details);
+      workspace.append(imagePane, labelPanel);
+      card.append(workspace);
+      container.append(card);
+      // retain original first in both visual and keyboard order on desktop
+      const [sourceLoaded, preparedLoaded] = await Promise.all([
+        imageRecord.source ? renderAiArtifact(run.runId, imageRecord.source, imageGrid, `${imageRecord.cameraId} exact source`, generation, revision, true, details) : false,
+        imageRecord.prepared ? renderAiArtifact(run.runId, imageRecord.prepared, imageGrid, `${imageRecord.cameraId} exact prepared lane-marker image`, generation, revision, true, details) : false,
+      ]);
+      // stale review guard
+      if (generation !== aiUiGeneration || revision !== aiDetailRevision) return;
+      // both exact artifacts must be visible before human labeling is enabled
+      if (!sourceLoaded || !preparedLoaded) {
+        const preparedStatus = imageGrid.querySelector(".trial-prepared-unavailable");
+        // image-load failure cannot leave an indefinite loading label or reveal unverified ink
+        if (preparedStatus) preparedStatus.textContent = "Clean prepared view unavailable. Both exact image artifacts must load.";
+        labelPanel.append(createTextElement("div", "ai-card-meta", "Human labeling is disabled because both exact image artifacts did not load. No model output is shown."));
+        return;
+      }
+      // do not commit against a round whose retained result is still changing
+      if (run.status === "running") {
+        labelPanel.append(createTextElement("div", "ai-card-meta", "This round is still recording. Refresh history after it finishes to label this frame."));
+        return;
+      }
+      const highlighter = await createTrialLaneHighlighter(preparedLoaded, sourceLoaded, imageRecord, card, hint);
+      // a delayed metadata read cannot attach controls to a newer frame
+      if (generation !== aiUiGeneration || revision !== aiDetailRevision) return;
+      if (highlighter) hint.textContent = "Tap numbers to highlight";
+      renderTrialReviewForm(run, imageRecord, labelPanel, onCommitted, nextReview, highlighter);
+    }
+
+    // reflect the selected retained camera in a reloadable owner-only link
+    function updateTrialReviewUrl(runId, cameraId) {
+      const url = new URL(location.href);
+      url.searchParams.set("runId", runId);
+      // keep the current camera only when one is selected
+      if (cameraId) url.searchParams.set("cameraId", cameraId);
+      else url.searchParams.delete("cameraId");
+      history.replaceState(null, "", url);
+    }
+
+    // select a retained run with an optional exact first-frame target already fetched by navigation
+    async function selectTrialRun(runId, cameraId = null, retained = null) {
+      aiStatus.textContent = "";
+      trialReviewCameraId = cameraId;
+      aiSelectedRunId = runId;
+      updateTrialReviewUrl(runId, cameraId);
+      aiDetailRevision += 1;
+      revokeAiObjectUrls();
+      renderAiRunSummaries();
+      renderAiMessage(aiRunDetail, "Loading retained run...");
+      // do not fetch a second expensive replay after verifying the target batch
+      if (retained) {
+        aiRunRequestRevision += 1;
+        await renderAiRunDetail(retained, aiUiGeneration);
+        return retained;
+      }
+      const run = await loadAiRun(runId);
+      return run;
+    }
+
+    // sample unique immutable pairs from the server's complete current review inventory
+    async function reviewRandomTrialFrame(run, cameraId, generation, revision) {
+      const requestRevision = aiRunRequestRevision;
+      // navigation and refresh invalidate every pending inventory or image read
+      const current = () => generation === aiUiGeneration && revision === aiDetailRevision
+        && requestRevision === aiRunRequestRevision && aiSelectedRunId === run.runId;
+      // a toolbar refresh owns selection until its current read has completed
+      if (trialHistoryLoading) throw new Error("History is refreshing. Try again when it finishes.");
+      const inventory = await loadTrialSavedFrames(run.generation);
+      // stale saved-label reads cannot change the selection
+      if (!current()) return null;
+      const image = run.images.find((candidate) => candidate.cameraId === cameraId);
+      const leaving = image ? trialFrameKey(trialFrameIdentity(run, image)) : null;
+      const candidates = inventory.filter((candidate) => trialFrameKey(candidate) !== leaving && !trialSavedFrames.has(trialFrameKey(candidate)));
+      // exhaustion never wraps to a committed pair or any of its aliases
+      if (!candidates.length) {
+        aiStatus.textContent = "No unreviewed frames remain.";
+        return false;
+      }
+      const selected = candidates[Math.floor(Math.random() * candidates.length)];
+      const retained = selected.runId === run.runId ? run : await fetchAiRun(selected.runId);
+      // stale replays cannot replace a manually selected camera
+      if (!current()) return null;
+      const target = retained?.images?.find((candidate) => candidate.cameraId === selected.cameraId);
+      // require the selected immutable identity and usable evidence, not merely a matching run
+      if (retained?.generation !== run.generation || retained.runId !== selected.runId || !target
+        || !trialImageReviewable(target) || trialFrameKey(trialFrameIdentity(retained, target)) !== trialFrameKey(selected)) {
+        throw new Error("The retained trial frame changed. Refresh history.");
+      }
+      aiStatus.textContent = "";
+      await selectTrialRun(retained.runId, selected.cameraId, retained);
+      return true;
+    }
+
+    // build single-camera navigation from retained metadata rather than model results
+    function renderTrialReviewRun(run, generation, revision) {
+      const images = run.images || [];
+      const reviewable = (image) => trialImageReviewable(image);
+      const reviewed = (image) => reviewable(image) && trialCommittedRecords(run, image).length === trialReviewLaneIds(image).length;
+      const requested = trialReviewCameraId;
+      const selected = images.find((image) => image.cameraId === requested)
+        || images.find((image) => reviewable(image) && !reviewed(image))
+        || images.find(reviewable) || images[0];
+      const index = selected ? images.indexOf(selected) : -1;
+      trialReviewCameraId = selected?.cameraId || null;
+      updateTrialReviewUrl(run.runId, trialReviewCameraId);
+      const nav = createTextElement("div", "trial-review-nav", "");
+      const runRow = createTextElement("div", "trial-review-nav-row", "");
+      const runIndex = aiRunSummaries.findIndex((summary) => summary.runId === run.runId);
+      const runSelect = document.createElement("select");
+      runSelect.setAttribute("aria-label", "Retained run");
+      // retain deep links even when their run is outside the loaded page
+      // keep the current picker usable when manual pagination discovers older pages
+      function renderRunOptions() {
+        const known = aiRunSummaries.some((summary) => summary.runId === run.runId);
+        const summaries = known ? aiRunSummaries : [run, ...aiRunSummaries];
+        runSelect.replaceChildren();
+        // expose each retained batch in its stable history order
+        for (const summary of summaries) runSelect.add(new Option(`${formatAiTime(summary.startedAt)} · ${summary.imageCount ?? 0} images`, summary.runId));
+        if (aiNextCursor) runSelect.add(new Option("Load older runs…", "load-older"));
+        runSelect.value = run.runId;
+      }
+      renderRunOptions();
+      // retain selection while requesting an older history page
+      runSelect.addEventListener("change", () => {
+        if (runSelect.value === "load-older") {
+          runSelect.value = run.runId;
+          loadAiHistory(true);
+        } else {
+          selectTrialRun(runSelect.value);
+        }
+      });
+      const cameraRow = createTextElement("div", "trial-review-nav-row", "");
+      const cameraSelect = document.createElement("select");
+      cameraSelect.className = "trial-camera-select";
+      cameraSelect.setAttribute("aria-label", "Retained camera");
+      const frameContainer = createTextElement("div", "trial-frame-container", "");
+      // move within the same immutable run without requesting unrelated images
+      function chooseCamera(cameraId) {
+        aiStatus.textContent = "";
+        trialReviewCameraId = cameraId;
+        return renderAiRunDetail(run, generation);
+      }
+      // refresh review marks after commit without replacing the current frame
+      function renderCameraOptions() {
+        cameraSelect.replaceChildren(...images.map((image, ordinal) => {
+          const done = reviewed(image);
+          const option = new Option(`${ordinal + 1}/${images.length} · ${aiCameraName(image.cameraId)}${done ? " ✓" : reviewable(image) ? "" : " · no pair"}`, image.cameraId);
+          option.dataset.reviewed = String(done);
+          option.title = image.cameraId;
+          return option;
+        }));
+        cameraSelect.value = trialReviewCameraId || "";
+        cameraSelect.disabled = !images.length;
+      }
+      cameraSelect.addEventListener("change", () => chooseCamera(cameraSelect.value));
+      // use the same two compact arrows around each native picker
+      function navigationArrow(text, label, target, select) {
+        const button = createTextElement("button", "secondary", text);
+        button.type = "button";
+        button.setAttribute("aria-label", label);
+        button.disabled = !target;
+        button.addEventListener("click", () => select(target));
+        return button;
+      }
+      runRow.append(navigationArrow("‹", "Newer run", runIndex > 0 ? aiRunSummaries[runIndex - 1]?.runId : null, selectTrialRun), runSelect,
+        navigationArrow("›", "Older run", runIndex >= 0 ? aiRunSummaries[runIndex + 1]?.runId : null, selectTrialRun));
+      cameraRow.append(navigationArrow("‹", "Previous camera", images[index - 1]?.cameraId, chooseCamera), cameraSelect,
+        navigationArrow("›", "Next camera", images[index + 1]?.cameraId, chooseCamera));
+      nav.append(runRow, cameraRow);
+      renderCameraOptions();
+      aiRunDetail.replaceChildren(nav, frameContainer);
+      // disclose a missing deep-link target rather than silently implying its evidence was shown
+      if (requested && requested !== selected?.cameraId) {
+        frameContainer.append(createTextElement("div", "ai-card-meta", `Camera ${requested} has no retained image in this run. Select another camera above.`));
+      }
+      // sample globally at activation time so freshly committed labels stay excluded
+      const nextReview = { kind: "frame", advance: () => reviewRandomTrialFrame(run, selected?.cameraId, generation, revision) };
+      // render only one image pair, including explicit no-evidence records
+      if (selected) return renderTrialReviewImage(run, selected, frameContainer, generation, revision, renderCameraOptions, nextReview);
+      frameContainer.append(createTextElement("div", "ai-empty", "This run has no retained images available for human review."));
+    }
+
+    // retain the exact structured evidence behind an expandable audit view
+    function aiRawJson(label, raw) {
+      const details = createTextElement("details", "ai-raw-details", "");
+      let formatted = raw;
+      try {
+        formatted = JSON.stringify(JSON.parse(raw), null, 2);
+      } catch {
+        // preserve malformed or legacy retained text exactly
+      }
+      details.append(createTextElement("summary", "", label), createTextElement("pre", "ai-evidence", formatted));
+      return details;
+    }
+
+    // display strict result sections as tables rather than opaque json
+    function renderAiStrictResults(run, raw) {
+      const section = createTextElement("div", "", "");
+      section.append(createTextElement("h4", "", "Strict parsed results"));
+      try {
+        const result = JSON.parse(raw);
+        const cameras = Array.isArray(result) ? result : Array.isArray(result?.images) ? result.images : result?.lanes ? [result] : [];
+        // show only result rows whose camera and lane identities are present
+        for (const camera of cameras) {
+          if (typeof camera?.cameraId !== "string" || !Array.isArray(camera.lanes)) continue;
+          const markerIds = trialReviewLaneIds(run.images?.find((item) => item.cameraId === camera.cameraId) || {});
+          const rows = camera.lanes.filter((lane) => typeof lane?.laneId === "string").map((lane) => {
+            const marker = markerIds.indexOf(lane.laneId);
+            const occupancy = normalizeTrialOccupancy(lane.occupancyState, lane.skippedDueToVisibility === true);
+            return [
+              marker >= 0 ? trialLaneHeading(lane.laneId, marker) : lane.laneId,
+              aiResultBadge(occupancy),
+              typeof lane.passing === "boolean" ? lane.passing ? "Yes" : "No" : "—",
+              lane.skippedDueToVisibility === true ? "Unreadable" : lane.skippedDueToVisibility === false ? "Visible" : "—",
+            ];
+          });
+          section.append(createTextElement("h4", "", `${aiCameraName(camera.cameraId)} · ${camera.cameraId}`),
+            aiResultsTable(`Parsed lanes for camera ${camera.cameraId}`, ["Marker / lane", "Occupancy", "Passing", "Visibility"], rows));
+        }
+      } catch {
+        // keep legacy or malformed results available as inert audit evidence
+      }
+      section.append(aiRawJson("Raw parsed results", raw));
+      return section;
+    }
+
+    // summarize saved camera and terminal state without mixing it with blind review
+    function renderAiState(raw) {
+      const section = createTextElement("div", "", "");
+      try {
+        const state = JSON.parse(raw);
+        const cameras = Object.entries(state?.cameras || {});
+        const terminals = Object.entries(state?.terminals || {});
+        // retain camera-level freshness and physical lane aggregation together
+        if (cameras.length) {
+          section.append(aiResultsTable("Retained camera state", ["Camera", "Last checked", "Freshness", "Physical lanes"], cameras.map(([cameraId, observation]) => {
+            const lanes = createTextElement("div", "ai-artifact-row", "");
+            // summarize every recorded physical lane without losing its identity
+            for (const lane of Array.isArray(observation?.lanes) ? observation.lanes : []) {
+              const badge = aiResultBadge(normalizeTrialOccupancy(lane.occupancyState, lane.skippedDueToVisibility === true));
+              badge.title = String(lane.laneId ?? "");
+              lanes.append(badge);
+            }
+            return [aiCameraName(cameraId), formatAiTime(observation?.checkedAt), observation?.error || observation?.freshness || "—", lanes];
+          })));
+        }
+        // make adaptive scheduling state easy to inspect at each terminal
+        if (terminals.length) {
+          section.append(createTextElement("h4", "", "Terminal coverage and next check"), aiResultsTable("Retained terminal state", ["Terminal", "Coverage", "Next check", "Stable rounds", "Tail camera"], terminals.map(([terminalId, terminal]) => [
+            catalog.find((camera) => camera.terminalId === terminalId)?.terminal || terminalId,
+            terminal?.coverage || "—",
+            formatAiTime(terminal?.nextCheckAt),
+            terminal?.stableRounds ?? "—",
+            terminal?.tailCameraId ? aiCameraName(terminal.tailCameraId) : "—",
+          ])));
+        }
+      } catch {
+        // an unrecognized retained state remains inspectable in its original form
+      }
+      section.append(aiRawJson("Raw saved state", raw));
+      return section;
+    }
+
     // render one provider attempt
     async function renderAiAttempt(run, attempt, container, generation, revision) {
       const card = createTextElement("article", "ai-card", "");
@@ -3016,6 +4786,10 @@
         createTextElement("div", "ai-card-meta", `${attempt.status} · cameras ${attempt.cameraIds.join(", ") || "none"}${Number.isFinite(attempt.httpStatus) ? ` · HTTP ${attempt.httpStatus}` : ""}${attempt.error ? ` · ${attempt.error}` : ""}`)
       );
       container.append(card);
+      // place useful structured output before the bulky transport evidence
+      if (attempt.resultsJson !== undefined && attempt.resultsJson !== null) {
+        card.append(renderAiStrictResults(run, attempt.resultsJson));
+      }
       // request evidence guard
       if (attempt.request) {
         card.append(createTextElement("h4", "", "Exact prompt, schema, and image mapping"));
@@ -3026,10 +4800,6 @@
         card.append(createTextElement("h4", "", "Sanitized provider response"));
         await renderAiArtifact(run.runId, attempt.response, card, "provider response", generation, revision);
       }
-      // strict result guard
-      if (attempt.resultsJson !== undefined && attempt.resultsJson !== null) {
-        card.append(createTextElement("h4", "", "Strict parsed results"), createTextElement("pre", "ai-evidence", attempt.resultsJson));
-      }
     }
 
     // render full retained run evidence
@@ -3039,6 +4809,11 @@
       const revision = aiDetailRevision;
       revokeAiObjectUrls();
       renderAiRunSummaries();
+      // blind review never renders attempts, parsed results, or reusable state
+      if (startsInTrialReview) {
+        await renderTrialReviewRun(run, generation, revision);
+        return;
+      }
       const detailChildren = [];
       const summaryCard = createTextElement("article", "ai-card", "");
       summaryCard.append(createTextElement("h4", "", `${run.status} · ${run.runId}`), createTextElement("div", "ai-card-meta", `Started ${formatAiTime(run.startedAt)} · completed ${formatAiTime(run.completedAt)} · generation ${run.generation}${run.error ? ` · ${run.error}` : ""}`));
@@ -3051,7 +4826,7 @@
       detailChildren.push(attemptsContainer);
       const stateCard = createTextElement("article", "ai-card", "");
       stateCard.append(createTextElement("h4", "", "Physical-lane aggregation and reusable diagnostic state"));
-      stateCard.append(run.stateJson ? createTextElement("pre", "ai-evidence", run.stateJson) : createTextElement("div", "ai-card-meta", "No finalized state is retained yet."));
+      stateCard.append(run.stateJson ? renderAiState(run.stateJson) : createTextElement("div", "ai-card-meta", "No finalized state is retained yet."));
       detailChildren.push(stateCard);
       aiRunDetail.replaceChildren(...detailChildren);
       // image evidence pass
@@ -3072,23 +4847,31 @@
       if (!(run.attempts || []).length) attemptsContainer.append(createTextElement("div", "ai-card-meta", "No provider attempts are committed yet."));
     }
 
+    // fetch retained detail without rendering a provisional selection
+    async function fetchAiRun(runId) {
+      const response = await ownerToolFetch(`/ai/runs/${encodeURIComponent(runId)}`, {
+        cache: "no-store",
+        signal: aiAbortController.signal,
+      });
+      return readOwnerJson(response, "Diagnostic run unavailable");
+    }
+
     // load one retained diagnostic run
     async function loadAiRun(runId) {
       const generation = aiUiGeneration;
+      const requestRevision = ++aiRunRequestRevision;
       try {
-        const response = await ownerToolFetch(`/ai/runs/${encodeURIComponent(runId)}`, {
-          cache: "no-store",
-          signal: aiAbortController.signal,
-        });
-        const run = await readOwnerJson(response, "Diagnostic run unavailable");
+        const run = await fetchAiRun(runId);
         // stale run guard
-        if (generation !== aiUiGeneration) return null;
+        if (generation !== aiUiGeneration || requestRevision !== aiRunRequestRevision) return null;
         await renderAiRunDetail(run, generation);
         return run;
       } catch (error) {
         // aborted run guard
-        if (error.name === "AbortError") return null;
+        if (error.name === "AbortError" || requestRevision !== aiRunRequestRevision) return null;
         aiStatus.textContent = `Could not load diagnostic run. ${error.message || ""}`;
+        // distinguish a broken deep link from an empty review archive
+        if (startsInTrialReview) renderAiMessage(aiRunDetail, "This retained trial run is unavailable. Choose another time or refresh history.");
         return null;
       }
     }
@@ -3119,19 +4902,112 @@
       }, 2000);
     }
 
-    // load readiness and paginated history
-    async function loadAiHistory(append = false) {
-      const generation = aiUiGeneration;
-      const cursor = append ? aiNextCursor : null;
-      const query = new URLSearchParams({ limit: "20" });
+    // read a single retained history page through the owner boundary
+    async function fetchAiHistoryPage(cursor, limit = "20") {
+      const query = new URLSearchParams({ limit });
       // pagination cursor guard
       if (cursor) query.set("cursor", cursor);
+      const response = await ownerToolFetch(`/ai?${query.toString()}`, {
+        cache: "no-store",
+        signal: aiAbortController.signal,
+      });
+      return readOwnerJson(response, "Diagnostic readiness unavailable");
+    }
+
+    // skip idle pages on entry while preserving explicit retained run links
+    async function loadTrialHistory(append) {
+      // serialize history loads so paging cannot clobber newer selections
+      if (trialHistoryLoading) return;
+      // a toolbar refresh owns subsequent pagination and invalidates an older batch search
+      aiRunRequestRevision += 1;
+      trialHistoryLoading = true;
+      refreshTrialHistoryBtn.disabled = true;
+      const generation = aiUiGeneration;
+      const cursors = new Set();
+      let cursor = append ? aiNextCursor : null;
+      let firstRun = null;
+      exportTrialReviewsBtn.disabled = true;
       try {
-        const response = await ownerToolFetch(`/ai?${query.toString()}`, {
-          cache: "no-store",
-          signal: aiAbortController.signal,
-        });
-        const status = await readOwnerJson(response, "Diagnostic readiness unavailable");
+        // preserve the directory listing when explicitly appending older pages
+        if (!append) aiRunSummaries = [];
+        // stop once an exact pair is found or the archive is exhausted
+        do {
+          // reject a broken page chain instead of polling indefinitely
+          if (cursors.has(cursor)) throw new Error("Retained history returned a repeated page.");
+          cursors.add(cursor);
+          const status = await fetchAiHistoryPage(cursor, "50");
+          // ignore work from a previous navigation
+          if (generation !== aiUiGeneration) return;
+          // distinguish an unavailable archive from a trial with no retained pairs
+          if (!status.storageAvailable) {
+            aiStatus.textContent = status.error || "Retained trial history is unavailable.";
+            renderAiMessage(aiRunDetail, "No trial archive is available to review in this release.");
+            return;
+          }
+          // prove the configured trial generation before examining ordinary history
+          if (cursors.size === 1 && !append) {
+            try {
+              await loadTrialSavedFrames(status.generation);
+            } catch (error) {
+              // do not mistake manual diagnostics for a trial archive
+              if (error.name === "AbortError") return;
+              aiStatus.textContent = `Could not load saved reviews. ${error.message || ""}`;
+              renderAiMessage(aiRunDetail, "Trial review is unavailable. Refresh history to try again.");
+              return;
+            }
+          }
+          // never combine distinct archive generations while moving through pages
+          if (generation !== aiUiGeneration) return;
+          if (status.generation !== trialSavedGeneration) throw new Error("The retained trial generation changed. Refresh history.");
+          const candidates = (status.runs || []).filter((run) => run.runId !== status.activeRunId && run.imageCount > 0);
+          aiRunSummaries.push(...candidates);
+          aiNextCursor = status.nextCursor;
+          cursor = aiNextCursor;
+          // exact deep links and append actions need no automatic selection
+          if (aiSelectedRunId || append) break;
+          // old summaries may count placeholders that have no reviewable image pair
+          for (const candidate of candidates) {
+            const run = await fetchAiRun(candidate.runId);
+            // ignore detail work from a previous navigation
+            if (generation !== aiUiGeneration) return;
+            // only choose a round with a complete labeled geometry and both images
+            if (run?.images?.some(trialImageReviewable)) {
+              firstRun = run;
+              break;
+            }
+          }
+        } while (cursor && !firstRun);
+        exportTrialReviewsBtn.disabled = false;
+        aiStatus.textContent = "";
+        loadMoreAiRunsBtn.hidden = !aiNextCursor;
+        // keep whichever exact selection was already set
+        if (firstRun && !aiSelectedRunId) {
+          await renderAiRunDetail(firstRun, generation);
+        } else {
+          renderAiRunSummaries();
+          // report the archive state rather than a generic no-selection warning
+          if (aiSelectedRunId) await loadAiRun(aiSelectedRunId);
+          else renderAiMessage(aiRunDetail, "No reviewable frames are retained in this trial archive.");
+        }
+      } catch (error) {
+        // navigation may abort an in-flight archive read
+        if (error.name === "AbortError") return;
+        aiStatus.textContent = `Could not load retained trial history. ${error.message || ""}`;
+        renderAiMessage(aiRunDetail, "Refresh history to try again.");
+      } finally {
+        trialHistoryLoading = false;
+        refreshTrialHistoryBtn.disabled = false;
+      }
+    }
+
+    // load readiness and paginated history for ordinary diagnostics
+    async function loadAiHistory(append = false) {
+      // trial reviews select actual retained evidence, not idle diagnostic rounds
+      if (startsInTrialReview) return loadTrialHistory(append);
+      const generation = aiUiGeneration;
+      const cursor = append ? aiNextCursor : null;
+      try {
+        const status = await fetchAiHistoryPage(cursor);
         // stale history guard
         if (generation !== aiUiGeneration) return;
         renderAiReadiness(status);
@@ -3263,15 +5139,12 @@
       const camera = selectedCamera();
       const frameLabels = ensureBenchmarkFrameLabels(frame);
       benchmarkNotes.value = frameLabels.notes || "";
-      detections = [];
-      detectionCameraId = null;
-      detectionImageUrl = null;
-      clearDetectionsBtn.disabled = true;
+      clearSelectedCameraAiResult();
       drawing = false;
       currentPoints = [];
       clearEditing();
       defaultsFor(camera);
-      detectionStatus.textContent = "Stored benchmark frame loaded. Run the detector to compare its boxes with human labels.";
+      detectionStatus.textContent = "Detect uses a fresh canonical live frame and saved reviewed polygons, not this stored benchmark image.";
       const requestId = ++imageRequestSequence;
       const requestedImage = new Image();
       img = requestedImage;
@@ -4096,45 +5969,6 @@
       if (label) drawPlacedLabel(points, color, label, closed);
     }
 
-    // draw detector response boxes
-    function drawDetections(camera) {
-      // camera-scoped overlay guard
-      if (detectionCameraId !== camera.id || detectionImageUrl !== img.src || !detections.length) return;
-      ctx.font = "bold 10px system-ui";
-      detections.filter((detection) => isDetectionCountable(detection, camera)).forEach((detection) => {
-        const box = detection.box;
-        // response box guard
-        if (!box) return;
-        const x = box.x * frameWidth(camera);
-        const y = box.y * frameHeight(camera);
-        const width = box.width * frameWidth(camera);
-        const height = box.height * frameHeight(camera);
-        const label = `${detection.label || "vehicle"} ${Math.round((detection.confidence || 0) * 100)}%`;
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#facc15";
-        ctx.strokeRect(x, y, width, height);
-        const labelWidth = ctx.measureText(label).width + 6;
-        ctx.fillStyle = "#020617";
-        ctx.fillRect(x, Math.max(0, y - 14), labelWidth, 14);
-        ctx.fillStyle = "#facc15";
-        ctx.fillText(label, x + 3, Math.max(10, y - 3));
-      });
-    }
-
-    // keep detector overlays countable
-    function isDetectionCountable(detection, camera) {
-      // response box guard
-      if (!detection.box) return false;
-      const annotation = cameraAnnotation(camera.id);
-      const center = [
-        detection.box.x + detection.box.width / 2,
-        detection.box.y + detection.box.height / 2
-      ];
-      // inclusion guard
-      if (!annotation.allowedAreas.some((area) => pointInPolygon(center, area.polygon))) return false;
-      return !annotation.excludedAreas.some((area) => pointInPolygon(center, area.polygon));
-    }
-
     // render the active camera workspace
     function render() {
       const camera = selectedCamera();
@@ -4160,6 +5994,9 @@
       const annotation = cameraAnnotation(camera.id);
       reviewedInput.checked = annotation.reviewed;
       reviewedInput.disabled = editingLocked;
+      detectionExcludedInput.checked = annotation.detectionEnabled === false;
+      detectionExcludedInput.disabled = editingLocked;
+      setSelectedCameraAiBusy(detectImageBtn.getAttribute("aria-busy") === "true");
       filterSelect.disabled = !startsInEditorMode;
       cameraSelect.disabled = !startsInEditorMode;
       syncCustomSelect(filterSelect);
@@ -4194,7 +6031,6 @@
         drawEditHandles(camera);
         drawPolygon(currentPoints, "#ffffff", "current", false);
       }
-      drawDetections(camera);
       const area = editingArea();
       controlsPanel.dataset.interaction = drawing ? "drawing" : editing ? "editing" : "idle";
       currentBox.textContent = drawing ? `${currentPoints.length} points placed` : area ? `Editing ${area.label || area.id}` : "Ready to draw";
@@ -4307,9 +6143,10 @@
         const option = document.createElement("option");
         const customName = customCameraName(camera);
         option.value = camera.id;
-        option.textContent = `${camera.id} — ${camera.terminal}: ${customName} (${annotation.allowedAreas.length} in / ${annotation.excludedAreas.length} ex / ${annotation.reviewed ? "reviewed" : "unreviewed"})`;
+        const eligibility = annotation.detectionEnabled === false ? " · excluded from detection" : "";
+        option.textContent = `${camera.id} — ${camera.terminal}: ${customName} (${annotation.allowedAreas.length} in / ${annotation.excludedAreas.length} ex / ${annotation.reviewed ? "reviewed" : "unreviewed"}${eligibility})`;
         option.dataset.label = `${camera.terminal}: ${customName}`;
-        option.dataset.meta = `${camera.id} · ${camera.displayName || camera.title} · ${annotation.allowedAreas.length} occupancy · ${annotation.excludedAreas.length} exclusions · ${annotation.reviewed ? "reviewed" : "needs review"}`;
+        option.dataset.meta = `${camera.id} · ${camera.displayName || camera.title} · ${annotation.allowedAreas.length} occupancy · ${annotation.excludedAreas.length} exclusions · ${annotation.reviewed ? "reviewed" : "needs review"}${eligibility}`;
         cameraSelect.appendChild(option);
       });
       const stillVisible = filteredCameras.some((camera) => camera.id === preferredId);
@@ -4490,12 +6327,8 @@
       benchmarkNotes.value = "";
       reviewedInput.disabled = false;
       document.getElementById("refreshImageBtn").disabled = false;
-      // clear stale detector response
-      detections = [];
-      detectionCameraId = null;
-      detectionImageUrl = null;
-      clearDetectionsBtn.disabled = true;
-      detectionStatus.textContent = "Load a camera image, then detect vehicles with the local container.";
+      clearSelectedCameraAiResult();
+      detectionStatus.textContent = "Detect runs the production OpenAI pipeline on a fresh canonical live frame and saved reviewed polygons for this camera.";
       clearCropPreview();
       currentPoints = [];
       drawing = false;
@@ -4586,53 +6419,259 @@
       }
     }
 
-    // request detections for displayed image
-    async function detectCurrentImage() {
-      allowDebuggerRecovery();
-      const camera = selectedCamera();
-      const imageUrl = img.src;
-      const frameId = activeBenchmarkFrameId;
-      // loaded image guard
-      if (!img.src) return;
-      detectImageBtn.disabled = true;
-      detectionStatus.textContent = "Sending current image to local detector...";
+    // compare only the selected camera's production annotation with its baseline
+    function selectedCameraAnnotationState(cameraId) {
+      // benchmark geometry always comes from the confirmed server baseline
+      if (!startsInEditorMode) return "saved";
+      // an unavailable baseline cannot authorize a paid run
+      if (annotationPersistence.loading || annotationPersistence.savedSnapshot === null) return "unknown";
       try {
-        const response = await toolFetch("/detect-current-image", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...(frameId ? { frameId } : { imageUrl }),
-            allowedAreas: cameraAnnotation(camera.id).allowedAreas,
-            excludedAreas: cameraAnnotation(camera.id).excludedAreas,
-          }),
-        });
-        const payload = await response.json();
-        // detector payload guard
-        if (!response.ok || !Array.isArray(payload.detections)) throw new Error(payload.error || "Detector response did not include detections.");
-        // ignore stale camera response
-        if (selectedCamera().id !== camera.id || img.src !== imageUrl || activeBenchmarkFrameId !== frameId) return;
-        // retain response for active camera
-        detections = payload.detections;
-        detectionCameraId = camera.id;
-        detectionImageUrl = imageUrl;
-        clearDetectionsBtn.disabled = false;
-        detectionStatus.textContent = `Countable detector signals overlaid for ${activeBenchmarkFrame()?.cameraName || camera.displayName || camera.title}.`;
-        render();
-      } catch (error) {
-        detectionStatus.textContent = `Could not reach the local detector. Run yarn container:up, then try again. ${error.message || ""}`;
-      } finally {
-        detectImageBtn.disabled = false;
+        const saved = JSON.parse(annotationPersistence.savedSnapshot)?.[cameraId];
+        const draft = cameraAnnotation(cameraId);
+        const camera = catalog.find((candidate) => candidate.id === cameraId);
+        // a missing saved camera cannot match the draft
+        if (!saved || !camera) return "unknown";
+        const savedAnnotation = {
+          allowedAreas: saved.allowedAreas || [],
+          detectionEnabled: saved.detectionEnabled !== false,
+          excludedAreas: saved.excludedAreas || [],
+          frameSize: saved.frameSize || null,
+          reviewed: Boolean(saved.reviewed),
+        };
+        const draftAnnotation = {
+          allowedAreas: draft.allowedAreas,
+          detectionEnabled: draft.detectionEnabled !== false,
+          excludedAreas: draft.excludedAreas,
+          frameSize: canonicalFrameSize(camera),
+          reviewed: Boolean(draft.reviewed),
+        };
+        return JSON.stringify(savedAnnotation) === JSON.stringify(draftAnnotation) ? "saved" : "dirty";
+      } catch {
+        return "unknown";
       }
     }
 
-    // remove active detector overlay
-    function clearDetections() {
-      detections = [];
-      detectionCameraId = null;
-      detectionImageUrl = null;
+    // reflect whether one selected-camera production run owns the toolbar
+    function setSelectedCameraAiBusy(busy) {
+      const excluded = cameraAnnotation(selectedCamera().id).detectionEnabled === false;
+      detectImageBtn.disabled = busy || excluded;
+      detectImageBtn.setAttribute("aria-busy", String(busy));
+      detectImageLabel.textContent = busy ? "Detecting…" : excluded ? "Excluded" : "Detect";
+      detectImageBtn.title = excluded ? "Camera excluded from detection" : "Run production OpenAI detection for this saved reviewed camera";
+    }
+
+    // invalidate pending polling without cancelling the retained server run
+    function stopSelectedCameraAiWork() {
+      clearTimeout(selectedCameraAiPollTimer);
+      selectedCameraAiPollTimer = null;
+      selectedCameraAiAbortController.abort();
+      selectedCameraAiAbortController = new AbortController();
+      selectedCameraAiGeneration += 1;
+      selectedCameraAiPollCount = 0;
+      selectedCameraAiRunId = null;
+    }
+
+    // hide the selected-camera result and release its local controls
+    function clearSelectedCameraAiResult() {
+      stopSelectedCameraAiWork();
+      detectionResult.hidden = true;
+      detectionResultTitle.textContent = "";
+      detectionResultBody.replaceChildren();
+      detectionHistoryLink.href = "/dev/camera-detection/ai";
       clearDetectionsBtn.disabled = true;
-      detectionStatus.textContent = "Detection overlay cleared.";
-      render();
+      setSelectedCameraAiBusy(false);
+    }
+
+    // ensure a response still belongs to the camera and dispatch generation
+    function selectedCameraAiIsCurrent(cameraId, generation) {
+      return selectedCameraAiGeneration === generation && selectedCamera().id === cameraId;
+    }
+
+    // show a retained run while production inference is still active
+    function renderSelectedCameraAiProgress(cameraId, runId) {
+      detectionResultTitle.textContent = `${cameraId} · production run ${runId}`;
+      detectionResultBody.replaceChildren(
+        createTextElement("div", "", "Acquiring a fresh canonical live source and running the shared production OpenAI preparation, prompt, schema, cache, and aggregation workflow. This does not classify the displayed benchmark raster or unsaved browser draft.")
+      );
+      detectionHistoryLink.href = "/dev/camera-detection/ai";
+      detectionResult.hidden = false;
+      clearDetectionsBtn.disabled = true;
+    }
+
+    // derive passing from the exact section results behind one physical lane
+    function selectedCameraLanePassing(observation, lane) {
+      const sections = Array.isArray(observation?.result?.lanes) ? observation.result.lanes : [];
+      const sectionIds = new Set(Array.isArray(lane.sectionIds) ? lane.sectionIds : [lane.laneId]);
+      const matching = sections.filter((section) => sectionIds.has(section.laneId));
+      // direct section fallback
+      if (!matching.length && typeof lane.passing === "boolean") return lane.passing ? "yes" : "no";
+      // incomplete visibility cannot support one combined motion label
+      if (!matching.length || matching.some((section) => section.skippedDueToVisibility || typeof section.passing !== "boolean")) return "unknown";
+      return matching.some((section) => section.passing) ? "yes" : "no";
+    }
+
+    // render one terminal production result without fabricating detector boxes
+    function renderSelectedCameraAiResult(run, cameraId) {
+      let state = null;
+      try {
+        state = run.stateJson ? JSON.parse(run.stateJson) : null;
+      } catch {
+        // malformed retained state remains an explicit unavailable result
+      }
+      const observation = state?.cameras?.[cameraId] || null;
+      const imageRecord = (run.images || []).find((record) => record.cameraId === cameraId) || null;
+      const error = observation?.error || imageRecord?.error || run.error || null;
+      const successfulStatus = run.status === "completed" || run.status === "partial";
+      const currentImage = imageRecord?.disposition === "submitted" || imageRecord?.disposition === "reused";
+      const currentCheckedAt = Number.isFinite(observation?.checkedAt)
+        && Number.isFinite(run.startedAt)
+        && observation.checkedAt >= run.startedAt;
+      const currentEvidence = Boolean(observation?.result) && successfulStatus && currentImage && currentCheckedAt && !error;
+      const reused = currentEvidence ? observation.reused === true || imageRecord.disposition === "reused" : null;
+      const visibility = observation?.result?.visibilityProblems === true
+        ? "problem"
+        : observation?.result?.visibilityProblems === false ? "clear" : "unknown";
+      const lanes = Array.isArray(observation?.lanes) && observation.lanes.length
+        ? observation.lanes
+        : Array.isArray(observation?.result?.lanes) ? observation.result.lanes : [];
+      const metadata = createTextElement(
+        "div",
+        "",
+        `Status: ${run.status} · reused: ${reused === null ? "unconfirmed" : reused ? "yes" : "no"} · ${currentEvidence ? "whole-image" : "retained"} visibility: ${visibility} · error: ${error || "none"}${observation?.freshness ? ` · ${currentEvidence ? "source" : "retained"} freshness: ${observation.freshness}` : ""}${currentEvidence ? "" : " · evidence: retained prior or uncertain observation, not a new classification"}`
+      );
+      const source = createTextElement(
+        "div",
+        "",
+        currentEvidence
+          ? "Result uses the latest canonical live source and saved reviewed polygons through the production OpenAI pipeline. It does not describe the displayed benchmark raster or any unsaved browser geometry."
+          : "No current production classification was confirmed. Any lane rows below are retained prior or uncertain state; they do not establish the latest canonical source."
+      );
+      const laneList = document.createElement("ul");
+      // render every retained physical or section lane independently
+      for (const lane of lanes) {
+        const visibilityLabel = lane.skippedDueToVisibility ? "problem" : "clear";
+        const occupancy = lane.occupancyState ?? "unknown";
+        const laneLabel = currentEvidence ? lane.laneId : `Prior/uncertain ${lane.laneId}`;
+        laneList.append(createTextElement("li", "", `${laneLabel}: occupancy ${occupancy} · passing ${selectedCameraLanePassing(observation, lane)} · visibility ${visibilityLabel}`));
+      }
+      // distinguish an absent classification from an empty lane
+      if (!lanes.length) laneList.append(createTextElement("li", "", currentEvidence ? "No lane classifications were retained for this camera." : "No current lane classifications were confirmed for this camera."));
+      const children = [source, metadata, laneList];
+      // surface the exact terminal error alongside retained evidence
+      if (error) children.push(createTextElement("div", "", `Error: ${error}`));
+      detectionResultTitle.textContent = `${cameraId} · production run ${run.runId}`;
+      detectionResultBody.replaceChildren(...children);
+      detectionHistoryLink.href = "/dev/camera-detection/ai";
+      detectionResult.hidden = false;
+      clearDetectionsBtn.disabled = false;
+    }
+
+    // finish the local toolbar after one terminal or abandoned poll
+    function finishSelectedCameraAiWork() {
+      clearTimeout(selectedCameraAiPollTimer);
+      selectedCameraAiPollTimer = null;
+      setSelectedCameraAiBusy(false);
+    }
+
+    // poll one retained camera-scoped run until a bounded terminal outcome
+    async function pollSelectedCameraAiRun(runId, cameraId, generation) {
+      // stale ownership guard
+      if (!selectedCameraAiIsCurrent(cameraId, generation) || selectedCameraAiRunId !== runId) return;
+      // five-minute polling guard
+      if (selectedCameraAiPollCount >= 150) {
+        detectionStatus.textContent = `Automatic polling stopped for production run ${runId}. Open full retained AI history and evidence to check its outcome.`;
+        clearDetectionsBtn.disabled = false;
+        finishSelectedCameraAiWork();
+        return;
+      }
+      selectedCameraAiPollCount += 1;
+      try {
+        const response = await ownerToolFetch(`/ai/runs/${encodeURIComponent(runId)}`, {
+          cache: "no-store",
+          signal: selectedCameraAiAbortController.signal,
+        });
+        const run = await readOwnerJson(response, "Production detection run unavailable");
+        // navigation and replacement runs own all later feedback
+        if (!selectedCameraAiIsCurrent(cameraId, generation) || selectedCameraAiRunId !== runId) return;
+        // terminal run guard
+        if (terminalAiRunStatuses.has(run.status)) {
+          renderSelectedCameraAiResult(run, cameraId);
+          detectionStatus.textContent = `Production OpenAI detection ${run.status} for camera ${cameraId}.`;
+          finishSelectedCameraAiWork();
+          return;
+        }
+        detectionStatus.textContent = `Production OpenAI run ${runId} is ${run.status}. Waiting for the retained result…`;
+        selectedCameraAiPollTimer = setTimeout(() => pollSelectedCameraAiRun(runId, cameraId, generation), 2000);
+      } catch (error) {
+        // aborted stale work must not overwrite the newly selected camera
+        if (error.name === "AbortError" || !selectedCameraAiIsCurrent(cameraId, generation)) return;
+        detectionStatus.textContent = `Could not load production detection run ${runId}. ${error.message || ""} The POST was not replayed; check retained AI history before trying again.`;
+        clearDetectionsBtn.disabled = false;
+        finishSelectedCameraAiWork();
+      }
+    }
+
+    // start the exact production OpenAI workflow for only the selected camera
+    async function detectCurrentImage() {
+      // prevent duplicate paid dispatch while one run owns the toolbar
+      if (detectImageBtn.disabled) return;
+      const camera = selectedCamera();
+      clearSelectedCameraAiResult();
+      const annotationState = selectedCameraAnnotationState(camera.id);
+      // require a confirmed saved baseline before spending provider work
+      if (annotationState !== "saved") {
+        detectionStatus.textContent = annotationState === "dirty"
+          ? "Detect was not started: this camera has unsaved annotation geometry or production metadata. Save or discard it first; production uses the saved reviewed configuration and will not autosave the browser draft."
+          : "Detect was not started: the saved production annotation is not available yet. Production will not use or autosave the browser draft.";
+        return;
+      }
+      allowDebuggerRecovery();
+      const generation = selectedCameraAiGeneration;
+      setSelectedCameraAiBusy(true);
+      detectionStatus.textContent = `Starting production OpenAI detection for camera ${camera.id} only…`;
+      try {
+        const response = await ownerToolFetch("/ai/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cameraId: camera.id }),
+          signal: selectedCameraAiAbortController.signal,
+        });
+        const payload = await readOwnerJson(response, "Could not start production detection");
+        // navigation owns the next toolbar state
+        if (!selectedCameraAiIsCurrent(camera.id, generation)) return;
+        // run identity guard
+        if (!payload || typeof payload.runId !== "string") throw new Error("Start response did not include a run ID.");
+        selectedCameraAiRunId = payload.runId;
+        renderSelectedCameraAiProgress(camera.id, payload.runId);
+        detectionStatus.textContent = `Production OpenAI run ${payload.runId} started for camera ${camera.id} only. Waiting for the retained result…`;
+        await pollSelectedCameraAiRun(payload.runId, camera.id, generation);
+      } catch (error) {
+        // aborted navigation must not affect the next camera
+        if (error.name === "AbortError" || !selectedCameraAiIsCurrent(camera.id, generation)) return;
+        // active-run conflict branch
+        if (error.status === 409) {
+          detectionStatus.textContent = "Another production OpenAI detection run is active. No second run was started; check retained AI history and try again after it finishes.";
+        // configuration branch
+        } else if (error.status === 412) {
+          detectionStatus.textContent = `Production OpenAI detection is not configured. ${error.message || ""}`;
+        // saved-camera validation branch
+        } else if (error.status === 422) {
+          detectionStatus.textContent = `Production detection rejected this saved camera. ${error.message || ""}`;
+        } else {
+          detectionStatus.textContent = `Could not start production OpenAI detection. ${error.message || ""} The paid POST was not replayed; check retained AI history before trying again.`;
+        }
+        detectionResultTitle.textContent = `${camera.id} · production detection not started`;
+        detectionResultBody.replaceChildren(createTextElement("div", "", "The production action was not automatically retried. This tool never substitutes the displayed image URL, benchmark frame, or unsaved draft geometry."));
+        detectionResult.hidden = false;
+        clearDetectionsBtn.disabled = false;
+        finishSelectedCameraAiWork();
+      }
+    }
+
+    // remove only the local retained-run presentation
+    function clearDetections() {
+      clearSelectedCameraAiResult();
+      detectionStatus.textContent = "Production detection result cleared. The retained run remains available in full AI history and evidence.";
     }
 
     // map client coordinates into image space
@@ -4989,6 +7028,15 @@
       render();
     });
 
+    // exclude a camera independently of review status and saved polygon geometry
+    detectionExcludedInput.addEventListener("change", () => {
+      // non-editor mutation guard
+      if (!startsInEditorMode) return;
+      cameraAnnotation(selectedCamera().id).detectionEnabled = !detectionExcludedInput.checked;
+      save();
+      render();
+    });
+
     saveBtn.addEventListener("click", saveDefaultAnnotations);
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
@@ -5078,6 +7126,13 @@
       manageCaptureRun(button.dataset.captureAction, button.dataset.sessionId);
     });
     runAiDiagnosticBtn.addEventListener("click", startAiDiagnosticRun);
+    // export durable human review metadata
+    exportTrialReviewsBtn.addEventListener("click", exportTrialReviews);
+    // refresh retained metadata without starting any diagnostic work
+    refreshTrialHistoryBtn.addEventListener("click", () => {
+      allowDebuggerRecovery();
+      loadAiHistory(false);
+    });
     // request the next summary page
     loadMoreAiRunsBtn.addEventListener("click", () => loadAiHistory(true));
     // choose one retained run
@@ -5085,6 +7140,11 @@
       const button = event.target.closest("[data-run-id]");
       // run selection guard
       if (!button) return;
+      // keep trial camera selection local to the newly selected retained run
+      if (startsInTrialReview) {
+        await selectTrialRun(button.dataset.runId);
+        return;
+      }
       aiSelectedRunId = button.dataset.runId;
       await loadAiRun(aiSelectedRunId);
     });
@@ -5138,6 +7198,7 @@
     });
     // enable benchmark keyboard shortcuts
     window.addEventListener("keydown", handleBenchmarkShortcut);
+    window.addEventListener("keydown", handleTrialReviewShortcut);
     // enable temporary space-drag panning
     window.addEventListener("keydown", (event) => {
       const target = event.target;
@@ -5178,6 +7239,8 @@
     });
     // stop private artifact work on navigation
     window.addEventListener("pagehide", stopAiUiWork);
+    // stop selected-camera polling without cancelling its retained server run
+    window.addEventListener("pagehide", stopSelectedCameraAiWork);
     // protect unsaved benchmark work
     window.addEventListener("beforeunload", (event) => {
       // persisted or recovery draft guard
@@ -5206,6 +7269,7 @@
       initializeCustomSelects();
       updateTypeOptions();
       setInspectorOpen(false);
+      configureTrialReviewMode();
       const recovery = readDebuggerRecovery();
       authorizationRecoveryPending = Boolean(recovery && sessionStorage.getItem(debuggerAuthorizationRefreshedKey) === recovery.nonce && Date.now() >= recovery.createdAt && Date.now() - recovery.createdAt <= debuggerRecoveryTtl);
       const pendingSave = recovery ? takeRecoveredSave(recovery) : null;
@@ -5213,7 +7277,8 @@
       if (startsInAiMode) {
         const restoredRunId = typeof recovery?.workspace.selectedRunId === "string" && recovery.workspace.selectedRunId.length <= 128 ? recovery.workspace.selectedRunId : null;
         // preserve selected retained evidence without resubmitting a paid or destructive action
-        if (restoredRunId) aiSelectedRunId = restoredRunId;
+        if (trialReviewRunId) aiSelectedRunId = trialReviewRunId;
+        else if (restoredRunId) aiSelectedRunId = restoredRunId;
         await loadAiHistory(false);
         // retain a selection from an older history page without restarting its run
         if (recoveredRequestSucceeded && restoredRunId && aiSelectedRunId !== restoredRunId) {

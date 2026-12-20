@@ -42,6 +42,7 @@ import { confirmationPhrase } from "~/lib/adminConfirmation";
 import { getAdAdminSelection } from "~/lib/ads";
 import { del, get, post, put } from "~/lib/api";
 import { useRequiredAuth0 } from "~/lib/auth0";
+import { openCameraDetectionDebugger } from "~/lib/cameraDetectionDebugger";
 import { getTerminals } from "~/lib/terminals";
 
 const ADMIN_EMAIL = "anstosa@gmail.com";
@@ -733,6 +734,7 @@ const TicketLookupAdminSection = ({
   );
 };
 
+// render owner-only admin tools and navigation
 export const Admin = (): ReactElement => {
   const { getAccessTokenSilently, isAuthenticated, isLoading, user } =
     useRequiredAuth0();
@@ -772,6 +774,7 @@ export const Admin = (): ReactElement => {
     navigateToAdminTab(activeTab, true);
   }, [activeTab, navigateToAdminTab, requestedAdminTab]);
   const [features, setFeatures] = useState<FeatureSettings | null>(null);
+  const [detectorError, setDetectorError] = useState<string | null>(null);
   const [detailedFeatures, setDetailedFeatures] =
     useState<DetailedFeatureMap | null>(null);
   const [featureAllowlists, setFeatureAllowlists] =
@@ -880,6 +883,15 @@ export const Admin = (): ReactElement => {
   // bypass stale local auth0 tokens for owner operations
   const token = (): Promise<string> =>
     getAccessTokenSilently({ cacheMode: "off" });
+  // reuse the detector token handoff and clear stale recovery markers
+  const openDetector = async (): Promise<void> => {
+    setDetectorError(null);
+    try {
+      await openCameraDetectionDebugger(token);
+    } catch {
+      setDetectorError("Could not authorize Detector. Please try again.");
+    }
+  };
   const loadFeatures = async (): Promise<void> => {
     const accessToken = await token();
     const [legacy, leaderboards, automaticLeaderboardCheckins] =
@@ -1179,7 +1191,23 @@ export const Admin = (): ReactElement => {
     return <Navigate replace to="/" />;
   }
   return (
-    <Page title="Admin">
+    <Page
+      headerAction={
+        <button
+          className="button button-outline button-small"
+          onClick={openDetector}
+          type="button"
+        >
+          Detector
+        </button>
+      }
+      title="Admin"
+    >
+      {detectorError && (
+        <p className="my-4 text-sm text-red-dark" role="alert">
+          {detectorError}
+        </p>
+      )}
       <p className="my-4 text-sm text-gray-dark dark:text-gray-light">
         Owner-only controls. Destructive actions require a separate confirm
         click; this console does not load user data until a supported lookup

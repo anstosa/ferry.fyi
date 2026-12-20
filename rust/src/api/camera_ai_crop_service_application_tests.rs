@@ -244,6 +244,18 @@ impl CameraAiMutationApplicationOwner for Owner {
         ready(Ok("run-fixture".into()))
     }
 
+    /// return one acknowledged camera-scoped inert run through the existing operation.
+    fn start_camera_diagnostic_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        self.events
+            .lock()
+            .unwrap()
+            .push(format!("start-camera:{camera_id}"));
+        ready(Ok(format!("run-{camera_id}")))
+    }
+
     /// Return one inert reset generation through the existing operation.
     fn reset_diagnostic_history(
         &self,
@@ -407,10 +419,21 @@ fn delegates_existing_durable_operations() {
         panic!("fixture start failed");
     };
     assert_eq!(run_id, "run-fixture");
+    // camera selection remains independent of crop-owner construction
+    let Ok(camera_run_id) = settle(CameraAiMutationEffects::start_camera_run(
+        &application,
+        "9048",
+    )) else {
+        panic!("fixture selected start failed");
+    };
+    assert_eq!(camera_run_id, "run-9048");
     // reset remains independent of crop-owner construction
     let Ok(generation) = settle(CameraAiMutationEffects::reset(&application)) else {
         panic!("fixture reset failed");
     };
     assert_eq!(generation, "generation-fixture");
-    assert_eq!(*events.lock().unwrap(), ["start", "reset"]);
+    assert_eq!(
+        *events.lock().unwrap(),
+        ["start", "start-camera:9048", "reset"]
+    );
 }

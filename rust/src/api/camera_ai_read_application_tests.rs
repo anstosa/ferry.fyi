@@ -329,6 +329,56 @@ fn owner_precedes_pagination_and_service_effects() {
     assert_eq!(*effects.trace.lock().unwrap(), ["owner"]);
 }
 
+// do not open review storage after owner refusal or exhausted AI quota
+#[test]
+fn trial_review_requires_owner_and_shared_rate_admission() {
+    let environment = DevelopmentCameraDiagnostics::admit(Some("development")).unwrap();
+    let limits = CameraDiagnosticRateLimits::default();
+    let authorizer = OwnerAuthorizer::new();
+    let partition = IpPartition::V4(Ipv4Addr::LOCALHOST);
+    // leave each request with its own admission parameters
+    let rate = || CameraDiagnosticReadRate {
+        limits: &limits,
+        partition,
+        now_ms: 10_000,
+        partition_digest: [1, 2, 3, 4, 5, 6],
+    };
+    let response = settle(handle_owner_camera_trial_review(
+        environment,
+        &authorizer,
+        &verified_user(),
+        wsf_status,
+        &Effects::new(false),
+        rate(),
+        || -> std::future::Ready<_> { panic!("unverified owner cannot reach storage") },
+    ));
+    assert_eq!(response.metadata.status, 403);
+    // use the shared camera AI quota before attempting one review
+    for _ in 0..120 {
+        assert!(
+            limits
+                .admit(
+                    CameraDiagnosticRatePath::OwnerAi,
+                    partition,
+                    10_000,
+                    [1, 2, 3, 4, 5, 6]
+                )
+                .admitted
+        );
+    }
+    let response = settle(handle_owner_camera_trial_review(
+        environment,
+        &OwnerAuthorizer::new(),
+        &verified_user(),
+        wsf_status,
+        &Effects::new(true),
+        rate(),
+        || -> std::future::Ready<_> { panic!("rate-limited owner cannot reach storage") },
+    ));
+    assert_eq!(response.metadata.status, 429);
+    assert_eq!(response.metadata.cache_control, "no-store");
+}
+
 #[test]
 fn valid_status_forwards_bounded_query_after_owner() {
     let effects = Effects::new(true);

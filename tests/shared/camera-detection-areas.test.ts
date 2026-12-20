@@ -70,28 +70,15 @@ describe("camera detection areas", () => {
     });
   });
 
-  // reviewed camera guard
-  it("preserves the reviewed Clinton and Mukilteo annotations", () => {
+  // keep the review index synchronized with explicit camera metadata
+  it("indexes exactly the reviewed cameras and retains explicit exclusions", () => {
     expect(detectionAreas.status).toBe("manual-partial-review");
-    expect([...detectionAreas.reviewedCameraIds].sort()).toEqual([
-      "9161",
-      "9162",
-      "9163",
-      "9164",
-      "9166",
-      "9172",
-      "9173",
-      "9174",
-      "9175",
-      "9394",
-      "9728",
-      "9944",
-    ]);
-
-    // every reviewed camera is flagged in camera metadata
-    detectionAreas.reviewedCameraIds.forEach((cameraId) => {
-      expect(detectionCameras[cameraId].reviewed, cameraId).toBe(true);
-    });
+    const reviewedIds = Object.entries(detectionCameras)
+      // only explicit review metadata admits a camera to the index
+      .filter(([, camera]) => camera.reviewed === true)
+      .map(([cameraId]) => cameraId)
+      .sort();
+    expect([...detectionAreas.reviewedCameraIds].sort()).toEqual(reviewedIds);
     expect(detectionCameras["9162"].detectionEnabled).toBe(false);
     expect(detectionCameras["9163"].detectionEnabled).toBe(false);
     expect(detectionCameras["9173"].detectionEnabled).toBe(false);
@@ -126,7 +113,7 @@ describe("camera detection areas", () => {
     });
   });
 
-  // normalized polygon guard
+  // validate authored polygons independently of live review state
   it("uses supported normalized include and exclusion polygons", () => {
     // every polygon is typed and normalized
     detectionAreas.cameraIds.forEach((cameraId) => {
@@ -141,11 +128,6 @@ describe("camera detection areas", () => {
           allowedTypes: excludedAreaTypes,
         })),
       ];
-
-      // annotated cameras must also be reviewed
-      if (polygons.length > 0) {
-        expect(camera.reviewed, `${cameraId} reviewed`).toBe(true);
-      }
 
       // every polygon has a valid shape
       polygons.forEach(({ area, allowedTypes }) => {

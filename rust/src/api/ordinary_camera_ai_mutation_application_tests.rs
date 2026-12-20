@@ -394,6 +394,16 @@ impl CameraAiMutationEffects for Effects {
         ready(Ok("run-fixture".into()))
     }
 
+    /// acknowledge one camera-scoped inert run without provider or background work.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        assert_eq!(camera_id, "9048");
+        self.trace.lock().unwrap().push("start-camera");
+        ready(Ok("run-camera-fixture".into()))
+    }
+
     /// acknowledge one inert generation after the retained confirmation owner.
     fn reset(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send {
         self.trace.lock().unwrap().push("reset");
@@ -499,9 +509,9 @@ fn crop_preview_uses_existing_typed_owner() {
     );
 }
 
-/// start-run returns only the acknowledgement produced by the existing lifecycle owner.
+/// start-run rejects an already-decoded non-object body without lifecycle work.
 #[test]
-fn start_run_preserves_acknowledged_run_id() {
+fn start_run_rejects_a_non_object_body() {
     let effects = Effects::new(true);
     let response = execute(
         admitted_bodyless("/api/admin/camera-detection/ai/runs"),
@@ -513,9 +523,12 @@ fn start_run_preserves_acknowledged_run_id() {
         },
         &effects,
     );
-    assert_eq!(effects.trace.lock().unwrap().as_slice(), ["owner", "start"]);
-    assert_eq!(response.representation(), b"{\"runId\":\"run-fixture\"}\n");
-    assert_eq!(response.plan(Freshness::default()).status, 202);
+    assert_eq!(effects.trace.lock().unwrap().as_slice(), ["owner"]);
+    assert_eq!(
+        response.representation(),
+        b"{\"error\":\"Expected an optional saved numeric camera ID only\"}\n"
+    );
+    assert_eq!(response.plan(Freshness::default()).status, 422);
 }
 
 /// reset remains behind exact typed confirmation before the held lifecycle effect.

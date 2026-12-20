@@ -5,7 +5,7 @@
   "sourceHashes": [
     {
       "path": "server/contracts/backendEffects.ts",
-      "hash": "d335f570697e3ad472763f5dfd7cc181e51aa09e53296e696150c6c7ed51c829"
+      "hash": "8d84063ea80fef1324814c2ec610509ff9b1f52c50157e5481f3a3082ac68132"
     },
     {
       "hash": "94c9600e1964479e6a28287bb1a4216b7344ff89cc7d7b6d64a50104275a27e1",
@@ -24,7 +24,7 @@
       "path": "server/controllers/api/admin/authorization.ts"
     },
     {
-      "hash": "1819e8425b58174b39305a3b4534d39416a9a2a920372170c36c3b22a3fdcda9",
+      "hash": "a1514067c8bdf3bf83940ce43847864721f7277f1c0ecf540c38fc9926d1c25c",
       "path": "server/controllers/api/admin/cameraDetectionAi.ts"
     },
     {
@@ -424,7 +424,7 @@
       "path": "server/lib/openaiCameraDiagnosticStore.ts"
     },
     {
-      "hash": "e36346cfedb70a5aed6cdd6a071dedac2d6898862b39102dff701c174071b8fd",
+      "hash": "1dadc312d91002c9e5207fd7cc1043e32ae6e9a49e4271e46f0b5aa488752bf4",
       "path": "server/lib/openaiCameraDiagnostics.ts"
     },
     {
@@ -444,7 +444,7 @@
       "path": "server/lib/openaiCameraPrompt.ts"
     },
     {
-      "hash": "496d9773b50fd642540d00038eb21da36e322eca74b011a59e6020939ec55acc",
+      "hash": "ae4bd21ebe1ef796de85989d1c8648989176c810e3ebb3c78e3e37d124be864d",
       "path": "server/lib/openaiCameraProvider.ts"
     },
     {
@@ -462,6 +462,14 @@
     {
       "hash": "17c936afe6c68082c1d34ee7d29e7cdb42de1a8e1e34b1509a220af8c9e3cd87",
       "path": "server/lib/openaiCameraStore.ts"
+    },
+    {
+      "hash": "28a84c8a5717f2ddd4f68a063eda1d9b15996d780282c520610f898d9f433310",
+      "path": "server/lib/openaiCameraTrialArchive.ts"
+    },
+    {
+      "hash": "c2f3a72b5e7f0bcd6288872bee6d00ba66bfc3176113352ca3abb5a1b2f26aec",
+      "path": "server/lib/openaiCameraTrialPreparedDisplay.ts"
     },
     {
       "hash": "41cc2852eb6d26cc16a113d966b897dd1feb16a0b6d57e1a2db1b7848128fd9c",
@@ -1085,7 +1093,7 @@
     },
     {
       "path": "shared/contracts/backendOperations.ts",
-      "hash": "132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591"
+      "hash": "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5"
     },
     {
       "hash": "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
@@ -1120,7 +1128,7 @@
       "path": "shared/contracts/leaderboards.ts"
     },
     {
-      "hash": "e01e3b3a7fc22cbf97611fd86c49c445c2ac05470ab69b4ae1ac7a738d310b6c",
+      "hash": "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f",
       "path": "shared/contracts/openaiCameraDiagnostics.ts"
     },
     {

@@ -104,9 +104,11 @@ pub trait CameraAiLifecycleEffects: Send + Sync + 'static {
     /// Start storage initialization once for this lifecycle owner.
     fn start_storage_initialization(&self) -> Self::Initialization;
 
-    /// Read and validate saved definitions before any durable run or paid operation.
-    fn load_run_plan(&self)
-    -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send;
+    /// read and validate saved definitions before any durable run or paid operation.
+    fn load_run_plan<'effect>(
+        &'effect self,
+        camera_id: Option<&'effect str>,
+    ) -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send + 'effect;
 
     /// Durably publish the active run before its identifier can reach the HTTP waiter.
     fn begin_run(
@@ -372,8 +374,21 @@ impl<E: CameraAiLifecycleEffects> CameraAiLifecycleService<E> {
             .map_err(effect_failure::<E>)
     }
 
-    /// Start one tracked run and return only after its durable claim is published.
+    /// start one tracked run and return only after its durable claim is published.
     pub async fn start(&self) -> Result<String, CameraAiLifecycleFailure> {
+        self.start_selected(None).await
+    }
+
+    /// start one saved camera through the same tracked lifecycle and held physical ports.
+    pub async fn start_camera(&self, camera_id: &str) -> Result<String, CameraAiLifecycleFailure> {
+        self.start_selected(Some(camera_id.to_owned())).await
+    }
+
+    /// retain an optional saved selector through plan loading without changing lifecycle gates.
+    async fn start_selected(
+        &self,
+        camera_id: Option<String>,
+    ) -> Result<String, CameraAiLifecycleFailure> {
         let configuration = self.effects.read_configuration();
         // manual inference needs dedicated readiness but not automatic enablement
         if !configuration.configured {
@@ -464,7 +479,7 @@ impl<E: CameraAiLifecycleEffects> CameraAiLifecycleService<E> {
                     guard.finish();
                     return;
                 }
-                let plan = match effects.load_run_plan().await {
+                let plan = match effects.load_run_plan(camera_id.as_deref()).await {
                     Ok(Some(plan)) => plan,
                     Ok(None) => {
                         guard

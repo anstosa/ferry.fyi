@@ -17,6 +17,10 @@ const api = vi.hoisted(() => ({
   post: vi.fn(),
   put: vi.fn(),
 }));
+// observe the shared detector authorization handoff
+const debuggerNavigation = vi.hoisted(() => ({
+  openCameraDetectionDebugger: vi.fn(),
+}));
 const terminals = vi.hoisted(() => ({
   getTerminals: vi.fn(() =>
     Promise.resolve([
@@ -81,11 +85,24 @@ const selectedInventoryReport = {
 };
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => auth }));
+// expose header actions for admin navigation assertions
 vi.mock("~/components/Page", () => ({
-  Page: ({ children }: { children: React.ReactNode }) =>
-    React.createElement("main", undefined, children),
+  Page: ({
+    children,
+    headerAction,
+  }: {
+    children: React.ReactNode;
+    headerAction?: React.ReactNode;
+  }) =>
+    React.createElement(
+      "main",
+      undefined,
+      React.createElement("header", undefined, headerAction),
+      children
+    ),
 }));
 vi.mock("~/lib/api", () => api);
+vi.mock("~/lib/cameraDetectionDebugger", () => debuggerNavigation);
 vi.mock("~/lib/analytics", () => ({
   trackUsefulEvent: analytics.trackUsefulEvent,
 }));
@@ -116,6 +133,7 @@ afterEach(() => {
   auth.isAuthenticated = true;
   auth.isLoading = false;
   auth.user = { email: "anstosa@gmail.com" };
+  debuggerNavigation.openCameraDetectionDebugger.mockReset();
   vi.clearAllMocks();
 });
 
@@ -135,6 +153,7 @@ describe("Admin", () => {
 
     expect(window.location.pathname).toBe("/");
     expect(api.get).not.toHaveBeenCalled();
+    expect(container.querySelector("header button")).toBeNull();
   });
 
   // preserve deep links during auth restoration
@@ -158,6 +177,70 @@ describe("Admin", () => {
       container.querySelector('[role="status"]')?.getAttribute("aria-label")
     ).toBe("Loading admin session");
     expect(api.get).not.toHaveBeenCalled();
+  });
+
+  // hand off a fresh owner token before leaving the authenticated admin app
+  it("authorizes the detector from the admin header", async () => {
+    window.history.replaceState({}, "", "/admin");
+    api.get.mockResolvedValue({
+      automaticLeaderboardCheckinsEnabled: false,
+      leaderboardsEnabled: false,
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    // exercise the token provider passed to the shared debugger handoff
+    debuggerNavigation.openCameraDetectionDebugger.mockImplementation(
+      async (getToken: () => Promise<string>) => {
+        expect(await getToken()).toBe("access-token");
+      }
+    );
+
+    // settle the initial owner tools load
+    await act(async () => {
+      root?.render(renderAdmin());
+    });
+
+    const shortcut = container.querySelector("header button");
+    expect(shortcut?.textContent).toBe("Detector");
+    // invoke the owner navigation action
+    await act(async () => {
+      (shortcut as HTMLButtonElement)?.click();
+    });
+    expect(
+      debuggerNavigation.openCameraDetectionDebugger
+    ).toHaveBeenCalledOnce();
+    expect(auth.getAccessTokenSilently).toHaveBeenLastCalledWith({
+      cacheMode: "off",
+    });
+  });
+
+  // keep failed detector authorization visible without navigating or exposing provider details
+  it("shows a safe error when detector authorization fails", async () => {
+    window.history.replaceState({}, "", "/admin");
+    api.get.mockResolvedValue({
+      automaticLeaderboardCheckinsEnabled: false,
+      leaderboardsEnabled: false,
+    });
+    debuggerNavigation.openCameraDetectionDebugger.mockRejectedValue(
+      new Error("private provider error")
+    );
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    // settle the owner page before invoking its header action
+    await act(async () => {
+      root?.render(renderAdmin());
+    });
+    // report a failed handoff without leaving the current admin view
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("header button")?.click();
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "Could not authorize Detector. Please try again."
+    );
+    expect(container.textContent).not.toContain("private provider error");
+    expect(window.location.pathname).toBe("/admin");
   });
 
   // persist tab navigation in browser history

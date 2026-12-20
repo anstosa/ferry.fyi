@@ -8,8 +8,8 @@ use generated_backend_operations::*;
 // verify generated cardinalities and reviewed manifest identity
 #[test]
 fn preserves_reviewed_counts_and_manifest_identity() {
-    assert_eq!(BACKEND_HTTP_OPERATIONS.len(), 150);
-    assert_eq!(BACKEND_HTTP_OPERATION_COUNT, 150);
+    assert_eq!(BACKEND_HTTP_OPERATIONS.len(), 152);
+    assert_eq!(BACKEND_HTTP_OPERATION_COUNT, 152);
     assert_eq!(BACKEND_JOB_DEFINITIONS.len(), 29);
     assert_eq!(BACKEND_JOB_DEFINITION_COUNT, 29);
     assert_eq!(BACKEND_JOB_INVOCATIONS.len(), 59);

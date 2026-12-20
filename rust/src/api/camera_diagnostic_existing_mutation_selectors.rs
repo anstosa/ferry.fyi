@@ -56,11 +56,7 @@ pub(in super::super) fn select_camera_ai_mutation<'request>(
         CameraAiMutationSelection::CropPreview => {
             CameraAiMutationRequest::CropPreview(admin_confirmation_input(input)?)
         }
-        CameraAiMutationSelection::StartRun => {
-            // the canonical bodyless handler ignores any already-decoded body sidecar
-            let _ignored_input = input;
-            CameraAiMutationRequest::StartRun
-        }
+        CameraAiMutationSelection::StartRun => start_run_input(input)?,
         CameraAiMutationSelection::Reset => {
             CameraAiMutationRequest::Reset(admin_confirmation_input(input)?)
         }
@@ -70,6 +66,26 @@ pub(in super::super) fn select_camera_ai_mutation<'request>(
         environment,
         request,
     })
+}
+
+/// preserve bodyless compatibility while decoding only the exact selected-camera object.
+fn start_run_input<'request>(
+    input: CameraDiagnosticDispatchInput<'request>,
+) -> Result<CameraAiMutationRequest, CameraDiagnosticDispatchInput<'request>> {
+    match input {
+        CameraDiagnosticDispatchInput {
+            body: CameraDiagnosticDispatchBody::None,
+            ..
+        } => Ok(CameraAiMutationRequest::StartRun),
+        CameraDiagnosticDispatchInput {
+            body: CameraDiagnosticDispatchBody::AdminConfirmation(body),
+            ..
+        } => Ok(decode_camera_ai_start_body(body)),
+        CameraDiagnosticDispatchInput {
+            body: CameraDiagnosticDispatchBody::DiagnosticJson(body),
+            ..
+        } => Ok(decode_camera_ai_start_json(body)),
+    }
 }
 
 /// Select only existing document and capture mutations after exact route and profile checks.

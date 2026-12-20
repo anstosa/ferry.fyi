@@ -400,6 +400,18 @@ impl CameraAiMutationEffects for Effects {
         ready(Err(CameraAiMutationFailure::Unexpected))
     }
 
+    /// reject accidental scoped ai run selection from document composition fixtures.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        _: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        self.trace
+            .lock()
+            .unwrap()
+            .push("unexpected-ai-start-camera".into());
+        ready(Err(CameraAiMutationFailure::Unexpected))
+    }
+
     /// reject accidental ai reset selection from document composition fixtures.
     fn reset(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send {
         self.trace

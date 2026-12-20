@@ -122,6 +122,87 @@ function isSecretKey(key: string): boolean {
   return /authorization|api.?key|token|password|secret/i.test(key);
 }
 
+// add one present allowlisted counter to sanitized usage evidence
+function addUsageCounter(
+  source: Record<string, unknown>,
+  target: Record<string, unknown>,
+  key: string
+): void {
+  // omit counters the provider did not return
+  if (!Object.prototype.hasOwnProperty.call(source, key)) {
+    return;
+  }
+  const value = source[key];
+  // preserve valid counts and redact invalid values at the exact path
+  target[key] =
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+      ? value
+      : "[redacted]";
+}
+
+// project only documented root usage paths before generic redaction
+function projectUsageEvidence(
+  value: unknown
+): Record<string, unknown> | undefined {
+  // require the documented root usage object
+  if (!isRecord(value) || !isRecord(value.usage)) {
+    return undefined;
+  }
+  const { usage } = value;
+  const projected: Record<string, unknown> = {};
+  addUsageCounter(usage, projected, "input_tokens");
+  addUsageCounter(usage, projected, "output_tokens");
+  addUsageCounter(usage, projected, "total_tokens");
+
+  // retain only documented input detail counters
+  if (isRecord(usage.input_tokens_details)) {
+    const inputDetails: Record<string, unknown> = {};
+    addUsageCounter(usage.input_tokens_details, inputDetails, "cached_tokens");
+    addUsageCounter(
+      usage.input_tokens_details,
+      inputDetails,
+      "cache_write_tokens"
+    );
+    // retain only documented cache write duration counters
+    if (isRecord(usage.input_tokens_details.cache_write_tokens_details)) {
+      const cacheWriteDetails: Record<string, unknown> = {};
+      addUsageCounter(
+        usage.input_tokens_details.cache_write_tokens_details,
+        cacheWriteDetails,
+        "ttl_30m_tokens"
+      );
+      addUsageCounter(
+        usage.input_tokens_details.cache_write_tokens_details,
+        cacheWriteDetails,
+        "ttl_12h_tokens"
+      );
+      // omit an empty documented detail container
+      if (Object.keys(cacheWriteDetails).length > 0) {
+        inputDetails.cache_write_tokens_details = cacheWriteDetails;
+      }
+    }
+    // omit an empty documented detail container
+    if (Object.keys(inputDetails).length > 0) {
+      projected.input_tokens_details = inputDetails;
+    }
+  }
+
+  // retain only documented output detail counters
+  if (isRecord(usage.output_tokens_details)) {
+    const outputDetails: Record<string, unknown> = {};
+    addUsageCounter(
+      usage.output_tokens_details,
+      outputDetails,
+      "reasoning_tokens"
+    );
+    // omit an empty documented detail container
+    if (Object.keys(outputDetails).length > 0) {
+      projected.output_tokens_details = outputDetails;
+    }
+  }
+  return projected;
+}
+
 // recursively remove secret-shaped response fields and configured key values
 function sanitizeEvidenceValue(value: unknown, apiKey: string): unknown {
   // redact configured key occurrences from provider strings
@@ -139,7 +220,8 @@ function sanitizeEvidenceValue(value: unknown, apiKey: string): unknown {
   const sanitized: Record<string, unknown> = {};
   // omit values from credential-shaped fields
   for (const [key, child] of Object.entries(value)) {
-    sanitized[key] = isSecretKey(key)
+    const sanitizedKey = key.split(apiKey).join("[redacted]");
+    sanitized[sanitizedKey] = isSecretKey(key)
       ? "[redacted]"
       : sanitizeEvidenceValue(child, apiKey);
   }
@@ -150,7 +232,14 @@ function sanitizeEvidenceValue(value: unknown, apiKey: string): unknown {
 function sanitizeResponseEvidence(bytes: Buffer, apiKey: string): string {
   const text = bytes.toString("utf8").split(apiKey).join("[redacted]");
   try {
-    return JSON.stringify(sanitizeEvidenceValue(JSON.parse(text), apiKey));
+    const parsed: unknown = JSON.parse(text);
+    const usage = projectUsageEvidence(parsed);
+    const sanitized = sanitizeEvidenceValue(parsed, apiKey);
+    // restore only the projected root usage object after generic redaction
+    if (usage && isRecord(sanitized)) {
+      sanitized.usage = usage;
+    }
+    return JSON.stringify(sanitized);
   } catch {
     // redact common secret assignments in malformed text
     return text.replace(

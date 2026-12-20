@@ -130,12 +130,12 @@ def check() -> None:
                 for test in listing
                 if "camera_ai_read_application::tests::" in test
             ]
-            if len(application) != 7:
+            if len(application) != 8:
                 raise RuntimeError(
                     f"unexpected camera AI application inventory: {application!r}"
                 )
             result = run(binary, "camera_ai_read_application::tests::")
-            if "7 passed; 0 failed" not in result:
+            if "8 passed; 0 failed" not in result:
                 raise RuntimeError(f"camera AI application tests failed: {result!r}")
             result = run(
                 binary,
@@ -153,7 +153,7 @@ def check() -> None:
                     f"camera AI read wire mismatch: {actual!r} != {expected!r}"
                 )
         print(
-            "Camera AI reads: eight actual TypeScript observations matched Rust opt0/opt3; seven application tests and strict Clippy passed"
+            "Camera AI reads: eight actual TypeScript observations matched Rust opt0/opt3; eight application tests and strict Clippy passed"
         )
 
 

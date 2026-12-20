@@ -3115,7 +3115,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "ff4d001eec1985df8d2374939f12f564702ef5a2bbcdeaa2748d822e6b0d2aa1"
+          "2decf25a5ab730ea924891e3629256c43066ceab8be061871ca674032424920a"
         ]
       ],
       "canonicalDeclarations": [
@@ -3125,7 +3125,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "ff4d001eec1985df8d2374939f12f564702ef5a2bbcdeaa2748d822e6b0d2aa1"
+          "2decf25a5ab730ea924891e3629256c43066ceab8be061871ca674032424920a"
         ]
       ],
       "constructFlags": [],
@@ -3190,7 +3190,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "4f3480d483817c372d1d073c06565ecec003b4cfb87344de3c0a7f635104b183"
+          "750f5fd80a520d685e3d5473a8e0df672dfae3c939eb6e7935f19a449d201619"
         ]
       ],
       "canonicalDeclarations": [
@@ -3200,7 +3200,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "4f3480d483817c372d1d073c06565ecec003b4cfb87344de3c0a7f635104b183"
+          "750f5fd80a520d685e3d5473a8e0df672dfae3c939eb6e7935f19a449d201619"
         ]
       ],
       "constructFlags": [],
@@ -3259,7 +3259,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7229,
+          7312,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3269,7 +3269,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7229,
+          7312,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3422,7 +3422,7 @@
           "backendHttpOperations",
           225,
           14,
-          "67daf7e991b5e0d5fa584f2e3fa0249c383cfdb640faf4a98b98e4c314ca4d16"
+          "5bd1c0691f171bf191ae76af21eddda37b449544384e06944b69924362f72727"
         ]
       ],
       "canonicalDeclarations": [
@@ -3432,7 +3432,7 @@
           "backendHttpOperations",
           225,
           14,
-          "67daf7e991b5e0d5fa584f2e3fa0249c383cfdb640faf4a98b98e4c314ca4d16"
+          "5bd1c0691f171bf191ae76af21eddda37b449544384e06944b69924362f72727"
         ]
       ],
       "constructFlags": [
@@ -3670,7 +3670,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6066,
+          6149,
           14,
           "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
         ]
@@ -3680,7 +3680,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6066,
+          6149,
           14,
           "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
         ]
@@ -3931,7 +3931,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6543,
+          6626,
           14,
           "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
         ]
@@ -3941,7 +3941,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6543,
+          6626,
           14,
           "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
         ]
@@ -4038,9 +4038,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7309,
+          7392,
           14,
-          "3dc9651661e20ba9ecb1da5fed19ed4f97fd861b0813a8692514ac933bbdbe16"
+          "da5ba68804af8b1cc7c7567ea8e2a3bc078756332b98a7ec79ceda07b28247bf"
         ]
       ],
       "canonicalDeclarations": [
@@ -4048,9 +4048,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7309,
+          7392,
           14,
-          "3dc9651661e20ba9ecb1da5fed19ed4f97fd861b0813a8692514ac933bbdbe16"
+          "da5ba68804af8b1cc7c7567ea8e2a3bc078756332b98a7ec79ceda07b28247bf"
         ]
       ],
       "constructFlags": [
@@ -4111,7 +4111,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7287,
+          7370,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4121,7 +4121,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7287,
+          7370,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4585,7 +4585,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          5988,
+          6071,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4595,7 +4595,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          5988,
+          6071,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4730,7 +4730,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7245,
+          7328,
           14,
           "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
         ]
@@ -4740,7 +4740,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7245,
+          7328,
           14,
           "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
         ]
@@ -5443,6 +5443,7 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/server/openai-camera-diagnostics.test.ts#CameraDetectionAreasConfig",
+          "tests/server/openai-camera-pipeline.test.ts#CameraDetectionAreasConfig",
           "tests/server/openai-camera-planning.test.ts#CameraDetectionAreasConfig"
         ]
       },
@@ -5463,6 +5464,7 @@
         ],
         "tests": [
           "tests/server/openai-camera-diagnostics.test.ts#CameraDetectionAreasConfig",
+          "tests/server/openai-camera-pipeline.test.ts#CameraDetectionAreasConfig",
           "tests/server/openai-camera-planning.test.ts#CameraDetectionAreasConfig"
         ]
       }
@@ -16175,7 +16177,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiCameraCropPreview",
-          104,
+          132,
           1,
           "b584c31307f38521526fe8b7dbc9b0599150c76401bbac33c9ba0759e0ff502e"
         ]
@@ -16185,7 +16187,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiCameraCropPreview",
-          104,
+          132,
           1,
           "b584c31307f38521526fe8b7dbc9b0599150c76401bbac33c9ba0759e0ff502e"
         ]
@@ -16225,7 +16227,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiCameraPreparedSection",
-          19,
+          44,
           1,
           "16d295917965d5403a853ec2ba72f218791b073563d693d9ecc02a58433d0094"
         ],
@@ -16264,6 +16266,184 @@
         "nodeRenderer": [],
         "server": [
           "server/lib/openaiCameraDiagnostics.ts#OpenaiCameraCropPreview"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLaneContours",
+          28,
+          1,
+          "0902f9d43324e7ed8ee02f7b4c5dd61255acd651ea08f223859b6e4068985178"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLaneContours",
+          28,
+          1,
+          "0902f9d43324e7ed8ee02f7b4c5dd61255acd651ea08f223859b6e4068985178"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiCameraLaneContours",
+      "exportPath": [
+        "OpenaiCameraLaneContours"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLaneContours",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLaneContours"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Prepared review lane boundaries recovered from the retained detector mask.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLanePolygon",
+          22,
+          1,
+          "cd9514199eafe07a5c73fb1298fcadb6068732ca41ad08545ff7fde811fb856d"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLanePolygon",
+          22,
+          1,
+          "cd9514199eafe07a5c73fb1298fcadb6068732ca41ad08545ff7fde811fb856d"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiCameraLanePolygon",
+      "exportPath": [
+        "OpenaiCameraLanePolygon"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLanePolygon",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLanePolygon"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Frozen retained lane outline in the original image coordinate space.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiCameraLanePolygon"
         ],
         "tests": []
       }
@@ -16346,8 +16526,106 @@
         [
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
-          "OpenaiCameraPreparedSection",
+          "OpenaiCameraPreparedDisplay",
+          34,
+          1,
+          "1247516eb838eb98da25fcadda50ed6376392877365c0caafa89771ee32c0b7c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraPreparedDisplay",
+          34,
+          1,
+          "1247516eb838eb98da25fcadda50ed6376392877365c0caafa89771ee32c0b7c"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiCameraPreparedDisplay",
+      "exportPath": [
+        "OpenaiCameraPreparedDisplay"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraPreparedDisplay",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLaneContours",
+          28,
+          1,
+          "0902f9d43324e7ed8ee02f7b4c5dd61255acd651ea08f223859b6e4068985178"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
           19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraPreparedDisplay"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Clean prepared preview and ordered mask contours bound to the retained source and prepared digests.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialPreparedDisplay.ts#OpenaiCameraPreparedDisplay"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraPreparedSection",
+          44,
           1,
           "16d295917965d5403a853ec2ba72f218791b073563d693d9ecc02a58433d0094"
         ]
@@ -16357,7 +16635,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiCameraPreparedSection",
-          19,
+          44,
           1,
           "16d295917965d5403a853ec2ba72f218791b073563d693d9ecc02a58433d0094"
         ]
@@ -16437,6 +16715,79 @@
       "bindingDeclarations": [
         [
           "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiCameraSourcePoint",
+      "exportPath": [
+        "OpenaiCameraSourcePoint"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraSourcePoint",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraSourcePoint"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Exact ordered x and y source-pixel coordinates for a retained camera outline.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiCameraSourcePoint"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticArtifact",
           2,
@@ -16501,7 +16852,8 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticArtifact"
+          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticArtifact",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticArtifact"
         ],
         "tests": []
       }
@@ -16512,7 +16864,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticAttempt",
-          47,
+          75,
           1,
           "a5be77170efdf94a1f6bc7ed51a9240a8c5042c5c09e961d3d7f5b55c5bf6d7a"
         ]
@@ -16522,7 +16874,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticAttempt",
-          47,
+          75,
           1,
           "a5be77170efdf94a1f6bc7ed51a9240a8c5042c5c09e961d3d7f5b55c5bf6d7a"
         ]
@@ -16592,7 +16944,8 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticAttempt"
+          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticAttempt",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticAttempt"
         ],
         "tests": []
       }
@@ -16603,9 +16956,9 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticImage",
-          31,
+          56,
           1,
-          "4aecfb8ff433f560e64b254031c7cfcbd39a3f7d38a5d128680193aa127d5380"
+          "67b2252592adc5086f8b790cfad9eb8ff675826b24c44b00585ca429920f6432"
         ]
       ],
       "canonicalDeclarations": [
@@ -16613,9 +16966,9 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticImage",
-          31,
+          56,
           1,
-          "4aecfb8ff433f560e64b254031c7cfcbd39a3f7d38a5d128680193aa127d5380"
+          "67b2252592adc5086f8b790cfad9eb8ff675826b24c44b00585ca429920f6432"
         ]
       ],
       "constructFlags": [
@@ -16652,8 +17005,32 @@
         [
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
+          "OpenaiCameraLaneContours",
+          28,
+          1,
+          "0902f9d43324e7ed8ee02f7b4c5dd61255acd651ea08f223859b6e4068985178"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLanePolygon",
+          22,
+          1,
+          "cd9514199eafe07a5c73fb1298fcadb6068732ca41ad08545ff7fde811fb856d"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraPreparedDisplay",
+          34,
+          1,
+          "1247516eb838eb98da25fcadda50ed6376392877365c0caafa89771ee32c0b7c"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
           "OpenaiCameraPreparedSection",
-          19,
+          44,
           1,
           "16d295917965d5403a853ec2ba72f218791b073563d693d9ecc02a58433d0094"
         ],
@@ -16672,6 +17049,14 @@
           11,
           1,
           "e811b446264854691a84d4d06ded6dc285bdc15337b03181e9ae077fea5f16e0"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
         ]
       ],
       "review": {
@@ -16699,7 +17084,9 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticImage"
+          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticImage",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticImage",
+          "server/lib/openaiCameraTrialPreparedDisplay.ts#OpenaiDiagnosticImage"
         ],
         "tests": []
       }
@@ -16710,7 +17097,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRun",
-          80,
+          108,
           1,
           "77505ad800cc3570e7e703a90e50f29ae5057ddcb76be8c7f0bd453a2d82e5d1"
         ]
@@ -16720,7 +17107,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRun",
-          80,
+          108,
           1,
           "77505ad800cc3570e7e703a90e50f29ae5057ddcb76be8c7f0bd453a2d82e5d1"
         ]
@@ -16759,8 +17146,32 @@
         [
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
+          "OpenaiCameraLaneContours",
+          28,
+          1,
+          "0902f9d43324e7ed8ee02f7b4c5dd61255acd651ea08f223859b6e4068985178"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraLanePolygon",
+          22,
+          1,
+          "cd9514199eafe07a5c73fb1298fcadb6068732ca41ad08545ff7fde811fb856d"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiCameraPreparedDisplay",
+          34,
+          1,
+          "1247516eb838eb98da25fcadda50ed6376392877365c0caafa89771ee32c0b7c"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
           "OpenaiCameraPreparedSection",
-          19,
+          44,
           1,
           "16d295917965d5403a853ec2ba72f218791b073563d693d9ecc02a58433d0094"
         ],
@@ -16776,7 +17187,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticAttempt",
-          47,
+          75,
           1,
           "a5be77170efdf94a1f6bc7ed51a9240a8c5042c5c09e961d3d7f5b55c5bf6d7a"
         ],
@@ -16784,15 +17195,15 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticImage",
-          31,
+          56,
           1,
-          "4aecfb8ff433f560e64b254031c7cfcbd39a3f7d38a5d128680193aa127d5380"
+          "67b2252592adc5086f8b790cfad9eb8ff675826b24c44b00585ca429920f6432"
         ],
         [
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRunSummary",
-          61,
+          89,
           1,
           "1ba2ffccf07d16c3b7f79ae38aad6ed8727fccc8dc4eb27c70fbf11db95c60bf"
         ],
@@ -16803,6 +17214,14 @@
           11,
           1,
           "e811b446264854691a84d4d06ded6dc285bdc15337b03181e9ae077fea5f16e0"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiCameraSourcePoint",
+          19,
+          1,
+          "c6f216980ca01f1ec9b3b0b6db472decf37f436945734125667c90e26c3af90a"
         ]
       ],
       "review": {
@@ -16830,7 +17249,81 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticRun"
+          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticRun",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticRun"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiDiagnosticRunRequest",
+          150,
+          1,
+          "2c1f06fe0e1c17acda73b82acc8a708258915f1d97e09376597e8b801bba89a8"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiDiagnosticRunRequest",
+          150,
+          1,
+          "2c1f06fe0e1c17acda73b82acc8a708258915f1d97e09376597e8b801bba89a8"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiDiagnosticRunRequest",
+      "exportPath": [
+        "OpenaiDiagnosticRunRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticRunRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticRunRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Optional saved-camera diagnostic selector is emitted by the camera diagnostics contract generator and validated at the owner boundary.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraDiagnostics.ts#OpenaiDiagnosticRunRequest"
         ],
         "tests": []
       }
@@ -16841,7 +17334,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRunSummary",
-          61,
+          89,
           1,
           "1ba2ffccf07d16c3b7f79ae38aad6ed8727fccc8dc4eb27c70fbf11db95c60bf"
         ]
@@ -16851,7 +17344,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRunSummary",
-          61,
+          89,
           1,
           "1ba2ffccf07d16c3b7f79ae38aad6ed8727fccc8dc4eb27c70fbf11db95c60bf"
         ]
@@ -16903,7 +17396,8 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticRunSummary"
+          "server/lib/openaiCameraDiagnosticStore.ts#OpenaiDiagnosticRunSummary",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticRunSummary"
         ],
         "tests": []
       }
@@ -16914,7 +17408,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticStatus",
-          87,
+          115,
           1,
           "99e8c66ea363fc460183a714d4ef829a0c26a03c4c6e83e16a0a84f5c70600b3"
         ]
@@ -16924,7 +17418,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticStatus",
-          87,
+          115,
           1,
           "99e8c66ea363fc460183a714d4ef829a0c26a03c4c6e83e16a0a84f5c70600b3"
         ]
@@ -16963,7 +17457,7 @@
           "shared/contracts/openaiCameraDiagnostics.ts",
           "InterfaceDeclaration",
           "OpenaiDiagnosticRunSummary",
-          61,
+          89,
           1,
           "1ba2ffccf07d16c3b7f79ae38aad6ed8727fccc8dc4eb27c70fbf11db95c60bf"
         ]
@@ -16993,7 +17487,570 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/openaiCameraDiagnostics.ts#OpenaiDiagnosticStatus"
+          "server/lib/openaiCameraDiagnostics.ts#OpenaiDiagnosticStatus",
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiDiagnosticStatus"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialHumanOccupancy",
+      "exportPath": [
+        "OpenaiTrialHumanOccupancy"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialHumanOccupancy",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialHumanOccupancy"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private completed-trial human review metadata generated from the shared camera diagnostics wire contract.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialHumanOccupancy"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewFrame",
+          179,
+          1,
+          "61dd874b622574a4d12071c02057630fefd6651d17c4522bb49a4db63d047376"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewFrame",
+          179,
+          1,
+          "61dd874b622574a4d12071c02057630fefd6651d17c4522bb49a4db63d047376"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialReviewFrame",
+      "exportPath": [
+        "OpenaiTrialReviewFrame"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewFrame",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewIdentity",
+          165,
+          1,
+          "0fb0169385ac3f343c0a18fee3bf2047f9b7f876d9ea1b93e965351762e715f1"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewLabel",
+          159,
+          1,
+          "fd95e4dc334a2f770d6773ebbe98d47d8db31c1f1694ee6f11143c7d005ac7e0"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewRequest",
+          174,
+          1,
+          "55d72fb6e6643996f38f571910fa5c3bf911e99afefcc2f2eda975d0f898305e"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewFrame"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private completed-trial human review metadata generated from the shared camera diagnostics wire contract.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialReviewFrame"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewIdentity",
+          165,
+          1,
+          "0fb0169385ac3f343c0a18fee3bf2047f9b7f876d9ea1b93e965351762e715f1"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewIdentity",
+          165,
+          1,
+          "0fb0169385ac3f343c0a18fee3bf2047f9b7f876d9ea1b93e965351762e715f1"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialReviewIdentity",
+      "exportPath": [
+        "OpenaiTrialReviewIdentity"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewIdentity",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewIdentity"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private immutable camera pair identity shared by saved labels and the deduplicated unreviewed inventory.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialReviewIdentity"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewLabel",
+          159,
+          1,
+          "fd95e4dc334a2f770d6773ebbe98d47d8db31c1f1694ee6f11143c7d005ac7e0"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewLabel",
+          159,
+          1,
+          "fd95e4dc334a2f770d6773ebbe98d47d8db31c1f1694ee6f11143c7d005ac7e0"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialReviewLabel",
+      "exportPath": [
+        "OpenaiTrialReviewLabel"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewLabel",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewLabel"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private completed-trial human review metadata generated from the shared camera diagnostics wire contract.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialReviewLabel"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewRequest",
+          174,
+          1,
+          "55d72fb6e6643996f38f571910fa5c3bf911e99afefcc2f2eda975d0f898305e"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewRequest",
+          174,
+          1,
+          "55d72fb6e6643996f38f571910fa5c3bf911e99afefcc2f2eda975d0f898305e"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialReviewRequest",
+      "exportPath": [
+        "OpenaiTrialReviewRequest"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewIdentity",
+          165,
+          1,
+          "0fb0169385ac3f343c0a18fee3bf2047f9b7f876d9ea1b93e965351762e715f1"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewLabel",
+          159,
+          1,
+          "fd95e4dc334a2f770d6773ebbe98d47d8db31c1f1694ee6f11143c7d005ac7e0"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private completed-trial human review metadata generated from the shared camera diagnostics wire contract.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialReviewRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviews",
+          185,
+          1,
+          "f631f376aa6629f9ff7136343d0d484ea1b1a9b10cd46a2f5d933a8d63f5bdda"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviews",
+          185,
+          1,
+          "f631f376aa6629f9ff7136343d0d484ea1b1a9b10cd46a2f5d933a8d63f5bdda"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "OpenaiTrialReviews",
+      "exportPath": [
+        "OpenaiTrialReviews"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviews",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewFrame",
+          179,
+          1,
+          "61dd874b622574a4d12071c02057630fefd6651d17c4522bb49a4db63d047376"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewIdentity",
+          165,
+          1,
+          "0fb0169385ac3f343c0a18fee3bf2047f9b7f876d9ea1b93e965351762e715f1"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewLabel",
+          159,
+          1,
+          "fd95e4dc334a2f770d6773ebbe98d47d8db31c1f1694ee6f11143c7d005ac7e0"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "InterfaceDeclaration",
+          "OpenaiTrialReviewRequest",
+          174,
+          1,
+          "55d72fb6e6643996f38f571910fa5c3bf911e99afefcc2f2eda975d0f898305e"
+        ],
+        [
+          "shared/contracts/openaiCameraDiagnostics.ts",
+          "TypeAliasDeclaration",
+          "OpenaiTrialHumanOccupancy",
+          155,
+          1,
+          "d683bfee005e9e8183467f65c18c96169e6a5015e9643ad1249daff90512b553"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviews"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Private completed-trial human review metadata generated from the shared camera diagnostics wire contract.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/openaiCameraTrialArchive.ts#OpenaiTrialReviews"
         ],
         "tests": []
       }
@@ -46098,6 +47155,8 @@
             "server/lib/alertMetadata.ts#isObject",
             "server/lib/cameraDetectionCaptureRuns.ts#isObject",
             "server/lib/firebase.ts#isObject",
+            "server/lib/openaiCameraTrialArchive.ts#isObject",
+            "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
             "server/lib/revenueCat.ts#isObject",
             "server/lib/wsf/ticketSettings.ts#isObject",
             "server/models/CacheableModel.ts#isObject",
@@ -46129,6 +47188,8 @@
               "server/lib/alertMetadata.ts#isObject",
               "server/lib/cameraDetectionCaptureRuns.ts#isObject",
               "server/lib/firebase.ts#isObject",
+              "server/lib/openaiCameraTrialArchive.ts#isObject",
+              "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
               "server/lib/revenueCat.ts#isObject",
               "server/lib/wsf/ticketSettings.ts#isObject",
               "server/models/CacheableModel.ts#isObject",
@@ -46208,6 +47269,8 @@
           "server/lib/alertMetadata.ts#isObject",
           "server/lib/cameraDetectionCaptureRuns.ts#isObject",
           "server/lib/firebase.ts#isObject",
+          "server/lib/openaiCameraTrialArchive.ts#isObject",
+          "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
           "server/lib/revenueCat.ts#isObject",
           "server/lib/wsf/ticketSettings.ts#isObject",
           "server/models/CacheableModel.ts#isObject",
@@ -62009,8 +63072,8 @@
   "formatVersion": 1,
   "rawJson": [
     {
-      "bytes": 67909,
-      "contentHash": "860a566db5b363a67909fd037cb8965d560296b2588314310d985de3ff5edb68",
+      "bytes": 67378,
+      "contentHash": "80e8ced3b5df28cf474f5d5ce892327f4492dc645bde442cdded00aa37b3c736",
       "id": "shared/data/camera-detection-areas.json",
       "review": {
         "classification": "data",
@@ -62282,8 +63345,8 @@
       }
     },
     {
-      "bytes": 450948,
-      "contentHash": "132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591",
+      "bytes": 455722,
+      "contentHash": "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -62308,7 +63371,7 @@
         "shared/contracts/backendOperations.ts#backendRuntimeSemantics"
       ],
       "id": "shared/contracts/backendOperations.ts",
-      "lines": 11984,
+      "lines": 12103,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -62596,21 +63659,32 @@
       }
     },
     {
-      "bytes": 3530,
-      "contentHash": "e01e3b3a7fc22cbf97611fd86c49c445c2ac05470ab69b4ae1ac7a738d310b6c",
+      "bytes": 5719,
+      "contentHash": "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f",
       "exportedBindingIds": [
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraCropPreview",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLaneContours",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraLanePolygon",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraPixelBounds",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraPreparedDisplay",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraPreparedSection",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiCameraSourcePoint",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticArtifact",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticAttempt",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticImage",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticRun",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticRunRequest",
         "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticRunSummary",
-        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticStatus"
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiDiagnosticStatus",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialHumanOccupancy",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewFrame",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewIdentity",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewLabel",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviewRequest",
+        "shared/contracts/openaiCameraDiagnostics.ts#OpenaiTrialReviews"
       ],
       "id": "shared/contracts/openaiCameraDiagnostics.ts",
-      "lines": 120,
+      "lines": 190,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -63982,20 +65056,20 @@
     }
   ],
   "counts": {
-    "bindings": 572,
+    "bindings": 583,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
-        "InterfaceDeclaration": 218,
-        "TypeAliasDeclaration": 100,
+        "InterfaceDeclaration": 227,
+        "TypeAliasDeclaration": 102,
         "VariableDeclaration": 246
       },
-      "total": 566
+      "total": 577
     },
     "classification": {
       "executable-nondata": 158,
       "explicit-semantic-library-mapping": 6,
-      "generated-data": 403,
+      "generated-data": 414,
       "node-only-callable": 5
     },
     "rawJson": 9,
@@ -64008,12 +65082,12 @@
       "typescript-source": 66
     },
     "sourceFiles": 66,
-    "typeBindings": 324,
+    "typeBindings": 335,
     "valueBindings": {
       "callable": 160,
       "noncallable": 88,
       "total": 248
     }
   },
-  "contentHash": "57e9fcbd586991320059a9c328bf624f15503ecf246a4fa1c89b1d30a7f2c649"
+  "contentHash": "ba98498009407c95226eca85d0caf772b69ad7ceb59b0e85fab9e4888d84a1a5"
 }

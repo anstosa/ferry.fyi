@@ -12,6 +12,7 @@ import {
 const repositoryRoot = process.cwd();
 const benchmarkDraftStorageKey =
   "ferry-fyi-dev-camera-detection-benchmark-draft";
+const trialReviewStorageKey = "ferry-fyi-dev-camera-detection-trial-reviews-v1";
 const benchmarkRoot = path.join(repositoryRoot, "benchmarks/camera-detection");
 const cameraConfig = fs.readFileSync(
   path.join(repositoryRoot, "shared/data/camera-detection-areas.json")
@@ -417,6 +418,14 @@ const expectPolygonFixtureImage = async (page: Page): Promise<void> => {
         })
     )
     .toEqual([45, 90, 150, 255]);
+};
+
+// wait until the editor has recorded the saved annotation baseline
+const expectPolygonFixtureBaseline = async (page: Page): Promise<void> => {
+  await expect(page.locator("#saveBtn")).not.toHaveAttribute(
+    "data-state",
+    "loading"
+  );
 };
 
 // track one main-canvas render frame
@@ -1017,6 +1026,9 @@ test("opens benchmark labels by default and preserves the editor route", async (
     "href",
     "/dev/camera-detection/editor"
   );
+  await expect(
+    page.getByRole("link", { name: "Review trial frames" })
+  ).toHaveAttribute("href", "/dev/camera-detection/ai?review=trial");
 
   await page.goto("/dev/camera-detection/editor", {
     waitUntil: "domcontentloaded",
@@ -1431,6 +1443,82 @@ test("keeps short mobile editor controls accessible without page scrolling", asy
   } finally {
     await context.close();
   }
+});
+
+// editor URL restoration contract
+test("excludes a camera from detection without changing review or polygons", async ({
+  page,
+}) => {
+  await installEditorUrlFixture(page);
+  let saved = JSON.parse(editorUrlFixtureConfig().toString("utf8")) as {
+    cameras: Record<string, Record<string, unknown>>;
+  };
+  const cameraId = "9048";
+  saved.cameras[cameraId].detectionEnabled = true;
+  const polygons = structuredClone(saved.cameras[cameraId].allowedAreas);
+  let saveCount = 0;
+  let paidStarts = 0;
+  await page.route(
+    "**/api/debug/camera-detection/camera-detection-areas.json*",
+    (route) => route.fulfill({ json: saved })
+  );
+  // persist only the fixture's submitted annotation document across reloads
+  await page.route(
+    "**/api/admin/camera-detection/save-annotations",
+    (route) => {
+      saved = route.request().postDataJSON();
+      saveCount += 1;
+      return route.fulfill({ json: { ok: true } });
+    }
+  );
+  // detect must never dispatch on an excluded camera
+  await page.route("**/api/admin/camera-detection/ai/runs", (route) => {
+    paidStarts += 1;
+    return route.fulfill({ status: 400 });
+  });
+  await page.goto(`/dev/camera-detection/editor?camera=${cameraId}`, {
+    waitUntil: "domcontentloaded",
+  });
+  const exclude = page.getByRole("checkbox", {
+    name: "Exclude from detection",
+  });
+  await expect(page.locator("#reviewedInput")).toBeChecked();
+  await expect(exclude).not.toBeChecked();
+  await exclude.check();
+  await expect(page.locator("#reviewedInput")).toBeChecked();
+  await expect(page.locator("#detectImageBtn")).toBeDisabled();
+  await expect(page.locator("#detectImageLabel")).toHaveText("Excluded");
+  await expect(page.locator("#saveStatus")).toContainText("Unsaved changes");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Saved", exact: true })
+  ).toBeDisabled();
+  expect(saveCount).toBe(1);
+  expect(saved.cameras[cameraId]).toMatchObject({
+    detectionEnabled: false,
+    reviewed: true,
+    allowedAreas: polygons,
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(exclude).toBeChecked();
+  await expect(page.locator("#detectImageBtn")).toBeDisabled();
+  await page.locator("#nextBtn").click();
+  await expect(exclude).not.toBeChecked();
+  await page.locator("#prevBtn").click();
+  await expect(exclude).toBeChecked();
+  await exclude.uncheck();
+  await expect(page.locator("#reviewedInput")).toBeChecked();
+  await expect(page.locator("#detectImageBtn")).toBeEnabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Saved", exact: true })
+  ).toBeDisabled();
+  expect(saved.cameras[cameraId]).toMatchObject({
+    detectionEnabled: true,
+    reviewed: true,
+    allowedAreas: polygons,
+  });
+  expect(paidStarts).toBe(0);
 });
 
 // editor URL restoration contract
@@ -2227,8 +2315,457 @@ test("does not loop a replay and rearms recovery after an explicit retry", async
   ]);
 });
 
+type SelectedCameraAiScenario = {
+  checkedAt?: number;
+  error?: string | null;
+  imageDisposition?: "submitted" | "reused" | "skipped" | "failed";
+  occupancyState?: "empty" | "low" | "high" | "full" | null;
+  passing?: boolean | null;
+  retainPriorLanes?: boolean;
+  reused?: boolean;
+  runStatus?:
+    | "completed"
+    | "partial"
+    | "failed"
+    | "cancelled"
+    | "interrupted"
+    | "outcome_unknown";
+  visibilityProblems?: boolean;
+};
+
+// build one camera-scoped retained production result
+const selectedCameraAiRun = (
+  cameraId: string,
+  scenario: SelectedCameraAiScenario = {}
+) => {
+  const visibilityProblems = scenario.visibilityProblems ?? false;
+  const occupancyState = visibilityProblems
+    ? null
+    : (scenario.occupancyState ?? "high");
+  const passing = visibilityProblems ? null : (scenario.passing ?? false);
+  const error = scenario.error ?? null;
+  const status = scenario.runStatus ?? "completed";
+  const observation = {
+    cameraId,
+    checkedAt: scenario.checkedAt ?? 1_782_345_601_000,
+    error,
+    fingerprint: "camera-fingerprint",
+    frameToken: "canonical-live-frame",
+    frameUnchangedSince: 1_782_345_600_000,
+    frameUpdatedAt: 1_782_345_600_000,
+    freshness: "fresh",
+    inferenceKey: "production-model:production-prompt",
+    inferredAt: error ? null : 1_782_345_601_000,
+    lanes:
+      error && !scenario.retainPriorLanes
+        ? []
+        : [
+            {
+              cameraId,
+              laneId: "physical-lane-1",
+              occupancyState,
+              sectionIds: ["lane-section-1"],
+              skippedDueToVisibility: visibilityProblems,
+            },
+          ],
+    lastSubmittedSlot: scenario.reused ? null : 1_782_345_600_000,
+    result:
+      error && !scenario.retainPriorLanes
+        ? null
+        : {
+            cameraId,
+            lanes: [
+              {
+                cameraId,
+                laneId: "lane-section-1",
+                occupancyState,
+                passing,
+                skippedDueToVisibility: visibilityProblems,
+              },
+            ],
+            visibilityProblems,
+          },
+    reused: scenario.reused ?? false,
+  };
+  let disposition = scenario.imageDisposition ?? "submitted";
+  // failed acquisition remains distinct from provider submission
+  if (!scenario.imageDisposition && error) {
+    disposition = "failed";
+    // reuse remains visible when no provider attempt is needed
+  } else if (!scenario.imageDisposition && scenario.reused) {
+    disposition = "reused";
+  }
+  return {
+    attemptCount: scenario.reused || error ? 0 : 1,
+    attempts: [],
+    completedAt: 1_782_345_601_000,
+    error,
+    generation: "generation-scoped",
+    imageCount: 1,
+    images: [
+      {
+        cameraId,
+        disposition,
+        error,
+        laneIds: error ? [] : ["lane-section-1"],
+      },
+    ],
+    runId: "run-scoped",
+    startedAt: 1_782_345_600_000,
+    stateJson: JSON.stringify({
+      cameras: {
+        [cameraId]: observation,
+        "9999": {
+          ...observation,
+          cameraId: "9999",
+          error: "historical state outside this selected-camera run",
+        },
+      },
+    }),
+    status,
+  };
+};
+
+// install one synthetic selected-camera production run
+const installSelectedCameraAiRun = async (
+  page: Page,
+  scenario: SelectedCameraAiScenario = {},
+  startBodies: unknown[] = []
+): Promise<void> => {
+  const run = selectedCameraAiRun(polygonFixtureCameraId, scenario);
+  await page.route("**/api/admin/camera-detection/ai/runs**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    // start only one scoped production run
+    if (request.method() === "POST" && pathname.endsWith("/ai/runs")) {
+      startBodies.push(request.postDataJSON());
+      await route.fulfill({ json: { runId: run.runId }, status: 202 });
+      return;
+    }
+    // return only the retained selected run
+    if (
+      request.method() === "GET" &&
+      pathname.endsWith(`/ai/runs/${run.runId}`)
+    ) {
+      await route.fulfill({ json: run, status: 200 });
+      return;
+    }
+    await route.fulfill({ status: 404 });
+  });
+};
+
+// render terminal production states without detector overlays
+for (const scenario of [
+  {
+    expected: [
+      "occupancy high",
+      "passing yes",
+      "whole-image visibility: clear",
+      "reused: no",
+    ],
+    name: "classified",
+    options: { passing: true } satisfies SelectedCameraAiScenario,
+  },
+  {
+    expected: ["occupancy full", "passing no", "reused: yes"],
+    name: "reused",
+    options: {
+      occupancyState: "full",
+      reused: true,
+    } satisfies SelectedCameraAiScenario,
+  },
+  {
+    expected: [
+      "occupancy unknown",
+      "passing unknown",
+      "whole-image visibility: problem",
+      "visibility problem",
+    ],
+    name: "visibility-skipped",
+    options: { visibilityProblems: true } satisfies SelectedCameraAiScenario,
+  },
+  {
+    expected: [
+      "Status: failed",
+      "Error: canonical source unavailable",
+      "retained prior or uncertain observation, not a new classification",
+      "Prior/uncertain physical-lane-1",
+    ],
+    name: "failed",
+    options: {
+      error: "canonical source unavailable",
+      retainPriorLanes: true,
+      runStatus: "failed",
+    } satisfies SelectedCameraAiScenario,
+  },
+  {
+    expected: [
+      "Status: cancelled",
+      "reused: unconfirmed",
+      "retained prior or uncertain observation, not a new classification",
+      "Prior/uncertain physical-lane-1",
+      "No current production classification was confirmed",
+    ],
+    name: "cancelled-skipped-old",
+    options: {
+      checkedAt: 1_782_345_599_000,
+      imageDisposition: "skipped",
+      runStatus: "cancelled",
+    } satisfies SelectedCameraAiScenario,
+  },
+]) {
+  // use synthetic retained state and never call a paid provider
+  test(`camera Detect reports ${scenario.name} production results`, async ({
+    page,
+  }) => {
+    await installPolygonEditorFixture(page, [], []);
+    const startBodies: unknown[] = [];
+    await installSelectedCameraAiRun(page, scenario.options, startBodies);
+    await page.goto("/dev/camera-detection/editor?camera=9048&filter=all");
+    await expect(page.locator("#camera")).toHaveValue(polygonFixtureCameraId);
+    await expectPolygonFixtureBaseline(page);
+    await page.getByRole("button", { name: "Detect", exact: true }).click();
+    await expect(page.locator("#detectionStatus")).toContainText(
+      `camera ${polygonFixtureCameraId}`
+    );
+    await expect(page.locator("#detectionResult")).toBeVisible();
+    // verify each scenario-specific retained field
+    for (const expected of scenario.expected) {
+      await expect(page.locator("#detectionResult")).toContainText(expected);
+    }
+    // uncertain runs must never claim current canonical evidence
+    if (scenario.name === "cancelled-skipped-old") {
+      await expect(page.locator("#detectionResult")).not.toContainText(
+        "Result uses the latest canonical live source"
+      );
+    }
+    await expect(page.locator("#detectionResult")).not.toContainText(
+      "historical state outside this selected-camera run"
+    );
+    await expect(
+      page.getByRole("link", {
+        name: "Open full retained AI history and evidence",
+      })
+    ).toHaveAttribute("href", "/dev/camera-detection/ai");
+    await expect(page.locator("#detectImageBtn")).toBeEnabled();
+    expect(startBodies).toEqual([{ cameraId: polygonFixtureCameraId }]);
+    expect(JSON.stringify(startBodies[0])).not.toContain("imageUrl");
+    expect(JSON.stringify(startBodies[0])).not.toContain("frameId");
+    expect(JSON.stringify(startBodies[0])).not.toContain("allowedAreas");
+  });
+}
+
+// use the displayed benchmark camera id without uploading its stored raster
+test("camera Detect scopes a benchmark action to its displayed camera", async ({
+  page,
+}) => {
+  await installDebuggerFixtures(page, [], []);
+  const startBodies: Array<{ cameraId: string }> = [];
+  await page.route("**/api/admin/camera-detection/ai/runs**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    // capture the exact camera-only production request
+    if (request.method() === "POST" && pathname.endsWith("/ai/runs")) {
+      startBodies.push(request.postDataJSON() as { cameraId: string });
+      await route.fulfill({
+        json: { runId: "run-benchmark-camera" },
+        status: 202,
+      });
+      return;
+    }
+    const cameraId = startBodies[0]?.cameraId || "unknown";
+    await route.fulfill({
+      json: {
+        ...selectedCameraAiRun(cameraId),
+        runId: "run-benchmark-camera",
+      },
+      status: 200,
+    });
+  });
+  await page.goto("/dev/camera-detection/benchmarks");
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "stored benchmark image"
+  );
+  const displayedCameraId = await page.locator("#camera").inputValue();
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(page.locator("#detectionResult")).toContainText(
+    "does not describe the displayed benchmark raster"
+  );
+  expect(startBodies).toEqual([{ cameraId: displayedCameraId }]);
+  expect(Object.keys(startBodies[0])).toEqual(["cameraId"]);
+});
+
+// expose request progress while preventing duplicate production dispatch
+test("camera Detect stays in flight until its retained run is terminal", async ({
+  page,
+}) => {
+  await installPolygonEditorFixture(page, [], []);
+  let requests = 0;
+  let release: (() => void) | undefined;
+  // hold the synthetic start response until the loading state is inspected
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/admin/camera-detection/ai/runs**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    // hold only the paid start boundary
+    if (request.method() === "POST" && pathname.endsWith("/ai/runs")) {
+      requests += 1;
+      await gate;
+      await route.fulfill({ json: { runId: "run-in-flight" }, status: 202 });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        ...selectedCameraAiRun(polygonFixtureCameraId),
+        runId: "run-in-flight",
+      },
+      status: 200,
+    });
+  });
+  await page.goto("/dev/camera-detection/editor?camera=9048&filter=all");
+  await expectPolygonFixtureBaseline(page);
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(page.locator("#detectImageBtn")).toHaveText("Detecting…");
+  await expect(page.locator("#detectImageBtn")).toBeDisabled();
+  await expect(page.locator("#detectImageBtn")).toHaveAttribute(
+    "aria-busy",
+    "true"
+  );
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "Starting production OpenAI detection"
+  );
+  // native disabled controls cannot dispatch a second paid request
+  await page
+    .locator("#detectImageBtn")
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  expect(requests).toBe(1);
+  release?.();
+  await expect(page.locator("#detectionStatus")).toContainText("completed");
+  await expect(page.locator("#detectImageBtn")).toHaveText("Detect");
+  await expect(page.locator("#detectImageBtn")).toBeEnabled();
+  await expect(page.locator("#detectImageBtn")).toHaveAttribute(
+    "aria-busy",
+    "false"
+  );
+});
+
+// block provider work when the selected camera geometry is unsaved
+test("camera Detect refuses unsaved annotation geometry without autosaving", async ({
+  page,
+}) => {
+  const area = polygonFixtureArea("unsaved-lane", [
+    [0.1, 0.1],
+    [0.5, 0.1],
+    [0.5, 0.5],
+    [0.1, 0.5],
+  ]);
+  await installPolygonEditorFixture(page, [area], []);
+  const startBodies: unknown[] = [];
+  let saveRequests = 0;
+  await page.route(
+    "**/api/admin/camera-detection/save-annotations",
+    async (route) => {
+      saveRequests += 1;
+      await route.fulfill({ json: { ok: true }, status: 200 });
+    }
+  );
+  await installSelectedCameraAiRun(page, {}, startBodies);
+  await page.goto("/dev/camera-detection/editor?camera=9048&filter=all");
+  await expectPolygonFixtureBaseline(page);
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(page.locator("#detectionResult")).toBeVisible();
+  expect(startBodies).toHaveLength(1);
+  await page
+    .locator('[data-collection="allowedAreas"][data-delete="0"]')
+    .click();
+  await expect(page.locator("#saveStatus")).toContainText("Unsaved changes");
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "unsaved annotation geometry"
+  );
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "will not autosave"
+  );
+  await expect(page.locator("#detectionResult")).toBeHidden();
+  expect(startBodies).toHaveLength(1);
+  expect(saveRequests).toBe(0);
+});
+
+// restore the toolbar and avoid replay after a failed paid start
+test("camera Detect does not replay a failed production POST", async ({
+  page,
+}) => {
+  await installPolygonEditorFixture(page, [], []);
+  let requests = 0;
+  await page.route("**/api/admin/camera-detection/ai/runs", async (route) => {
+    requests += 1;
+    await route.fulfill({
+      json: { error: "Provider dispatch failed before confirmation." },
+      status: 502,
+    });
+  });
+  await page.goto("/dev/camera-detection/editor?camera=9048&filter=all");
+  await expectPolygonFixtureBaseline(page);
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "paid POST was not replayed"
+  );
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "Provider dispatch failed before confirmation"
+  );
+  await expect(page.locator("#detectImageBtn")).toBeEnabled();
+  await page.waitForTimeout(150);
+  expect(requests).toBe(1);
+});
+
+// keep an old retained response from painting a newly selected camera
+test("camera Detect ignores a stale run response after camera navigation", async ({
+  page,
+}) => {
+  await installPolygonEditorFixture(page, [], []);
+  let release: (() => void) | undefined;
+  let detailRequests = 0;
+  // hold the retained detail while the camera changes
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/admin/camera-detection/ai/runs**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    // accept exactly one selected-camera start
+    if (request.method() === "POST" && pathname.endsWith("/ai/runs")) {
+      await route.fulfill({ json: { runId: "run-stale" }, status: 202 });
+      return;
+    }
+    detailRequests += 1;
+    await gate;
+    await route.fulfill({
+      json: {
+        ...selectedCameraAiRun(polygonFixtureCameraId),
+        runId: "run-stale",
+      },
+      status: 200,
+    });
+  });
+  await page.goto("/dev/camera-detection/editor?camera=9048&filter=all");
+  await expectPolygonFixtureBaseline(page);
+  await page.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect.poll(() => detailRequests).toBe(1);
+  await page.getByRole("button", { name: "Next camera" }).click();
+  await expect(page.locator("#camera")).not.toHaveValue(polygonFixtureCameraId);
+  release?.();
+  await page.waitForTimeout(100);
+  await expect(page.locator("#detectionResult")).toBeHidden();
+  await expect(page.locator("#detectionStatus")).toContainText(
+    "fresh canonical live frame"
+  );
+  await expect(page.locator("#detectionStatus")).not.toContainText("run-stale");
+});
+
 // concurrent expired editor action recovery boundary
-test("uses one recovery redirect for concurrent editor 401 responses", async ({
+test("uses one recovery redirect and never replays camera Detect", async ({
   page,
 }) => {
   const area = polygonFixtureArea("concurrent-green", [
@@ -2237,7 +2774,7 @@ test("uses one recovery redirect for concurrent editor 401 responses", async ({
     [0.5, 0.5],
     [0.1, 0.5],
   ]);
-  await installPolygonEditorFixture(page, [area], [], true);
+  await installPolygonEditorFixture(page, [area], []);
   await page.addInitScript(
     ([key, token]) => {
       // preserve a token issued by the bridge
@@ -2253,12 +2790,20 @@ test("uses one recovery redirect for concurrent editor 401 responses", async ({
     "renewed-concurrent-token"
   );
   const actionPaths: string[] = [];
+  let detectPosts = 0;
   let releaseUnauthorized: (() => void) | undefined;
   const unauthorizedGate = new Promise<void>((resolve) => {
     releaseUnauthorized = resolve;
   });
+  // reject both concurrent owner operations together
   const fulfillUnauthorized = async (route: Route): Promise<void> => {
-    actionPaths.push(new URL(route.request().url()).pathname);
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    actionPaths.push(pathname);
+    // count only the paid camera-scoped mutation
+    if (request.method() === "POST" && pathname.endsWith("/ai/runs")) {
+      detectPosts += 1;
+    }
     await unauthorizedGate;
     await route.fulfill({
       body: JSON.stringify({ error: "unauthorized" }),
@@ -2271,7 +2816,7 @@ test("uses one recovery redirect for concurrent editor 401 responses", async ({
     fulfillUnauthorized
   );
   await page.route(
-    "**/api/admin/camera-detection/detect-current-image",
+    "**/api/admin/camera-detection/ai/runs",
     fulfillUnauthorized
   );
 
@@ -2279,7 +2824,7 @@ test("uses one recovery redirect for concurrent editor 401 responses", async ({
     "/dev/camera-detection/editor?camera=9048&filter=all#concurrent",
     { waitUntil: "domcontentloaded" }
   );
-  await expectPolygonFixtureImage(page);
+  await expectPolygonFixtureBaseline(page);
   await page.getByRole("button", { name: "Detect" }).click();
   await expect.poll(() => actionPaths.length).toBe(1);
   await page.getByRole("button", { name: "Crop preview" }).click();
@@ -2292,10 +2837,11 @@ test("uses one recovery redirect for concurrent editor 401 responses", async ({
   );
   await page.waitForTimeout(150);
   expect(actionPaths.sort()).toEqual([
+    "/api/admin/camera-detection/ai/runs",
     "/api/admin/camera-detection/crop-preview",
-    "/api/admin/camera-detection/detect-current-image",
   ]);
   expect(bridge.requestUrls).toHaveLength(1);
+  expect(detectPosts).toBe(1);
 });
 
 // a concurrent preview failure retains an in-flight save for exact replay
@@ -4069,6 +4615,1780 @@ for (const mode of ["ai", "capture"] as const) {
   });
 }
 
+const trialBatchFixture = {
+  newerRunId: "11112222333344445555666677778888",
+  newerCameraId: "9740",
+  nextRunId: "aaaabbbbccccddddeeeeffff00001111",
+  nextFirstCameraId: "9730",
+  nextLastCameraId: "9731",
+  currentLastCameraId: "9172",
+  olderCursor: "batch-current-and-reviewed",
+  nextCursor: "batch-partially-reviewed",
+};
+
+type TrialReviewFixtureState = {
+  extraCurrentFrame?: boolean;
+  duplicatePairAcrossRuns?: boolean;
+  failSaves?: number;
+  waitForSave?: Promise<void>;
+  corruptPreparedHash?: boolean;
+  missingPreparedLegend?: boolean;
+  waitForSource?: Promise<void>;
+  batchNavigation?: {
+    failReviewReadOnce?: boolean;
+    waitForReviewRead?: Promise<void>;
+  };
+};
+
+// choose a deterministic draw without depending on the browser seed
+const setTrialRandomDraw = (page: Page, draw: number) =>
+  page.evaluate((value) => {
+    // use the same draw even when an ineligible slot is rejected
+    Math.random = () => value;
+  }, draw);
+
+// install immutable retained evidence for blind trial review
+const installTrialReviewFixture = async (
+  page: Page,
+  currentEvidence = true,
+  multipleFrames = false,
+  extraLanes = 0,
+  markedImage = false,
+  idleHistory = false,
+  controls: TrialReviewFixtureState = {}
+) => {
+  const cameraId = "9164";
+  const runId = "5f7d499f76ed40395b7109f39eeacbaa";
+  const adjacentRunId = "aabbccddeeff00112233445566778899";
+  const idleRunId = "eeeeccddeeff00112233445566778899";
+  const artifactRequests: string[] = [];
+  const saveRequests: unknown[] = [];
+  const historyRequests: Array<string | null> = [];
+  const runRequests: string[] = [];
+  const generation = "22222222-2222-4222-8222-222222222222";
+  const startedAt = 1_782_345_600_000;
+  const imageBase64 =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  // native 12×8 png with two exact colored outlines and retained lane metadata
+  const markedImageBase64 =
+    "iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAABF3RFWHRsYW5lQW5ub3RhdGlvbnMAW3sibWFya2VyIjoiMSIsImxhbmVJZCI6ImxhbmUtb25lIiwibGFiZWwiOiJMYW5lIDEiLCJjb2xvclJnYiI6WzI1NSw2NCw2NF0sInRyYW5zZm9ybWVkQm91bmRzIjpbMSwxLDYsNl0sImxlZ2VuZEJvdW5kcyI6WzAsNiw2LDhdfSx7Im1hcmtlciI6IjIiLCJsYW5lSWQiOiJsYW5lLXR3byIsImxhYmVsIjoiTGFuZSAyIiwiY29sb3JSZ2IiOls2NCwyNTUsNjRdLCJ0cmFuc2Zvcm1lZEJvdW5kcyI6WzcsMSwxMSw2XSwibGVnZW5kQm91bmRzIjpbNiw2LDEyLDhdfV1G37ZtAAAAMUlEQVR4nGNIIQIwpKSk/HdwQEYpKSnIfIQiuCa4IgiXRooIuAlNxX8HDP5/BwZiAABFCHAPrmixBgAAAABJRU5ErkJggg==";
+  const source = {
+    artifactId: "trial-source",
+    contentType: "image/png",
+    kind: "source",
+    sha256: "source-sha-256-stable",
+    size: 68,
+  };
+  const prepared = {
+    artifactId: "trial-prepared",
+    contentType: "image/png",
+    kind: "prepared",
+    sha256: "prepared-sha-256-stable",
+    size: markedImage ? 397 : 68,
+  };
+  const run = {
+    attemptCount: 1,
+    attempts: [
+      {
+        attemptId: "trial-attempt",
+        cameraIds: [cameraId],
+        error: null,
+        httpStatus: 200,
+        kind: "initial",
+        resultsJson: "MODEL_OUTPUT_SECRET",
+        status: "completed",
+      },
+    ],
+    completedAt: startedAt + 1_000,
+    error: null,
+    generation,
+    imageCount: 1,
+    images: [
+      {
+        cameraId,
+        disposition: currentEvidence ? "submitted" : "skipped",
+        error: null,
+        height: markedImage ? 8 : 120,
+        laneIds: ["lane-one", "lane-two"],
+        prepared,
+        rotationDegrees: 0,
+        sections: [
+          {
+            laneIds: ["lane-one", "lane-two"],
+            packedBounds: [0, 0, 220, 62],
+            rotationDegrees: 0,
+            sourceBounds: [10, 20, 230, 82],
+          },
+        ],
+        source,
+        sourceHeight: markedImage ? 8 : 245,
+        sourceWidth: markedImage ? 12 : 400,
+        sourceLanePolygons: markedImage
+          ? [
+              {
+                laneId: "lane-one",
+                points: [
+                  [1, 1],
+                  [5, 1],
+                  [5, 5],
+                  [1, 5],
+                ],
+              },
+              {
+                laneId: "lane-two",
+                points: [
+                  [7, 1],
+                  [10, 1],
+                  [10, 5],
+                  [7, 5],
+                ],
+              },
+            ]
+          : undefined,
+        sourceExcludedPolygons: markedImage ? [] : undefined,
+        preparedDisplay: markedImage
+          ? {
+              sourceSha256: source.sha256,
+              preparedSha256: controls.corruptPreparedHash
+                ? "wrong-prepared-sha"
+                : prepared.sha256,
+              imageBase64:
+                "iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAD0lEQVR4nGNIIQIwjCoCAA73cIEXytksAAAAAElFTkSuQmCC",
+              width: 12,
+              height: 8,
+              laneContours: [
+                {
+                  laneId: "lane-one",
+                  contours: [
+                    [
+                      [1, 1],
+                      [6, 1],
+                      [6, 6],
+                      [1, 6],
+                    ],
+                  ],
+                },
+                {
+                  laneId: "lane-two",
+                  contours: [
+                    [
+                      [7, 1],
+                      [11, 1],
+                      [11, 6],
+                      [7, 6],
+                    ],
+                  ],
+                },
+              ],
+            }
+          : undefined,
+        width: markedImage ? 12 : 220,
+      },
+    ],
+    runId,
+    startedAt,
+    stateJson: JSON.stringify({
+      cameras: {
+        [cameraId]: {
+          cameraId,
+          checkedAt: currentEvidence ? startedAt + 500 : startedAt - 500,
+          error: null,
+          result: {
+            cameraId,
+            lanes: [
+              {
+                cameraId,
+                laneId: "lane-one",
+                occupancyState: "high",
+                passing: false,
+                skippedDueToVisibility: false,
+              },
+              {
+                cameraId,
+                laneId: "lane-two",
+                occupancyState: null,
+                passing: null,
+                skippedDueToVisibility: true,
+              },
+            ],
+            visibilityProblems: true,
+          },
+          reused: false,
+        },
+      },
+    }),
+    status: "completed",
+  };
+  // retain separate image identities for same-run and cross-run navigation
+  const adjacentImage = {
+    ...run.images[0],
+    cameraId: "9172",
+    laneIds: ["lane-three"],
+    prepared: {
+      ...prepared,
+      artifactId: "adjacent-prepared",
+      sha256: "adjacent-prepared-sha",
+    },
+    sections: [],
+    source: {
+      ...source,
+      artifactId: "adjacent-source",
+      sha256: "adjacent-source-sha",
+    },
+  };
+  const adjacentRun = {
+    ...run,
+    images: [{ ...adjacentImage, cameraId: "9175" }],
+    runId: adjacentRunId,
+    startedAt: startedAt - 300_000,
+  };
+  // one pair has the same review identity in every retained run alias
+  if (controls.duplicatePairAcrossRuns) {
+    adjacentRun.images = [{ ...run.images[0], sections: [] }];
+  }
+  const savedFrames = new Map<string, Record<string, unknown>>();
+  // match the server's pair identity without depending on a retained run alias
+  const pairKey = (
+    image: Pick<typeof adjacentImage, "cameraId" | "source" | "prepared">
+  ) =>
+    JSON.stringify([
+      image.cameraId,
+      image.source.sha256,
+      image.prepared.sha256,
+    ]);
+  // model an unfinished older batch with an already-reviewed first image
+  const nextBatchFirst = {
+    ...adjacentImage,
+    cameraId: trialBatchFixture.nextFirstCameraId,
+  };
+  const nextBatchLast = {
+    ...adjacentImage,
+    cameraId: trialBatchFixture.nextLastCameraId,
+  };
+  const idleBatch = {
+    ...run,
+    runId: idleRunId,
+    startedAt: startedAt - 600_000,
+    images: [{ cameraId, disposition: "skipped" }],
+  };
+  const nextBatch = {
+    ...run,
+    runId: trialBatchFixture.nextRunId,
+    startedAt: startedAt - 900_000,
+    images: [
+      { cameraId: "9729", disposition: "skipped" },
+      nextBatchFirst,
+      nextBatchLast,
+    ],
+    imageCount: 2,
+  };
+  const newerBatch = {
+    ...adjacentRun,
+    runId: trialBatchFixture.newerRunId,
+    startedAt: startedAt + 300_000,
+    images: [{ ...adjacentImage, cameraId: trialBatchFixture.newerCameraId }],
+  };
+  // summaries expose identities and counts without including provider state
+  const summary = ({
+    runId,
+    startedAt,
+    imageCount,
+  }: Pick<typeof run, "runId" | "startedAt" | "imageCount">) => ({
+    runId,
+    startedAt,
+    imageCount,
+  });
+  // seed exact server records to distinguish finished batches from partially reviewed ones
+  const seedSavedFrame = (
+    batch: Pick<typeof run, "runId" | "startedAt">,
+    image: typeof adjacentImage
+  ) => {
+    savedFrames.set(pairKey(image), {
+      generation,
+      runId: batch.runId,
+      runStartedAt: batch.startedAt,
+      cameraId: image.cameraId,
+      sourceSha256: image.source.sha256,
+      preparedSha256: image.prepared.sha256,
+      labels: image.laneIds.map((laneId) => ({
+        laneId,
+        humanOccupancy: "low",
+      })),
+      reviewedAt: "2026-12-08T00:00:00Z",
+    });
+  };
+  // leave the first current frame unfinished and the trailing placeholder ineligible
+  const currentBatch = controls.batchNavigation
+    ? {
+        ...run,
+        imageCount: 2,
+        images: [
+          run.images[0],
+          adjacentImage,
+          { cameraId: "9180", disposition: "skipped" },
+        ],
+      }
+    : run;
+  let reviewReads = 0;
+  const reviewReadRequests: number[] = [];
+  let delayNextReviewRead = true;
+  // preload one tagged frame in an otherwise untagged batch
+  if (controls.batchNavigation) {
+    seedSavedFrame(nextBatch, nextBatchFirst);
+  }
+  // model a crowded real terminal frame with a long lane list
+  for (let index = 0; index < extraLanes; index += 1) {
+    run.images[0].laneIds.push(`extra-lane-${index + 1}`);
+  }
+  // omit adjacent evidence in the original deep-link regressions
+  if (multipleFrames) {
+    run.images.push(adjacentImage);
+    // make one batch heavier than its neighbor for the weighted draw
+    if (controls.extraCurrentFrame) {
+      run.images.push({ ...adjacentImage, cameraId: "9173" });
+    }
+    run.imageCount = run.images.length;
+  }
+  await page.route("**/api/admin/camera-detection/ai**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    // serve canonical review metadata independently of browser storage
+    if (url.pathname.endsWith("/trial-reviews")) {
+      // save only when the fixture confirms durable acceptance
+      if (request.method() === "POST") {
+        const input = request.postDataJSON();
+        saveRequests.push(input);
+        await controls.waitForSave;
+        // fail the selected writes before mutating the server fixture
+        if (controls.failSaves) {
+          controls.failSaves -= 1;
+          await route.fulfill({
+            json: { error: "Review storage unavailable" },
+            status: 503,
+          });
+          return;
+        }
+        const saved = {
+          ...input,
+          reviewedAt: "2026-12-08T00:00:00Z",
+          runStartedAt: startedAt,
+        };
+        savedFrames.set(
+          JSON.stringify([
+            input.cameraId,
+            input.sourceSha256,
+            input.preparedSha256,
+          ]),
+          saved
+        );
+        await route.fulfill({ json: saved, status: 200 });
+        return;
+      }
+      reviewReads += 1;
+      reviewReadRequests.push(reviewReads);
+      // another reviewer tags the adjacent batch before the first navigation draw
+      if (controls.batchNavigation && reviewReads >= 2) {
+        seedSavedFrame(adjacentRun, adjacentRun.images[0]);
+      }
+      // defer only the pending search so a toolbar refresh can supersede it
+      if (controls.batchNavigation && reviewReads >= 2 && delayNextReviewRead) {
+        // retry failed inventory reads without committing a navigation
+        if (controls.batchNavigation.failReviewReadOnce) {
+          controls.batchNavigation.failReviewReadOnce = false;
+          await route.fulfill({
+            json: {
+              error: "Retained review inventory temporarily unavailable",
+            },
+            status: 503,
+          });
+          return;
+        }
+        delayNextReviewRead = false;
+        await controls.batchNavigation.waitForReviewRead;
+      }
+      const batches = [currentBatch];
+      // retain evidence outside the first history page in the server's canonical inventory
+      if (multipleFrames) {
+        batches.push(adjacentRun);
+      }
+      // include older and newer batches without replaying their image details
+      if (controls.batchNavigation) {
+        batches.push(newerBatch, nextBatch);
+      }
+      batches.sort(
+        (left, right) =>
+          right.startedAt - left.startedAt ||
+          right.runId.localeCompare(left.runId)
+      );
+      const unreviewed = new Map<
+        string,
+        {
+          generation: string;
+          runId: string;
+          cameraId: string;
+          sourceSha256: string;
+          preparedSha256: string;
+        }
+      >();
+      // every exact pair receives only one review ticket across all run aliases
+      for (const batch of batches) {
+        // placeholders without paired artifacts are not review candidates
+        for (const image of batch.images) {
+          // skip metadata-only placeholders and saved pairs
+          if (
+            !("source" in image) ||
+            !("prepared" in image) ||
+            savedFrames.has(pairKey(image))
+          ) {
+            continue;
+          }
+          const key = pairKey(image);
+          // retain the newest alias deterministically without changing its selection weight
+          if (!unreviewed.has(key)) {
+            unreviewed.set(key, {
+              generation,
+              runId: batch.runId,
+              cameraId: image.cameraId,
+              sourceSha256: image.source.sha256,
+              preparedSha256: image.prepared.sha256,
+            });
+          }
+        }
+      }
+      await route.fulfill({
+        json: {
+          generation,
+          frames: [...savedFrames.values()],
+          unreviewedFrames: [...unreviewed.values()],
+        },
+        status: 200,
+      });
+      return;
+    }
+    const artifactMatch = url.pathname.match(/\/artifacts\/([^/]+)$/);
+    // immutable artifact branch
+    if (artifactMatch) {
+      artifactRequests.push(artifactMatch[1]);
+      // allow original download to finish after the prepared artifact has decoded
+      if (artifactMatch[1] === source.artifactId) {
+        await controls.waitForSource;
+      }
+      let encodedImage = imageBase64;
+      // preserve the marked prepared legend only when its metadata is available
+      if (markedImage) {
+        encodedImage =
+          artifactMatch[1] === prepared.artifactId &&
+          !controls.missingPreparedLegend
+            ? markedImageBase64
+            : "iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAD0lEQVR4nGNIIQIwjCoCAA73cIEXytksAAAAAElFTkSuQmCC";
+      }
+      await route.fulfill({
+        body: Buffer.from(encodedImage, "base64"),
+        contentType: "image/png",
+        status: 200,
+      });
+      return;
+    }
+    // direct retained run branch
+    if (request.method() === "GET" && url.pathname.endsWith(`/runs/${runId}`)) {
+      runRequests.push(runId);
+      await route.fulfill({ json: currentBatch, status: 200 });
+      return;
+    }
+    // an old nonempty summary can still describe only skipped placeholders
+    if (
+      idleHistory &&
+      request.method() === "GET" &&
+      url.pathname.endsWith(`/runs/${idleRunId}`)
+    ) {
+      runRequests.push(idleRunId);
+      await route.fulfill({
+        json: {
+          ...run,
+          runId: idleRunId,
+          images: [{ cameraId, disposition: "skipped" }],
+        },
+        status: 200,
+      });
+      return;
+    }
+    // second retained run has a different camera inventory
+    if (
+      multipleFrames &&
+      request.method() === "GET" &&
+      url.pathname.endsWith(`/runs/${adjacentRunId}`)
+    ) {
+      runRequests.push(adjacentRunId);
+      await route.fulfill({ json: adjacentRun, status: 200 });
+      return;
+    }
+    // resolve fixture-only batches without ever consulting the real archive
+    if (controls.batchNavigation && request.method() === "GET") {
+      const batch = [newerBatch, idleBatch, nextBatch].find((candidate) =>
+        url.pathname.endsWith(`/runs/${candidate.runId}`)
+      );
+      // keep the exact requested run identity in the request log
+      if (batch) {
+        runRequests.push(batch.runId);
+        await route.fulfill({ json: batch, status: 200 });
+        return;
+      }
+    }
+    // private history branch intentionally omits the deep-linked older run
+    if (request.method() === "GET" && url.pathname.endsWith("/ai")) {
+      const cursor = url.searchParams.get("cursor");
+      historyRequests.push(cursor);
+      const navigation = controls.batchNavigation;
+      let batchPage: {
+        nextCursor: string | null;
+        runs: Array<ReturnType<typeof summary>>;
+      } | null = null;
+      // preserve explicit manual pagination independently of random review inventory
+      if (navigation) {
+        batchPage = {
+          nextCursor: trialBatchFixture.olderCursor,
+          runs: [summary(newerBatch)],
+        };
+        // the oldest page contains one partially reviewed batch
+        if (cursor === trialBatchFixture.nextCursor) {
+          batchPage = { nextCursor: null, runs: [summary(nextBatch)] };
+          // the middle page includes tagged batches and an idle placeholder
+        } else if (cursor === trialBatchFixture.olderCursor) {
+          batchPage = {
+            nextCursor: trialBatchFixture.nextCursor,
+            runs: [
+              summary(currentBatch),
+              summary(adjacentRun),
+              summary(idleBatch),
+            ],
+          };
+        }
+      }
+      const onIdlePage = idleHistory && cursor !== "older-working-rounds";
+      let nextCursor: string | null = null;
+      let runs: Array<ReturnType<typeof summary>> = [];
+      // explicit batch fixtures retain their own deterministic page chain
+      if (batchPage) {
+        ({ nextCursor, runs } = batchPage);
+        // idle pages precede the first actual paired frame
+      } else if (onIdlePage) {
+        nextCursor = cursor ? "older-working-rounds" : "placeholder-round";
+        runs = [
+          {
+            runId: idleRunId,
+            startedAt: startedAt + 300_000,
+            imageCount: cursor ? 1 : 0,
+          },
+        ];
+        // ordinary multi-run fixtures expose only their compact summaries
+      } else if (multipleFrames || idleHistory) {
+        runs = [run, adjacentRun].map(summary);
+      }
+      await route.fulfill({
+        json: {
+          activeRunId: null,
+          automaticEnabled: true,
+          configured: true,
+          detail: "Trial history ready.",
+          error: null,
+          generation,
+          missingConfiguration: [],
+          model: "trial-model-hidden-until-commit",
+          nextCursor,
+          runs,
+          storageAvailable: true,
+          storageBytes: 4096,
+          storageLimitBytes: 536_870_912,
+        },
+        status: 200,
+      });
+      return;
+    }
+    await route.fulfill({ status: 404 });
+  });
+  await page.addInitScript(
+    ({ key, token }) => sessionStorage.setItem(key, token),
+    {
+      key: CAMERA_DETECTION_DEBUGGER_TOKEN_KEY,
+      token: "owner-trial-review-token",
+    }
+  );
+  return {
+    cameraId,
+    runId,
+    adjacentRunId,
+    artifactRequests,
+    saveRequests,
+    historyRequests,
+    reviewReadRequests,
+    runRequests,
+  };
+};
+
+// the bare review link must skip recent idle rounds even on an older page
+test("opens the first reviewable trial frame past paginated idle rounds", async ({
+  page,
+}) => {
+  const { cameraId, runId, artifactRequests } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    false,
+    true
+  );
+  await page.goto("/dev/camera-detection/ai?review=trial", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(
+    page.getByRole("radio", { name: "lane-one Empty" })
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    new RegExp(`runId=${runId}&cameraId=${cameraId}$`)
+  );
+  expect(artifactRequests.sort()).toEqual(["trial-prepared", "trial-source"]);
+});
+
+// shuffle across every page without revisiting saved labels or frames with no pair
+test("samples unreviewed trial frames across history and retries a failed search", async ({
+  page,
+}) => {
+  let releaseReviewRead!: () => void;
+  // hold the canonical inventory in flight while verifying repeated keypresses
+  const waitForReviewRead = new Promise<void>((resolve) => {
+    releaseReviewRead = resolve;
+  });
+  const { cameraId, runId, saveRequests, historyRequests, reviewReadRequests } =
+    await installTrialReviewFixture(page, true, true, 0, false, false, {
+      batchNavigation: { failReviewReadOnce: true, waitForReviewRead },
+    });
+  const otherMutations: string[] = [];
+  // navigation must not start a diagnostic or perform any other mutation
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    // count any unexpected write under the review api
+    if (
+      request.method() !== "GET" &&
+      pathname.includes("/camera-detection/ai") &&
+      !pathname.endsWith("/trial-reviews")
+    ) {
+      otherMutations.push(pathname);
+    }
+  });
+  const current = new RegExp(
+    `runId=${runId}&cameraId=${trialBatchFixture.currentLastCameraId}$`
+  );
+  const nextFrameButton = page.getByRole("button", {
+    name: "Review next frame",
+  });
+
+  try {
+    await page.goto(
+      `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${trialBatchFixture.currentLastCameraId}`
+    );
+    await setTrialRandomDraw(page, 0.99);
+    await page.getByRole("radio", { name: "lane-three High" }).check();
+    await expect(nextFrameButton).toHaveAttribute("aria-keyshortcuts", "Enter");
+    expect(historyRequests).toEqual([null]);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#aiStatus")).toContainText(
+      "Could not advance review"
+    );
+    await expect(nextFrameButton).toBeEnabled();
+    await expect(page).toHaveURL(current);
+    expect(saveRequests).toHaveLength(1);
+
+    await nextFrameButton.click();
+    await expect(nextFrameButton).toBeDisabled();
+    await expect.poll(() => reviewReadRequests).toEqual([1, 2, 3]);
+    // repeated enter cannot start a second search or replay the label write
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(current);
+    expect(saveRequests).toHaveLength(1);
+  } finally {
+    releaseReviewRead();
+  }
+
+  await expect(page).toHaveURL(
+    new RegExp(
+      `runId=${trialBatchFixture.nextRunId}&cameraId=${trialBatchFixture.nextLastCameraId}$`
+    )
+  );
+  // the canonical inventory spans unloaded history without fetching every page or replay
+  expect(historyRequests).toEqual([null]);
+  expect(saveRequests).toHaveLength(1);
+  await page.getByRole("radio", { name: "lane-three Low" }).check();
+  await setTrialRandomDraw(page, 0);
+  await nextFrameButton.click();
+  await expect(page).toHaveURL(
+    new RegExp(
+      `runId=${trialBatchFixture.newerRunId}&cameraId=${trialBatchFixture.newerCameraId}$`
+    )
+  );
+  await page.getByRole("radio", { name: "lane-three Low" }).check();
+  await nextFrameButton.click();
+  // a camera earlier than the starting camera remains in the pool
+  await expect(page).toHaveURL(
+    new RegExp(`runId=${runId}&cameraId=${cameraId}$`)
+  );
+  await page.getByRole("radio", { name: "lane-one Empty" }).check();
+  await page.getByRole("radio", { name: "lane-two Low" }).check();
+  await expect(nextFrameButton).toBeEnabled();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#aiStatus")).toContainText(
+    "No unreviewed frames remain."
+  );
+  await expect(nextFrameButton).toBeDisabled();
+  expect(saveRequests).toHaveLength(4);
+  expect(otherMutations).toEqual([]);
+});
+
+// draw across individual frame slots rather than choosing a batch first
+test("weights retained trial batches by their eligible frame count", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    true,
+    0,
+    false,
+    false,
+    { extraCurrentFrame: true }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+  );
+  // at 60 percent the second of three frames is selected, not the second batch
+  await setTrialRandomDraw(page, 0.6);
+  await page.getByRole("radio", { name: "lane-one Empty" }).check();
+  await page.getByRole("radio", { name: "lane-two Low" }).check();
+  await page.getByRole("button", { name: "Review next frame" }).click();
+  await expect(page).toHaveURL(new RegExp(`runId=${runId}&cameraId=9173$`));
+  await expect(
+    page.getByRole("radio", { name: "lane-three Empty" })
+  ).toBeVisible();
+});
+
+// repeated run aliases must not buy a second random ticket for one exact pair
+for (const [draw, selectedCamera] of [
+  [0.25, "9164"],
+  [0.75, "9172"],
+] as const) {
+  test(`samples unique exact pairs uniformly at draw ${draw}`, async ({
+    page,
+  }) => {
+    const { cameraId, runId } = await installTrialReviewFixture(
+      page,
+      true,
+      true,
+      0,
+      false,
+      false,
+      { extraCurrentFrame: true, duplicatePairAcrossRuns: true }
+    );
+    const initialInventory = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname.endsWith("/trial-reviews")
+    );
+    await page.goto(
+      `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=9173`
+    );
+    expect(
+      (await (await initialInventory).json()).unreviewedFrames
+    ).toHaveLength(3);
+    await page.getByRole("radio", { name: "lane-three Low" }).check();
+    await setTrialRandomDraw(page, draw);
+    const nextInventory = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname.endsWith("/trial-reviews")
+    );
+    await page.getByRole("button", { name: "Review next frame" }).click();
+    expect((await (await nextInventory).json()).unreviewedFrames).toHaveLength(
+      2
+    );
+    await expect(page).toHaveURL(
+      new RegExp(`runId=${runId}&cameraId=${selectedCamera}$`)
+    );
+    // one acknowledged label removes every exact alias from the next draw
+    if (selectedCamera === cameraId) {
+      await page.getByRole("radio", { name: "lane-one Empty" }).check();
+      await page.getByRole("radio", { name: "lane-two Low" }).check();
+      const remainingInventory = page.waitForResponse(
+        (response) =>
+          response.request().method() === "GET" &&
+          new URL(response.url()).pathname.endsWith("/trial-reviews")
+      );
+      await page.getByRole("button", { name: "Review next frame" }).click();
+      expect(
+        (await (await remainingInventory).json()).unreviewedFrames
+      ).toHaveLength(1);
+      await expect(page).toHaveURL(new RegExp(`runId=${runId}&cameraId=9172$`));
+    }
+  });
+}
+
+// a new history refresh owns selection even when a random inventory search finishes later
+test("keeps refreshed trial selection when a random frame inventory arrives late", async ({
+  page,
+}) => {
+  let releaseReviewRead!: () => void;
+  // let refresh invalidate the original pending inventory
+  const waitForReviewRead = new Promise<void>((resolve) => {
+    releaseReviewRead = resolve;
+  });
+  const { runId, reviewReadRequests, runRequests, saveRequests } =
+    await installTrialReviewFixture(page, true, true, 0, false, false, {
+      batchNavigation: { waitForReviewRead },
+    });
+  const current = new RegExp(
+    `runId=${runId}&cameraId=${trialBatchFixture.currentLastCameraId}$`
+  );
+  const next = page.getByRole("button", { name: "Review next frame" });
+  try {
+    await page.goto(
+      `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${trialBatchFixture.currentLastCameraId}`
+    );
+    await setTrialRandomDraw(page, 0.99);
+    await page.getByRole("radio", { name: "lane-three High" }).check();
+    await next.click();
+    await expect.poll(() => reviewReadRequests).toEqual([1, 2]);
+    await page.locator("#refreshTrialHistoryBtn").click();
+    await expect
+      .poll(() => runRequests.filter((id) => id === runId).length)
+      .toBe(2);
+    await expect(next).toBeEnabled();
+    const finished = page.waitForEvent(
+      "requestfinished",
+      (request) =>
+        request.method() === "GET" &&
+        new URL(request.url()).pathname.endsWith("/trial-reviews")
+    );
+    releaseReviewRead();
+    await finished;
+    // drain the response microtasks before asserting that stale work did not select a target
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    );
+    await expect(page).toHaveURL(current);
+    expect(runRequests).not.toContain(trialBatchFixture.nextRunId);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(
+      new RegExp(
+        `runId=${trialBatchFixture.nextRunId}&cameraId=${trialBatchFixture.nextLastCameraId}$`
+      )
+    );
+    expect(saveRequests).toHaveLength(1);
+  } finally {
+    releaseReviewRead();
+  }
+});
+
+// enter preserves native controls and cannot commit, retry or skip blind work on its own
+test("only advances trial review after committed labels and leaves focused controls alone", async ({
+  page,
+}) => {
+  let finishFirstSave!: () => void;
+  const waitForSave = new Promise<void>((resolve) => {
+    finishFirstSave = resolve;
+  });
+  const { cameraId, runId, saveRequests } = await installTrialReviewFixture(
+    page,
+    true,
+    true,
+    0,
+    false,
+    false,
+    { failSaves: 1, waitForSave }
+  );
+  const url = new RegExp(`runId=${runId}&cameraId=${cameraId}$`);
+  const sourceZoom = page.getByRole("button", {
+    name: `Enlarge ${cameraId} exact source`,
+  });
+  const comparison = page.locator('[data-review-state="committed"]');
+  try {
+    await page.goto(
+      `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+    );
+    await expect(
+      page.getByRole("radio", { name: "lane-one High" })
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(url);
+    expect(saveRequests).toHaveLength(0);
+    await page.getByRole("radio", { name: "lane-one High" }).check();
+    await page.getByRole("radio", { name: "lane-two Low" }).check();
+    await expect.poll(() => saveRequests.length).toBe(1);
+    await page.keyboard.press("Enter");
+    await expect(comparison).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+    expect(saveRequests).toHaveLength(1);
+  } finally {
+    finishFirstSave();
+  }
+  const retry = page.getByRole("button", { name: "Retry saving labels" });
+  await expect(retry).toBeEnabled();
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press("Enter");
+  await expect(comparison).toHaveCount(0);
+  await expect(page).toHaveURL(url);
+  expect(saveRequests).toHaveLength(1);
+
+  // enter on a checked radio cannot implicitly resubmit a failed complete form
+  await page.getByRole("radio", { name: "lane-one High" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(comparison).toHaveCount(0);
+  await expect(page).toHaveURL(url);
+  expect(saveRequests).toHaveLength(1);
+  expect(
+    await page
+      .getByRole("radio", { name: "lane-one High" })
+      .evaluate((radio) => {
+        const held = new KeyboardEvent("keydown", {
+          key: "Enter",
+          repeat: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        radio.dispatchEvent(held);
+        return held.defaultPrevented;
+      })
+  ).toBe(true);
+
+  // native enter on an explicitly focused retry remains available
+  await retry.press("Enter");
+  await expect(comparison).toBeVisible();
+  expect(saveRequests).toHaveLength(2);
+  await sourceZoom.press("Enter");
+  const viewer = page.getByRole("dialog", { name: `${cameraId} exact source` });
+  await expect(viewer).toBeVisible();
+  await expect(page).toHaveURL(url);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  // native disclosures keep their enter toggle rather than navigating away
+  const evidence = page.locator(".trial-evidence-details");
+  await evidence.locator("summary").press("Enter");
+  await expect(evidence).toHaveAttribute("open", "");
+  await expect(page).toHaveURL(url);
+  await evidence.locator("summary").press("Enter");
+  await expect(evidence).not.toHaveAttribute("open", "");
+  const camera = page.getByRole("combobox", { name: "Retained camera" });
+  await camera.press("Enter");
+  await expect(page).toHaveURL(url);
+  await camera.press("Escape");
+  await camera.blur();
+  await setTrialRandomDraw(page, 0);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/cameraId=9172$/);
+  expect(saveRequests).toHaveLength(2);
+});
+
+// blind trial review and portable server-backed export contract
+test("blind-labels exact trial artifacts before revealing and exporting predictions", async ({
+  page,
+}) => {
+  let acknowledgeSave!: () => void;
+  const waitForSave = new Promise<void>((resolve) => {
+    acknowledgeSave = resolve;
+  });
+  const { cameraId, runId, saveRequests } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    false,
+    false,
+    { waitForSave }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-trial-review",
+    "true"
+  );
+  await expect(
+    page.getByRole("heading", { name: "Review trial frames" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Run diagnostic" })
+  ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Reset history" })
+  ).toBeHidden();
+  await expect(page.locator("#aiReadiness")).toBeHidden();
+  await expect(page.locator("#aiRunDetail img")).toHaveCount(2);
+  await expect(page.locator("#aiRunDetail")).toContainText(
+    "Prepared image legend: lane marker IDs lane-one, lane-two"
+  );
+  await expect(page.locator("#aiRunDetail")).toContainText(
+    "prepared-sha-256-stable"
+  );
+  await expect(page.locator("#aiRunDetail")).not.toContainText(
+    "MODEL_OUTPUT_SECRET"
+  );
+  await expect(page.locator('[data-review-state="blind"]')).toBeVisible();
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  await expect(
+    page.locator(".trial-review-lane[data-active=true]")
+  ).toHaveAttribute("data-lane-id", "lane-one");
+
+  await page.getByRole("radio", { name: "lane-one High" }).check();
+  await expect(
+    page.locator(".trial-review-lane[data-active=true]")
+  ).toHaveAttribute("data-lane-id", "lane-two");
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  await page.getByRole("radio", { name: "lane-two Unreadable" }).click();
+  await expect.poll(() => saveRequests.length).toBe(1);
+  await expect(page.locator("#aiStatus")).toContainText("Saving review");
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  // shortcuts cannot mutate the blind answer while its immutable save is pending
+  await page.keyboard.press("e");
+  await expect(
+    page.getByRole("radio", { name: "lane-two Unreadable" })
+  ).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "lane-two Empty" })
+  ).not.toBeChecked();
+  expect(saveRequests).toHaveLength(1);
+  expect(saveRequests).toEqual([
+    {
+      cameraId,
+      generation: "22222222-2222-4222-8222-222222222222",
+      labels: [
+        { humanOccupancy: "high", laneId: "lane-one" },
+        { humanOccupancy: "unreadable", laneId: "lane-two" },
+      ],
+      preparedSha256: "prepared-sha-256-stable",
+      runId,
+      sourceSha256: "source-sha-256-stable",
+    },
+  ]);
+  acknowledgeSave();
+
+  const comparisons = page.getByRole("table", {
+    name: "Human and model lane comparisons",
+  });
+  await expect(
+    comparisons
+      .getByRole("row")
+      .filter({ hasText: "lane-one" })
+      .getByRole("cell")
+  ).toHaveText(["High", "High", "Match", "Match"]);
+  await expect(
+    comparisons
+      .getByRole("row")
+      .filter({ hasText: "lane-two" })
+      .getByRole("cell")
+  ).toHaveText(["Unreadable", "Unreadable", "Match", "Unscored"]);
+  await expect(page.locator('[data-review-state="committed"]')).toContainText(
+    "Car presence: 1/1 match · Lane tags: 2/2 match"
+  );
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export saved reviews" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  expect(downloadPath).not.toBeNull();
+  const exported = JSON.parse(fs.readFileSync(downloadPath!, "utf8"));
+  expect(exported).toMatchObject({
+    provenance: {
+      imagesEmbedded: false,
+      localOnly: false,
+      modelOutputRevealedAfterCommit: true,
+      source: "owner-private-retained-ai-artifacts",
+    },
+    schema: "ferry-fyi.camera-detection.trial-human-validation",
+    schemaVersion: 1,
+  });
+  expect(
+    exported.records.map((record: { laneId: string }) => record.laneId)
+  ).toEqual(["lane-one", "lane-two"]);
+  expect(exported.records[0]).toMatchObject({
+    cameraId,
+    generation: "22222222-2222-4222-8222-222222222222",
+    humanOccupancy: "high",
+    runId,
+    sourceSha256: "source-sha-256-stable",
+    preparedSha256: "prepared-sha-256-stable",
+  });
+
+  // the same review must restore without any browser-local labels or drafts
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(
+    comparisons
+      .getByRole("row")
+      .filter({ hasText: "lane-one" })
+      .getByRole("cell")
+  ).toHaveText(["High", "High", "Match", "Match"]);
+  await expect(page.locator('[data-review-state="blind"]')).toHaveCount(0);
+});
+
+// unknown or prior result handling contract
+test("does not present skipped stale trial state as a fresh model prediction", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(page, false);
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  await page.getByRole("radio", { name: "lane-one Empty" }).check();
+  await page.getByRole("radio", { name: "lane-two Unreadable" }).click();
+
+  await expect(page.locator('[data-review-state="committed"]')).toContainText(
+    "No current exact-run prediction is available"
+  );
+  await expect(
+    page
+      .getByRole("table", { name: "Human and model lane comparisons" })
+      .getByRole("row")
+      .filter({ hasText: "lane-one" })
+      .getByRole("cell")
+  ).toHaveText(["Empty", "Unavailable", "Unscored", "Unscored"]);
+  await expect(
+    page.locator('[data-review-state="committed"]')
+  ).not.toContainText("High");
+});
+
+// navigation and bulk tags must keep exact image labels independent and blind
+test("clicks through trial cameras, zooms evidence and preserves blind choices", async ({
+  page,
+}) => {
+  const { cameraId, runId, adjacentRunId, artifactRequests } =
+    await installTrialReviewFixture(page, true, true, 0, true);
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  await expect(page.locator('[data-review-camera-id="9164"]')).toBeVisible();
+  await expect(page.locator("#aiRunDetail img")).toHaveCount(2);
+  expect(artifactRequests.sort()).toEqual(["trial-prepared", "trial-source"]);
+  await page
+    .getByRole("button", {
+      name: "Enlarge 9164 exact prepared lane-marker image",
+    })
+    .click();
+  const viewer = page.getByRole("dialog", {
+    name: "9164 exact prepared lane-marker image",
+  });
+  await expect(viewer).toBeVisible();
+  await page.getByRole("button", { name: "2×", exact: true }).click();
+  await expect(viewer.locator("canvas")).toHaveCSS("image-rendering", "auto");
+  await expect(
+    viewer.getByRole("button", { name: "2×", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+
+  await page.getByRole("radio", { name: "lane-one High" }).check();
+  await expect(page.locator(".trial-review-progress")).toHaveText(
+    "1 of 2 markers labeled"
+  );
+  await page.getByRole("button", { name: "Next camera", exact: true }).click();
+  await expect(page.locator('[data-review-camera-id="9172"]')).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "lane-three Empty" })
+  ).toBeVisible();
+  await expect(page).toHaveURL(/cameraId=9172$/);
+  await page
+    .getByRole("button", { name: "Previous camera", exact: true })
+    .click();
+  await expect(
+    page.getByRole("radio", { name: "lane-one High" })
+  ).toBeChecked();
+  const fill = page.getByRole("combobox", { name: "Fill remaining lanes" });
+  await expect(fill.locator("option")).toHaveText([
+    "Fill remaining…",
+    "Empty",
+    "Low",
+    "High",
+    "Full",
+    "Unreadable",
+  ]);
+  await fill.selectOption("full");
+  await expect(
+    page.locator(".trial-camera-select option[data-reviewed=true]")
+  ).toHaveAttribute("value", "9164");
+  await expect(
+    page
+      .getByRole("table", { name: "Human and model lane comparisons" })
+      .getByRole("row")
+      .filter({ hasText: "lane-one" })
+      .getByRole("cell")
+  ).toHaveText(["High", "High", "Match", "Match"]);
+  await expect(
+    page
+      .getByRole("table", { name: "Human and model lane comparisons" })
+      .getByRole("row")
+      .filter({ hasText: "lane-two" })
+      .getByRole("cell")
+  ).toHaveText(["Full", "Unreadable", "Mismatch", "Unscored"]);
+  // enter advances from the comparison without focusing its action first
+  await setTrialRandomDraw(page, 0);
+  await page.getByRole("button", { name: "Review next frame" }).blur();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-review-camera-id="9172"]')).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "lane-three Empty" })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Older run", exact: true }).click();
+  await expect(page.locator('[data-review-camera-id="9175"]')).toBeVisible();
+  await expect(page).toHaveURL(
+    new RegExp(`runId=${adjacentRunId}&cameraId=9175$`)
+  );
+  await expect(
+    page.getByRole("table", { name: "Human and model lane comparisons" })
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("radio", { name: "lane-three Unreadable" }).click();
+  await expect(
+    page.getByRole("table", { name: "Human and model lane comparisons" })
+  ).toBeVisible();
+});
+
+// desktop pairs share thin vector outlines across fitted and enlarged evidence
+test("stacks original above prepared with non-scaling borders on both desktop views", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+  );
+  const source = page.locator(
+    '.ai-image-artifact[data-artifact-kind="source"]'
+  );
+  const prepared = page.locator(
+    '.ai-image-artifact[data-artifact-kind="prepared"]'
+  );
+  await expect(source).toBeVisible();
+  await expect(prepared).toBeVisible();
+  expect((await source.boundingBox())!.y).toBeLessThan(
+    (await prepared.boundingBox())!.y
+  );
+  // both immutable views use the same css-pixel stroke rather than scaled raster ink
+  for (const panel of [source, prepared]) {
+    await expect(panel.locator("svg.trial-lane-outlines")).toBeVisible();
+    const paths = panel.locator("path[data-lane-id]");
+    await expect(paths).toHaveCount(2);
+    await expect(paths.first()).toHaveAttribute(
+      "vector-effect",
+      "non-scaling-stroke"
+    );
+    await expect(paths.first()).toHaveAttribute("stroke-width", "1");
+  }
+  await page
+    .getByRole("button", { name: "Highlight marker 2: lane-two" })
+    .click();
+  // selecting a label must highlight both geometries without changing the desktop layout
+  await expect(source.locator("svg")).toHaveAttribute(
+    "data-highlighted-lane-id",
+    "lane-two"
+  );
+  await expect(prepared.locator("svg")).toHaveAttribute(
+    "data-highlighted-lane-id",
+    "lane-two"
+  );
+  await source.getByRole("button", { name: /Enlarge/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("svg.trial-lane-outlines")).toBeVisible();
+  // enlarged masks and clip paths have no ids in common with the background svg
+  const backgroundIds = await source
+    .locator("svg [id]")
+    .evaluateAll((elements) => elements.map((element) => element.id));
+  const modalIds = await dialog
+    .locator("svg [id]")
+    .evaluateAll((elements) => elements.map((element) => element.id));
+  expect(modalIds.length).toBeGreaterThan(0);
+  expect(modalIds.some((id) => backgroundIds.includes(id))).toBe(false);
+  await expect(source.locator("svg.trial-lane-outlines")).toHaveCSS(
+    "overflow",
+    "visible"
+  );
+  const initial = await dialog
+    .locator(".trial-image-viewer-stage")
+    .boundingBox();
+  await dialog.getByRole("button", { name: "4×", exact: true }).click();
+  expect(
+    (await dialog.locator(".trial-image-viewer-stage").boundingBox())!.width
+  ).toBeGreaterThan(initial!.width * 3.5);
+  await expect(dialog.locator("path[data-lane-id]").first()).toHaveAttribute(
+    "stroke-width",
+    "1"
+  );
+  await expect(dialog.locator("path[data-lane-id]").first()).toHaveAttribute(
+    "vector-effect",
+    "non-scaling-stroke"
+  );
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(source).toBeHidden();
+  await expect(prepared).toBeVisible();
+  // display canvases must not inherit the polygon editor's touch-capturing behavior
+  await prepared.getByRole("button", { name: /Enlarge/ }).click();
+  const modalRaster = dialog.locator("canvas");
+  await expect(modalRaster).toHaveCSS("pointer-events", "none");
+  await expect(modalRaster).toHaveCSS("touch-action", "auto");
+  await dialog.getByRole("button", { name: "4×", exact: true }).click();
+  await expect(dialog.locator("path[data-lane-id]").first()).toHaveCSS(
+    "stroke-width",
+    "1px"
+  );
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Original", exact: true }).click();
+  await expect(source).toBeVisible();
+  await expect(prepared).toBeHidden();
+});
+
+// prepared uses smooth complete rings and exact clean pixels rather than sampled ink
+test("renders continuous prepared contours without raster stairs or black erasure gutters", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+  );
+  const prepared = page.locator('[data-artifact-kind="prepared"]');
+  const paths = prepared.locator("svg.trial-lane-outlines path[data-lane-id]");
+  await expect(paths).toHaveCount(2);
+  // each fixture lane is one closed polygon, not dozens of disconnected pixel segments
+  for (const path of await paths.all()) {
+    const d = await path.getAttribute("d");
+    expect((d!.match(/M/g) || []).length).toBe(1);
+    expect((d!.match(/Z/g) || []).length).toBe(1);
+    expect(d).not.toContain("l.001");
+  }
+  const raster = prepared.locator("canvas.trial-image-raster");
+  expect(
+    await raster.evaluate((element) =>
+      Array.from(
+        (element as HTMLCanvasElement)
+          .getContext("2d")!
+          .getImageData(1, 1, 1, 1).data
+      )
+    )
+  ).toEqual([100, 100, 100, 255]);
+});
+
+// unverified preprocessing must not silently fall back to the broken raster tracing
+test("keeps original review available when the prepared replay hash does not match", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true,
+    false,
+    { corruptPreparedHash: true }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+  );
+  await expect(
+    page.locator('.ai-image-artifact[data-artifact-kind="prepared"]')
+  ).toContainText("Clean prepared view unavailable");
+  await expect(
+    page.locator('[data-artifact-kind="prepared"] canvas.trial-image-raster')
+  ).toHaveCount(0);
+  await expect(
+    page.locator('[data-artifact-kind="source"] svg.trial-lane-outlines')
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Enlarge 9164 exact prepared lane-marker image",
+    })
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("radio", { name: "lane-one Empty" })
+  ).toBeEnabled();
+});
+
+// malformed legacy metadata never restores the baked-in bitmap
+test("keeps prepared unavailable when retained PNG marker metadata is missing", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true,
+    false,
+    { missingPreparedLegend: true }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`
+  );
+  const prepared = page.locator(
+    '.ai-image-artifact[data-artifact-kind="prepared"]'
+  );
+  await expect(prepared).toContainText("Clean prepared view unavailable");
+  await expect(prepared.locator("img")).toBeHidden();
+  await expect(prepared.locator("canvas")).toHaveCount(0);
+  await expect(
+    prepared.getByRole("button", { name: /Enlarge/ })
+  ).toBeDisabled();
+  await expect(
+    page.locator('.ai-image-artifact[data-artifact-kind="source"] img')
+  ).toBeVisible();
+});
+
+// slow originals cannot expose the old prepared image for even one frame
+test("hides retained prepared ink while original and replay verification are pending", async ({
+  page,
+}) => {
+  let releaseSource!: () => void;
+  const waitForSource = new Promise<void>((resolve) => {
+    releaseSource = resolve;
+  });
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true,
+    false,
+    { waitForSource }
+  );
+  try {
+    await page.goto(
+      `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+      { waitUntil: "domcontentloaded" }
+    );
+    const prepared = page.locator(
+      '.ai-image-artifact[data-artifact-kind="prepared"]'
+    );
+    await expect(prepared).toContainText("Loading verified prepared view");
+    await expect(prepared.locator("img")).toBeHidden();
+    await expect(
+      prepared.getByRole("button", { name: /Enlarge/ })
+    ).toBeDisabled();
+  } finally {
+    releaseSource();
+  }
+  await expect(page.locator("canvas.trial-image-raster")).toBeVisible();
+});
+
+// a marker highlights its retained outlines without revealing predictions
+test("toggles exactly one retained polygon highlight from the numbered tags", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  const first = page.getByRole("button", {
+    name: "Highlight marker 1: lane-one",
+  });
+  const second = page.getByRole("button", {
+    name: "Highlight marker 2: lane-two",
+  });
+  const overlay = page.locator(
+    '[data-artifact-kind="prepared"] svg.trial-lane-outlines'
+  );
+  const sourceOverlay = page.locator(
+    '[data-artifact-kind="source"] svg.trial-lane-outlines'
+  );
+  const red = overlay.locator('path[data-lane-id="lane-one"]');
+  const green = overlay.locator('path[data-lane-id="lane-two"]');
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay).toBeVisible();
+  await first.click();
+  await expect(overlay).toHaveAttribute("data-highlighted-lane-id", "");
+  await expect(red).toHaveAttribute("data-muted", "false");
+  await expect(green).toHaveAttribute("data-muted", "false");
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay).toHaveAttribute("data-highlighted-lane-id", "lane-one");
+  await expect(red).toHaveAttribute("stroke", "rgb(255 64 64)");
+  await expect(red).toHaveAttribute("data-muted", "false");
+  await expect(green).toHaveAttribute("data-muted", "true");
+  // exact replay restores underlying pixels instead of blackening annotation ink
+  const raster = page.locator("canvas.trial-image-raster");
+  expect(
+    await raster.evaluate((element) => {
+      const context = (element as HTMLCanvasElement).getContext("2d")!;
+      return [
+        Array.from(context.getImageData(1, 1, 1, 1).data),
+        Array.from(context.getImageData(7, 1, 1, 1).data),
+      ];
+    })
+  ).toEqual([
+    [100, 100, 100, 255],
+    [100, 100, 100, 255],
+  ]);
+  await page.getByRole("button", { name: "Original", exact: true }).click();
+  await expect(overlay).toBeHidden();
+  await expect(sourceOverlay).toBeVisible();
+  await second.click();
+  // synchronized highlights retain the reviewer's chosen mobile view
+  await expect(
+    page.getByRole("button", { name: "Original", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(sourceOverlay).toHaveAttribute(
+    "data-highlighted-lane-id",
+    "lane-two"
+  );
+  await expect(overlay).toHaveAttribute("data-highlighted-lane-id", "lane-two");
+  await expect(green).toHaveAttribute("stroke", "rgb(64 255 64)");
+  await expect(green).toHaveAttribute("data-muted", "false");
+  await expect(red).toHaveAttribute("data-muted", "true");
+  await second.click();
+  await expect(sourceOverlay).toHaveAttribute("data-highlighted-lane-id", "");
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".trial-review-progress")).toHaveText(
+    "0 of 2 markers labeled"
+  );
+  await expect(
+    page.getByRole("table", { name: "Human and model lane comparisons" })
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      (key) => localStorage.getItem(key),
+      trialReviewStorageKey
+    )
+  ).toBeNull();
+});
+
+// hotkeys select and advance the exact polygon before a blind automatic commit
+test("starts on the first trial polygon and advances with option hotkeys", async ({
+  page,
+}) => {
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    true
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  const form = page.locator(".trial-review-form");
+  const overlay = page.locator(
+    '[data-artifact-kind="prepared"] svg.trial-lane-outlines'
+  );
+  await expect(form).toHaveAttribute("data-active-lane-id", "lane-one");
+  await expect(overlay).toHaveAttribute("data-highlighted-lane-id", "lane-one");
+  await page.keyboard.press("3");
+  await expect(
+    page.getByRole("radio", { name: "lane-one High" })
+  ).toBeChecked();
+  await expect(form).toHaveAttribute("data-active-lane-id", "lane-two");
+  await expect(overlay).toHaveAttribute("data-highlighted-lane-id", "lane-two");
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  await page.keyboard.press("u");
+  const results = page.getByRole("table", {
+    name: "Human and model lane comparisons",
+  });
+  await expect(
+    results.getByRole("row").filter({ hasText: "lane-one" }).getByRole("cell")
+  ).toHaveText(["High", "High", "Match", "Match"]);
+  await expect(
+    results.getByRole("row").filter({ hasText: "lane-two" }).getByRole("cell")
+  ).toHaveText(["Unreadable", "Unreadable", "Match", "Unscored"]);
+});
+
+// the mobile review keeps frame, navigation and fill controls fixed while only lanes scroll
+test("keeps trial image and fill options in view while scrolling a crowded mobile frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { cameraId, runId } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    15
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  const prepared = page.getByRole("button", {
+    name: "Enlarge 9164 exact prepared lane-marker image",
+  });
+  const original = page.getByRole("button", {
+    name: "Enlarge 9164 exact source",
+  });
+  const fill = page.getByRole("combobox", {
+    name: "Fill remaining lanes",
+  });
+  await expect(prepared).toBeVisible();
+  await expect(original).toBeHidden();
+  await expect(fill).toBeInViewport();
+  await expect(prepared).toBeInViewport();
+  await expect(
+    page.getByRole("combobox", { name: "Retained run" })
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Original", exact: true }).click();
+  await expect(original).toBeInViewport();
+  await expect(prepared).toBeHidden();
+  await page.getByRole("button", { name: "Prepared", exact: true }).click();
+  const before = await prepared.boundingBox();
+  await page.locator(".trial-review-lanes").evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await expect(fill).toBeInViewport();
+  expect(await prepared.boundingBox()).toEqual(before);
+  const scroll = await page.locator(".trial-review-lanes").evaluate((node) => ({
+    top: node.scrollTop,
+    height: node.clientHeight,
+    total: node.scrollHeight,
+  }));
+  expect(scroll.top).toBeGreaterThan(0);
+  expect(scroll.total).toBeGreaterThan(scroll.height);
+  await page.getByRole("radio", { name: "extra-lane-15 Unreadable" }).check();
+  await expect(
+    page.getByRole("radio", { name: "extra-lane-15 Unreadable" })
+  ).toBeChecked();
+  await expect(fill).toBeInViewport();
+  expect(await prepared.boundingBox()).toEqual(before);
+  await expect(page.locator(".trial-review-form")).toHaveAttribute(
+    "data-active-lane-id",
+    "lane-one"
+  );
+  expect(
+    await page.locator("#cameraPanel").evaluate((node) => node.scrollTop)
+  ).toBe(0);
+});
+
+// server persistence failure must preserve blind choices and allow retry
+test("keeps trial choices blind and retries the same labels after a server save fails", async ({
+  page,
+}) => {
+  const { cameraId, runId, saveRequests } = await installTrialReviewFixture(
+    page,
+    true,
+    false,
+    0,
+    false,
+    false,
+    { failSaves: 1 }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  await page.getByRole("radio", { name: "lane-one High" }).check();
+  await page.getByRole("radio", { name: "lane-two Unreadable" }).check();
+  await expect(
+    page.getByRole("button", { name: "Retry saving labels" })
+  ).toBeVisible();
+
+  await expect(page.locator("#aiStatus")).toContainText(
+    "Could not save review"
+  );
+  await expect(page.locator("#aiStatus")).toContainText(
+    "model output stays hidden"
+  );
+  await expect(page.locator('[data-review-state="blind"]')).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "lane-one High" })
+  ).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "lane-two Unreadable" })
+  ).toBeChecked();
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  await expect(page.locator("#aiRunDetail")).not.toContainText(
+    "MODEL_OUTPUT_SECRET"
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(
+    page.getByRole("radio", { name: "lane-one High" })
+  ).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "lane-two Unreadable" })
+  ).toBeChecked();
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry saving labels" }).click();
+  await expect(page.locator('[data-review-state="committed"]')).toBeVisible();
+  expect(saveRequests).toHaveLength(2);
+  expect(saveRequests[0]).toEqual(saveRequests[1]);
+});
+
+// already-labeled browser frames require an explicit one-time server save
+test("migrates legacy browser trial labels without revealing or submitting them automatically", async ({
+  page,
+}) => {
+  const { cameraId, runId, saveRequests } =
+    await installTrialReviewFixture(page);
+  await page.addInitScript(
+    ({ key, cameraId, runId }) => {
+      const generation = "22222222-2222-4222-8222-222222222222";
+      const preparedSha256 = "prepared-sha-256-stable";
+      const records = Object.fromEntries(
+        ["lane-one", "lane-two"].map((laneId) => {
+          const labelId = `${generation}:${preparedSha256}:${cameraId}:${laneId}`;
+          return [
+            labelId,
+            {
+              cameraId,
+              generation,
+              humanOccupancy: "low",
+              labelId,
+              laneId,
+              preparedSha256,
+              runId,
+              schemaVersion: 1,
+              sourceSha256: "source-sha-256-stable",
+            },
+          ];
+        })
+      );
+      localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, records }));
+    },
+    { key: trialReviewStorageKey, cameraId, runId }
+  );
+  await page.goto(
+    `/dev/camera-detection/ai?review=trial&runId=${runId}&cameraId=${cameraId}`,
+    { waitUntil: "domcontentloaded" }
+  );
+  await expect(page.getByRole("radio", { name: "lane-one Low" })).toBeChecked();
+  await expect(page.locator('[data-review-state="blind"]')).toBeVisible();
+  await expect(page.locator('[data-review-state="committed"]')).toHaveCount(0);
+  expect(saveRequests).toEqual([]);
+  await page
+    .getByRole("button", { name: "Save existing browser labels" })
+    .click();
+  await expect(page.locator('[data-review-state="committed"]')).toBeVisible();
+  expect(saveRequests).toHaveLength(1);
+});
+
 // isolated ai diagnostics contract
 test("shows persistent AI evidence, resets it, and starts one immediate run", async ({
   page,
@@ -4184,8 +6504,29 @@ test("shows persistent AI evidence, resets it, and starts one immediate run", as
         width: 220,
       },
     ],
-    stateJson:
-      '{"physicalLanes":{"mukilteo-lane-1":{"occupancyState":"high","passing":false}}}',
+    stateJson: JSON.stringify({
+      cameras: {
+        "9164": {
+          checkedAt: summary.completedAt,
+          freshness: "fresh",
+          lanes: [
+            {
+              laneId: "mukilteo-lane-1",
+              occupancyState: "high",
+              skippedDueToVisibility: false,
+            },
+          ],
+        },
+      },
+      terminals: {
+        "14": {
+          coverage: "full",
+          stableRounds: 2,
+          nextCheckAt: summary.completedAt + 300_000,
+          tailCameraId: "9164",
+        },
+      },
+    }),
   };
   await page.route("**/api/admin/camera-detection/ai**", async (route) => {
     const request = route.request();
@@ -4298,6 +6639,22 @@ test("shows persistent AI evidence, resets it, and starts one immediate run", as
     "Sanitized provider response"
   );
   await expect(page.locator("#aiRunDetail")).toContainText("mukilteo-lane-1");
+  await expect(
+    page.getByRole("table", { name: "Retained camera state" })
+  ).toContainText("fresh");
+  await expect(
+    page.getByRole("table", { name: "Retained terminal state" })
+  ).toContainText("full");
+  await expect(
+    page
+      .getByRole("table", { name: "Parsed lanes for camera 9164" })
+      .getByRole("row")
+      .filter({ hasText: "lane-1" })
+      .getByRole("cell")
+  ).toHaveText(["High", "—", "—"]);
+  await expect(
+    page.locator("details", { hasText: "Raw provider request" })
+  ).not.toHaveAttribute("open");
   await expect(page.locator("#aiRunDetail")).toContainText("2 packed sections");
   await expect(page.locator("#aiRunDetail")).toContainText(
     "packed [100,0→220,62)"

@@ -24,6 +24,39 @@ Use the admin UI to review the exact target before confirming. A confirmation
 intended for one user, operation, or content item cannot be reused for another
 target.
 
+## Camera diagnostics
+
+The admin header's **Detector** action hands off the owner's tab-scoped token
+before opening the development detector. Above a camera image, **Detect** starts
+an isolated OpenAI iteration for only that camera, using production preparation,
+prompt/schema validation, unchanged-image reuse, and lane aggregation. It uses
+the latest canonical live source and saved reviewed polygons; it does not
+classify unsaved drafts or an older displayed benchmark raster.
+
+`POST /api/admin/camera-detection/ai/runs` accepts exactly a saved `cameraId` for
+this scoped action. The AI tab's empty-body start retains the full diagnostic
+workflow. Invalid, disabled, unreviewed, and unannotated selections fail before
+provider work. Both paths retain owner authorization, no-store responses, the
+single-active-run boundary, and the same private history capacity limits.
+Starting a run is explicit and can incur provider cost; polling and session
+recovery do not replay it. These diagnostics never publish scheduled pipeline
+state or enable automatic production inference. **Reset history** keeps its
+separate typed confirmation and cancels/fences outstanding diagnostic work.
+
+An explicitly started development shadow trial replaces manual starts and reset
+with read-only access to its separate, bounded trial history. Open
+`/dev/camera-detection/ai?review=trial` to label retained frames before revealing
+model results. Completed blind labels are saved to the owner-only server before
+the model comparison appears and reload across browsers. Unsaved answers stay
+in the current tab for retry; a failed save never reveals predictions. Existing
+browser-only labels can be explicitly migrated per frame. **Review next frame**
+randomly samples untagged, reviewable frames across all retained history pages,
+not just the next camera or older batch. Exact source/prepared pair aliases are
+counted once; tagged pairs are never reopened by this action. Export remains an
+optional backup, separate from the immutable inference evidence. See the
+[OpenAI camera pipeline](openai-camera-pipeline.md#24-hour-development-shadow-trial)
+for the trial limits and reporting workflow.
+
 ## Terminal locations and mobile navigation
 
 Open `/admin?tab=terminals` to view and edit two points per terminal. Choose the

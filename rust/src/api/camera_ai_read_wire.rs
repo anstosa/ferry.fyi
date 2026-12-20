@@ -2,9 +2,10 @@
 
 use crate::{
     contract::generated_camera_diagnostics::{
-        OpenaiCameraPixelBounds, OpenaiCameraPreparedSection, OpenaiDiagnosticArtifact,
-        OpenaiDiagnosticAttempt, OpenaiDiagnosticImage, OpenaiDiagnosticRun,
-        OpenaiDiagnosticRunSummary, OpenaiDiagnosticStatus,
+        OpenaiCameraPixelBounds, OpenaiCameraPreparedDisplay, OpenaiCameraPreparedSection,
+        OpenaiCameraSourcePoint, OpenaiDiagnosticArtifact, OpenaiDiagnosticAttempt,
+        OpenaiDiagnosticImage, OpenaiDiagnosticRun, OpenaiDiagnosticRunSummary,
+        OpenaiDiagnosticStatus,
     },
     http::{
         application_auth::AuthorizedUser,
@@ -30,6 +31,8 @@ use super::{
 pub enum CameraAiReadMethod {
     Get,
     Head,
+    /// Journal a completed blind frame review.
+    Post,
 }
 
 /// retain headers and the complete source representation before transmission
@@ -54,6 +57,7 @@ impl CameraAiWireResponse {
         let method = match method {
             CameraAiReadMethod::Get => "GET",
             CameraAiReadMethod::Head => "HEAD",
+            CameraAiReadMethod::Post => "POST",
         };
         self.buffered.then(|| {
             plan_buffered(
@@ -74,7 +78,7 @@ impl CameraAiWireResponse {
     /// model native HEAD suppression without inventing an entity validator
     pub fn transmitted_body(&self, method: CameraAiReadMethod) -> Option<&[u8]> {
         match method {
-            CameraAiReadMethod::Get => Some(&self.representation),
+            CameraAiReadMethod::Get | CameraAiReadMethod::Post => Some(&self.representation),
             CameraAiReadMethod::Head => None,
         }
     }
@@ -112,7 +116,7 @@ pub fn encode_camera_ai_read_response(
     let representation = match response.body {
         CameraAiReadBody::Status(status) => write_status(&status)?,
         CameraAiReadBody::Run(run) => write_run(&run)?,
-        CameraAiReadBody::Artifact(bytes) => bytes,
+        CameraAiReadBody::Artifact(bytes) | CameraAiReadBody::TrialReview(bytes) => bytes,
         CameraAiReadBody::Error(error) => write_raw_error(&error)?,
         CameraAiReadBody::OwnerError { error, wsf_status } => write_owner_error(error, wsf_status)?,
     };
@@ -235,7 +239,70 @@ fn write_image(
                 writer.array(sections, write_prepared_section)
             })?;
         }
+        // expose exact source polygons only on a verified archive run
+        if let Some(polygons) = &image.source_lane_polygons {
+            object.field("sourceLanePolygons", |writer| {
+                writer.array(polygons, |writer, polygon| {
+                    writer.object(|object| {
+                        object.string("laneId", &polygon.lane_id)?;
+                        object.field("points", |writer| {
+                            write_source_points(writer, &polygon.points)
+                        })
+                    })
+                })
+            })?;
+        }
+        // an absent overlay differs from a verified image with no exclusions
+        if let Some(polygons) = &image.source_excluded_polygons {
+            object.field("sourceExcludedPolygons", |writer| {
+                writer.array(polygons, |writer, points| {
+                    write_source_points(writer, points)
+                })
+            })?;
+        }
+        // the clean preview is present only after the processor verifies exact replay
+        if let Some(display) = &image.prepared_display {
+            object.field("preparedDisplay", |writer| {
+                write_prepared_display(writer, display)
+            })?;
+        }
         Ok(())
+    })
+}
+
+/// Encode one closed-outline vertex sequence in authored source pixels.
+fn write_source_points(
+    writer: &mut ScheduleJsonWriter,
+    points: &[OpenaiCameraSourcePoint],
+) -> Result<(), ScheduleWireError> {
+    writer.array(points, |writer, point| {
+        writer.array(point, |writer, value| writer.number(*value))
+    })
+}
+
+/// Encode the verified replay, keeping its clean raster separate from exact request evidence.
+fn write_prepared_display(
+    writer: &mut ScheduleJsonWriter,
+    display: &OpenaiCameraPreparedDisplay,
+) -> Result<(), ScheduleWireError> {
+    writer.object(|object| {
+        object.string("sourceSha256", &display.source_sha256)?;
+        object.string("preparedSha256", &display.prepared_sha256)?;
+        object.string("imageBase64", &display.image_base64)?;
+        object.number("width", display.width)?;
+        object.number("height", display.height)?;
+        object.field("laneContours", |writer| {
+            writer.array(&display.lane_contours, |writer, lane| {
+                writer.object(|object| {
+                    object.string("laneId", &lane.lane_id)?;
+                    object.field("contours", |writer| {
+                        writer.array(&lane.contours, |writer, points| {
+                            write_source_points(writer, points)
+                        })
+                    })
+                })
+            })
+        })
     })
 }
 

@@ -195,12 +195,14 @@ def valid_result(camera_ids: list[str]) -> dict[str, object]:
 
 
 def envelope(value: object) -> dict[str, object]:
-    """Wrap strict output in a completed response with token counters."""
+    """wrap strict output with token counters"""
     text = json.dumps(value, separators=(",", ":"))
     split = len(text) // 2
     return {
         "status": "completed",
         "error": None,
+        "model": MODEL,
+        "service_tier": "default",
         "output": [
             {"type": "reasoning", "private": "ignored metadata"},
             {
@@ -213,7 +215,16 @@ def envelope(value: object) -> dict[str, object]:
         ],
         "usage": {
             "input_tokens": 101,
-            "input_tokens_details": {"cached_tokens": 11, "other": 99},
+            "input_tokens_details": {
+                "cached_tokens": 11,
+                "cache_write_tokens": 7,
+                "cache_write_tokens_details": {
+                    "ttl_30m_tokens": 5,
+                    "ttl_12h_tokens": 2,
+                    "other_tokens": 99,
+                },
+                "other": 99,
+            },
             "output_tokens": 17,
             "output_tokens_details": {"reasoning_tokens": 3, "other": 99},
             "total_tokens": 118,

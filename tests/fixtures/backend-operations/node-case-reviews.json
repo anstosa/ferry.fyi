@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "ce019de133b30dfd87a17f6b358e6131ab4a838f8fa1f29885243482b2632f64",
+  "operationProjectionSha256": "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
@@ -1948,7 +1948,7 @@
       ]
     },
     "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview": {
-      "operationSha256": "5e894ff5994015dbee4d09c5be03ab5e000bea491a6af6ae20de6e969247a72a",
+      "operationSha256": "e52c509d2300c934cf49e65e5f91b522bc68ce8615be6a33d81be5ce9ffc533b",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -1956,13 +1956,13 @@
             "owner-only camera diagnostic api",
             "accepts only the saved camera identity for crop preview"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The crop handler rejects caller-supplied polygons and arbitrary source URLs."
         }
       ]
     },
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai": {
-      "operationSha256": "2d266f12e033e139f6fbddd42a90189799c9faa89a74a7c3950b0627b193acae",
+      "operationSha256": "2265b442518842a85ae57a3a105be27c6dbba0560090c23a4c8c31cb76d6a658",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -1970,13 +1970,13 @@
             "owner-only camera diagnostic api",
             "returns raw owner history and an accepted immediate run"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The history request preserves the raw owner response and passes the explicit limit to the service."
         }
       ]
     },
     "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs": {
-      "operationSha256": "4a71fad1e43805cf9dcbd4089b43c540a9809b077fc80355787dd4ebf854c97f",
+      "operationSha256": "aa6643e4a59732a794c65dd2d9b7cd5d126fab4e0b8bb915b227dc0a811f159a",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -1984,13 +1984,13 @@
             "owner-only camera diagnostic api",
             "returns raw owner history and an accepted immediate run"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "A valid immediate-run request returns a raw 202 response containing the fixture run ID."
         }
       ]
     },
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid": {
-      "operationSha256": "ff717e9e88f9b34ed41ea83bb4dcaaa5262ecf476b3fd9a75ba6ae2239ad8a63",
+      "operationSha256": "13bf204ad96b81634a8e72854aee6acc6b8599794d83d9e6ef09d75aefa8f1bc",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -1998,13 +1998,22 @@
             "owner-only camera diagnostic api",
             "returns only an owner run detail and its safe missing-run error"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "A non-owner cannot read the run; the authorized response is raw no-store data and a known missing run returns a bounded 404."
+        },
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "delivers and caches only a digest-bound clean prepared display"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The archived run emits a no-store clean display only after replay verifies the retained frame digests, and bound previews are reused in memory."
         }
       ]
     },
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid": {
-      "operationSha256": "5a6f8085e3ffe3ec1dff1e2ef0c0d301405837f91d06ba1e719eec316b62ffe5",
+      "operationSha256": "ee3a49086c2f9fadc479d8ddfefebe5053705d2a438d4bfb13e12589a119c3cd",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -2012,13 +2021,13 @@
             "owner-only camera diagnostic api",
             "serves manifest artifacts as authenticated no-store non-sniffable bytes"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The owner gets exact text bytes as a no-store, no-sniff attachment rather than executable HTML."
         }
       ]
     },
     "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset": {
-      "operationSha256": "5103f380df936c702a5f2f57cdf221a29ee981ef048e5af88b304deec0bc0a21",
+      "operationSha256": "b28e1bb4f4f741e416b1fff8dd84e34eb00f9fa4cea8cb4e9c41072143113bbf",
       "cases": [
         {
           "file": "tests/server/camera-detection-ai.test.ts",
@@ -2026,8 +2035,36 @@
             "owner-only camera diagnostic api",
             "requires a typed reset phrase tied to local diagnostic history"
           ],
-          "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+          "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
           "behavior": "The route refuses reset without confirmation and invokes it once with the exact local-history target."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews": {
+      "operationSha256": "665e8b733638d3c954b06ff4e1dd888d80553a0a4c8e20ae858afd00a4f75a01",
+      "cases": [
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "serves and persists complete trial reviews on the private API"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The owner-mounted route returns previously saved human-only trial labels in a raw no-store response."
+        }
+      ]
+    },
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews": {
+      "operationSha256": "2d36fa0425fda2776ee16d418f122d867f0df5493b70a5a993e6fc74d31ef971",
+      "cases": [
+        {
+          "file": "tests/server/openai-camera-trial-archive.test.ts",
+          "titles": [
+            "completed camera trial archive",
+            "serves and persists complete trial reviews on the private API"
+          ],
+          "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+          "behavior": "The owner-mounted route rejects an incomplete review, then persists the complete exact-frame labels and returns their canonical receipt."
         }
       ]
     },

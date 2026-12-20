@@ -9,9 +9,11 @@ import { isObject } from "shared/lib/objects";
 import {
   createOpenaiCameraCropPreview,
   type OpenaiCameraDiagnosticsService,
+  parseOpenaiDiagnosticRunRequest,
 } from "~/lib/openaiCameraDiagnostics";
 import { DiagnosticStoreError } from "~/lib/openaiCameraDiagnosticStore";
 import { OpenaiCameraPreparationError } from "~/lib/openaiCameraImages";
+import { OpenaiCameraTrialArchive } from "~/lib/openaiCameraTrialArchive";
 
 import {
   createCameraDetectionDebuggerRateLimiter,
@@ -28,6 +30,7 @@ interface AiRouterOptions {
   preprocessorEndpoint?: string;
   fetchImpl?: typeof fetch;
   rateLimiter?: RequestHandler;
+  trialArchive?: OpenaiCameraTrialArchive;
 }
 
 // preserve the debugger's unwrapped json protocol under the normal api middleware
@@ -72,6 +75,28 @@ export const createCameraDetectionAiRouter = (
     options.rateLimiter ??
       createCameraDetectionDebuggerRateLimiter({ limit: 120 })
   );
+  const trialRoot = process.env.FERRY_LOCAL_CAMERA_AI_TRIAL_DIR?.trim();
+  const trial =
+    options.trialArchive ??
+    (trialRoot
+      ? new OpenaiCameraTrialArchive(
+          trialRoot,
+          options.preprocessorEndpoint ||
+            process.env.OPENAI_CAMERA_PREPROCESSOR_ENDPOINT?.trim() ||
+            getCameraDetectionDebuggerDetectorUrl()
+        )
+      : undefined);
+  // keep normal manual evidence out of the completed trial's route view
+  const requireTrial = () => {
+    // only explicitly configured native archives accept human labels
+    if (!trial) {
+      throw new DiagnosticStoreError(
+        503,
+        "Trial review storage is unavailable"
+      );
+    }
+    return trial;
+  };
   // defer private service construction until an authenticated request reaches it
   const getService = async () =>
     options.service ??
@@ -130,9 +155,7 @@ export const createCameraDetectionAiRouter = (
       json(
         response,
         200,
-        await (
-          await getService()
-        ).status(
+        await (trial ?? (await getService())).status(
           typeof cursor === "string" ? cursor : undefined,
           typeof limit === "string" ? Number(limit) : undefined
         )
@@ -141,8 +164,16 @@ export const createCameraDetectionAiRouter = (
   );
   router.post(
     "/ai/runs",
-    handled(async (_request, response) => {
-      json(response, 202, await (await getService()).start());
+    handled(async (request, response) => {
+      // an archived trial never starts paid work or borrows the manual history
+      if (trial) {
+        throw new DiagnosticStoreError(
+          409,
+          "Manual diagnostic runs are unavailable during trial review"
+        );
+      }
+      const runRequest = parseOpenaiDiagnosticRunRequest(request.body);
+      json(response, 202, await (await getService()).start(runRequest));
     })
   );
   router.get(
@@ -151,7 +182,9 @@ export const createCameraDetectionAiRouter = (
       json(
         response,
         200,
-        await (await getService()).getRun(String(request.params.runId))
+        await (trial ?? (await getService())).getRun(
+          String(request.params.runId)
+        )
       );
     })
   );
@@ -159,7 +192,7 @@ export const createCameraDetectionAiRouter = (
     "/ai/runs/:runId/artifacts/:artifactId",
     handled(async (request, response) => {
       const { bytes, artifact } = await (
-        await getService()
+        trial ?? (await getService())
       ).readArtifact(
         String(request.params.runId),
         String(request.params.artifactId)
@@ -183,7 +216,28 @@ export const createCameraDetectionAiRouter = (
       getTarget: () => "camera-ai-history:local",
     }),
     handled(async (_request, response) => {
+      // archive and sidecar evidence cannot be reset through manual controls
+      if (trial) {
+        throw new DiagnosticStoreError(
+          409,
+          "Diagnostic history reset is unavailable during trial review"
+        );
+      }
       json(response, 200, await (await getService()).reset());
+    })
+  );
+  // rehydrate only human labels from the archived trial's private sidecars
+  router.get(
+    "/ai/trial-reviews",
+    handled(async (_request, response) => {
+      json(response, 200, await requireTrial().trialReviews());
+    })
+  );
+  // persist the complete blind review before replying
+  router.post(
+    "/ai/trial-reviews",
+    handled(async (request, response) => {
+      json(response, 200, await requireTrial().saveTrialReview(request.body));
     })
   );
   return router;

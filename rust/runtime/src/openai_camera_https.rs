@@ -23,6 +23,7 @@ const DEFAULT_MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_BASE64_CHARACTERS: usize = 40_000_000;
 const MAX_IMAGES: usize = 32;
 const MAX_LANES_PER_IMAGE: usize = 64;
+const MAX_SAFE_USAGE_COUNTER: u64 = 9_007_199_254_740_991;
 const PROMPT_SOURCE: &str = include_str!("../../../server/lib/openaiCameraPrompt.ts");
 
 /// Preserve the four image-detail values accepted by the current provider.
@@ -221,17 +222,124 @@ impl OpenaiCameraProvider {
     }
 }
 
-/// Redact credential-shaped names and the dedicated key before storing provider evidence.
+/// redact credential-shaped names and the dedicated key before storage
 fn sanitized_evidence(bytes: &[u8], api_key: &str) -> Vec<u8> {
     // malformed or unbounded data is never replayed as evidence
     let Ok(mut value) = serde_json::from_slice::<Value>(bytes) else {
         return b"{\"error\":\"Provider response was not valid JSON\"}".to_vec();
     };
+    let usage = project_usage_evidence(&value);
     redact_json(&mut value, api_key);
+    // restore only exact validated root usage counters after generic redaction
+    if let (Some(usage), Some(envelope)) = (usage, value.as_object_mut()) {
+        envelope.insert("usage".to_owned(), usage);
+    }
     match serde_json::to_vec(&value) {
         Ok(value) if value.len() <= DEFAULT_MAX_RESPONSE_BYTES => value,
         _ => b"{\"error\":\"Sanitized response exceeds the evidence limit\"}".to_vec(),
     }
+}
+
+/// accept only exact nonnegative json counters
+fn safe_usage_counter(value: &Value) -> Option<u64> {
+    // retain ordinary unsigned json integers without floating conversion
+    if let Some(count) = value.as_u64() {
+        return (count <= MAX_SAFE_USAGE_COUNTER).then_some(count);
+    }
+    let count = value.as_f64()?;
+    // accept integral decimal and exponent forms inside the shared safe range
+    if count.is_finite()
+        && count >= 0.0
+        && count.fract() == 0.0
+        && count <= MAX_SAFE_USAGE_COUNTER as f64
+    {
+        return Some(count as u64);
+    }
+    None
+}
+
+/// copy allowlisted counters and redact invalid values
+fn project_usage_counters(
+    source: &Map<String, Value>,
+    target: &mut Map<String, Value>,
+    keys: &[&str],
+) {
+    // inspect only the documented keys supplied by the caller
+    for key in keys {
+        // omit counters the provider did not return
+        if let Some(value) = source.get(*key) {
+            // redact values that cannot be retained as exact counters
+            let retained = match safe_usage_counter(value) {
+                Some(count) => Value::from(count),
+                None => Value::String("[redacted]".to_owned()),
+            };
+            target.insert((*key).to_owned(), retained);
+        }
+    }
+}
+
+/// project only documented root usage counter paths
+fn project_usage_evidence(envelope: &Value) -> Option<Value> {
+    let usage = envelope.get("usage")?.as_object()?;
+    let mut projected = Map::new();
+    project_usage_counters(
+        usage,
+        &mut projected,
+        &["input_tokens", "output_tokens", "total_tokens"],
+    );
+
+    // retain only documented input detail counters
+    if let Some(input_details) = usage.get("input_tokens_details").and_then(Value::as_object) {
+        let mut projected_input = Map::new();
+        project_usage_counters(
+            input_details,
+            &mut projected_input,
+            &["cached_tokens", "cache_write_tokens"],
+        );
+        // retain only documented cache write duration counters
+        if let Some(cache_write_details) = input_details
+            .get("cache_write_tokens_details")
+            .and_then(Value::as_object)
+        {
+            let mut projected_cache_write = Map::new();
+            project_usage_counters(
+                cache_write_details,
+                &mut projected_cache_write,
+                &["ttl_30m_tokens", "ttl_12h_tokens"],
+            );
+            // omit an empty documented detail container
+            if !projected_cache_write.is_empty() {
+                projected_input.insert(
+                    "cache_write_tokens_details".to_owned(),
+                    Value::Object(projected_cache_write),
+                );
+            }
+        }
+        // omit an empty documented detail container
+        if !projected_input.is_empty() {
+            projected.insert(
+                "input_tokens_details".to_owned(),
+                Value::Object(projected_input),
+            );
+        }
+    }
+
+    // retain only documented output detail counters
+    if let Some(output_details) = usage
+        .get("output_tokens_details")
+        .and_then(Value::as_object)
+    {
+        let mut projected_output = Map::new();
+        project_usage_counters(output_details, &mut projected_output, &["reasoning_tokens"]);
+        // omit an empty documented detail container
+        if !projected_output.is_empty() {
+            projected.insert(
+                "output_tokens_details".to_owned(),
+                Value::Object(projected_output),
+            );
+        }
+    }
+    Some(Value::Object(projected))
 }
 
 /// Rebuild object keys as well as values so arbitrary provider keys cannot retain the secret.
@@ -789,7 +897,7 @@ fn exact_object<'a>(
     Ok(object)
 }
 
-/// Project nonnegative token counts without making ignored accounting metadata fatal.
+/// project safe token counts without failing on metadata
 fn project_usage(envelope: &Value) -> OpenaiCameraTokenUsage {
     let usage = envelope.get("usage");
     let input_details = usage.and_then(|value| value.get("input_tokens_details"));
@@ -797,19 +905,19 @@ fn project_usage(envelope: &Value) -> OpenaiCameraTokenUsage {
     OpenaiCameraTokenUsage {
         cached_input_tokens: input_details
             .and_then(|value| value.get("cached_tokens"))
-            .and_then(Value::as_u64),
+            .and_then(safe_usage_counter),
         input_tokens: usage
             .and_then(|value| value.get("input_tokens"))
-            .and_then(Value::as_u64),
+            .and_then(safe_usage_counter),
         output_tokens: usage
             .and_then(|value| value.get("output_tokens"))
-            .and_then(Value::as_u64),
+            .and_then(safe_usage_counter),
         reasoning_output_tokens: output_details
             .and_then(|value| value.get("reasoning_tokens"))
-            .and_then(Value::as_u64),
+            .and_then(safe_usage_counter),
         total_tokens: usage
             .and_then(|value| value.get("total_tokens"))
-            .and_then(Value::as_u64),
+            .and_then(safe_usage_counter),
     }
 }
 
@@ -828,11 +936,25 @@ fn fixture_image(camera_id: &str) -> OpenaiCameraPromptImage {
     }
 }
 
-/// Exercise exact POST, schema, strict response, timeouts, limits, and no-retry behavior.
+/// exercise exact provider behavior without external traffic
 pub(super) async fn verify_fixture(
     endpoint: SocketAddr,
     roots: RootCertStore,
 ) -> Result<(), OpenaiCameraProviderError> {
+    let exponent_counter = serde_json::from_str::<Value>("1e3")
+        .map_err(|_| OpenaiCameraProviderError::Verification)?;
+    let maximum_counter = serde_json::from_str::<Value>("9007199254740991.0")
+        .map_err(|_| OpenaiCameraProviderError::Verification)?;
+    // match javascript safe integer handling across json numeric forms
+    if safe_usage_counter(&json!(1000.0)) != Some(1_000)
+        || safe_usage_counter(&exponent_counter) != Some(1_000)
+        || safe_usage_counter(&maximum_counter) != Some(MAX_SAFE_USAGE_COUNTER)
+        || safe_usage_counter(&json!(-1)) != None
+        || safe_usage_counter(&json!(1.5)) != None
+        || safe_usage_counter(&json!(9_007_199_254_740_992.0)) != None
+    {
+        return Err(OpenaiCameraProviderError::Verification);
+    }
     // retain every accepted detail value and the exact fixed provider endpoint
     if self::endpoint() != ENDPOINT
         || [

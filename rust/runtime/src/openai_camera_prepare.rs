@@ -7,6 +7,9 @@ use super::{
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use bytes::Bytes;
 use ferry_application::{
+    contract::generated_camera_diagnostics::{
+        OpenaiCameraLaneContours, OpenaiCameraPreparedDisplay, OpenaiDiagnosticImage,
+    },
     http::http_date::{HeaderDate, parse_header_date},
     jobs::openai_camera_frame::OpenaiCameraPreparedFrame,
 };
@@ -18,14 +21,16 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashSet,
+    collections::{HashSet, VecDeque},
+    future::Future,
     net::{IpAddr, SocketAddr},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     net::TcpStream,
+    sync::Semaphore,
     task::JoinHandle,
     time::{Instant, timeout_at},
 };
@@ -33,6 +38,12 @@ use tokio_rustls::TlsConnector;
 
 const SOURCE_BYTES: usize = 8 * 1024 * 1024;
 const PREPARED_BYTES: usize = 16 * 1024 * 1024;
+const REVIEW_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
+const REVIEW_PNG_BYTES: usize = 1024 * 1024;
+const REVIEW_CACHE_BYTES: usize = 8 * 1024 * 1024;
+const REVIEW_CACHE_ENTRIES: usize = 16;
+const REVIEW_RING_LIMIT: usize = 512;
+const REVIEW_POINT_LIMIT: usize = 16_384;
 const IMAGE_TIMEOUT: Duration = Duration::from_secs(15);
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 const SOURCE_AUTHORITY: &str = "images.wsdot.wa.gov";
@@ -156,6 +167,46 @@ impl Frame {
 pub(super) struct Processor {
     source: HttpsClient,
     detector: PrivateDetector,
+    review_slots: Semaphore,
+    review_cache: Mutex<ReviewCache>,
+}
+
+#[derive(Default)]
+struct ReviewCache {
+    entries: VecDeque<(String, OpenaiCameraPreparedDisplay, usize)>,
+    bytes: usize,
+}
+
+impl ReviewCache {
+    /// Touch a previously verified replay without opening its source again.
+    fn get(&mut self, key: &str) -> Option<OpenaiCameraPreparedDisplay> {
+        let position = self
+            .entries
+            .iter()
+            .position(|(stored, _, _)| stored == key)?;
+        let entry = self.entries.remove(position)?;
+        let display = entry.1.clone();
+        self.entries.push_back(entry);
+        Some(display)
+    }
+
+    /// Keep only a bounded memory cache with no new persisted artifact.
+    fn remember(&mut self, key: String, display: OpenaiCameraPreparedDisplay, bytes: usize) {
+        // a concurrent request cannot count the same archived pair twice
+        if self.get(&key).is_some() {
+            return;
+        }
+        self.entries.push_back((key, display, bytes));
+        self.bytes += bytes;
+        // evict least-recently used replays until both cache budgets are met
+        while self.entries.len() > REVIEW_CACHE_ENTRIES || self.bytes > REVIEW_CACHE_BYTES {
+            self.bytes -= self
+                .entries
+                .pop_front()
+                .expect("review cache is not empty")
+                .2;
+        }
+    }
 }
 
 /// Own one fixed private detector identity for an explicitly selected Python route.
@@ -199,6 +250,8 @@ impl Processor {
                 fixture_only,
                 &["/prepare", "/prepare/"],
             )?,
+            review_slots: Semaphore::new(2),
+            review_cache: Mutex::new(ReviewCache::default()),
         })
     }
 
@@ -282,6 +335,92 @@ impl Processor {
             prepared,
         })
     }
+
+    /// Replay exact retained source bytes only through the configured detector's review route.
+    pub(super) async fn prepare_review<F>(
+        &self,
+        geometry: &Geometry,
+        image: &OpenaiDiagnosticImage,
+        read_source: impl FnOnce() -> F,
+        deadline: Instant,
+    ) -> Result<OpenaiCameraPreparedDisplay, Error>
+    where
+        F: Future<Output = Result<Vec<u8>, Error>>,
+    {
+        let source = image.source.as_ref().ok_or(Error::Geometry)?;
+        let prepared = image.prepared.as_ref().ok_or(Error::Geometry)?;
+        let width = review_dimension(image.width)?;
+        let height = review_dimension(image.height)?;
+        // reject mismatched inventory, MIME or archived dimensions before reading a frame
+        if image.camera_id != geometry.camera_id
+            || image.lane_ids.as_ref() != Some(&geometry.lane_ids)
+            || source.size > SOURCE_BYTES as f64
+            || !matches!(source.content_type.as_str(), "image/jpeg" | "image/png")
+            || geometry.header_json.len() > 60 * 1024
+        {
+            return Err(Error::Geometry);
+        }
+        let binding = ReviewBinding {
+            source_sha256: &source.sha256,
+            prepared_sha256: &prepared.sha256,
+            width,
+            height,
+            lane_ids: &geometry.lane_ids,
+        };
+        let key = format!(
+            "{}:{}:{}:{width}:{height}",
+            image.camera_id, source.sha256, prepared.sha256
+        );
+        timeout_at(deadline, async {
+            // reserve at most two private preparations and no provider capacity
+            let _lease = self
+                .review_slots
+                .acquire()
+                .await
+                .map_err(|_| Error::Detector)?;
+            // a cache hit needs neither a new image read nor a detector request
+            if let Some(display) = self
+                .review_cache
+                .lock()
+                .map_err(|_| Error::Detector)?
+                .get(&key)
+            {
+                return Ok(display);
+            }
+            let bytes = read_source().await?;
+            // do not forward an unverified or modified retained source to the review detector
+            if bytes.len() > SOURCE_BYTES
+                || bytes.len() as f64 != source.size
+                || lower_hash(&Sha256::digest(&bytes)) != source.sha256
+            {
+                return Err(Error::Source);
+            }
+            let request = self
+                .detector
+                .post_path("/prepare-review")
+                .header("content-type", &source.content_type)
+                .header("x-camera-id", &geometry.camera_id)
+                .header("x-detection-areas", &geometry.header_json)
+                .header("x-prepared-sha256", &prepared.sha256)
+                .header("connection", "close")
+                .body(Full::new(Bytes::from(bytes)))
+                .map_err(|_| Error::Geometry)?;
+            let response = self.detector.send(request).await?;
+            // an unavailable or rejected replay never yields a labelable display
+            if response.status() != hyper::StatusCode::OK || !response.advertises_json() {
+                return Err(Error::Detector);
+            }
+            let bytes = response.json_bytes(REVIEW_RESPONSE_BYTES).await?;
+            let display = validate_review_display(&bytes, binding)?;
+            self.review_cache
+                .lock()
+                .map_err(|_| Error::Detector)?
+                .remember(key, display.clone(), bytes.len());
+            Ok(display)
+        })
+        .await
+        .map_err(|_| Error::Detector)?
+    }
 }
 
 impl PrivateDetector {
@@ -317,7 +456,12 @@ impl PrivateDetector {
 
     /// Hold the verified HTTP request path and Host across every use of this transport.
     pub(super) fn post(&self) -> hyper::http::request::Builder {
-        Request::post(self.uri.path()).header(
+        self.post_path(self.uri.path())
+    }
+
+    /// Reuse the approved detector authority for the one fixed local sibling route.
+    fn post_path(&self, path: &str) -> hyper::http::request::Builder {
+        Request::post(path).header(
             "host",
             self.uri
                 .authority()
@@ -462,6 +606,114 @@ async fn send_http(
     })
 }
 
+struct ReviewBinding<'a> {
+    source_sha256: &'a str,
+    prepared_sha256: &'a str,
+    width: u32,
+    height: u32,
+    lane_ids: &'a [String],
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ReviewLaneContours {
+    lane_id: String,
+    contours: Vec<Vec<[u32; 2]>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ReviewReply {
+    source_sha256: String,
+    prepared_sha256: String,
+    image_base64: String,
+    width: u32,
+    height: u32,
+    lane_contours: Vec<ReviewLaneContours>,
+}
+
+/// Accept only an exact bounded raster dimension before integer conversion.
+fn review_dimension(value: Option<f64>) -> Result<u32, Error> {
+    value
+        .filter(|value| (1.0..=f64::from(MAX_PIXELS)).contains(value) && value.fract() == 0.0)
+        .map(|value| value as u32)
+        .ok_or(Error::Geometry)
+}
+
+/// Verify both frame hashes, the clean PNG header and every native-pixel contour.
+fn validate_review_display(
+    bytes: &[u8],
+    expected: ReviewBinding<'_>,
+) -> Result<OpenaiCameraPreparedDisplay, Error> {
+    let reply: ReviewReply = serde_json::from_slice(bytes).map_err(|_| Error::Geometry)?;
+    // bind the verified processor output to the exact retained frame pair
+    if reply.source_sha256 != expected.source_sha256
+        || reply.prepared_sha256 != expected.prepared_sha256
+        || reply.width != expected.width
+        || reply.height != expected.height
+        || reply.image_base64.len() > REVIEW_PNG_BYTES.div_ceil(3) * 4
+        || reply.lane_contours.len() != expected.lane_ids.len()
+    {
+        return Err(Error::Geometry);
+    }
+    let png = BASE64
+        .decode(&reply.image_base64)
+        .map_err(|_| Error::Geometry)?;
+    // verify the complete PNG header and its source dimensions, not merely base64 syntax
+    if !(33..=REVIEW_PNG_BYTES).contains(&png.len())
+        || !png.starts_with(PNG_SIGNATURE)
+        || png[8..12] != 13_u32.to_be_bytes()
+        || &png[12..16] != b"IHDR"
+        || png[16..20] != reply.width.to_be_bytes()
+        || png[20..24] != reply.height.to_be_bytes()
+    {
+        return Err(Error::Geometry);
+    }
+    let mut rings = 0;
+    let mut points = 0;
+    let mut lane_contours = Vec::with_capacity(reply.lane_contours.len());
+    // keep the same marker order that the original prepared frame carried
+    for (lane, expected_id) in reply.lane_contours.into_iter().zip(expected.lane_ids) {
+        rings += lane.contours.len();
+        // bound the disconnected rings and reject any substituted lane
+        if &lane.lane_id != expected_id || rings > REVIEW_RING_LIMIT {
+            return Err(Error::Geometry);
+        }
+        let mut contours = Vec::with_capacity(lane.contours.len());
+        // retain only closed contours with bounded integral pixel-square vertices
+        for contour in lane.contours {
+            points += contour.len();
+            // the right/bottom raster edges may be present as inclusive boundary vertices
+            if contour.len() < 3
+                || points > REVIEW_POINT_LIMIT
+                || contour
+                    .iter()
+                    .any(|[x, y]| *x > reply.width || *y > reply.height)
+            {
+                return Err(Error::Geometry);
+            }
+            contours.push(
+                contour
+                    .into_iter()
+                    .map(|point| point.map(f64::from))
+                    .collect(),
+            );
+        }
+        lane_contours.push(OpenaiCameraLaneContours {
+            lane_id: lane.lane_id,
+            contours,
+        });
+    }
+    Ok(OpenaiCameraPreparedDisplay {
+        source_sha256: reply.source_sha256,
+        prepared_sha256: reply.prepared_sha256,
+        image_base64: reply.image_base64,
+        width: f64::from(reply.width),
+        height: f64::from(reply.height),
+        lane_contours,
+    })
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Panel {
@@ -567,4 +819,45 @@ fn validate_prepared(value: &Value, lanes: &[String]) -> Result<(), Error> {
         return Err(Error::Geometry);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Accept a bound clean preview, then reject changes to provenance and contour bounds.
+    #[test]
+    fn review_replay_requires_matching_hashes_and_contained_contours() {
+        let lanes = vec!["lane-a".to_owned()];
+        let source_hash = "a".repeat(64);
+        let prepared_hash = "b".repeat(64);
+        let expected = || ReviewBinding {
+            source_sha256: &source_hash,
+            prepared_sha256: &prepared_hash,
+            width: 1,
+            height: 1,
+            lane_ids: &lanes,
+        };
+        let mut reply = serde_json::json!({
+            "sourceSha256": source_hash,
+            "preparedSha256": prepared_hash,
+            "imageBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X+XcAAAAASUVORK5CYII=",
+            "width": 1,
+            "height": 1,
+            "laneContours": [{
+                "laneId": "lane-a",
+                "contours": [[[0, 0], [1, 0], [1, 1], [0, 1]]]
+            }]
+        });
+        let original = serde_json::to_vec(&reply).expect("fixture reply");
+        let display = validate_review_display(&original, expected()).expect("matching replay");
+        assert_eq!(display.lane_contours[0].contours[0].len(), 4);
+        reply["laneContours"][0]["contours"][0][1][0] = serde_json::json!(2);
+        let outside = serde_json::to_vec(&reply).expect("outside point");
+        assert!(validate_review_display(&outside, expected()).is_err());
+        reply["laneContours"][0]["contours"][0][1][0] = serde_json::json!(1);
+        reply["preparedSha256"] = serde_json::json!("c".repeat(64));
+        let stale = serde_json::to_vec(&reply).expect("other prepared digest");
+        assert!(validate_review_display(&stale, expected()).is_err());
+    }
 }

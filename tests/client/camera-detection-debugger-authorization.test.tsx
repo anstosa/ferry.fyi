@@ -37,7 +37,9 @@ describe("camera detection debugger authorization", () => {
     navigate = vi.fn(),
     search = "?authorizeCameraDetectionDebugger=benchmarks",
     recovery?: Record<string, unknown>,
-    framed = false
+    framed = false,
+    environment = "development",
+    baseUrl?: string
   ): Promise<ReturnType<typeof vi.fn>> => {
     // seed one full-page recovery envelope
     if (recovery) {
@@ -54,7 +56,8 @@ describe("camera detection debugger authorization", () => {
     await act(async () => {
       renderRoot.render(
         <CameraDetectionDebuggerAuthorization
-          environment="development"
+          baseUrl={baseUrl}
+          environment={environment}
           framed={framed}
           navigate={navigate}
           search={search}
@@ -80,6 +83,48 @@ describe("camera detection debugger authorization", () => {
     sessionStorage.clear();
     document.body.innerHTML = "";
   });
+
+  // recover sessions on the production-built hosted development release
+  it("refreshes diagnostic authorization on the hosted development origin", async () => {
+    const navigate = vi.fn();
+    await renderAuthorization(
+      navigate,
+      "?authorizeCameraDetectionDebugger=ai",
+      undefined,
+      false,
+      "production",
+      "https://dev.ferry.fyi"
+    );
+    expect(auth.getAccessTokenSilently).toHaveBeenCalledWith({
+      cacheMode: "off",
+    });
+    expect(sessionStorage.getItem(CAMERA_DETECTION_DEBUGGER_TOKEN_KEY)).toBe(
+      "fresh-owner-token"
+    );
+    expect(navigate).toHaveBeenCalledWith("/dev/camera-detection/ai");
+  });
+
+  // keep the hosted development exception exact and closed elsewhere
+  it.each([
+    "https://ferry.fyi",
+    "https://dev.ferry.fyi.attacker.example",
+    "http://dev.ferry.fyi",
+  ])(
+    "does not recover debugger authorization for a production build at %s",
+    async (baseUrl) => {
+      const navigate = vi.fn();
+      await renderAuthorization(
+        navigate,
+        "?authorizeCameraDetectionDebugger=ai",
+        undefined,
+        false,
+        "production",
+        baseUrl
+      );
+      expect(auth.getAccessTokenSilently).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    }
+  );
 
   // silent token refresh contract
   it("refreshes the owner token and returns to benchmark labels", async () => {

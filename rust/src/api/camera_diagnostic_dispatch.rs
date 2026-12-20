@@ -17,18 +17,26 @@ pub(super) use mutation_selectors::select_owner_camera_detect_current;
 use crate::{
     contract::{WsfStatus, generated_backend_operations::BackendHttpOperation},
     http::{
-        admin_typed_confirmation::AdminTypedConfirmationBody, application_auth::AuthorizedUser,
-        application_owner::OwnerAuthorizer, camera_diagnostic_rate::CameraDiagnosticRateLimits,
+        admin_typed_confirmation::AdminTypedConfirmationBody,
+        application_auth::AuthorizedUser,
+        application_owner::{OwnerAuthorizer, OwnerIdentityEffects},
+        camera_diagnostic_rate::CameraDiagnosticRateLimits,
     },
 };
 
 use super::{
     camera_ai_mutation::{
         CameraAiMutationAdmission, CameraAiMutationEffects, CameraAiMutationRequest,
-        CameraAiMutationResponse, mutate_camera_ai_route,
+        CameraAiMutationResponse, decode_camera_ai_start_body, mutate_camera_ai_route,
     },
-    camera_ai_read_application::{CameraAiQueryEntry, CameraAiReadEffects, CameraAiReadRequest},
-    camera_ai_read_wire::{CameraAiReadMethod, CameraAiWireResponse, read_owner_camera_ai_route},
+    camera_ai_read_application::{
+        CameraAiExpectedFailure, CameraAiQueryEntry, CameraAiReadEffects, CameraAiReadRequest,
+        handle_owner_camera_trial_review,
+    },
+    camera_ai_read_wire::{
+        CameraAiReadMethod, CameraAiWireResponse, encode_camera_ai_read_response,
+        read_owner_camera_ai_route,
+    },
     camera_capture_mutation::{
         CameraCaptureAdmission, CameraCaptureMutation, CameraCaptureMutationEffects,
         CameraCaptureRateInput,
@@ -84,6 +92,10 @@ const AI_RUN: &str = "http.api-admin-camera-ai.get.api-admin-camera-detection-ai
 const AI_ARTIFACT: &str =
     "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid";
 const AI_RESET: &str = "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset";
+const AI_TRIAL_REVIEWS: &str =
+    "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews";
+const AI_SAVE_TRIAL_REVIEW: &str =
+    "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews";
 
 const OWNER_ANNOTATIONS: &str =
     "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-detection-areas-json";
@@ -160,6 +172,7 @@ pub enum CameraDiagnosticRouteFamily {
     OwnerRead,
     AiRead,
     AiMutation,
+    TrialReview,
     DocumentMutation,
     CaptureMutation,
     DetectCurrent,
@@ -177,6 +190,7 @@ pub enum CameraDiagnosticRoute<'request> {
     OwnerRead(OwnerCameraDiagnosticRoute),
     AiRead(OwnerCameraAiReadRoute<'request>),
     AiMutation(OwnerCameraAiMutationRoute),
+    TrialReview(OwnerCameraTrialReviewRoute),
     DocumentMutation(OwnerCameraDocumentMutationRoute),
     CaptureMutation(OwnerCameraCaptureMutationRoute),
     DetectCurrent(OwnerCameraDetectCurrentRoute),
@@ -190,6 +204,7 @@ impl CameraDiagnosticRoute<'_> {
             Self::OwnerRead(_) => CameraDiagnosticRouteFamily::OwnerRead,
             Self::AiRead(_) => CameraDiagnosticRouteFamily::AiRead,
             Self::AiMutation(_) => CameraDiagnosticRouteFamily::AiMutation,
+            Self::TrialReview(_) => CameraDiagnosticRouteFamily::TrialReview,
             Self::DocumentMutation(_) => CameraDiagnosticRouteFamily::DocumentMutation,
             Self::CaptureMutation(_) => CameraDiagnosticRouteFamily::CaptureMutation,
             Self::DetectCurrent(_) => CameraDiagnosticRouteFamily::DetectCurrent,
@@ -203,10 +218,53 @@ impl CameraDiagnosticRoute<'_> {
             Self::OwnerRead(route) => route.operation,
             Self::AiRead(route) => route.operation,
             Self::AiMutation(route) => route.operation,
+            Self::TrialReview(route) => route.operation,
             Self::DocumentMutation(route) => route.operation,
             Self::CaptureMutation(route) => route.operation,
             Self::DetectCurrent(route) => route.operation,
         }
+    }
+}
+
+/// A canonical owner-only development operation on the completed trial's human labels.
+pub struct OwnerCameraTrialReviewRoute {
+    operation: &'static BackendHttpOperation,
+    environment: DevelopmentCameraDiagnostics,
+    method: CameraAiReadMethod,
+}
+
+impl OwnerCameraTrialReviewRoute {
+    /// Preserve implicit HEAD suppression without changing the admitted operation.
+    pub const fn method(&self) -> CameraAiReadMethod {
+        self.method
+    }
+
+    /// Run exactly one runtime-owned review effect through the existing owner and limiter gates.
+    pub async fn execute<E, F>(
+        self,
+        authorizer: &OwnerAuthorizer,
+        user: &AuthorizedUser<'_>,
+        status: impl FnMut() -> WsfStatus,
+        effects: &E,
+        rate: CameraDiagnosticReadRate<'_>,
+        operation: impl FnOnce() -> F,
+    ) -> Result<CameraAiWireResponse, ScheduleWireError>
+    where
+        E: OwnerIdentityEffects,
+        F: core::future::Future<Output = Result<Vec<u8>, CameraAiExpectedFailure<'static>>>,
+    {
+        encode_camera_ai_read_response(
+            handle_owner_camera_trial_review(
+                self.environment,
+                authorizer,
+                user,
+                status,
+                effects,
+                rate,
+                operation,
+            )
+            .await,
+        )
     }
 }
 
@@ -658,6 +716,14 @@ fn dispatch_registered_camera<'request>(
                 query,
             })
         }
+        // hold trial review operations apart from paid manual AI mutations
+        AI_TRIAL_REVIEWS | AI_SAVE_TRIAL_REVIEW => {
+            CameraDiagnosticRoute::TrialReview(OwnerCameraTrialReviewRoute {
+                operation,
+                environment,
+                method: ai_read_method(method),
+            })
+        }
         AI_CROP_PREVIEW | AI_START_RUN | AI_RESET => {
             let request = match ai_mutation(operation.id, body) {
                 Ok(request) => request,
@@ -770,7 +836,13 @@ fn ai_mutation(
         (AI_CROP_PREVIEW, CameraDiagnosticDispatchBody::AdminConfirmation(body)) => {
             Ok(CameraAiMutationRequest::CropPreview(body))
         }
-        (AI_START_RUN, _) => Ok(CameraAiMutationRequest::StartRun),
+        (AI_START_RUN, CameraDiagnosticDispatchBody::None) => Ok(CameraAiMutationRequest::StartRun),
+        (AI_START_RUN, CameraDiagnosticDispatchBody::AdminConfirmation(body)) => {
+            Ok(decode_camera_ai_start_body(body))
+        }
+        (AI_START_RUN, CameraDiagnosticDispatchBody::DiagnosticJson(body)) => {
+            Ok(decode_camera_ai_start_json(body))
+        }
         (AI_RESET, CameraDiagnosticDispatchBody::AdminConfirmation(body)) => {
             Ok(CameraAiMutationRequest::Reset(body))
         }
@@ -779,6 +851,29 @@ fn ai_mutation(
         )),
         _ => unreachable!("AI mutation operation selected above"),
     }
+}
+
+/// decode the common diagnostic JSON profile without accepting any caller-owned image input.
+fn decode_camera_ai_start_json(body: CameraDiagnosticJsonValue) -> CameraAiMutationRequest {
+    let CameraDiagnosticJsonValue::Object(entries) = body else {
+        return CameraAiMutationRequest::InvalidStartRun;
+    };
+    // preserve the historical empty object as a full diagnostic request
+    if entries.is_empty() {
+        return CameraAiMutationRequest::StartRun;
+    }
+    let [(key, CameraDiagnosticJsonValue::String(camera_id))] = entries.as_slice() else {
+        return CameraAiMutationRequest::InvalidStartRun;
+    };
+    // mirror the shared request grammar before the mutation application takes custody
+    if key != "cameraId"
+        || camera_id.is_empty()
+        || camera_id.len() > 16
+        || !camera_id.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return CameraAiMutationRequest::InvalidStartRun;
+    }
+    CameraAiMutationRequest::StartCamera(camera_id.clone())
 }
 
 /// Preserve decoded capture JSON for start and decoded opaque identities for lifecycle routes.
@@ -840,6 +935,7 @@ fn diagnostic_wire_method(method: &str) -> CameraDiagnosticWireMethod {
 fn ai_read_method(method: &str) -> CameraAiReadMethod {
     match method {
         "HEAD" => CameraAiReadMethod::Head,
+        "POST" => CameraAiReadMethod::Post,
         _ => CameraAiReadMethod::Get,
     }
 }

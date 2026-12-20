@@ -60,11 +60,32 @@ describe("OpenAI camera planning", () => {
 
   // retain reviewed camera enablement and explicit split-lane identity
   it("groups Clinton lane sections including the irregular lane-six ID", () => {
-    const definitions = getOpenaiCameraDefinitions();
-    expect(definitions).toHaveLength(8);
+    const config = structuredClone(
+      detectionData
+    ) as unknown as CameraDetectionAreasConfig;
+    const eligibleIds = config.cameraIds.filter((id) => {
+      const camera = config.cameras[id];
+      return (
+        camera.reviewed === true &&
+        camera.detectionEnabled !== false &&
+        camera.allowedAreas.length > 0
+      );
+    });
     expect(
-      definitions.find(({ cameraId }) => cameraId === "9944")
+      getOpenaiCameraDefinitions()
+        .map(({ cameraId }) => cameraId)
+        .sort()
+    ).toEqual(eligibleIds.sort());
+    expect(
+      getOpenaiCameraDefinitions().find(({ cameraId }) => cameraId === "9944")
     ).toBeUndefined();
+    // test physical grouping independently of the operator's current eligibility flags
+    config.cameraIds = ["9166", "9394", "9728"];
+    for (const cameraId of config.cameraIds) {
+      config.cameras[cameraId].reviewed = true;
+      config.cameras[cameraId].detectionEnabled = true;
+    }
+    const definitions = buildOpenaiCameraDefinitions(config);
     const holding = definitions.find(({ cameraId }) => cameraId === "9166")!;
     // pin the known pairs independently of editable single sections
     const grouped = holding.physicalLanes.filter(
@@ -115,6 +136,21 @@ describe("OpenAI camera planning", () => {
 
     expect(definitions).toHaveLength(1);
     expect(definitions[0]).toMatchObject({ cameraId, order: 123 });
+  });
+
+  // keep disabled reviewed cameras out of the production scan inventory
+  it("omits a reviewed camera when detection is explicitly disabled", () => {
+    const config = structuredClone(
+      detectionData
+    ) as unknown as CameraDetectionAreasConfig;
+    const { cameraId } = getOpenaiCameraDefinitions()[0];
+    config.cameraIds = [cameraId];
+    config.cameras[cameraId].detectionEnabled = false;
+    expect(config.cameras[cameraId].reviewed).toBe(true);
+    expect(config.cameras[cameraId].allowedAreas.length).toBeGreaterThan(0);
+    expect(buildOpenaiCameraDefinitions(config)).toEqual([]);
+    config.cameras[cameraId].detectionEnabled = true;
+    expect(buildOpenaiCameraDefinitions(config)).toHaveLength(1);
   });
 
   // require explicit review rather than truthy or missing flags

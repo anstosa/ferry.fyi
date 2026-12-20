@@ -137,7 +137,7 @@ describe("owner-only camera diagnostic api", () => {
   });
 
   // missing authentication prevents preprocessing, inference, and reset
-  it.each(["/crop-preview", "/ai/runs", "/ai/reset"])(
+  it.each(["/crop-preview", "/ai/runs", "/ai/reset", "/ai/trial-reviews"])(
     "rejects anonymous mutation %s",
     async (url) => {
       const { app, service } = setup();
@@ -151,20 +151,43 @@ describe("owner-only camera diagnostic api", () => {
   );
 
   // anonymous reads and mutations fail before any service effects
-  it.each(["/ai", "/ai/runs/run", "/ai/runs/run/artifacts/image"])(
-    "requires owner identity for %s",
-    async (url) => {
-      const { app, service } = setup();
+  it.each([
+    "/ai",
+    "/ai/runs/run",
+    "/ai/runs/run/artifacts/image",
+    "/ai/trial-reviews",
+  ])("requires owner identity for %s", async (url) => {
+    const { app, service } = setup();
+    await request(app)
+      .get(`/private${url}`)
+      .expect(401)
+      .expect("Cache-Control", "no-store");
+    expect(service.status).not.toHaveBeenCalled();
+    expect(service.getRun).not.toHaveBeenCalled();
+    expect(service.readArtifact).not.toHaveBeenCalled();
+    await request(app).get(`/public${url}`).expect(404);
+  });
+
+  // fail closed on the compatibility runtime instead of creating a second trial store
+  it("reports native-only trial review storage unavailable without opening diagnostics", async () => {
+    const { app, service } = setup();
+    // both methods retain the private no-store boundary
+    for (const method of ["get", "post"] as const) {
       await request(app)
-        .get(`/private${url}`)
-        .expect(401)
-        .expect("Cache-Control", "no-store");
-      expect(service.status).not.toHaveBeenCalled();
-      expect(service.getRun).not.toHaveBeenCalled();
-      expect(service.readArtifact).not.toHaveBeenCalled();
-      await request(app).get(`/public${url}`).expect(404);
+        [method]("/private/ai/trial-reviews")
+        .set("x-owner", "no")
+        .expect(403);
+      await request(app)
+        [method]("/private/ai/trial-reviews")
+        .set("x-owner", "yes")
+        .expect(503)
+        .expect("Cache-Control", "no-store")
+        .expect({ error: "Trial review storage is unavailable" });
     }
-  );
+    expect(service.status).not.toHaveBeenCalled();
+    expect(service.start).not.toHaveBeenCalled();
+    expect(service.reset).not.toHaveBeenCalled();
+  });
 
   // api wrapping must not change the standalone debugger wire shape
   it("returns raw owner history and an accepted immediate run", async () => {
@@ -186,6 +209,36 @@ describe("owner-only camera diagnostic api", () => {
           .expect(202)
       ).body
     ).toEqual({ runId: "fixture-run" });
+    expect(service.start).toHaveBeenCalledWith({});
+    expect(
+      (
+        await request(app)
+          .post("/private/ai/runs")
+          .set("x-owner", "yes")
+          .send({ cameraId: "9172" })
+          .expect(202)
+      ).body
+    ).toEqual({ runId: "fixture-run" });
+    expect(service.start).toHaveBeenLastCalledWith({ cameraId: "9172" });
+  });
+
+  // reject browser-owned inputs and malformed identities before service work
+  it.each([
+    { cameraId: "" },
+    { cameraId: null },
+    { cameraId: "camera" },
+    { cameraId: "1".repeat(17) },
+    { cameraId: "9172", frameId: "draft" },
+    { cameraId: "9172", imageUrl: "http://localhost/private" },
+    { cameraId: "9172", polygons: [] },
+  ])("rejects malformed selected run payload %#", async (payload) => {
+    const { app, service } = setup();
+    await request(app)
+      .post("/private/ai/runs")
+      .set("x-owner", "yes")
+      .send(payload)
+      .expect(422);
+    expect(service.start).not.toHaveBeenCalled();
   });
 
   // invalid pagination is rejected before storage access

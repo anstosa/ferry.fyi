@@ -256,16 +256,19 @@ impl Crop {
         }
         .map_err(|_| io::Error::other("invalid camera preview detector"))?;
         let processor = Arc::new(processor);
-        let manual = match env::var_os("FERRY_LOCAL_CAMERA_AI_STORE") {
-            Some(root) => Some(
+        let manual = if let Some(root) = env::var_os("FERRY_LOCAL_CAMERA_AI_TRIAL_DIR") {
+            Some(Manual::open_trial(PathBuf::from(root), Arc::clone(&processor)).await?)
+        } else if let Some(root) = env::var_os("FERRY_LOCAL_CAMERA_AI_STORE") {
+            Some(
                 Manual::open(
                     PathBuf::from(root),
                     Arc::clone(&processor),
                     documents.document(CameraDiagnosticDocument::Annotations),
                 )
                 .await?,
-            ),
-            None => None,
+            )
+        } else {
+            None
         };
         Ok(Self {
             capture,
@@ -334,6 +337,14 @@ impl Crop {
         self.manual
             .as_ref()
             .is_none_or(|manual| manual.install_terminals(terminal))
+    }
+
+    /// Start the separately persisted shadow schedule only after the outer runtime is ready.
+    pub(super) async fn start_trial(&self) -> io::Result<()> {
+        match &self.manual {
+            Some(manual) => manual.start_trial().await,
+            None => Err(io::Error::other("camera AI trial owner is unavailable")),
+        }
     }
 
     /// Quiesce accepted diagnostics before the independent development resources stop.
@@ -434,6 +445,34 @@ impl Crop {
         let env = OrdinaryRuntimeEnvironment::Development;
         let development =
             DevelopmentCameraDiagnostics::admit(Some("development")).expect("development owner");
+        // keep sealed review operations separate from the paid and document mutation owners
+        if let CameraDiagnosticDispatch::Route(CameraDiagnosticRoute::TrialReview(route)) =
+            dispatch_camera_diagnostic(
+                &request.resolution(env),
+                development,
+                CameraDiagnosticDispatchInput::without_body(),
+            )
+        {
+            let method = route.method();
+            let response = route
+                .execute(
+                    &self.authorizer,
+                    user,
+                    &mut status,
+                    &effects,
+                    CameraDiagnosticReadRate {
+                        limits: &self.limits,
+                        partition,
+                        now_ms: auth.owner_now_ms(),
+                        partition_digest: proof,
+                    },
+                    || self.trial_review(method, request.body()),
+                )
+                .await
+                .map_err(|_| InvalidOutput)?;
+            write_ai_read_response(response, method, freshness, output)?;
+            return Ok(true);
+        }
         // route raw status and evidence separately from the post mutation owner
         if matches!(request.ingress().request().method, "GET" | "HEAD") {
             let query = request
@@ -590,12 +629,25 @@ impl Crop {
                 )
             })
             .unwrap_or(AdminTypedConfirmationBody::Other);
+        let target_path = request
+            .ingress()
+            .request()
+            .target
+            .split_once('?')
+            .map_or(request.ingress().request().target, |(path, _)| path);
+        // retain the historical bodyless start without weakening other AI mutation decoders
+        let ai_body =
+            if request.body().is_none() && target_path == "/api/admin/camera-detection/ai/runs" {
+                CameraDiagnosticDispatchBody::None
+            } else {
+                CameraDiagnosticDispatchBody::AdminConfirmation(body)
+            };
         execute_ordinary_camera_ai_mutation_terminal(
             OrdinaryParsedDispatch::Admitted(request),
             env,
             development,
             CameraDiagnosticDispatchInput {
-                body: CameraDiagnosticDispatchBody::AdminConfirmation(body),
+                body: ai_body,
                 query: &[],
             },
             OrdinaryCameraAiMutationPorts {
@@ -616,6 +668,34 @@ impl Crop {
         .await
         .map(|next| next.is_none())
         .map_err(|_| InvalidOutput)
+    }
+
+    /// Touch only the completed trial's human-evidence sidecar after owner admission.
+    async fn trial_review(
+        &self,
+        method: CameraAiReadMethod,
+        body: Option<&Value>,
+    ) -> Result<Vec<u8>, CameraAiExpectedFailure<'static>> {
+        let unavailable = CameraAiExpectedFailure {
+            status: 503,
+            message: "Trial review storage is unavailable",
+        };
+        let manual = self.manual.as_ref().ok_or(unavailable)?;
+        let response = match method {
+            CameraAiReadMethod::Get | CameraAiReadMethod::Head => manual.trial_reviews().await,
+            CameraAiReadMethod::Post => {
+                manual
+                    .save_trial_review(body.cloned().unwrap_or(Value::Null))
+                    .await
+            }
+        }
+        .map_err(|error| {
+            let (status, message) = error.reply();
+            CameraAiExpectedFailure { status, message }
+        })?;
+        let mut bytes = serde_json::to_vec(&response).map_err(|_| unavailable)?;
+        bytes.push(b'\n');
+        Ok(bytes)
     }
 
     /// Reread the bounded current annotations before opening any image source.
@@ -759,6 +839,16 @@ impl CameraAiMutationEffects for Effects<'_> {
             .as_ref()
             .ok_or(CameraAiMutationFailure::Unexpected)?;
         manual.start().await
+    }
+
+    /// dispatch one saved camera through the same isolated manual production engine.
+    async fn start_camera_run(&self, camera_id: &str) -> Result<String, CameraAiMutationFailure> {
+        let manual = self
+            .crop
+            .manual
+            .as_ref()
+            .ok_or(CameraAiMutationFailure::Unexpected)?;
+        manual.start_camera(camera_id).await
     }
 
     /// Reset only the explicitly installed isolated manual owner.
@@ -1452,7 +1542,7 @@ fn unix_milliseconds() -> u64 {
 }
 
 /// Format the current UTC instant with the exact JavaScript millisecond suffix.
-fn iso8601_now() -> String {
+pub(super) fn iso8601_now() -> String {
     let milliseconds = unix_milliseconds();
     let seconds = milliseconds / 1_000;
     let days = (seconds / 86_400) as i64;

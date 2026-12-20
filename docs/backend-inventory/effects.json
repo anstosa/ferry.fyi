@@ -1,5 +1,5 @@
 {
-  "contentHash": "fcd634f113f44fa56f39dd86c2e65e85522f7f0c096d2034ed205fc3613d43ad",
+  "contentHash": "2d33571e6c927832a707c96d40f11b239da58bfa1647f038fe87ea4670c889a5",
   "effects": [
     {
       "cancellation": "process stop drops cache",
@@ -18,6 +18,7 @@
       "operationIds": [
         "getCameraFrames",
         "getCameraLineDetection",
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-openai-cameras.get.api-admin-openai-cameras",
         "http.api-terminals.post.api-terminals-bulletins-refresh",
         "http.browser.get.index-html.shadowed",
@@ -82,6 +83,16 @@
           "symbols": [
             "fetchWashingtonHolidayDates",
             "getWashingtonHolidayDates"
+          ]
+        },
+        {
+          "kinds": [
+            "cache"
+          ],
+          "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+          "symbols": [
+            "get",
+            "remember"
           ]
         },
         {
@@ -2086,7 +2097,8 @@
       "dbCommitBoundary": "atomic rename/exclusive create where current store implements it",
       "effectClass": "at-least-once-ambiguous",
       "evidence": [
-        "server/lib/openaiCameraDiagnosticStore.ts and cameraDetectionCaptureRuns.ts"
+        "server/lib/openaiCameraDiagnosticStore.ts and cameraDetectionCaptureRuns.ts",
+        "server/lib/openaiCameraTrialArchive.ts"
       ],
       "fenceTokenPropagation": "filesystem ownership token/generation only in diagnostic store",
       "id": "effect.fs.camera-diagnostics",
@@ -2099,8 +2111,10 @@
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid",
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs",
+        "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview",
         "http.api-admin-camera-debug.delete.api-admin-camera-detection-capture-runs-sessionid",
         "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-benchmark-frame-filename",
@@ -2126,7 +2140,8 @@
       "outcomeCertainty": "certain-after-return",
       "owner": "rust-backend",
       "parityTests": [
-        "tests/server/openai-camera-diagnostic-store.test.ts"
+        "tests/server/openai-camera-diagnostic-store.test.ts",
+        "tests/server/openai-camera-trial-archive.test.ts"
       ],
       "quarantine": "orphan quarantine is current store-specific; capture process state may be uncertain",
       "recovery": "inspect owner/gate/process/artifacts before mutation",
@@ -2197,6 +2212,20 @@
             "syncDirectory",
             "writeExclusiveRaw",
             "writeImmutable"
+          ]
+        },
+        {
+          "kinds": [
+            "filesystem"
+          ],
+          "path": "server/lib/openaiCameraTrialArchive.ts",
+          "symbols": [
+            "privateBytes",
+            "privateDirectory",
+            "readArchive",
+            "saveTrialReview",
+            "syncDirectory",
+            "trialReviews"
           ]
         }
       ],
@@ -2904,7 +2933,8 @@
       "dbCommitBoundary": "detection cache/DB state is separate",
       "effectClass": "read-only-external",
       "evidence": [
-        "server/lib/cameraLineDetection.ts and openaiCameraImages.ts detector calls"
+        "server/lib/cameraLineDetection.ts and openaiCameraImages.ts detector calls",
+        "server/lib/openaiCameraTrialPreparedDisplay.ts private retained preparation replay"
       ],
       "fenceTokenPropagation": "no fence token",
       "id": "effect.provider.detector-compute",
@@ -2914,6 +2944,7 @@
       "lease": "camera refresh operation policy",
       "manualReconciliation": "manual detector/process diagnosis",
       "operationIds": [
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview",
         "http.api-admin-camera-debug.post.api-admin-camera-detection-detect-current-image",
         "job.camera-line-detection-refresh",
@@ -2923,7 +2954,8 @@
       "outcomeCertainty": "unknown-after-handoff",
       "owner": "retained-python",
       "parityTests": [
-        "tests/server/openai-camera-images.test.ts"
+        "tests/server/openai-camera-images.test.ts",
+        "tests/server/openai-camera-trial-archive.test.ts"
       ],
       "quarantine": "request timeout plus local detector completion uncertainty",
       "recovery": "retain previous detection and retry",
@@ -2948,10 +2980,19 @@
           "symbols": [
             "prepare"
           ]
+        },
+        {
+          "kinds": [
+            "external-fetch"
+          ],
+          "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+          "symbols": [
+            "replay"
+          ]
         }
       ],
       "takeover": "repeat compute under current cache/slot policy",
-      "target": "retained Python detector prepare/detect endpoints",
+      "target": "retained Python detector prepare/detect and private review replay",
       "timeout": "AbortController timeout"
     },
     {
@@ -4456,15 +4497,15 @@
   "operationJoin": {
     "authority": "shared/contracts/backendOperations.ts",
     "cardinality": "many-to-many",
-    "manifestVersion": "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
+    "manifestVersion": "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
     "missingEffectIds": [],
-    "operationCount": 202,
+    "operationCount": 204,
     "reverseJoinMismatches": [],
     "validation": "every operation declares effectIds or an explicit empty list; every referenced effect ID exists"
   },
   "reviewedSourceHashes": [
     {
-      "hash": "d335f570697e3ad472763f5dfd7cc181e51aa09e53296e696150c6c7ed51c829",
+      "hash": "8d84063ea80fef1324814c2ec610509ff9b1f52c50157e5481f3a3082ac68132",
       "path": "server/contracts/backendEffects.ts"
     },
     {
@@ -4484,7 +4525,7 @@
       "path": "server/controllers/api/admin/authorization.ts"
     },
     {
-      "hash": "1819e8425b58174b39305a3b4534d39416a9a2a920372170c36c3b22a3fdcda9",
+      "hash": "a1514067c8bdf3bf83940ce43847864721f7277f1c0ecf540c38fc9926d1c25c",
       "path": "server/controllers/api/admin/cameraDetectionAi.ts"
     },
     {
@@ -4880,7 +4921,7 @@
       "path": "server/lib/openaiCameraDiagnosticRuntime.ts"
     },
     {
-      "hash": "e36346cfedb70a5aed6cdd6a071dedac2d6898862b39102dff701c174071b8fd",
+      "hash": "1dadc312d91002c9e5207fd7cc1043e32ae6e9a49e4271e46f0b5aa488752bf4",
       "path": "server/lib/openaiCameraDiagnostics.ts"
     },
     {
@@ -4904,7 +4945,7 @@
       "path": "server/lib/openaiCameraPrompt.ts"
     },
     {
-      "hash": "496d9773b50fd642540d00038eb21da36e322eca74b011a59e6020939ec55acc",
+      "hash": "ae4bd21ebe1ef796de85989d1c8648989176c810e3ebb3c78e3e37d124be864d",
       "path": "server/lib/openaiCameraProvider.ts"
     },
     {
@@ -4922,6 +4963,14 @@
     {
       "hash": "17c936afe6c68082c1d34ee7d29e7cdb42de1a8e1e34b1509a220af8c9e3cd87",
       "path": "server/lib/openaiCameraStore.ts"
+    },
+    {
+      "hash": "28a84c8a5717f2ddd4f68a063eda1d9b15996d780282c520610f898d9f433310",
+      "path": "server/lib/openaiCameraTrialArchive.ts"
+    },
+    {
+      "hash": "c2f3a72b5e7f0bcd6288872bee6d00ba66bfc3176113352ca3abb5a1b2f26aec",
+      "path": "server/lib/openaiCameraTrialPreparedDisplay.ts"
     },
     {
       "hash": "41cc2852eb6d26cc16a113d966b897dd1feb16a0b6d57e1a2db1b7848128fd9c",
@@ -5544,7 +5593,7 @@
       "path": "shared/contracts/api.ts"
     },
     {
-      "hash": "132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591",
+      "hash": "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5",
       "path": "shared/contracts/backendOperations.ts"
     },
     {
@@ -5580,7 +5629,7 @@
       "path": "shared/contracts/leaderboards.ts"
     },
     {
-      "hash": "e01e3b3a7fc22cbf97611fd86c49c445c2ac05470ab69b4ae1ac7a738d310b6c",
+      "hash": "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f",
       "path": "shared/contracts/openaiCameraDiagnostics.ts"
     },
     {
@@ -8778,7 +8827,7 @@
           "effect.fs.camera-diagnostics"
         ],
         "kind": "filesystem",
-        "line": 39,
+        "line": 75,
         "path": "server/lib/openaiCameraDiagnostics.ts",
         "symbol": "readSavedOpenaiCameraConfig"
       },
@@ -9141,7 +9190,7 @@
           "effect.timer.timeout-retry"
         ],
         "kind": "timer",
-        "line": 605,
+        "line": 694,
         "path": "server/lib/openaiCameraProvider.ts",
         "symbol": "classify"
       },
@@ -9152,7 +9201,7 @@
           "effect.timer.timeout-retry"
         ],
         "kind": "timer",
-        "line": 615,
+        "line": 704,
         "path": "server/lib/openaiCameraProvider.ts",
         "symbol": "cleanup"
       },
@@ -9163,7 +9212,7 @@
           "effect.provider.openai-response"
         ],
         "kind": "provider-call",
-        "line": 647,
+        "line": 736,
         "path": "server/lib/openaiCameraProvider.ts",
         "symbol": "classify"
       },
@@ -9298,6 +9347,303 @@
         "line": 258,
         "path": "server/lib/openaiCameraStore.ts",
         "symbol": "getLockedRow"
+      },
+      {
+        "column": 22,
+        "detail": "lstat",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 152,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "privateDirectory"
+      },
+      {
+        "column": 24,
+        "detail": "open",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 162,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "syncDirectory"
+      },
+      {
+        "column": 11,
+        "detail": "handle.sync",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 167,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "syncDirectory"
+      },
+      {
+        "column": 11,
+        "detail": "handle.close",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 169,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "syncDirectory"
+      },
+      {
+        "column": 24,
+        "detail": "open",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 175,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "privateBytes"
+      },
+      {
+        "column": 24,
+        "detail": "handle.stat",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 180,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "privateBytes"
+      },
+      {
+        "column": 33,
+        "detail": "handle.read",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 186,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "privateBytes"
+      },
+      {
+        "column": 11,
+        "detail": "handle.close",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 193,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "privateBytes"
+      },
+      {
+        "column": 40,
+        "detail": "realpath",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 661,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "readArchive"
+      },
+      {
+        "column": 31,
+        "detail": "opendir",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1070,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "trialReviews"
+      },
+      {
+        "column": 15,
+        "detail": "mkdir",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1141,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 17,
+        "detail": "chown",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1144,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 28,
+        "detail": "open",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1154,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 17,
+        "detail": "handle.chown",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1158,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 15,
+        "detail": "handle.writeFile",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1160,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 15,
+        "detail": "handle.sync",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1161,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 15,
+        "detail": "handle.close",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1163,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 15,
+        "detail": "link",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1167,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 13,
+        "detail": "unlink",
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "kind": "filesystem",
+        "line": 1192,
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "symbol": "saveTrialReview"
+      },
+      {
+        "column": 11,
+        "detail": "httpsRequest",
+        "effectIds": [
+          "effect.provider.detector-compute"
+        ],
+        "kind": "external-fetch",
+        "line": 159,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "replay"
+      },
+      {
+        "column": 11,
+        "detail": "httpRequest",
+        "effectIds": [
+          "effect.provider.detector-compute"
+        ],
+        "kind": "external-fetch",
+        "line": 160,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "replay"
+      },
+      {
+        "column": 20,
+        "detail": "this.cache.get",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 338,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "get"
+      },
+      {
+        "column": 7,
+        "detail": "this.cache.delete",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 341,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "get"
+      },
+      {
+        "column": 7,
+        "detail": "this.cache.set",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 342,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "get"
+      },
+      {
+        "column": 5,
+        "detail": "this.cache.set",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 415,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "remember"
+      },
+      {
+        "column": 26,
+        "detail": "this.cache.get",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 423,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "remember"
+      },
+      {
+        "column": 7,
+        "detail": "this.cache.delete",
+        "effectIds": [
+          "effect.cache.runtime-memory"
+        ],
+        "kind": "cache",
+        "line": 424,
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "symbol": "remember"
       },
       {
         "column": 3,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import math
@@ -1053,3 +1054,181 @@ def test_prepare_rejects_empty_effective_mask() -> None:
             area_header(excluded=full_exclusion),
             "camera-1",
         )
+
+
+# keep all complete mask boundaries including holes and single pixels
+def test_review_contours_preserve_holes_and_tiny_islands() -> None:
+    mask = Image.new("L", (18, 18), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle((2, 2, 13, 13), fill=255)
+    draw.rectangle((4, 5, 9, 11), fill=0)
+    draw.point((15, 15), fill=255)
+    draw.point((16, 16), fill=255)
+
+    rings = camera_preprocessing._lane_mask_contours(mask)
+    assert len(rings) == 4
+    assert {len(ring) for ring in rings} == {4}
+    assert {tuple(sorted(ring)) for ring in rings} == {
+        ((2, 2), (2, 14), (14, 2), (14, 14)),
+        ((4, 5), (4, 12), (10, 5), (10, 12)),
+        ((15, 15), (15, 16), (16, 15), (16, 16)),
+        ((16, 16), (16, 17), (17, 16), (17, 17)),
+    }
+
+
+# smooth a long diagonal without retaining its native staircase
+def test_review_contour_simplifies_a_diagonal_band() -> None:
+    mask = Image.new("L", (160, 160), 0)
+    ImageDraw.Draw(mask).polygon([(10, 10), (130, 130), (140, 130), (20, 10)], fill=255)
+
+    rings = camera_preprocessing._lane_mask_contours(mask)
+
+    assert len(rings) == 1
+    assert len(rings[0]) == 4
+    assert any(
+        abs(x - next_x) >= 119 and abs(y - next_y) >= 119
+        for ((x, y), (next_x, next_y)) in zip(
+            rings[0], [*rings[0][1:], rings[0][0]], strict=True
+        )
+    )
+
+
+# restore covered road pixels and preserve legend without changing inference png
+def test_review_replay_restores_clean_rgb_and_checks_exact_digest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ENABLE_CAMERA_PREPARE_REVIEW", "1")
+    provider = ProviderSpy()
+    client = TestClient(create_app(provider))
+    image = Image.new("RGB", (48, 32), (31, 81, 117))
+    source = encode_png(image)
+    header = section_header(
+        image.size,
+        [
+            [(3, 5), (29, 5), (29, 26), (3, 26)],
+            [(16, 5), (43, 5), (43, 26), (16, 26)],
+        ],
+    )
+    headers = {"X-Camera-Id": "camera", "X-Detection-Areas": header}
+    ordinary = client.post("/prepare", content=source, headers=headers)
+    assert ordinary.status_code == 200
+    exact_png = base64.b64decode(ordinary.json()["imageBase64"])
+    prepared_sha256 = hashlib.sha256(exact_png).hexdigest()
+    headers["X-Prepared-Sha256"] = prepared_sha256
+
+    response = client.post("/prepare-review", content=source, headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    replay = response.json()
+    assert set(replay) == {
+        "sourceSha256",
+        "preparedSha256",
+        "imageBase64",
+        "width",
+        "height",
+        "laneContours",
+    }
+    assert replay["sourceSha256"] == hashlib.sha256(source).hexdigest()
+    assert replay["preparedSha256"] == prepared_sha256
+    before = Image.open(io.BytesIO(exact_png))
+    clean = decode_prepared_image(replay["imageBase64"])
+    assert clean.size == before.size == (replay["width"], replay["height"])
+    _, _, _, bottom = ordinary.json()["sections"][0]["packedBounds"]
+    # legend rows stay byte-for-byte equal as decoded pixels
+    legend = (0, bottom + 1, clean.width, clean.height)
+    assert clean.crop(legend).tobytes() == before.crop(legend).tobytes()
+    panel = (0, 0, clean.width, bottom)
+    assert {color for _, color in clean.crop(panel).getcolors()} == {
+        (0, 0, 0),
+        (31, 81, 117),
+    }
+    assert ImageChops.difference(before.crop(panel), clean.crop(panel)).getbbox()
+    # interior ink must restore the road instead of leaving a black scar
+    assert any(
+        restored == (31, 81, 117) and ink != restored
+        for ink, restored in zip(
+            before.get_flattened_data(), clean.get_flattened_data(), strict=True
+        )
+    )
+    assert [entry["laneId"] for entry in replay["laneContours"]] == ["lane-0", "lane-1"]
+    assert [len(entry["contours"]) for entry in replay["laneContours"]] == [1, 1]
+    assert all(len(entry["contours"][0]) == 4 for entry in replay["laneContours"])
+    assert (
+        client.post("/prepare", content=source, headers=headers).json()
+        == ordinary.json()
+    )
+    headers["X-Prepared-Sha256"] = "0" * 64
+    assert (
+        client.post("/prepare-review", content=source, headers=headers).status_code
+        == 409
+    )
+    headers["X-Prepared-Sha256"] = "malformed"
+    assert (
+        client.post("/prepare-review", content=source, headers=headers).status_code
+        == 400
+    )
+    assert provider.ready_calls == 0
+    assert provider.detect_calls == 0
+
+
+# match mask outlines to the canonical packed geometry even after a quarter turn
+def test_review_replays_quarter_turned_sections() -> None:
+    image = Image.new("RGB", (400, 300), color=(31, 81, 117))
+    header = section_header(
+        image.size,
+        [
+            [(10, 10), (29, 10), (29, 69), (10, 69)],
+            [(330, 220), (389, 220), (389, 239), (330, 239)],
+        ],
+    )
+    source = encode_png(image)
+    retained = prepare_camera_request(source, header, "packed")
+    digest = hashlib.sha256(base64.b64decode(retained.image_base64)).hexdigest()
+    assert len(retained.sections) == 2
+    assert any(section["rotationDegrees"] == 90 for section in retained.sections)
+
+    replay = camera_preprocessing.prepare_camera_review(
+        source, header, "packed", digest
+    )
+
+    for expected, entry in zip(retained.sections, replay["laneContours"], strict=True):
+        x0, y0, x1, y1 = expected["packedBounds"]
+        assert [entry["laneId"]] == expected["laneIds"]
+        assert len(entry["contours"]) == 1
+        assert set(entry["contours"][0]) == {(x0, y0), (x1, y0), (x1, y1), (x0, y1)}
+
+
+# keep detector replay disabled by default
+def test_review_replay_requires_explicit_enable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ENABLE_CAMERA_PREPARE_REVIEW", raising=False)
+    client = TestClient(create_app(ProviderSpy()))
+
+    assert client.post("/prepare-review", content=b"disabled").status_code == 404
+
+
+# reject excessive replay body and geometry before expensive processing
+def test_review_replay_stops_at_its_resource_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ENABLE_CAMERA_PREPARE_REVIEW", "1")
+    monkeypatch.setattr(camera_preprocessing, "_MAX_REVIEW_MASK_PIXELS", 399)
+    source = encode_png(Image.new("RGB", (20, 20), "white"))
+    headers = {
+        "X-Camera-Id": "camera",
+        "X-Detection-Areas": area_header(),
+        "X-Prepared-Sha256": "0" * 64,
+    }
+    client = TestClient(create_app(ProviderSpy()))
+    assert (
+        client.post("/prepare-review", content=source, headers=headers).status_code
+        == 413
+    )
+    assert client.post("/prepare", content=source, headers=headers).status_code == 200
+
+    monkeypatch.setattr("app.main.MAX_IMAGE_BYTES", len(source) - 1)
+    response = client.post("/prepare-review", content=source, headers=headers)
+    assert response.status_code == 413
+    assert response.json()["detail"] == "request image exceeds the 10 MiB limit"

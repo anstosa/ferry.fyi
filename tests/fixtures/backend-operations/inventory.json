@@ -20,7 +20,7 @@
   "effectPolicyReceipt": {
     "effectCount": 43,
     "exclusionCount": 2,
-    "sha256": "cac191584ae2bedbaebe43243139eae9a2f14556a848670cd5fe4130e8b9993c",
+    "sha256": "89121e94d3367be0144f50884deb4db45e510c59097e12e3cadcfaf2e150a396",
     "source": "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds"
   },
   "httpOperations": [
@@ -44,7 +44,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 100.0177,
+      "order": 100.0179,
       "outputType": "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
       "path": "/healthz",
       "policy": [
@@ -78,7 +78,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 100.0178,
+      "order": 100.018,
       "outputType": "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
       "path": "/readyz",
       "policy": [
@@ -110,7 +110,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 140.0155,
+      "order": 140.0157,
       "outputType": "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
       "path": "/",
       "policy": [
@@ -143,7 +143,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 140.0156,
+      "order": 140.0158,
       "outputType": "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
       "path": "/legacy-ad-report-redirect.js",
       "policy": [
@@ -176,7 +176,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0157,
+      "order": 150.0159,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
       "path": "/ad-reports",
       "policy": [
@@ -210,7 +210,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0158,
+      "order": 150.016,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
       "path": "/ad-reports/report.css",
       "policy": [
@@ -244,7 +244,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0159,
+      "order": 150.0161,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
       "path": "/ad-reports/report.js",
       "policy": [
@@ -281,7 +281,7 @@
       "methods": [
         "POST"
       ],
-      "order": 150.016,
+      "order": 150.0162,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
       "path": "/ad-reports/report-data",
       "policy": [
@@ -318,7 +318,7 @@
       "methods": [
         "POST"
       ],
-      "order": 150.0161,
+      "order": 150.0163,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
       "path": "/ad-reports/report-export",
       "policy": [
@@ -358,7 +358,7 @@
       "methods": [
         "POST"
       ],
-      "order": 200.0153,
+      "order": 200.0155,
       "outputType": "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
       "path": "/api/supporter/revenuecat/webhook/production",
       "policy": [
@@ -399,7 +399,7 @@
       "methods": [
         "POST"
       ],
-      "order": 200.0154,
+      "order": 200.0156,
       "outputType": "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
       "path": "/api/supporter/revenuecat/webhook/sandbox",
       "policy": [
@@ -435,7 +435,7 @@
       "methods": [
         "HEAD"
       ],
-      "order": 300.0106,
+      "order": 300.0108,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:626",
       "path": "/api/leaderboards/native/config",
       "policy": [
@@ -473,7 +473,7 @@
       "methods": [
         "HEAD"
       ],
-      "order": 300.0107,
+      "order": 300.0109,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:630",
       "path": "/api/leaderboards/native/status",
       "policy": [
@@ -516,7 +516,7 @@
       "methods": [
         "GET"
       ],
-      "order": 300.0108,
+      "order": 300.011,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:634",
       "path": "/api/leaderboards/native/config",
       "policy": [
@@ -559,7 +559,7 @@
       "methods": [
         "GET"
       ],
-      "order": 300.0109,
+      "order": 300.0111,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:643",
       "path": "/api/leaderboards/native/status",
       "policy": [
@@ -607,7 +607,7 @@
       "methods": [
         "POST"
       ],
-      "order": 300.011,
+      "order": 300.0112,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:652",
       "path": "/api/leaderboards/native/candidates",
       "policy": [
@@ -651,7 +651,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 300.0111,
+      "order": 300.0113,
       "outputType": "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:665",
       "path": "/api/leaderboards/native/enrollment",
       "policy": [
@@ -739,7 +739,7 @@
       "methods": [
         "POST"
       ],
-      "order": 410.0129,
+      "order": 410.0131,
       "outputType": "status, headers, and body emitted by the registered api-ota handler chain at server/controllers/api/ota.ts:8",
       "path": "/api/ota/manifest",
       "policy": [
@@ -776,7 +776,7 @@
       "methods": [
         "POST"
       ],
-      "order": 520.0062,
+      "order": 520.0064,
       "outputType": "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:56",
       "path": "/api/ads/exposures",
       "policy": [
@@ -817,7 +817,7 @@
       "methods": [
         "POST"
       ],
-      "order": 520.0063,
+      "order": 520.0065,
       "outputType": "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:76",
       "path": "/api/ads/measure",
       "policy": [
@@ -858,7 +858,7 @@
       "methods": [
         "POST"
       ],
-      "order": 520.0064,
+      "order": 520.0066,
       "outputType": "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:103",
       "path": "/api/ads/click",
       "policy": [
@@ -898,7 +898,7 @@
       "methods": [
         "POST"
       ],
-      "order": 580.0141,
+      "order": 580.0143,
       "outputType": "status, headers, and body emitted by the registered api-terminals handler chain at server/controllers/api/terminals.ts:19",
       "path": "/api/terminals/bulletins/refresh",
       "policy": [
@@ -937,7 +937,7 @@
       "methods": [
         "POST"
       ],
-      "order": 590.0134,
+      "order": 590.0136,
       "outputType": "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
       "path": "/api/schedule/{departingId}/{arrivingId}",
       "policy": [
@@ -976,7 +976,7 @@
       "methods": [
         "POST"
       ],
-      "order": 590.0135,
+      "order": 590.0137,
       "outputType": "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
       "path": "/api/schedule/{departingId}/{arrivingId}/{date}",
       "policy": [
@@ -1019,7 +1019,7 @@
       "methods": [
         "POST"
       ],
-      "order": 620.0131,
+      "order": 620.0133,
       "outputType": "status, headers, and body emitted by the registered api-sailing-recommendations handler chain at server/controllers/api/sailingRecommendations.ts:50",
       "path": "/api/sailing-recommendations/v2",
       "policy": [
@@ -1061,7 +1061,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 640.0102,
+      "order": 640.0104,
       "outputType": "status, headers, and body emitted by the registered api-features handler chain at server/controllers/api/features.ts:18",
       "path": "/api/features/me",
       "policy": [
@@ -1101,7 +1101,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 650.0145,
+      "order": 650.0147,
       "outputType": "status, headers, and body emitted by the registered api-tickets handler chain at server/controllers/api/tickets.ts:33",
       "path": "/api/tickets/{ticketId}",
       "policy": [
@@ -1141,7 +1141,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0114,
+      "order": 660.0116,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:292",
       "path": "/api/leaderboards/automatic/disable",
       "policy": [
@@ -1181,7 +1181,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0115,
+      "order": 660.0117,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:351",
       "path": "/api/leaderboards/automatic/enrollments",
       "policy": [
@@ -1221,7 +1221,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 660.0116,
+      "order": 660.0118,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:370",
       "path": "/api/leaderboards/automatic/enrollments",
       "policy": [
@@ -1261,7 +1261,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 660.0117,
+      "order": 660.0119,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:383",
       "path": "/api/leaderboards/automatic/enrollments/{enrollmentId}/health",
       "policy": [
@@ -1301,7 +1301,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0118,
+      "order": 660.012,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:409",
       "path": "/api/leaderboards/automatic/enrollments/{enrollmentId}/rotate",
       "policy": [
@@ -1341,7 +1341,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0119,
+      "order": 660.0121,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:435",
       "path": "/api/leaderboards/automatic/enrollments/{enrollmentId}/rotation/acknowledge",
       "policy": [
@@ -1381,7 +1381,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 660.012,
+      "order": 660.0122,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:461",
       "path": "/api/leaderboards/automatic/enrollments/{enrollmentId}",
       "policy": [
@@ -1421,7 +1421,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 660.0121,
+      "order": 660.0123,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:478",
       "path": "/api/leaderboards/account",
       "policy": [
@@ -1461,7 +1461,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 660.0122,
+      "order": 660.0124,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:485",
       "path": "/api/leaderboards/checkins/terminals/{terminalId}/status",
       "policy": [
@@ -1501,7 +1501,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 660.0123,
+      "order": 660.0125,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:501",
       "path": "/api/leaderboards/checkins/vessels/{vesselId}/status",
       "policy": [
@@ -1541,7 +1541,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0124,
+      "order": 660.0126,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:521",
       "path": "/api/leaderboards/checkins/vessels",
       "policy": [
@@ -1581,7 +1581,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 660.0125,
+      "order": 660.0127,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:615",
       "path": "/api/leaderboards/preferences",
       "policy": [
@@ -1621,7 +1621,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 660.0126,
+      "order": 660.0128,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:622",
       "path": "/api/leaderboards/preferences",
       "policy": [
@@ -1661,7 +1661,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0127,
+      "order": 660.0129,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:719",
       "path": "/api/leaderboards/presence/terminals",
       "policy": [
@@ -1701,7 +1701,7 @@
       "methods": [
         "POST"
       ],
-      "order": 660.0128,
+      "order": 660.013,
       "outputType": "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:816",
       "path": "/api/leaderboards/checkins/terminals",
       "policy": [
@@ -1741,7 +1741,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.007,
+      "order": 750.0072,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:250",
       "path": "/api/debug/camera-detection/camera-detection-areas.json",
       "policy": [
@@ -1782,7 +1782,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.0072,
+      "order": 750.0074,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:255",
       "path": "/api/debug/camera-detection/camera-display-overrides.json",
       "policy": [
@@ -1823,7 +1823,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.0076,
+      "order": 750.0078,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:280",
       "path": "/api/debug/camera-detection/camera-benchmark.json",
       "policy": [
@@ -1864,7 +1864,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.0078,
+      "order": 750.008,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:287",
       "path": "/api/debug/camera-detection/camera-benchmark-labels.json",
       "policy": [
@@ -1906,7 +1906,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.008,
+      "order": 750.0082,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:294",
       "path": "/api/debug/camera-detection/capture-runs",
       "policy": [
@@ -1947,7 +1947,7 @@
       "methods": [
         "GET"
       ],
-      "order": 750.009,
+      "order": 750.0092,
       "outputType": "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:357",
       "path": "/api/debug/camera-detection/camera-benchmark-frame/{filename}",
       "policy": [
@@ -1987,7 +1987,7 @@
       "methods": [
         "POST"
       ],
-      "order": 760.0098,
+      "order": 760.01,
       "outputType": "status, headers, and body emitted by the registered api-debug handler chain at server/controllers/api/debug.ts:22",
       "path": "/api/debug/alert",
       "policy": [
@@ -2157,7 +2157,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 810.0058,
+      "order": 810.006,
       "outputType": "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:11",
       "path": "/api/admin/users",
       "policy": [
@@ -2200,7 +2200,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 810.0059,
+      "order": 810.0061,
       "outputType": "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:27",
       "path": "/api/admin/users/lookup",
       "policy": [
@@ -2245,7 +2245,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 810.006,
+      "order": 810.0062,
       "outputType": "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:58",
       "path": "/api/admin/users/{subject}",
       "policy": [
@@ -2290,7 +2290,7 @@
       "methods": [
         "POST"
       ],
-      "order": 810.0061,
+      "order": 810.0063,
       "outputType": "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:73",
       "path": "/api/admin/users/{subject}/force-sign-out",
       "policy": [
@@ -2855,7 +2855,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 812.0035,
+      "order": 812.0037,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:16",
       "path": "/api/admin/leaderboards/metrics",
       "policy": [
@@ -2898,7 +2898,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 812.0036,
+      "order": 812.0038,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:22",
       "path": "/api/admin/leaderboards/subjects/{subject}",
       "policy": [
@@ -2942,7 +2942,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 812.0037,
+      "order": 812.0039,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:43",
       "path": "/api/admin/leaderboards/checkins/{id}",
       "policy": [
@@ -2986,7 +2986,7 @@
       "methods": [
         "POST"
       ],
-      "order": 812.0038,
+      "order": 812.004,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:56",
       "path": "/api/admin/leaderboards/subjects/{subject}/hide",
       "policy": [
@@ -3030,7 +3030,7 @@
       "methods": [
         "POST"
       ],
-      "order": 812.0039,
+      "order": 812.0041,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:74",
       "path": "/api/admin/leaderboards/subjects/{subject}/opt-out",
       "policy": [
@@ -3074,7 +3074,7 @@
       "methods": [
         "POST"
       ],
-      "order": 812.004,
+      "order": 812.0042,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:92",
       "path": "/api/admin/leaderboards/subjects/{subject}/reset",
       "policy": [
@@ -3118,7 +3118,7 @@
       "methods": [
         "POST"
       ],
-      "order": 812.0041,
+      "order": 812.0043,
       "outputType": "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:108",
       "path": "/api/admin/leaderboards/rebuild",
       "policy": [
@@ -3161,7 +3161,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 813.0051,
+      "order": 813.0053,
       "outputType": "status, headers, and body emitted by the registered api-admin-openai-cameras handler chain at server/controllers/api/admin/openaiCameras.ts:6",
       "path": "/api/admin/openai-cameras",
       "policy": [
@@ -3204,7 +3204,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 814.0022,
+      "order": 814.0024,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:19",
       "path": "/api/admin/content",
       "policy": [
@@ -3248,7 +3248,7 @@
       "methods": [
         "POST"
       ],
-      "order": 814.0023,
+      "order": 814.0025,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:23",
       "path": "/api/admin/content/announcements",
       "policy": [
@@ -3292,7 +3292,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 814.0024,
+      "order": 814.0026,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:42",
       "path": "/api/admin/content/announcements/{id}",
       "policy": [
@@ -3336,7 +3336,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 814.0025,
+      "order": 814.0027,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:63",
       "path": "/api/admin/content/maintenance",
       "policy": [
@@ -3380,7 +3380,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 814.0026,
+      "order": 814.0028,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:82",
       "path": "/api/admin/content/settings",
       "policy": [
@@ -3424,7 +3424,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 814.0027,
+      "order": 814.0029,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:101",
       "path": "/api/admin/content/crawler-policy",
       "policy": [
@@ -3468,7 +3468,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 814.0028,
+      "order": 814.003,
       "outputType": "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:120",
       "path": "/api/admin/content/leaderboard-discovery",
       "policy": [
@@ -3511,7 +3511,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 815.0042,
+      "order": 815.0044,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:7",
       "path": "/api/admin/notifications",
       "policy": [
@@ -3555,7 +3555,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0043,
+      "order": 815.0045,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:20",
       "path": "/api/admin/notifications/pause",
       "policy": [
@@ -3599,7 +3599,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0044,
+      "order": 815.0046,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:33",
       "path": "/api/admin/notifications/resume",
       "policy": [
@@ -3641,7 +3641,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0045,
+      "order": 815.0047,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:104",
       "path": "/api/admin/notifications/broadcast/preview",
       "policy": [
@@ -3685,7 +3685,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0046,
+      "order": 815.0048,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:107",
       "path": "/api/admin/notifications/broadcast/send",
       "policy": [
@@ -3727,7 +3727,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0047,
+      "order": 815.0049,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:116",
       "path": "/api/admin/notifications/targeted/{subject}/preview",
       "policy": [
@@ -3771,7 +3771,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0048,
+      "order": 815.005,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:121",
       "path": "/api/admin/notifications/targeted/{subject}/send",
       "policy": [
@@ -3813,7 +3813,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.0049,
+      "order": 815.0051,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:134",
       "path": "/api/admin/notifications/test/preview",
       "policy": [
@@ -3857,7 +3857,7 @@
       "methods": [
         "POST"
       ],
-      "order": 815.005,
+      "order": 815.0052,
       "outputType": "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:137",
       "path": "/api/admin/notifications/test/send",
       "policy": [
@@ -3900,7 +3900,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 816.0052,
+      "order": 816.0054,
       "outputType": "status, headers, and body emitted by the registered api-admin-operations handler chain at server/controllers/api/admin/operations.ts:10",
       "path": "/api/admin/operations",
       "policy": [
@@ -3944,7 +3944,7 @@
       "methods": [
         "POST"
       ],
-      "order": 816.0053,
+      "order": 816.0055,
       "outputType": "status, headers, and body emitted by the registered api-admin-operations handler chain at server/controllers/api/admin/operations.ts:26",
       "path": "/api/admin/operations/{operation}/run",
       "policy": [
@@ -3987,7 +3987,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 817.0056,
+      "order": 817.0058,
       "outputType": "status, headers, and body emitted by the registered api-admin-tickets handler chain at server/controllers/api/admin/tickets.ts:8",
       "path": "/api/admin/tickets",
       "policy": [
@@ -4031,7 +4031,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 817.0057,
+      "order": 817.0059,
       "outputType": "status, headers, and body emitted by the registered api-admin-tickets handler chain at server/controllers/api/admin/tickets.ts:14",
       "path": "/api/admin/tickets/settings",
       "policy": [
@@ -4074,7 +4074,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 818.0054,
+      "order": 818.0056,
       "outputType": "status, headers, and body emitted by the registered api-admin-terminal-locations handler chain at server/controllers/api/admin/terminalLocations.ts:13",
       "path": "/api/admin/terminal-locations",
       "policy": [
@@ -4118,7 +4118,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 818.0055,
+      "order": 818.0057,
       "outputType": "status, headers, and body emitted by the registered api-admin-terminal-locations handler chain at server/controllers/api/admin/terminalLocations.ts:22",
       "path": "/api/admin/terminal-locations/{terminalId}",
       "policy": [
@@ -4161,7 +4161,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 819.0029,
+      "order": 819.0031,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:25",
       "path": "/api/admin/features/leaderboards",
       "policy": [
@@ -4204,7 +4204,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 819.003,
+      "order": 819.0032,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:25",
       "path": "/api/admin/features/automaticLeaderboardCheckins",
       "policy": [
@@ -4247,7 +4247,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 819.0031,
+      "order": 819.0033,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:34",
       "path": "/api/admin/features/leaderboards",
       "policy": [
@@ -4290,7 +4290,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 819.0032,
+      "order": 819.0034,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:34",
       "path": "/api/admin/features/automaticLeaderboardCheckins",
       "policy": [
@@ -4334,7 +4334,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 819.0033,
+      "order": 819.0035,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:58",
       "path": "/api/admin/features/leaderboards/kill-switch",
       "policy": [
@@ -4378,7 +4378,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 819.0034,
+      "order": 819.0036,
       "outputType": "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:58",
       "path": "/api/admin/features/automaticLeaderboardCheckins/kill-switch",
       "policy": [
@@ -4422,7 +4422,7 @@
         "POST"
       ],
       "order": 821.0016,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:82",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:107",
       "path": "/api/admin/camera-detection/crop-preview",
       "policy": [
         "telemetry",
@@ -4439,7 +4439,7 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4457,17 +4457,17 @@
       ],
       "environment": "development",
       "handlerChain": [
-        "sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1"
+        "sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514"
       ],
       "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai",
       "implicitHead": true,
-      "inputType": "GET|HEAD /api/admin/camera-detection/ai; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1",
+      "inputType": "GET|HEAD /api/admin/camera-detection/ai; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514",
       "methods": [
         "GET",
         "HEAD"
       ],
       "order": 821.0017,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:110",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:135",
       "path": "/api/admin/camera-detection/ai",
       "policy": [
         "telemetry",
@@ -4484,7 +4484,7 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4504,16 +4504,16 @@
       ],
       "environment": "development",
       "handlerChain": [
-        "sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c"
+        "sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d"
       ],
       "id": "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs",
       "implicitHead": false,
-      "inputType": "POST /api/admin/camera-detection/ai/runs; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c",
+      "inputType": "POST /api/admin/camera-detection/ai/runs; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d",
       "methods": [
         "POST"
       ],
       "order": 821.0018,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:142",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:165",
       "path": "/api/admin/camera-detection/ai/runs",
       "policy": [
         "telemetry",
@@ -4530,7 +4530,7 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4540,25 +4540,28 @@
       "body": "no request body; registered handler owns path/query parsing",
       "effectEvidence": [
         "server/controllers/api/admin/cameraDetectionAi.ts",
-        "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
+        "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+        "server/lib/openaiCameraTrialPreparedDisplay.ts#prepare-review"
       ],
       "effectIds": [
+        "effect.cache.runtime-memory",
         "effect.fs.camera-diagnostics",
-        "effect.process.diagnostic-owner-probe"
+        "effect.process.diagnostic-owner-probe",
+        "effect.provider.detector-compute"
       ],
       "environment": "development",
       "handlerChain": [
-        "sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8"
+        "sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548"
       ],
       "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
       "implicitHead": true,
-      "inputType": "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8",
+      "inputType": "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548",
       "methods": [
         "GET",
         "HEAD"
       ],
       "order": 821.0019,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:148",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
       "path": "/api/admin/camera-detection/ai/runs/{runId}",
       "policy": [
         "telemetry",
@@ -4575,7 +4578,7 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4593,17 +4596,17 @@
       ],
       "environment": "development",
       "handlerChain": [
-        "sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338"
+        "sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2"
       ],
       "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid",
       "implicitHead": true,
-      "inputType": "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338",
+      "inputType": "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2",
       "methods": [
         "GET",
         "HEAD"
       ],
       "order": 821.002,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:158",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:191",
       "path": "/api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}",
       "policy": [
         "telemetry",
@@ -4620,7 +4623,7 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4639,16 +4642,16 @@
       "environment": "development",
       "handlerChain": [
         "sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735",
-        "sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8"
+        "sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf"
       ],
       "id": "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset",
       "implicitHead": false,
-      "inputType": "POST /api/admin/camera-detection/ai/reset; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735 -> sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8",
+      "inputType": "POST /api/admin/camera-detection/ai/reset; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735 -> sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf",
       "methods": [
         "POST"
       ],
       "order": 821.0021,
-      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:212",
       "path": "/api/admin/camera-detection/ai/reset",
       "policy": [
         "telemetry",
@@ -4665,7 +4668,92 @@
         "owner-admin",
         "typed-confirmation-when-declared"
       ],
-      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212",
+      "status": "inventoried-current-node-behavior",
+      "surface": "api-admin-camera-ai",
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
+    },
+    {
+      "auth": "bearer-owner-admin",
+      "body": "no request body; registered handler owns path/query parsing",
+      "effectEvidence": [
+        "server/controllers/api/admin/cameraDetectionAi.ts"
+      ],
+      "effectIds": [
+        "effect.fs.camera-diagnostics"
+      ],
+      "environment": "development",
+      "handlerChain": [
+        "sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf"
+      ],
+      "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
+      "implicitHead": true,
+      "inputType": "GET|HEAD /api/admin/camera-detection/ai/trial-reviews; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "order": 821.0022,
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:230",
+      "path": "/api/admin/camera-detection/ai/trial-reviews",
+      "policy": [
+        "telemetry",
+        "security",
+        "api-no-store",
+        "production-https",
+        "api-cors",
+        "wsf-envelope",
+        "sensitive-preflight-origin",
+        "paid-provider-origin",
+        "route-class-rate-limit",
+        "common-json-default-limit",
+        "bearer-auth",
+        "owner-admin",
+        "typed-confirmation-when-declared"
+      ],
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230",
+      "status": "inventoried-current-node-behavior",
+      "surface": "api-admin-camera-ai",
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
+    },
+    {
+      "auth": "bearer-owner-admin",
+      "body": "common application/json parser before registered handler validation",
+      "effectEvidence": [
+        "server/controllers/api/admin/cameraDetectionAi.ts"
+      ],
+      "effectIds": [
+        "effect.fs.camera-diagnostics"
+      ],
+      "environment": "development",
+      "handlerChain": [
+        "sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387"
+      ],
+      "id": "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
+      "implicitHead": false,
+      "inputType": "POST /api/admin/camera-detection/ai/trial-reviews; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387",
+      "methods": [
+        "POST"
+      ],
+      "order": 821.0023,
+      "outputType": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:237",
+      "path": "/api/admin/camera-detection/ai/trial-reviews",
+      "policy": [
+        "telemetry",
+        "security",
+        "api-no-store",
+        "production-https",
+        "api-cors",
+        "wsf-envelope",
+        "sensitive-preflight-origin",
+        "paid-provider-origin",
+        "route-class-rate-limit",
+        "common-json-default-limit",
+        "bearer-auth",
+        "owner-admin",
+        "typed-confirmation-when-declared"
+      ],
+      "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237",
       "status": "inventoried-current-node-behavior",
       "surface": "api-admin-camera-ai",
       "effectScope": "domain handler effects only; shared middleware effects are inventoried separately"
@@ -4691,7 +4779,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0071,
+      "order": 822.0073,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:250",
       "path": "/api/admin/camera-detection/camera-detection-areas.json",
       "policy": [
@@ -4735,7 +4823,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0073,
+      "order": 822.0075,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:255",
       "path": "/api/admin/camera-detection/camera-display-overrides.json",
       "policy": [
@@ -4778,7 +4866,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0075,
+      "order": 822.0077,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:262",
       "path": "/api/admin/camera-detection/save-annotations",
       "policy": [
@@ -4822,7 +4910,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0077,
+      "order": 822.0079,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:280",
       "path": "/api/admin/camera-detection/camera-benchmark.json",
       "policy": [
@@ -4866,7 +4954,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0079,
+      "order": 822.0081,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:287",
       "path": "/api/admin/camera-detection/camera-benchmark-labels.json",
       "policy": [
@@ -4911,7 +4999,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0081,
+      "order": 822.0083,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:294",
       "path": "/api/admin/camera-detection/capture-runs",
       "policy": [
@@ -4955,7 +5043,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0083,
+      "order": 822.0085,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:299",
       "path": "/api/admin/camera-detection/capture-runs",
       "policy": [
@@ -4999,7 +5087,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0085,
+      "order": 822.0087,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:318",
       "path": "/api/admin/camera-detection/capture-runs/{sessionId}/stop",
       "policy": [
@@ -5043,7 +5131,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0087,
+      "order": 822.0089,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:330",
       "path": "/api/admin/camera-detection/capture-runs/{sessionId}/import",
       "policy": [
@@ -5087,7 +5175,7 @@
       "methods": [
         "DELETE"
       ],
-      "order": 822.0089,
+      "order": 822.0091,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:345",
       "path": "/api/admin/camera-detection/capture-runs/{sessionId}",
       "policy": [
@@ -5131,7 +5219,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 822.0091,
+      "order": 822.0093,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:357",
       "path": "/api/admin/camera-detection/camera-benchmark-frame/{filename}",
       "policy": [
@@ -5174,7 +5262,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0093,
+      "order": 822.0095,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:374",
       "path": "/api/admin/camera-detection/save-benchmark-labels",
       "policy": [
@@ -5218,7 +5306,7 @@
       "methods": [
         "POST"
       ],
-      "order": 822.0095,
+      "order": 822.0097,
       "outputType": "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:398",
       "path": "/api/admin/camera-detection/detect-current-image",
       "policy": [
@@ -5261,7 +5349,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 830.0103,
+      "order": 830.0105,
       "outputType": "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:248",
       "path": "/api/ios-migration/status",
       "policy": [
@@ -5303,7 +5391,7 @@
       "methods": [
         "POST"
       ],
-      "order": 830.0104,
+      "order": 830.0106,
       "outputType": "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:249",
       "path": "/api/ios-migration/verification-email",
       "policy": [
@@ -5347,7 +5435,7 @@
       "methods": [
         "POST"
       ],
-      "order": 830.0105,
+      "order": 830.0107,
       "outputType": "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:260",
       "path": "/api/ios-migration/link",
       "policy": [
@@ -5391,7 +5479,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 850.0136,
+      "order": 850.0138,
       "outputType": "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:24",
       "path": "/api/supporter",
       "policy": [
@@ -5435,7 +5523,7 @@
       "methods": [
         "POST"
       ],
-      "order": 850.0137,
+      "order": 850.0139,
       "outputType": "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:44",
       "path": "/api/supporter/reconcile",
       "policy": [
@@ -5477,7 +5565,7 @@
       "methods": [
         "PUT"
       ],
-      "order": 850.0138,
+      "order": 850.014,
       "outputType": "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:72",
       "path": "/api/supporter/preferences",
       "policy": [
@@ -5520,7 +5608,7 @@
       "methods": [
         "POST"
       ],
-      "order": 850.0139,
+      "order": 850.0141,
       "outputType": "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:98",
       "path": "/api/supporter/management",
       "policy": [
@@ -5591,7 +5679,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1110.0065,
+      "order": 1110.0067,
       "outputType": "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
       "path": "/dev/camera-detection",
       "policy": [
@@ -5626,7 +5714,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1110.0066,
+      "order": 1110.0068,
       "outputType": "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
       "path": "/dev/camera-detection/editor",
       "policy": [
@@ -5661,7 +5749,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1110.0067,
+      "order": 1110.0069,
       "outputType": "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
       "path": "/dev/camera-detection/ai",
       "policy": [
@@ -5696,7 +5784,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1110.0068,
+      "order": 1110.007,
       "outputType": "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
       "path": "/dev/camera-detection/benchmarks",
       "policy": [
@@ -5731,7 +5819,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1110.0069,
+      "order": 1110.0071,
       "outputType": "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
       "path": "/dev/camera-detection/capture",
       "policy": [
@@ -5790,7 +5878,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1200.0176,
+      "order": 1200.0178,
       "outputType": "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
       "path": "/index.html",
       "policy": [
@@ -5827,7 +5915,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0164,
+      "order": 1210.0166,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/robots.txt",
       "policy": [
@@ -5866,7 +5954,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0165,
+      "order": 1210.0167,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/sitemap.xml",
       "policy": [
@@ -5905,7 +5993,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0166,
+      "order": 1210.0168,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/llms.txt",
       "policy": [
@@ -5944,7 +6032,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0167,
+      "order": 1210.0169,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/openapi.json",
       "policy": [
@@ -5983,7 +6071,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0168,
+      "order": 1210.017,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/.well-known/security.txt",
       "policy": [
@@ -6022,7 +6110,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0169,
+      "order": 1210.0171,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/.well-known/assetlinks.json",
       "policy": [
@@ -6086,7 +6174,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1400.0162,
+      "order": 1400.0164,
       "outputType": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:240",
       "path": "/index.html",
       "policy": [
@@ -6127,7 +6215,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1400.0163,
+      "order": 1400.0165,
       "outputType": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:250",
       "path": "/{*path}",
       "policy": [
@@ -7803,7 +7891,7 @@
       },
       {
         "path": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "sha256": "1819e8425b58174b39305a3b4534d39416a9a2a920372170c36c3b22a3fdcda9"
+        "sha256": "a1514067c8bdf3bf83940ce43847864721f7277f1c0ecf540c38fc9926d1c25c"
       },
       {
         "path": "server/controllers/api/admin/confirmation.ts",
@@ -8203,7 +8291,7 @@
       },
       {
         "path": "server/lib/openaiCameraDiagnostics.ts",
-        "sha256": "e36346cfedb70a5aed6cdd6a071dedac2d6898862b39102dff701c174071b8fd"
+        "sha256": "1dadc312d91002c9e5207fd7cc1043e32ae6e9a49e4271e46f0b5aa488752bf4"
       },
       {
         "path": "server/lib/openaiCameraDiagnosticStore.ts",
@@ -8227,7 +8315,7 @@
       },
       {
         "path": "server/lib/openaiCameraProvider.ts",
-        "sha256": "496d9773b50fd642540d00038eb21da36e322eca74b011a59e6020939ec55acc"
+        "sha256": "ae4bd21ebe1ef796de85989d1c8648989176c810e3ebb3c78e3e37d124be864d"
       },
       {
         "path": "server/lib/openaiCameraRoundEngine.ts",
@@ -8244,6 +8332,14 @@
       {
         "path": "server/lib/openaiCameraStore.ts",
         "sha256": "17c936afe6c68082c1d34ee7d29e7cdb42de1a8e1e34b1509a220af8c9e3cd87"
+      },
+      {
+        "path": "server/lib/openaiCameraTrialArchive.ts",
+        "sha256": "28a84c8a5717f2ddd4f68a063eda1d9b15996d780282c520610f898d9f433310"
+      },
+      {
+        "path": "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        "sha256": "c2f3a72b5e7f0bcd6288872bee6d00ba66bfc3176113352ca3abb5a1b2f26aec"
       },
       {
         "path": "server/lib/openaiCameraTypes.ts",
@@ -9293,7 +9389,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 67,
+        "line": 70,
         "method": "USE",
         "paths": [
           null
@@ -9307,7 +9403,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 71,
+        "line": 74,
         "method": "USE",
         "paths": [
           null
@@ -9321,7 +9417,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 82,
+        "line": 107,
         "method": "POST",
         "paths": [
           "/crop-preview"
@@ -9335,7 +9431,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 110,
+        "line": 135,
         "method": "GET",
         "paths": [
           "/ai"
@@ -9343,13 +9439,13 @@
         "receiver": "router",
         "receiverKind": "router",
         "source": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "handlerExpressionsSha256": "646699235eeecc3642953c62444bc7274f3b3c292caecba54d8d67ccd6433cf8"
+        "handlerExpressionsSha256": "134cce59559f6670e695eb16b0ae632cfdc89184ba4ac01bc1c43f9dab2e5a70"
       },
       {
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 142,
+        "line": 165,
         "method": "POST",
         "paths": [
           "/ai/runs"
@@ -9357,13 +9453,13 @@
         "receiver": "router",
         "receiverKind": "router",
         "source": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "handlerExpressionsSha256": "b4701653720f579bf0aee674814744879149fbd32e5b8c5ca909817873a9a13e"
+        "handlerExpressionsSha256": "8e10bf349a02204274acce1b967070f70e19a3b8d162e1c26793ec024201a858"
       },
       {
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 148,
+        "line": 179,
         "method": "GET",
         "paths": [
           "/ai/runs/:runId"
@@ -9371,13 +9467,13 @@
         "receiver": "router",
         "receiverKind": "router",
         "source": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "handlerExpressionsSha256": "55b40559b9e263c257f447b9dfae63825861568b14df4f9dd54d90a1d0bcc334"
+        "handlerExpressionsSha256": "18f404678702bfae0a771a03beaac10f90499aa977371979b459e29e66a8bac1"
       },
       {
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 158,
+        "line": 191,
         "method": "GET",
         "paths": [
           "/ai/runs/:runId/artifacts/:artifactId"
@@ -9385,13 +9481,13 @@
         "receiver": "router",
         "receiverKind": "router",
         "source": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "handlerExpressionsSha256": "c0dcbf57e9270e99ced8d4c8596be7b38233d0abe7ae0f72970df05a46e8f409"
+        "handlerExpressionsSha256": "e7fc2c9b8d37576f1c4f22374953eaa2fac1472c4d9f6dbbb530aba58893e3cf"
       },
       {
         "chained": false,
         "environment": "all",
         "functionName": "createCameraDetectionAiRouter",
-        "line": 179,
+        "line": 212,
         "method": "POST",
         "paths": [
           "/ai/reset"
@@ -9399,7 +9495,35 @@
         "receiver": "router",
         "receiverKind": "router",
         "source": "server/controllers/api/admin/cameraDetectionAi.ts",
-        "handlerExpressionsSha256": "aaa11085ccc88e86fc444db551025119574e7fd38a04350dee09b2d78ed006fd"
+        "handlerExpressionsSha256": "f9abc9efa1b8d6d8b19f91555066cab8218ea565edadcc129de33b13529c723b"
+      },
+      {
+        "chained": false,
+        "environment": "all",
+        "functionName": "createCameraDetectionAiRouter",
+        "line": 230,
+        "method": "GET",
+        "paths": [
+          "/ai/trial-reviews"
+        ],
+        "receiver": "router",
+        "receiverKind": "router",
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts",
+        "handlerExpressionsSha256": "d59477e307f8219aec433c8d66b734c58f25f1ba5531cc89809c4143de5751d6"
+      },
+      {
+        "chained": false,
+        "environment": "all",
+        "functionName": "createCameraDetectionAiRouter",
+        "line": 237,
+        "method": "POST",
+        "paths": [
+          "/ai/trial-reviews"
+        ],
+        "receiver": "router",
+        "receiverKind": "router",
+        "source": "server/controllers/api/admin/cameraDetectionAi.ts",
+        "handlerExpressionsSha256": "210a4ff35aed6452db770ed941d30094114a038d95431620582680ece950439a"
       },
       {
         "chained": false,
@@ -12164,22 +12288,22 @@
     "sourceSha256": "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f"
   },
   "nodeCaseReviewReceipt": {
-    "operationProjectionSha256": "ce019de133b30dfd87a17f6b358e6131ab4a838f8fa1f29885243482b2632f64",
-    "operationCount": 202,
-    "referenceCount": 231,
+    "operationProjectionSha256": "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
+    "operationCount": 204,
+    "referenceCount": 234,
     "status": "source-reviewed-not-execution"
   },
   "operationCoverageReceipt": {
-    "count": 202,
-    "sha256": "ee5c72cd7a9dc3038ffa33d3ff2a6a2f68f04ba78912581e37192dc7fc450e0a",
+    "count": 204,
+    "sha256": "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
     "source": "docs/backend-inventory/operation-coverage.json"
   },
-  "semanticHash": "82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
-  "manifestVersion": "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
+  "semanticHash": "fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
+  "manifestVersion": "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
   "operationCoverage": {
-    "coverageHash": "ee5c72cd7a9dc3038ffa33d3ff2a6a2f68f04ba78912581e37192dc7fc450e0a",
+    "coverageHash": "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
     "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-    "manifestVersion": "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
+    "manifestVersion": "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
     "operations": {
       "suggestStartingAddress": {
         "currentImplementation": {
@@ -21095,12 +21219,12 @@
           "handlerChain": [
             "sha256:382f07f74b69960a19eaab5a65da7e1634e3050bb2392623d80159c559beb0b5"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107",
           "server/controllers/api/admin/cameraDetectionAi.ts"
         ],
         "differentialFixture": {
@@ -21140,7 +21264,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:82",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:107",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21157,7 +21281,7 @@
               "owner-only camera diagnostic api",
               "accepts only the saved camera identity for crop preview"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "The crop handler rejects caller-supplied polygons and arbitrary source URLs."
           }
         ]
@@ -21165,14 +21289,14 @@
       "http.api-admin-camera-ai.get.api-admin-camera-detection-ai": {
         "currentImplementation": {
           "handlerChain": [
-            "sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1"
+            "sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135",
           "server/controllers/api/admin/cameraDetectionAi.ts",
           "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
         ],
@@ -21214,7 +21338,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:110",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:135",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21231,7 +21355,7 @@
               "owner-only camera diagnostic api",
               "returns raw owner history and an accepted immediate run"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "The history request preserves the raw owner response and passes the explicit limit to the service."
           }
         ]
@@ -21239,14 +21363,14 @@
       "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs": {
         "currentImplementation": {
           "handlerChain": [
-            "sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c"
+            "sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165",
           "server/controllers/api/admin/cameraDetectionAi.ts",
           "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
         ],
@@ -21289,7 +21413,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:142",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:165",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21306,7 +21430,7 @@
               "owner-only camera diagnostic api",
               "returns raw owner history and an accepted immediate run"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "A valid immediate-run request returns a raw 202 response containing the fixture run ID."
           }
         ]
@@ -21314,24 +21438,27 @@
       "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid": {
         "currentImplementation": {
           "handlerChain": [
-            "sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8"
+            "sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
           "server/controllers/api/admin/cameraDetectionAi.ts",
-          "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
+          "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+          "server/lib/openaiCameraTrialPreparedDisplay.ts#prepare-review"
         ],
         "differentialFixture": {
           "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_runs_runid.json",
           "status": "planned-not-implemented"
         },
         "effectIds": [
+          "effect.cache.runtime-memory",
           "effect.fs.camera-diagnostics",
-          "effect.process.diagnostic-owner-probe"
+          "effect.process.diagnostic-owner-probe",
+          "effect.provider.detector-compute"
         ],
         "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
         "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
@@ -21363,7 +21490,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:148",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21380,22 +21507,31 @@
               "owner-only camera diagnostic api",
               "returns only an owner run detail and its safe missing-run error"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "A non-owner cannot read the run; the authorized response is raw no-store data and a known missing run returns a bounded 404."
+          },
+          {
+            "file": "tests/server/openai-camera-trial-archive.test.ts",
+            "titles": [
+              "completed camera trial archive",
+              "delivers and caches only a digest-bound clean prepared display"
+            ],
+            "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+            "behavior": "The archived run emits a no-store clean display only after replay verifies the retained frame digests, and bound previews are reused in memory."
           }
         ]
       },
       "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid": {
         "currentImplementation": {
           "handlerChain": [
-            "sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338"
+            "sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191",
           "server/controllers/api/admin/cameraDetectionAi.ts",
           "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
         ],
@@ -21437,7 +21573,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:158",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:191",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21454,7 +21590,7 @@
               "owner-only camera diagnostic api",
               "serves manifest artifacts as authenticated no-store non-sniffable bytes"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "The owner gets exact text bytes as a no-store, no-sniff attachment rather than executable HTML."
           }
         ]
@@ -21463,14 +21599,14 @@
         "currentImplementation": {
           "handlerChain": [
             "sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735",
-            "sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8"
+            "sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf"
           ],
-          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179"
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212"
         },
         "currentOwner": "ferry-fyi-node-backend",
         "currentStatus": "current-node-source-inventoried",
         "currentTsEvidence": [
-          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@179",
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212",
           "server/controllers/api/admin/cameraDetectionAi.ts",
           "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)"
         ],
@@ -21511,7 +21647,7 @@
         },
         "kind": "http",
         "outputDescriptor": {
-          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:212",
           "surface": "api-admin-camera-ai"
         },
         "plannedRustTest": {
@@ -21528,8 +21664,151 @@
               "owner-only camera diagnostic api",
               "requires a typed reset phrase tied to local diagnostic history"
             ],
-            "sourceSha256": "804a4ff98ddb3f0796ea7276b4fc8c07434d533f87fa4b006aa697f685f0d362",
+            "sourceSha256": "7b7020721e571d6ae006f63c036b692810f69f17682e064598e1fcbd42a590b8",
             "behavior": "The route refuses reset without confirmation and invokes it once with the exact local-history target."
+          }
+        ]
+      },
+      "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews": {
+        "currentImplementation": {
+          "handlerChain": [
+            "sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf"
+          ],
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230"
+        },
+        "currentOwner": "ferry-fyi-node-backend",
+        "currentStatus": "current-node-source-inventoried",
+        "currentTsEvidence": [
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230",
+          "server/controllers/api/admin/cameraDetectionAi.ts"
+        ],
+        "differentialFixture": {
+          "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_trial_reviews.json",
+          "status": "planned-not-implemented"
+        },
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+        "id": "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
+        "inputDescriptor": {
+          "auth": "bearer-owner-admin",
+          "bodyParser": "no request body; registered handler owns path/query parsing",
+          "effectiveMethods": [
+            "GET",
+            "HEAD"
+          ],
+          "environment": "development",
+          "implicitHead": true,
+          "path": "/api/admin/camera-detection/ai/trial-reviews",
+          "policy": [
+            "telemetry",
+            "security",
+            "api-no-store",
+            "production-https",
+            "api-cors",
+            "wsf-envelope",
+            "sensitive-preflight-origin",
+            "paid-provider-origin",
+            "route-class-rate-limit",
+            "common-json-default-limit",
+            "bearer-auth",
+            "owner-admin",
+            "typed-confirmation-when-declared"
+          ]
+        },
+        "kind": "http",
+        "outputDescriptor": {
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:230",
+          "surface": "api-admin-camera-ai"
+        },
+        "plannedRustTest": {
+          "path": "rust/backend/tests/http/http_api_admin_camera_ai_get_api_admin_camera_detection_ai_trial_reviews_parity.rs",
+          "status": "planned-not-implemented"
+        },
+        "slice": "api_admin_camera_ai",
+        "targetOwner": "ferry-fyi-rust-backend",
+        "targetRustImplementationPath": "rust/backend/src/http/api_admin_camera_ai.rs",
+        "currentNodeCases": [
+          {
+            "file": "tests/server/openai-camera-trial-archive.test.ts",
+            "titles": [
+              "completed camera trial archive",
+              "serves and persists complete trial reviews on the private API"
+            ],
+            "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+            "behavior": "The owner-mounted route returns previously saved human-only trial labels in a raw no-store response."
+          }
+        ]
+      },
+      "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews": {
+        "currentImplementation": {
+          "handlerChain": [
+            "sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387"
+          ],
+          "source": "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237"
+        },
+        "currentOwner": "ferry-fyi-node-backend",
+        "currentStatus": "current-node-source-inventoried",
+        "currentTsEvidence": [
+          "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237",
+          "server/controllers/api/admin/cameraDetectionAi.ts"
+        ],
+        "differentialFixture": {
+          "path": "tests/fixtures/backend-operations/differential/http_api_admin_camera_ai_post_api_admin_camera_detection_ai_trial_reviews.json",
+          "status": "planned-not-implemented"
+        },
+        "effectIds": [
+          "effect.fs.camera-diagnostics"
+        ],
+        "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+        "id": "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
+        "inputDescriptor": {
+          "auth": "bearer-owner-admin",
+          "bodyParser": "common application/json parser before registered handler validation",
+          "effectiveMethods": [
+            "POST"
+          ],
+          "environment": "development",
+          "implicitHead": false,
+          "path": "/api/admin/camera-detection/ai/trial-reviews",
+          "policy": [
+            "telemetry",
+            "security",
+            "api-no-store",
+            "production-https",
+            "api-cors",
+            "wsf-envelope",
+            "sensitive-preflight-origin",
+            "paid-provider-origin",
+            "route-class-rate-limit",
+            "common-json-default-limit",
+            "bearer-auth",
+            "owner-admin",
+            "typed-confirmation-when-declared"
+          ]
+        },
+        "kind": "http",
+        "outputDescriptor": {
+          "boundary": "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:237",
+          "surface": "api-admin-camera-ai"
+        },
+        "plannedRustTest": {
+          "path": "rust/backend/tests/http/http_api_admin_camera_ai_post_api_admin_camera_detection_ai_trial_reviews_parity.rs",
+          "status": "planned-not-implemented"
+        },
+        "slice": "api_admin_camera_ai",
+        "targetOwner": "ferry-fyi-rust-backend",
+        "targetRustImplementationPath": "rust/backend/src/http/api_admin_camera_ai.rs",
+        "currentNodeCases": [
+          {
+            "file": "tests/server/openai-camera-trial-archive.test.ts",
+            "titles": [
+              "completed camera trial archive",
+              "serves and persists complete trial reviews on the private API"
+            ],
+            "sourceSha256": "6bb87b635ea803123ceb30e92510650f2d36a62b7fc73860c9993ca4bd81f136",
+            "behavior": "The owner-mounted route rejects an incomplete review, then persists the complete exact-frame labels and returns their canonical receipt."
           }
         ]
       },

@@ -755,6 +755,75 @@ describe("OpenAI camera provider tracing", () => {
     );
   });
 
+  // retain only safe documented usage counters in successful evidence
+  it("retains safe usage counters without exposing unknown token fields", async () => {
+    const apiKey = "synthetic-dedicated-camera-key";
+    const payload = {
+      ...completedPayload({ images: VALID_RESULTS }),
+      model: "synthetic-camera-model",
+      service_tier: "default",
+      usage: {
+        input_tokens: 101,
+        input_tokens_details: {
+          cached_tokens: 11,
+          cache_write_tokens: 7,
+          cache_write_tokens_details: {
+            ttl_30m_tokens: 5,
+            ttl_12h_tokens: 2,
+            unknown_tokens: apiKey,
+          },
+          other_tokens: apiKey,
+        },
+        output_tokens: 17,
+        output_tokens_details: {
+          reasoning_tokens: 3,
+          provider_tokens: apiKey,
+        },
+        total_tokens: 118,
+        unknown_tokens: apiKey,
+      },
+      privateApiKey: apiKey,
+      [`provider-${apiKey}`]: "safe fixture value",
+    };
+    const response = new Response(JSON.stringify(payload), { status: 200 });
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
+    let evidence = "";
+
+    const result = await provider(fetchImpl).classify(IMAGES, undefined, {
+      beforeRequest: () => Promise.resolve(),
+      // retain only sanitized inert evidence
+      onResponse: (value) => {
+        evidence = value;
+        return Promise.resolve();
+      },
+    });
+
+    expect(result).toEqual(VALID_RESULTS);
+    expect(evidence).not.toContain(apiKey);
+    const retained = JSON.parse(evidence) as Record<string, unknown>;
+    expect(retained.model).toBe("synthetic-camera-model");
+    expect(retained.service_tier).toBe("default");
+    expect(retained.usage).toEqual({
+      input_tokens: 101,
+      output_tokens: 17,
+      total_tokens: 118,
+      input_tokens_details: {
+        cached_tokens: 11,
+        cache_write_tokens: 7,
+        cache_write_tokens_details: {
+          ttl_30m_tokens: 5,
+          ttl_12h_tokens: 2,
+        },
+      },
+      output_tokens_details: { reasoning_tokens: 3 },
+    });
+    expect(retained.privateApiKey).toBe("[redacted]");
+    expect(retained).toHaveProperty(
+      "provider-[redacted]",
+      "safe fixture value"
+    );
+  });
+
   // redact nested credential fields and configured key values from evidence
   it("sanitizes non-success response evidence without leaking secrets", async () => {
     const apiKey = "synthetic-dedicated-camera-key";
@@ -764,6 +833,25 @@ describe("OpenAI camera provider tracing", () => {
           authorization: `Bearer ${apiKey}`,
           token: "provider-token",
           message: `failed for ${apiKey}`,
+        },
+        usage: {
+          input_tokens: -1,
+          input_tokens_details: {
+            cached_tokens: apiKey,
+            cache_write_tokens: "provider-token",
+            cache_write_tokens_details: {
+              ttl_30m_tokens: { token: apiKey },
+              ttl_12h_tokens: 1.5,
+              unknown_tokens: apiKey,
+            },
+          },
+          output_tokens: 1.5,
+          output_tokens_details: {
+            reasoning_tokens: { secret: apiKey },
+            unknown_tokens: apiKey,
+          },
+          total_tokens: Number.MAX_SAFE_INTEGER + 1,
+          unknown_tokens: apiKey,
         },
       }),
       { status: 500 }
@@ -787,6 +875,20 @@ describe("OpenAI camera provider tracing", () => {
     expect(evidence).not.toContain(apiKey);
     expect(evidence).not.toContain("provider-token");
     expect(evidence).toContain("[redacted]");
+    expect((JSON.parse(evidence) as Record<string, unknown>).usage).toEqual({
+      input_tokens: "[redacted]",
+      output_tokens: "[redacted]",
+      total_tokens: "[redacted]",
+      input_tokens_details: {
+        cached_tokens: "[redacted]",
+        cache_write_tokens: "[redacted]",
+        cache_write_tokens_details: {
+          ttl_30m_tokens: "[redacted]",
+          ttl_12h_tokens: "[redacted]",
+        },
+      },
+      output_tokens_details: { reasoning_tokens: "[redacted]" },
+    });
     expect(complete).toBe(true);
   });
 });

@@ -40,6 +40,8 @@ const CONFIRMATION_TARGET: &str = "camera-ai-history:local";
 pub enum CameraAiMutationRequest {
     CropPreview(AdminTypedConfirmationBody),
     StartRun,
+    StartCamera(String),
+    InvalidStartRun,
     Reset(AdminTypedConfirmationBody),
 }
 
@@ -70,6 +72,12 @@ pub trait CameraAiMutationEffects: OwnerIdentityEffects + AdminConfirmationCompa
 
     /// Await the tracked, durable start acknowledgement before returning its new run ID.
     fn start_run(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send;
+
+    /// start one saved camera when the installed runtime supports scoped diagnostics.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect;
 
     /// Abort and fence the current run, resetting only diagnostic history.
     fn reset(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send;
@@ -211,8 +219,47 @@ pub async fn mutate_camera_ai_route<E: CameraAiMutationEffects>(
             }),
             Err(error) => service_error(error, hit.headers),
         },
+        CameraAiMutationRequest::StartCamera(camera_id) => {
+            match effects.start_camera_run(&camera_id).await {
+                Ok(run_id) => raw_json(202, hit.headers, |writer| {
+                    writer.object(|object| object.string("runId", &run_id))
+                }),
+                Err(error) => service_error(error, hit.headers),
+            }
+        }
+        CameraAiMutationRequest::InvalidStartRun => raw_error(
+            422,
+            "Expected an optional saved numeric camera ID only",
+            hit.headers,
+        ),
         CameraAiMutationRequest::Reset(_) => unreachable!("reset selected above"),
     }
+}
+
+/// decode only the compatible empty start body or one bounded numeric camera selector.
+pub fn decode_camera_ai_start_body(body: AdminTypedConfirmationBody) -> CameraAiMutationRequest {
+    let AdminTypedConfirmationBody::Object(entries) = body else {
+        return CameraAiMutationRequest::InvalidStartRun;
+    };
+    // preserve the historical empty object as the full-inventory diagnostic
+    if entries.is_empty() {
+        return CameraAiMutationRequest::StartRun;
+    }
+    let [(key, AdminConfirmationJsonValue::String(camera_id))] = entries.as_slice() else {
+        return CameraAiMutationRequest::InvalidStartRun;
+    };
+    // accept only the shared bounded decimal camera identity contract
+    if key != "cameraId" || !valid_camera_id(camera_id) {
+        return CameraAiMutationRequest::InvalidStartRun;
+    }
+    CameraAiMutationRequest::StartCamera(camera_id.clone())
+}
+
+/// match the saved camera identifier grammar before any service effect can run.
+fn valid_camera_id(camera_id: &str) -> bool {
+    !camera_id.is_empty()
+        && camera_id.len() <= 16
+        && camera_id.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// Accept only the saved-camera ID object admitted by the TypeScript controller.

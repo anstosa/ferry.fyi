@@ -17,7 +17,7 @@ use crate::{
         application_owner::{
             OwnerAuthorizer, OwnerIdentityEffects, OwnerRouteDecision, authorize_owner,
         },
-        camera_diagnostic_rate::CameraDiagnosticRatePath,
+        camera_diagnostic_rate::{CameraDiagnosticRateAdmission, CameraDiagnosticRatePath},
         rate_limit::Draft8Headers,
     },
 };
@@ -106,6 +106,8 @@ pub enum CameraAiReadBody {
     Status(OpenaiDiagnosticStatus),
     Run(OpenaiDiagnosticRun),
     Artifact(Vec<u8>),
+    /// Already encoded human review metadata contains no provider result.
+    TrialReview(Vec<u8>),
     Error(String),
     OwnerError {
         error: &'static str,
@@ -141,32 +143,15 @@ pub async fn handle_owner_camera_ai_read<E: CameraAiReadEffects>(
     authorizer: &OwnerAuthorizer,
     user: &AuthorizedUser<'_>,
     request: CameraAiReadRequest<'_>,
-    mut wsf_status: impl FnMut() -> WsfStatus,
+    wsf_status: impl FnMut() -> WsfStatus,
     effects: &E,
     rate: CameraDiagnosticReadRate<'_>,
 ) -> CameraAiReadResponse {
-    // the parent owner middleware runs before every child route parser or service
-    if let OwnerRouteDecision::Respond(error) = authorize_owner(authorizer, user, effects).await {
-        let message = match error.status {
-            403 => "Administrator access required",
-            503 => "Administrator identity verification unavailable",
-            _ => "internal_error",
-        };
-        return owner_error(error.status, message, wsf_status());
-    }
-    // the first owner child router accounts before parsing or service access
-    let admission = rate.limits.admit(
-        CameraDiagnosticRatePath::OwnerAi,
-        rate.partition,
-        rate.now_ms,
-        rate.partition_digest,
-    );
-    // a refused first router never parses or reaches diagnostic storage
-    if !admission.admitted {
-        let mut response = json_error(429, "Rate limit exceeded");
-        response.metadata.rate_headers = admission.headers;
-        return response;
-    }
+    // refuse or limit requests before parsing the route or touching evidence
+    let admission = match admit_owner_ai(authorizer, user, wsf_status, effects, rate).await {
+        Ok(admission) => admission,
+        Err(response) => return response,
+    };
     let mut response = match request {
         CameraAiReadRequest::Status { query } => {
             // validation errors still retain the already-emitted limiter headers
@@ -193,6 +178,65 @@ pub async fn handle_owner_camera_ai_read<E: CameraAiReadEffects>(
     };
     response.metadata.rate_headers = admission.headers;
     response
+}
+
+/// Admit a private review operation before opening immutable evidence or saved labels.
+pub async fn handle_owner_camera_trial_review<E, F>(
+    _environment: DevelopmentCameraDiagnostics,
+    authorizer: &OwnerAuthorizer,
+    user: &AuthorizedUser<'_>,
+    wsf_status: impl FnMut() -> WsfStatus,
+    effects: &E,
+    rate: CameraDiagnosticReadRate<'_>,
+    operation: impl FnOnce() -> F,
+) -> CameraAiReadResponse
+where
+    E: OwnerIdentityEffects,
+    F: Future<Output = Result<Vec<u8>, CameraAiExpectedFailure<'static>>>,
+{
+    // rejected owners and exhausted partitions never reach the storage effect
+    let admission = match admit_owner_ai(authorizer, user, wsf_status, effects, rate).await {
+        Ok(admission) => admission,
+        Err(response) => return response,
+    };
+    let mut response = match operation().await {
+        Ok(bytes) => json_success(CameraAiReadBody::TrialReview(bytes)),
+        Err(error) => json_error(error.status, error.message),
+    };
+    response.metadata.rate_headers = admission.headers;
+    response
+}
+
+/// Preserve the common owner gate and AI limiter for every private evidence operation.
+async fn admit_owner_ai<E: OwnerIdentityEffects>(
+    authorizer: &OwnerAuthorizer,
+    user: &AuthorizedUser<'_>,
+    mut wsf_status: impl FnMut() -> WsfStatus,
+    effects: &E,
+    rate: CameraDiagnosticReadRate<'_>,
+) -> Result<CameraDiagnosticRateAdmission, CameraAiReadResponse> {
+    // the parent owner middleware precedes each child route service
+    if let OwnerRouteDecision::Respond(error) = authorize_owner(authorizer, user, effects).await {
+        let message = match error.status {
+            403 => "Administrator access required",
+            503 => "Administrator identity verification unavailable",
+            _ => "internal_error",
+        };
+        return Err(owner_error(error.status, message, wsf_status()));
+    }
+    let admission = rate.limits.admit(
+        CameraDiagnosticRatePath::OwnerAi,
+        rate.partition,
+        rate.now_ms,
+        rate.partition_digest,
+    );
+    // a refused first router never parses or reaches diagnostic storage
+    if !admission.admitted {
+        let mut response = json_error(429, "Rate limit exceeded");
+        response.metadata.rate_headers = admission.headers;
+        return Err(response);
+    }
+    Ok(admission)
 }
 
 /// reproduce the route's strict scalar cursor and one-through-fifty limit checks

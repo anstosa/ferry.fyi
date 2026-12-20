@@ -1,0 +1,32 @@
+# expose a completed trial archive without granting writes to its evidence
+services:
+  detector:
+    # the replay-enabled processor is private to the host and compose network
+    ports: !override
+      - "127.0.0.1:${DETECTOR_PORT:-8001}:8000"
+    environment:
+      ENABLE_CAMERA_PREPARE_REVIEW: "1"
+    # reuse installed libraries while keeping the review-only kernel source read-only
+    volumes:
+      - type: bind
+        source: ./detector-runtime/app
+        target: /app/app
+        read_only: true
+        bind:
+          create_host_path: false
+  server:
+    environment:
+      FERRY_LOCAL_CAMERA_AI_TRIAL_DIR: /camera-trial
+    volumes:
+      - type: bind
+        source: ${FERRY_LOCAL_CAMERA_AI_TRIAL_HOST_DIR:?Set the absolute path of the completed camera trial}
+        target: /camera-trial
+        read_only: true
+        bind:
+          create_host_path: false
+      # retain only the bounded human review sidecars in a writable subdirectory
+      - type: bind
+        source: ${FERRY_LOCAL_CAMERA_AI_TRIAL_HOST_DIR:?Set the absolute path of the completed camera trial}/human-reviews
+        target: /camera-trial/human-reviews
+        bind:
+          create_host_path: false

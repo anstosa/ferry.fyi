@@ -10,8 +10,9 @@ import {runInNewContext} from "node:vm";
 const DEFAULT_INPUT="shared/contracts/backendOperations.ts";
 const V2_SHA="4f6c57bbad28dc6e64804203bfca82ab9916398cffe44890b4e644dcf2b1ec19";
 const V4_SHA="4ebc43ec60beaaee11dcee82a84ac0c318d3b7568cc0e3cf4fc701021a459c84";
-const CURRENT_SHA="132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591";
-const CURRENT_MANIFEST="p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680";
+// pin the current operation source without changing boot selectors or job rows
+const CURRENT_SHA="05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5";
+const CURRENT_MANIFEST="p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
 const FILES={main:"server/server.ts",dev:"server/development.ts",runtime:"server/lib/serverRuntime.ts",camera:"server/lib/openaiCameraSchedule.ts"};
 const PINS={
   [FILES.main]:"2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",

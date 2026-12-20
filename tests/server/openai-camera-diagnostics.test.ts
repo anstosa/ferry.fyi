@@ -12,7 +12,10 @@ vi.mock("../../server/models/Schedule", () => ({
   Schedule: { getAll: () => ({}) },
 }));
 
-import { getOpenaiCameraConfiguration } from "../../server/lib/openaiCameraConfiguration";
+import {
+  getOpenaiCameraConfiguration,
+  getOpenaiCameraInferenceKey,
+} from "../../server/lib/openaiCameraConfiguration";
 import {
   createOpenaiCameraCropPreview,
   OpenaiCameraDiagnosticsService,
@@ -22,6 +25,7 @@ import {
   DiagnosticStoreError,
   OpenaiCameraDiagnosticStore,
 } from "../../server/lib/openaiCameraDiagnosticStore";
+import { buildOpenaiCameraDefinitions } from "../../server/lib/openaiCameraPlanning";
 import { OpenaiCameraProvider } from "../../server/lib/openaiCameraProvider";
 import { BackgroundRegistry } from "../../server/lib/serverLifecycle";
 
@@ -167,8 +171,7 @@ describe("isolated camera diagnostics composition", () => {
   });
 
   // build a fresh bounded source frame for each acquisition
-  const frame = () => {
-    const cameraId = config.cameraIds[0];
+  const frame = (cameraId = config.cameraIds[0]) => {
     const camera = config.cameras[cameraId];
     return {
       source: { bytes: png, contentType: "image/png" as const },
@@ -189,8 +192,7 @@ describe("isolated camera diagnostics composition", () => {
   };
 
   // return strict results without any provider network traffic
-  const results = () => {
-    const cameraId = config.cameraIds[0];
+  const results = (cameraId = config.cameraIds[0]) => {
     return [
       {
         cameraId,
@@ -282,6 +284,128 @@ describe("isolated camera diagnostics composition", () => {
     await reopened.initialize();
     expect((await reopened.listRuns()).runs).toHaveLength(2);
     await reopened.close();
+  });
+
+  // keep a selected run on the production digest and reuse path
+  it("runs only one selected reviewed camera and reuses its unchanged full-run image", async () => {
+    const selectedId = "999999";
+    config.cameraIds.push(selectedId);
+    config.reviewedCameraIds.push(selectedId);
+    config.cameras[selectedId] = {
+      ...structuredClone(config.cameras[config.cameraIds[0]]),
+      displayName: "Selected fixture camera",
+      reviewed: true,
+      detectionEnabled: true,
+    };
+    await writeFile(annotationFile, JSON.stringify(config));
+    const prepare = vi
+      .fn()
+      .mockImplementation((definition) =>
+        Promise.resolve(frame(definition.cameraId))
+      );
+    const classify = vi
+      .fn()
+      .mockImplementation((images) =>
+        Promise.resolve(images.flatMap(({ cameraId }) => results(cameraId)))
+      );
+    service = new OpenaiCameraDiagnosticsService({
+      store,
+      background,
+      annotationFile,
+      getDepartures: () => [],
+      createImageClient: () => ({ prepare }),
+      createProvider: () => ({ classify }),
+    });
+
+    const first = await completed((await service.start()).runId);
+    expect(first.status).toBe("completed");
+    expect(first.images.map((image) => image.cameraId).sort()).toEqual(
+      [...config.cameraIds].sort()
+    );
+    expect(first.images).toHaveLength(2);
+    expect(prepare).toHaveBeenCalledTimes(2);
+    const firstState = JSON.parse(first.stateJson!);
+    expect(firstState.cameras[selectedId].inferenceKey).toBe(
+      getOpenaiCameraInferenceKey(
+        "fixture-model-never-live",
+        "auto",
+        buildOpenaiCameraDefinitions(config)
+      )
+    );
+
+    const second = await completed(
+      (await service.start({ cameraId: selectedId })).runId
+    );
+    // ignore retained state rows that this selected run never refreshed
+    const processed = second.images.filter(
+      (image) => image.disposition !== "skipped"
+    );
+    expect(processed.map((image) => image.cameraId)).toEqual([selectedId]);
+    expect(processed[0].disposition).toBe("reused");
+    expect(second.attempts).toHaveLength(0);
+    expect(prepare).toHaveBeenCalledTimes(3);
+    expect(prepare.mock.calls[2][0].cameraId).toBe(selectedId);
+    expect(classify).toHaveBeenCalledOnce();
+  });
+
+  // reject invalid saved selections before claims, preparation or provider setup
+  it("rejects malformed, unknown, unreviewed and polygonless selections before spend", async () => {
+    const selectedId = "999998";
+    const sourceCamera = structuredClone(config.cameras[config.cameraIds[0]]);
+    const unreviewedConfig: CameraDetectionAreasConfig = {
+      ...structuredClone(config),
+      cameraIds: [...config.cameraIds, selectedId],
+      cameras: {
+        ...structuredClone(config.cameras),
+        [selectedId]: { ...sourceCamera, reviewed: false },
+      },
+    };
+    const polygonlessConfig: CameraDetectionAreasConfig = {
+      ...structuredClone(unreviewedConfig),
+      reviewedCameraIds: [...unreviewedConfig.reviewedCameraIds, selectedId],
+      cameras: {
+        ...structuredClone(unreviewedConfig.cameras),
+        [selectedId]: {
+          ...structuredClone(unreviewedConfig.cameras[selectedId]),
+          reviewed: true,
+          allowedAreas: [],
+        },
+      },
+    };
+    const prepare = vi.fn();
+    const imageClient = vi.fn(() => ({ prepare }));
+    const provider = vi.fn(() => ({ classify: vi.fn() }));
+    const beginRun = vi.spyOn(store, "beginRun");
+    service = new OpenaiCameraDiagnosticsService({
+      store,
+      background,
+      annotationFile,
+      createImageClient: imageClient,
+      createProvider: provider,
+    });
+
+    await expect(
+      service.start({ cameraId: "not-numeric" })
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(service.start({ cameraId: "999998" })).rejects.toMatchObject({
+      status: 422,
+    });
+
+    await writeFile(annotationFile, JSON.stringify(unreviewedConfig));
+    await expect(service.start({ cameraId: selectedId })).rejects.toMatchObject(
+      { status: 422 }
+    );
+
+    await writeFile(annotationFile, JSON.stringify(polygonlessConfig));
+    await expect(service.start({ cameraId: selectedId })).rejects.toMatchObject(
+      { status: 422 }
+    );
+
+    expect(beginRun).not.toHaveBeenCalled();
+    expect(imageClient).not.toHaveBeenCalled();
+    expect(provider).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+    expect((await service.status()).runs).toEqual([]);
   });
 
   // invalid configuration must fail before a claim or provider construction

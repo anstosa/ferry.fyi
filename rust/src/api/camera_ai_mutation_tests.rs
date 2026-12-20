@@ -164,6 +164,15 @@ impl CameraAiMutationEffects for Effects {
         ready(Ok("run-fixture".into()))
     }
 
+    /// return one acknowledged camera-scoped inert run.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        self.trace.lock().unwrap().push("start-camera");
+        ready(Ok(format!("run-{camera_id}")))
+    }
+
     /// Return one inert generation after the confirmation boundary.
     fn reset(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send {
         self.trace.lock().unwrap().push("reset");
@@ -186,6 +195,36 @@ fn confirmation() -> AdminTypedConfirmationBody {
             text("CONFIRM reset-camera-ai-history camera-ai-history:local"),
         ),
     ])
+}
+
+// the start decoder accepts only compatibility empty bodies or one bounded numeric selector.
+#[test]
+fn start_body_decoder_rejects_caller_owned_fields_and_malformed_ids() {
+    assert!(matches!(
+        decode_camera_ai_start_body(AdminTypedConfirmationBody::Object(Vec::new())),
+        CameraAiMutationRequest::StartRun
+    ));
+    let selected = decode_camera_ai_start_body(AdminTypedConfirmationBody::Object(vec![(
+        "cameraId".into(),
+        text("9048"),
+    )]));
+    assert!(matches!(
+        selected,
+        CameraAiMutationRequest::StartCamera(camera_id) if camera_id == "9048"
+    ));
+    let extra = decode_camera_ai_start_body(AdminTypedConfirmationBody::Object(vec![
+        ("cameraId".into(), text("9048")),
+        ("imageUrl".into(), text("https://example.invalid/frame.jpg")),
+    ]));
+    assert!(matches!(extra, CameraAiMutationRequest::InvalidStartRun));
+    let malformed = decode_camera_ai_start_body(AdminTypedConfirmationBody::Object(vec![(
+        "cameraId".into(),
+        text("camera-9048"),
+    )]));
+    assert!(matches!(
+        malformed,
+        CameraAiMutationRequest::InvalidStartRun
+    ));
 }
 
 /// Execute the route with normal in-memory request and service effects.
@@ -252,6 +291,37 @@ fn start_returns_only_acknowledged_run_id() {
     assert_eq!(response.status, 202);
     assert_eq!(response.representation(), b"{\"runId\":\"run-fixture\"}\n");
     assert_eq!(*effects.trace.lock().unwrap(), ["owner", "start"]);
+}
+
+// a selected camera reaches only the dedicated scoped effect after owner admission.
+#[test]
+fn selected_start_returns_only_its_acknowledged_run_id() {
+    let effects = Effects::new(true);
+    let response = run(
+        CameraAiMutationRequest::StartCamera("9048".into()),
+        &effects,
+        &CameraDiagnosticRateLimits::default(),
+    );
+    assert_eq!(response.status, 202);
+    assert_eq!(response.representation(), b"{\"runId\":\"run-9048\"}\n");
+    assert_eq!(*effects.trace.lock().unwrap(), ["owner", "start-camera"]);
+}
+
+// a malformed selector is refused after auth and rate admission without service effects.
+#[test]
+fn invalid_selected_start_never_invokes_service() {
+    let effects = Effects::new(true);
+    let response = run(
+        CameraAiMutationRequest::InvalidStartRun,
+        &effects,
+        &CameraDiagnosticRateLimits::default(),
+    );
+    assert_eq!(response.status, 422);
+    assert_eq!(
+        response.representation(),
+        b"{\"error\":\"Expected an optional saved numeric camera ID only\"}\n"
+    );
+    assert_eq!(*effects.trace.lock().unwrap(), ["owner"]);
 }
 
 // The existing confirmation middleware remains before the reset service.
@@ -363,6 +433,11 @@ fn emits_camera_ai_mutation_wire() {
             CameraAiMutationRequest::CropPreview(AdminTypedConfirmationBody::Other),
         ),
         ("start", CameraAiMutationRequest::StartRun),
+        (
+            "selected-start",
+            CameraAiMutationRequest::StartCamera("9048".into()),
+        ),
+        ("invalid-start", CameraAiMutationRequest::InvalidStartRun),
         ("reset", CameraAiMutationRequest::Reset(confirmation())),
         (
             "invalid-reset",

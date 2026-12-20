@@ -41,6 +41,7 @@ const requiresInteractiveAuthorization = (error: unknown): boolean => {
 
 // injectable browser authorization inputs
 interface Props {
+  baseUrl?: string;
   environment?: string;
   framed?: boolean;
   navigate?: (path: string) => void;
@@ -77,6 +78,7 @@ const completeDebuggerAuthorization = ({
 
 // refresh debugger authorization inside the authenticated app
 export const CameraDetectionDebuggerAuthorization = ({
+  baseUrl = process.env.BASE_URL,
   environment = process.env.NODE_ENV,
   framed = isWindowFramed(),
   navigate = replaceLocation,
@@ -174,9 +176,9 @@ export const CameraDetectionDebuggerAuthorization = ({
       search,
       recoveryStorage.getItem(CAMERA_DETECTION_DEBUGGER_RECOVERY_KEY)
     );
-    // development recovery guard
+    // admit the hosted development build without opening production origins
     if (
-      environment !== "development" ||
+      (environment !== "development" && baseUrl !== "https://dev.ferry.fyi") ||
       !authorization ||
       isLoading ||
       authorizationStarted.current
@@ -265,6 +267,7 @@ export const CameraDetectionDebuggerAuthorization = ({
       showAuthorizationFailure();
     });
   }, [
+    baseUrl,
     environment,
     framed,
     getAccessTokenSilently,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import os
@@ -9,10 +10,16 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Protocol
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from PIL import Image, ImageDraw, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 
-from app.camera_preprocessing import CameraPreparationError, prepare_camera_request
+from app.camera_preprocessing import (
+    MAX_IMAGE_BYTES,
+    CameraPreparationError,
+    prepare_camera_request,
+    prepare_camera_review,
+)
 
 
 # detection box shape
@@ -298,6 +305,8 @@ def get_provider() -> DetectorProvider:
 # app factory
 def create_app(provider: DetectorProvider | None = None) -> FastAPI:
     app = FastAPI(title="ferry.fyi detector runtime", version="0.1.0")
+    review_enabled = os.getenv("ENABLE_CAMERA_PREPARE_REVIEW") == "1"
+    review_slots = asyncio.Semaphore(2)
 
     # provider resolver
     def resolve_provider() -> DetectorProvider:
@@ -368,6 +377,41 @@ def create_app(provider: DetectorProvider | None = None) -> FastAPI:
             raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
         return prepared.as_dict()
+
+    # admit replay only on an explicitly enabled private development processor
+    if review_enabled:
+        # reconstruct the archived frame without opening an inference provider
+        @app.post("/prepare-review", include_in_schema=False)
+        async def prepare_review(request: Request, response: Response) -> dict:
+            # match the gateway fanout without queuing excess review images
+            if review_slots.locked():
+                raise HTTPException(status_code=429, detail="prepared review is busy")
+            async with review_slots:
+                image_bytes = bytearray()
+                # bound bytes before collecting the complete request
+                async for part in request.stream():
+                    # reject oversized chunks before allocating space for them
+                    if len(image_bytes) + len(part) > MAX_IMAGE_BYTES:
+                        raise HTTPException(
+                            status_code=413,
+                            detail="request image exceeds the 10 MiB limit",
+                        )
+                    image_bytes.extend(part)
+                # keep pixel work off the serving event loop
+                try:
+                    result = await run_in_threadpool(
+                        prepare_camera_review,
+                        bytes(image_bytes),
+                        request.headers.get("X-Detection-Areas"),
+                        request.headers.get("X-Camera-Id"),
+                        request.headers.get("X-Prepared-Sha256"),
+                    )
+                except CameraPreparationError as error:
+                    raise HTTPException(
+                        status_code=error.status_code, detail=error.detail
+                    ) from error
+            response.headers["Cache-Control"] = "no-store"
+            return result
 
     return app
 

@@ -98,7 +98,7 @@ def check() -> None:
         oracle = API / "camera_ai_mutation_node_fixture.cjs"
         expected = run(NODE, oracle).splitlines()
         # reject missing or nondeterministic observations
-        if len(expected) != 5 or expected != run(NODE, oracle).splitlines():
+        if len(expected) != 7 or expected != run(NODE, oracle).splitlines():
             raise RuntimeError("unexpected AI mutation source observations")
         common = ("--edition=2024", "-Dwarnings", crate)
         # retain strict production and test lint
@@ -131,14 +131,14 @@ def check() -> None:
                 .splitlines()
             )
             # compare exact raw or wrapped bytes and metadata, not only status
-            if actual != expected or "7 passed; 0 failed" not in output:
+            if actual != expected or "10 passed; 0 failed" not in output:
                 raise RuntimeError(
                     f"AI mutation wire mismatch: {actual!r} != {expected!r}"
                 )
             if "2 passed; 0 failed" not in run(binary, "camera_diagnostic_rate"):
                 raise RuntimeError("camera diagnostic router budget regression")
         print(
-            "Camera AI POST: five actual TypeScript observations; nine Rust tests opt0/opt3; strict Clippy passed"
+            "Camera AI POST: seven actual TypeScript observations; Rust tests opt0/opt3; strict Clippy passed"
         )
 
 

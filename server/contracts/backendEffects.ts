@@ -79,6 +79,7 @@ export const backendEffectInventory = {
       operationIds: [
         "getCameraFrames",
         "getCameraLineDetection",
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-openai-cameras.get.api-admin-openai-cameras",
         "http.api-terminals.post.api-terminals-bulletins-refresh",
         "http.browser.get.index-html.shadowed",
@@ -132,6 +133,11 @@ export const backendEffectInventory = {
           kinds: ["cache"],
           path: "server/lib/holidays.ts",
           symbols: ["fetchWashingtonHolidayDates", "getWashingtonHolidayDates"],
+        },
+        {
+          kinds: ["cache"],
+          path: "server/lib/openaiCameraTrialPreparedDisplay.ts",
+          symbols: ["get", "remember"],
         },
         {
           kinds: ["cache"],
@@ -1715,6 +1721,7 @@ export const backendEffectInventory = {
       effectClass: "at-least-once-ambiguous",
       evidence: [
         "server/lib/openaiCameraDiagnosticStore.ts and cameraDetectionCaptureRuns.ts",
+        "server/lib/openaiCameraTrialArchive.ts",
       ],
       fenceTokenPropagation:
         "filesystem ownership token/generation only in diagnostic store",
@@ -1728,8 +1735,10 @@ export const backendEffectInventory = {
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid",
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs",
+        "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview",
         "http.api-admin-camera-debug.delete.api-admin-camera-detection-capture-runs-sessionid",
         "http.api-admin-camera-debug.get.api-admin-camera-detection-camera-benchmark-frame-filename",
@@ -1755,7 +1764,10 @@ export const backendEffectInventory = {
       ordering: "validate path/owner then atomic/exclusive write",
       outcomeCertainty: "certain-after-return",
       owner: "rust-backend",
-      parityTests: ["tests/server/openai-camera-diagnostic-store.test.ts"],
+      parityTests: [
+        "tests/server/openai-camera-diagnostic-store.test.ts",
+        "tests/server/openai-camera-trial-archive.test.ts",
+      ],
       quarantine:
         "orphan quarantine is current store-specific; capture process state may be uncertain",
       retry: "atomic write/quarantine/GC rules are operation specific",
@@ -1816,6 +1828,18 @@ export const backendEffectInventory = {
             "syncDirectory",
             "writeExclusiveRaw",
             "writeImmutable",
+          ],
+        },
+        {
+          kinds: ["filesystem"],
+          path: "server/lib/openaiCameraTrialArchive.ts",
+          symbols: [
+            "privateBytes",
+            "privateDirectory",
+            "readArchive",
+            "saveTrialReview",
+            "syncDirectory",
+            "trialReviews",
           ],
         },
       ],
@@ -2395,6 +2419,7 @@ export const backendEffectInventory = {
       effectClass: "read-only-external",
       evidence: [
         "server/lib/cameraLineDetection.ts and openaiCameraImages.ts detector calls",
+        "server/lib/openaiCameraTrialPreparedDisplay.ts private retained preparation replay",
       ],
       fenceTokenPropagation: "no fence token",
       idempotencyKeyScope:
@@ -2404,6 +2429,7 @@ export const backendEffectInventory = {
       lease: "camera refresh operation policy",
       manualReconciliation: "manual detector/process diagnosis",
       operationIds: [
+        "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-camera-ai.post.api-admin-camera-detection-crop-preview",
         "http.api-admin-camera-debug.post.api-admin-camera-detection-detect-current-image",
         "job.camera-line-detection-refresh",
@@ -2413,7 +2439,10 @@ export const backendEffectInventory = {
       ordering: "frame preparation before detector result commit/cache",
       outcomeCertainty: "unknown-after-handoff",
       owner: "retained-python",
-      parityTests: ["tests/server/openai-camera-images.test.ts"],
+      parityTests: [
+        "tests/server/openai-camera-images.test.ts",
+        "tests/server/openai-camera-trial-archive.test.ts",
+      ],
       quarantine: "request timeout plus local detector completion uncertainty",
       retry: "current detection retry/coalescing only",
       shutdown: "close new detector admission; bounded requests may drain",
@@ -2429,9 +2458,15 @@ export const backendEffectInventory = {
           path: "server/lib/openaiCameraImages.ts",
           symbols: ["prepare"],
         },
+        {
+          kinds: ["external-fetch"],
+          path: "server/lib/openaiCameraTrialPreparedDisplay.ts",
+          symbols: ["replay"],
+        },
       ],
       takeover: "repeat compute under current cache/slot policy",
-      target: "retained Python detector prepare/detect endpoints",
+      target:
+        "retained Python detector prepare/detect and private review replay",
       timeout: "AbortController timeout",
     },
     {

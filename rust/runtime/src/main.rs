@@ -30,6 +30,7 @@ mod camera_diagnostic_runtime;
 mod camera_diagnostic_store;
 mod camera_line_read;
 mod camera_line_runtime;
+mod camera_shadow_trial;
 mod capacity_retention_sql;
 mod content_sql;
 mod demand_event_runtime;
@@ -2925,6 +2926,7 @@ async fn run() -> io::Result<()> {
             ));
         }
     };
+    let camera_shadow_trial_requested = env::var_os("FERRY_LOCAL_CAMERA_AI_TRIAL_DIR").is_some();
     let development_admin = development_opt_in("FERRY_LOCAL_ENABLE_ADMIN", development_host)?;
     let development_integrations =
         development_opt_in("FERRY_LOCAL_ENABLE_INTEGRATIONS", development_host)?;
@@ -3100,7 +3102,8 @@ async fn run() -> io::Result<()> {
     let camera_crop_requested = deployment.is_none()
         && !production_http
         && (env::var("FERRY_LOCAL_ENABLE_CAMERA_CROP").as_deref() == Ok("1")
-            || env::var_os("FERRY_LOCAL_CAMERA_AI_STORE").is_some());
+            || env::var_os("FERRY_LOCAL_CAMERA_AI_STORE").is_some()
+            || camera_shadow_trial_requested);
     let live_camera_development_auth =
         env::var("FERRY_LOCAL_ENABLE_CAMERA_OWNER").as_deref() == Ok("1");
     // require actual TLS and never combine a real owner with simulated issuer or provider authority
@@ -3114,6 +3117,22 @@ async fn run() -> io::Result<()> {
     {
         return Err(io::Error::other(
             "live camera editing needs explicit local HTTPS and signed identity",
+        ));
+    }
+    // the paid shadow trial is valid only inside the complete live development boundary
+    if camera_shadow_trial_requested
+        && (!development_host
+            || !development_scheduler
+            || !live_camera_development_auth
+            || deployment.is_some()
+            || production_http
+            || database.is_none()
+            || env::var_os("FERRY_LOCAL_ENABLE_FEATURE_AUTH_FIXTURE").is_some()
+            || env::var_os("FERRY_LOCAL_CAMERA_CROP_FIXTURE_PREPARE").is_some()
+            || env::var_os("FERRY_LOCAL_CAMERA_AI_FIXTURE_ENDPOINT").is_some())
+    {
+        return Err(io::Error::other(
+            "camera AI trial requires the live marked development scheduler and HTTPS owner",
         ));
     }
     // authenticate dev admin and integrations through the real configured issuer
@@ -3625,6 +3644,21 @@ async fn run() -> io::Result<()> {
     } else {
         None
     };
+    // start paid-capable shadow work only after the marked development scheduler owns its actor
+    if camera_shadow_trial_requested {
+        let camera = state
+            .camera_crop
+            .as_ref()
+            .ok_or_else(|| io::Error::other("camera AI trial owner is unavailable"))?;
+        if let Err(error) = camera.start_trial().await {
+            camera.close().await;
+            if let Some(scheduler) = scheduler {
+                scheduler.stop_admission();
+                let _ = scheduler.shutdown().await;
+            }
+            return Err(error);
+        }
+    }
     println!("listening {}", listener.local_addr()?);
     let slots = Arc::new(Semaphore::new(64));
     let shutdown = shutdown_signal(&mut interrupt, &mut terminate);

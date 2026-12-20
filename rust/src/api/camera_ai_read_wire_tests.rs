@@ -102,6 +102,26 @@ fn run() -> OpenaiDiagnosticRun {
                 rotation_degrees: 90.0,
                 lane_ids: vec!["lane-a".into()],
             }]),
+            source_lane_polygons: Some(vec![
+                crate::contract::generated_camera_diagnostics::OpenaiCameraLanePolygon {
+                    lane_id: "lane-a".into(),
+                    points: vec![[2.5, 4.0], [20.0, 10.0], [3.0, 50.0]],
+                },
+            ]),
+            source_excluded_polygons: Some(vec![vec![[5.0, 8.0], [7.0, 9.0], [9.0, 8.0]]]),
+            prepared_display: Some(OpenaiCameraPreparedDisplay {
+                source_sha256: "fixture-digest".into(),
+                prepared_sha256: "prepared-digest".into(),
+                image_base64: "AA==".into(),
+                width: 100.0,
+                height: 50.0,
+                lane_contours: vec![
+                    crate::contract::generated_camera_diagnostics::OpenaiCameraLaneContours {
+                        lane_id: "lane-a".into(),
+                        contours: vec![vec![[0.0, 0.0], [20.0, 0.0], [20.0, 10.0]]],
+                    },
+                ],
+            }),
         }],
         attempts: vec![OpenaiDiagnosticAttempt {
             attempt_id: "attempt-fixture".into(),

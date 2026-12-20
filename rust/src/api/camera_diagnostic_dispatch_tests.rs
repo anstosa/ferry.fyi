@@ -66,6 +66,7 @@ fn expected_family(operation_id: &str) -> CameraDiagnosticRouteFamily {
         | OWNER_FRAME => CameraDiagnosticRouteFamily::OwnerRead,
         AI_STATUS | AI_RUN | AI_ARTIFACT => CameraDiagnosticRouteFamily::AiRead,
         AI_CROP_PREVIEW | AI_START_RUN | AI_RESET => CameraDiagnosticRouteFamily::AiMutation,
+        AI_TRIAL_REVIEWS | AI_SAVE_TRIAL_REVIEW => CameraDiagnosticRouteFamily::TrialReview,
         SAVE_ANNOTATIONS | SAVE_LABELS => CameraDiagnosticRouteFamily::DocumentMutation,
         START_CAPTURE | STOP_CAPTURE | IMPORT_CAPTURE | DELETE_CAPTURE => {
             CameraDiagnosticRouteFamily::CaptureMutation
@@ -117,11 +118,19 @@ fn covers_every_generated_camera_method() {
                 (CameraDiagnosticRoute::AiRead(route), "HEAD") => {
                     assert_eq!(route.method(), CameraAiReadMethod::Head);
                 }
+                // trial reads suppress the body only for HEAD
+                (CameraDiagnosticRoute::TrialReview(route), "HEAD") => {
+                    assert_eq!(route.method(), CameraAiReadMethod::Head);
+                }
+                // the trial POST never enters the paid mutation family
+                (CameraDiagnosticRoute::TrialReview(route), "POST") => {
+                    assert_eq!(route.method(), CameraAiReadMethod::Post);
+                }
                 _ => {}
             }
         }
     }
-    assert_eq!(methods, 34);
+    assert_eq!(methods, 37);
 }
 
 // actual component decoding precedes typed AI handler selection

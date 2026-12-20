@@ -6,7 +6,10 @@ import {
   OpenaiCameraPipeline,
   runOpenaiCameraDiagnosticRound,
 } from "../../server/lib/openaiCameraPipeline";
-import { getOpenaiCameraDefinitions } from "../../server/lib/openaiCameraPlanning";
+import {
+  buildOpenaiCameraDefinitions,
+  getOpenaiCameraDefinitions,
+} from "../../server/lib/openaiCameraPlanning";
 import type { OpenaiCameraStore } from "../../server/lib/openaiCameraStore";
 import type {
   OpenaiCameraDefinition,
@@ -16,12 +19,25 @@ import type {
   OpenaiCameraPipelineState,
   OpenaiCameraPromptImage,
 } from "../../server/lib/openaiCameraTypes";
+import type { CameraDetectionAreasConfig } from "../../shared/contracts/cameraDetection";
+import detectionAreas from "../../shared/data/camera-detection-areas.json";
 
 const SLOT = 5 * 60_000;
 const BASE = Date.UTC(2026, 9, 23, 10, 0, 0);
 const catalog = getOpenaiCameraDefinitions();
 const clinton = catalog.filter(({ terminalId }) => terminalId === "5");
 const mukilteo = catalog.filter(({ terminalId }) => terminalId === "14");
+
+// exercise the paired topology without approving its live camera
+const mukilteoPairedFixture = (): OpenaiCameraDefinition[] => {
+  const config = structuredClone(
+    detectionAreas as unknown as CameraDetectionAreasConfig
+  );
+  config.cameraIds = ["9164", "9394", "9728", "9161"];
+  config.reviewedCameraIds = [...config.cameraIds];
+  config.cameras["9394"].reviewed = true;
+  return buildOpenaiCameraDefinitions(config);
+};
 
 // copy persisted state across every fake-store boundary
 const clone = (state: OpenaiCameraPipelineState): OpenaiCameraPipelineState =>
@@ -726,7 +742,7 @@ describe("OpenAI camera pipeline", () => {
 
   // finish both views before accepting a paired marker as a clear queue boundary
   it("continues past a clear first view to the queued paired view and outer marker", async () => {
-    const definitions = mukilteo;
+    const definitions = mukilteoPairedFixture();
     const [anchor, firstView, secondView, outer] = definitions;
     expect([firstView.cameraId, secondView.cameraId]).toEqual(["9394", "9728"]);
     const initial = seededState(definitions, BASE, anchor.cameraId, {
@@ -752,7 +768,7 @@ describe("OpenAI camera pipeline", () => {
 
   // resolve the anchor's other view before choosing inward or outward search
   it("checks a clear paired anchor's queued counterpart before moving inward", async () => {
-    const definitions = mukilteo;
+    const definitions = mukilteoPairedFixture();
     const [nearer, firstView, secondView, outer] = definitions;
     const initial = seededState(definitions, BASE, firstView.cameraId, {
       [nearer.cameraId]: "high",

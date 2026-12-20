@@ -4,15 +4,18 @@ extern crate alloc;
 use alloc::{string::String, vec::Vec};
 
 pub const CAMERA_DIAGNOSTICS_SCHEMA_SHA256: &str =
-    "60a4d106fd45fa43d6de64e530ed693664fff0161b356b8d8345033f4c4dbb55";
+    "d962680b4bc021c49bf96c4aa3c8a8e4bc3fd1da4aa0ac87f374057111293ce6";
 pub const CAMERA_DIAGNOSTICS_SOURCE_SHA256: &str =
-    "e01e3b3a7fc22cbf97611fd86c49c445c2ac05470ab69b4ae1ac7a738d310b6c";
+    "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f";
 
 /// exact typescript number semantics before wire validation
 pub type TsNumber = f64;
 
 /// canonical wire order: left, top, right, bottom
 pub type OpenaiCameraPixelBounds = [TsNumber; 4];
+
+/// canonical wire order: x, y
+pub type OpenaiCameraSourcePoint = [TsNumber; 2];
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum OpenaiDiagnosticArtifactKind {
@@ -178,6 +181,40 @@ impl OpenaiDiagnosticRunSummaryStatus {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum OpenaiTrialHumanOccupancy {
+    Empty,
+    Low,
+    High,
+    Full,
+    Unreadable,
+}
+
+impl OpenaiTrialHumanOccupancy {
+    /// return the canonical typescript literal
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Empty => "empty",
+            Self::Low => "low",
+            Self::High => "high",
+            Self::Full => "full",
+            Self::Unreadable => "unreadable",
+        }
+    }
+
+    /// parse one exact canonical typescript literal
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "empty" => Some(Self::Empty),
+            "low" => Some(Self::Low),
+            "high" => Some(Self::High),
+            "full" => Some(Self::Full),
+            "unreadable" => Some(Self::Unreadable),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct OpenaiCameraCropPreview {
     pub camera_id: String,
@@ -203,6 +240,28 @@ pub struct OpenaiCameraCropPreviewPrepared {
 pub struct OpenaiCameraCropPreviewSource {
     pub image_base64: String,
     pub content_type: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiCameraLaneContours {
+    pub lane_id: String,
+    pub contours: Vec<Vec<OpenaiCameraSourcePoint>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiCameraLanePolygon {
+    pub lane_id: String,
+    pub points: Vec<OpenaiCameraSourcePoint>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiCameraPreparedDisplay {
+    pub source_sha256: String,
+    pub prepared_sha256: String,
+    pub image_base64: String,
+    pub width: TsNumber,
+    pub height: TsNumber,
+    pub lane_contours: Vec<OpenaiCameraLaneContours>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -249,6 +308,9 @@ pub struct OpenaiDiagnosticImage {
     pub rotation_degrees: Option<TsNumber>,
     pub lane_ids: Option<Vec<String>>,
     pub sections: Option<Vec<OpenaiCameraPreparedSection>>,
+    pub source_lane_polygons: Option<Vec<OpenaiCameraLanePolygon>>,
+    pub source_excluded_polygons: Option<Vec<Vec<OpenaiCameraSourcePoint>>>,
+    pub prepared_display: Option<OpenaiCameraPreparedDisplay>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -264,6 +326,11 @@ pub struct OpenaiDiagnosticRun {
     pub images: Vec<OpenaiDiagnosticImage>,
     pub attempts: Vec<OpenaiDiagnosticAttempt>,
     pub state_json: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiDiagnosticRunRequest {
+    pub camera_id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -293,4 +360,48 @@ pub struct OpenaiDiagnosticStatus {
     pub runs: Vec<OpenaiDiagnosticRunSummary>,
     pub next_cursor: Option<String>,
     pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiTrialReviewFrame {
+    pub generation: String,
+    pub run_id: String,
+    pub camera_id: String,
+    pub source_sha256: String,
+    pub prepared_sha256: String,
+    pub labels: Vec<OpenaiTrialReviewLabel>,
+    pub run_started_at: TsNumber,
+    pub reviewed_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiTrialReviewIdentity {
+    pub generation: String,
+    pub run_id: String,
+    pub camera_id: String,
+    pub source_sha256: String,
+    pub prepared_sha256: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiTrialReviewLabel {
+    pub lane_id: String,
+    pub human_occupancy: OpenaiTrialHumanOccupancy,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiTrialReviewRequest {
+    pub generation: String,
+    pub run_id: String,
+    pub camera_id: String,
+    pub source_sha256: String,
+    pub prepared_sha256: String,
+    pub labels: Vec<OpenaiTrialReviewLabel>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenaiTrialReviews {
+    pub generation: String,
+    pub frames: Vec<OpenaiTrialReviewFrame>,
+    pub unreviewed_frames: Vec<OpenaiTrialReviewIdentity>,
 }

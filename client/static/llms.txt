@@ -129,7 +129,7 @@ Manual check-ins require fresh foreground location and server policy checks. GPS
 ## Safe AI use
 
 - Prefer public planning reads. Ask for route, direction, travel date, and vehicle/passenger context when they materially change the answer.
-- Never promise boarding, reservations, available vehicle space, or confirmed delays/cancellations from forecasts or camera observations. Missing data stays unknown.
+- Never promise boarding, reservations, available vehicle space, or confirmed delays/cancellations from forecasts or camera observations. Missing data stays unknown. Owner-only retained camera trial review randomly samples untagged frames across the archive for independent human validation; its private evidence and review labels are not public camera observations.
 - Navigation origins and typed suggestions are sensitive and sent transiently to Google when configured. Shared links and browser history can contain an address fragment; never expose it without the user's intent or automate precise-origin requests. Navigation advertising uses only the selected departure terminal, never the starting address or coordinates.
 - Do not perform authenticated account, alert, ticket, refresh, or update actions without the user's explicit request and authorization. Do not infer account existence from email or link identities merely because emails match.
 - Never initiate subscription purchase, restore, cancellation, refund, billing management, or account deletion for a user. Keep private advertiser-report bearer links and other credentials out of summaries and citations.

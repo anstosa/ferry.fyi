@@ -107,17 +107,17 @@ def check() -> None:
                 if "camera_ai_lifecycle_service::tests::" in test
             ]
             # inventory prevents silently dropping a lifecycle contract case
-            if len(focused) != 9:
+            if len(focused) != 10:
                 raise RuntimeError(f"unexpected lifecycle tests: {focused!r}")
             result = run(
                 binary,
                 "camera_ai_lifecycle_service::tests::",
                 "--test-threads=1",
             )
-            if "9 passed; 0 failed" not in result:
+            if "10 passed; 0 failed" not in result:
                 raise RuntimeError(f"camera AI lifecycle tests failed: {result!r}")
         print(
-            "Camera AI lifecycle service: nine focused source-parity tests passed at opt0/opt3 with strict Clippy"
+            "Camera AI lifecycle service: ten focused source-parity tests passed at opt0/opt3 with strict Clippy"
         )
 
 

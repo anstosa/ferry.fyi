@@ -57,6 +57,27 @@ Bounds use native pixel coordinates with exclusive right/bottom edges. `sections
 
 The versioned fingerprint covers decoded RGB pixels only where the canonical include/exclude mask is countable, along with source dimensions, lane IDs, and normalized area geometry. Its preprocessing-version salt invalidates classifications made from older packing or outline annotations. Labels, annotations, encoded-file differences, and pixels outside the target mask do not affect it. The PNG stores `cameraId`, `laneAnnotations`, `rotationDegrees`, `layoutVersion`, and `sections` text metadata; `laneAnnotations` maps compact visual markers and outline colors back to the returned lane IDs. Packed positions, black gutters, and colored boundary pixels do not represent real lane spacing, occupancy, or passing evidence.
 
+### Archived trial review
+
+The private development processor exposes `POST /prepare-review` only with
+`ENABLE_CAMERA_PREPARE_REVIEW=1`. The owner-gated review server supplies the
+retained source bytes and frozen geometry via the same two headers as
+`/prepare`, plus the exact retained PNG digest in `X-Prepared-Sha256`.
+Replay must regenerate that PNG byte-for-byte; a digest mismatch returns 409
+and does not return a replacement image. Neither the original evidence nor
+ordinary `/prepare` is changed, and no model is called.
+
+A matching replay returns source and prepared digests, the clean display PNG's
+`imageBase64`, `width` and `height`, and ordered
+`laneContours: [{ "laneId": "...", "contours": [[[x, y], ...], ...] }]`.
+The raster uses the exact masked and packed road pixels before outline ink,
+with the archived legend unchanged. Each implicit closed contour follows the
+complete lane mask in prepared pixel-boundary coordinates, including holes and
+separate islands. Simplification stays within one native pixel of the mask
+boundary and does not change the pixels or the archived lane IDs. The endpoint
+admits at most two concurrent replays, with bounded source mask work, contour
+output, and PNG size.
+
 ## Runtime
 
 Default provider is `ultralytics-yolo` with the checksum-verified baked `/app/models/yolov8n.pt` weights on CPU. Swap implementations with `DETECTOR_PROVIDER`; use `noop` for health/smoke-only startup without model loading.
@@ -66,6 +87,7 @@ Environment:
 - `DETECTOR_PROVIDER=ultralytics-yolo|noop`
 - `DETECTOR_MODEL=/app/models/yolov8n.pt`
 - `DETECTOR_CONFIDENCE=0.25`
+- `ENABLE_CAMERA_PREPARE_REVIEW=1` (private development trial only; off by default)
 - `PORT=8000`
 
 ## Local checks

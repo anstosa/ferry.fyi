@@ -14,9 +14,9 @@ pub struct WsfStatus {
 
 pub const SOURCE_PROVENANCE: ContractSourceProvenance = ContractSourceProvenance {
     backend_operations_format_version: "ferry-fyi-backend-operations-v5",
-    backend_operations_manifest_version: "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
-    backend_operations_semantic_hash: "82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680",
-    backend_source_sha256: "132a4ac6e10a581e74f182dfde564ebb98a528b744ed4ae056e983a84d3cf591",
+    backend_operations_manifest_version: "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
+    backend_operations_semantic_hash: "fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
+    backend_source_sha256: "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5",
     public_source_sha256: "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
     shared_api_source_sha256: "fdd3990c8a35037a52bafd41f61dd9dcef6d9ac6a02289c4f70808c631a35cc4",
 };

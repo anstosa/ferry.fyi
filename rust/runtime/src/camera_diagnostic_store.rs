@@ -1,5 +1,8 @@
 //! Own durable diagnostic history with a private exclusive root and atomic generation changes.
 
+#[path = "camera_trial_reviews.rs"]
+mod trial_reviews;
+
 use super::{
     openai_camera_prepare::{Frame, lower_hash},
     openai_camera_state::{self, State},
@@ -39,6 +42,9 @@ const INDEX_LIMIT: usize = 16 * 1024 * 1024;
 const REQUEST_LIMIT: usize = 42 * 1024 * 1024;
 const RESPONSE_LIMIT: usize = 4 * 1024 * 1024;
 const FINALIZATION_RESERVE: usize = 256 * 1024;
+const TRIAL_REVIEW_FRAME_LIMIT: usize = 1024;
+const TRIAL_REVIEW_RECORD_LIMIT: usize = 16 * 1024;
+const TRIAL_REVIEW_RESERVE: usize = TRIAL_REVIEW_FRAME_LIMIT * TRIAL_REVIEW_RECORD_LIMIT;
 const INDEX: &str = "index.json";
 const FORMAT: &str = "ferry-camera-diagnostic-format";
 const FORMAT_V1: &[u8] = b"ferry-rust-camera-diagnostics-v1\n";
@@ -54,6 +60,9 @@ pub(super) enum Error {
     RunMissing,
     ArtifactMissing,
     Cursor,
+    ReviewInvalid,
+    ReviewConflict,
+    ReviewGeneration,
 }
 
 impl Error {
@@ -69,6 +78,9 @@ impl Error {
             Self::Missing | Self::RunMissing => (404, "Diagnostic run was not found"),
             Self::ArtifactMissing => (404, "Diagnostic artifact was not found"),
             Self::Cursor => (400, "Diagnostic history cursor is invalid"),
+            Self::ReviewInvalid => (400, "Invalid retained-frame review"),
+            Self::ReviewConflict => (409, "This frame already has different saved labels"),
+            Self::ReviewGeneration => (409, "The retained trial generation has changed"),
         }
     }
 }
@@ -177,6 +189,8 @@ pub(super) struct Page {
 pub(super) struct Store {
     root: PathBuf,
     _owner: File,
+    limit: usize,
+    write_limit: usize,
     index: Mutex<Index>,
     unavailable: AtomicBool,
 }
@@ -184,6 +198,26 @@ pub(super) struct Store {
 impl Store {
     /// Accept only a private dedicated directory and one owner on the current filesystem.
     pub(super) fn open(root: &Path) -> Result<Self, Error> {
+        Self::open_with_limit(root, STORE_LIMIT)
+    }
+
+    /// Apply one explicit lower store cap without changing the default diagnostic history limit.
+    fn open_with_limit(root: &Path, limit: usize) -> Result<Self, Error> {
+        Self::open_with_policy(root, limit, 0)
+    }
+
+    /// Keep the manifest cap for old evidence and set aside review space for all new writes.
+    pub(super) fn open_trial(root: &Path, limit: usize) -> Result<Self, Error> {
+        Self::open_with_policy(root, limit, TRIAL_REVIEW_RESERVE)
+    }
+
+    /// Keep legacy evidence readable without allowing it to bypass new admission rules.
+    fn open_with_policy(root: &Path, limit: usize, reserve: usize) -> Result<Self, Error> {
+        let write_limit = limit.checked_sub(reserve).ok_or(Error::Storage)?;
+        // prevent a custom caller from widening the reviewed default or starving metadata
+        if write_limit < INDEX_LIMIT + FINALIZATION_RESERVE || limit > STORE_LIMIT {
+            return Err(Error::Storage);
+        }
         // honor the explicitly configured directory without creating arbitrary parent trees
         match DirBuilder::new().mode(0o700).create(root) {
             Ok(()) => {}
@@ -230,7 +264,7 @@ impl Store {
             },
             Err(_) => return Err(Error::Storage),
         };
-        index.validate()?;
+        index.validate(limit)?;
         // never replay an attempt whose remote outcome might have escaped the interrupted worker
         for run in index.runs.iter_mut().filter(|run| run.status == "running") {
             run.finish_interrupted();
@@ -258,20 +292,42 @@ impl Store {
         let store = Self {
             root,
             _owner: owner,
+            limit,
+            write_limit,
             index: Mutex::new(index),
             unavailable: AtomicBool::new(false),
         };
         {
             let index = store.index.lock().map_err(|_| Error::Storage)?;
-            store.commit(&index)?;
+            // recovery adds no reviewable pairs and must retain older archives above the new write cap
+            store.write_index(&index, limit, 0)?;
         }
         Ok(store)
     }
 
-    /// Commit a retained snapshot only after its bytes and directory rename are durable.
+    /// Enforce trial admission before publishing any new retained evidence.
     fn commit(&self, index: &Index) -> Result<(), Error> {
+        let mut finalization = 0;
+        // only trial archives have a sidecar namespace or need this additional storage fence
+        if self.write_limit != self.limit {
+            // reserve slots for the running round before it can become reviewable
+            if !index.within_trial_review_limit() {
+                return Err(Error::Capacity);
+            }
+            // an almost-full running index still needs room to reach a terminal state
+            if index.active().is_some() {
+                finalization = FINALIZATION_RESERVE;
+            }
+        }
+        self.write_index(index, self.write_limit, finalization)
+    }
+
+    /// Commit a retained snapshot only after its bytes and directory rename are durable.
+    fn write_index(&self, index: &Index, limit: usize, finalization: usize) -> Result<(), Error> {
         let bytes = serde_json::to_vec(index).map_err(|_| Error::Storage)?;
-        if bytes.len() > INDEX_LIMIT {
+        // count the committed manifest and all indexed evidence against this store's cap
+        let index_bytes = bytes.len().saturating_add(finalization);
+        if index_bytes > INDEX_LIMIT || index.bytes().saturating_add(index_bytes) > limit {
             return Err(Error::Capacity);
         }
         let pending = self.root.join(PENDING);
@@ -332,7 +388,7 @@ impl Store {
         if index.active().is_some() {
             return Err(Error::Active);
         }
-        index.capacity(None, FINALIZATION_RESERVE)?;
+        index.capacity(self.write_limit, None, FINALIZATION_RESERVE)?;
         let state = index
             .runs
             .iter()
@@ -442,7 +498,7 @@ impl Store {
                 + serde_json::to_vec(&*index)
                     .map_err(|_| Error::Storage)?
                     .len(),
-            limit: STORE_LIMIT,
+            limit: self.limit,
             runs: ordered[start..end]
                 .iter()
                 .map(|run| run.summary(&index.generation))
@@ -511,7 +567,7 @@ impl Store {
                     .ok_or(Error::Storage)?;
                 let png = STANDARD.decode(encoded).map_err(|_| Error::Storage)?;
                 let dimensions = serde_json::from_value(prepared).map_err(|_| Error::Storage)?;
-                index.capacity(Some(run), frame.source.len() + png.len())?;
+                index.capacity(self.write_limit, Some(run), frame.source.len() + png.len())?;
                 image.source =
                     Some(self.add_artifact(run, "source", frame.content_type, &frame.source)?);
                 image.prepared = Some(self.add_artifact(run, "prepared", "image/png", &png)?);
@@ -542,7 +598,7 @@ impl Store {
         cameras: Vec<String>,
     ) -> Result<String, Error> {
         self.update(handle, |index, run| {
-            index.capacity(Some(run), FINALIZATION_RESERVE)?;
+            index.capacity(self.limit, Some(run), FINALIZATION_RESERVE)?;
             let attempt_id = identifier()?;
             run.attempts.push(Attempt {
                 attempt_id: attempt_id.clone(),
@@ -576,6 +632,7 @@ impl Store {
                 return Err(Error::Capacity);
             }
             index.capacity(
+                self.write_limit,
                 Some(run),
                 bytes.len() + RESPONSE_LIMIT + FINALIZATION_RESERVE,
             )?;
@@ -735,11 +792,41 @@ impl Store {
 }
 
 impl Index {
+    /// Count exact pairs once, including potential reviews in the sole in-flight round.
+    fn within_trial_review_limit(&self) -> bool {
+        let mut pairs = HashSet::new();
+        // cancelled or interrupted rounds never occupy review slots
+        for run in self
+            .runs
+            .iter()
+            .filter(|run| run.reviewable() || run.status == "running")
+        {
+            // the generation is shared by every run in this index
+            for image in &run.images {
+                // both exact image identities are required before counting a slot
+                if let Some((source, prepared)) = image.review_pair() {
+                    pairs.insert((&image.camera_id, &source.sha256, &prepared.sha256));
+                }
+                // refuse to grow the review namespace beyond its fixed bound
+                if pairs.len() > TRIAL_REVIEW_FRAME_LIMIT {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
     /// Validate identity and cardinality before opening any artifact.
-    fn validate(&self) -> Result<(), Error> {
+    fn validate(&self, limit: usize) -> Result<(), Error> {
         let mut run_ids = HashSet::new();
         let mut active = 0;
-        if self.version != 1 || !identifier_valid(&self.generation) || self.bytes() > STORE_LIMIT {
+        let index_bytes = serde_json::to_vec(self).map_err(|_| Error::Storage)?.len();
+        // reject an existing store whose indexed retained total exceeds the selected cap
+        if self.version != 1
+            || !identifier_valid(&self.generation)
+            || index_bytes > INDEX_LIMIT
+            || self.bytes().saturating_add(index_bytes) > limit
+        {
             return Err(Error::Storage);
         }
         for run in &self.runs {
@@ -800,9 +887,9 @@ impl Index {
     }
 
     /// Preserve file budgets and reserve final metadata separately.
-    fn capacity(&self, run: Option<&Run>, additional: usize) -> Result<(), Error> {
+    fn capacity(&self, limit: usize, run: Option<&Run>, additional: usize) -> Result<(), Error> {
         // reserve the bounded atomically replaced index outside the artifact budget
-        if self.bytes().saturating_add(additional) > STORE_LIMIT - INDEX_LIMIT
+        if self.bytes().saturating_add(additional) > limit - INDEX_LIMIT
             || run.is_some_and(|run| run.bytes().saturating_add(additional) > RUN_LIMIT)
         {
             return Err(Error::Capacity);
@@ -812,6 +899,11 @@ impl Index {
 }
 
 impl Run {
+    /// A terminal retained run may contribute pairs to the human-review archive.
+    fn reviewable(&self) -> bool {
+        matches!(self.status.as_str(), "completed" | "partial" | "failed")
+    }
+
     /// Enumerate only the manifest's image and prompt artifacts.
     fn artifacts(&self) -> impl Iterator<Item = &Artifact> {
         self.images
@@ -890,7 +982,12 @@ impl Run {
             started_at: self.started_at as f64,
             completed_at: self.completed_at.map(|ms| ms as f64),
             status: OpenaiDiagnosticRunSummaryStatus::parse(&self.status).ok_or(Error::Storage)?,
-            image_count: self.images.len() as f64,
+            // exclude idle camera rows that have no retained image pair
+            image_count: self
+                .images
+                .iter()
+                .filter(|image| image.source.is_some() && image.prepared.is_some())
+                .count() as f64,
             attempt_count: self.attempts.len() as f64,
             error: self.error.clone(),
         })
@@ -937,6 +1034,35 @@ impl Artifact {
 }
 
 impl Image {
+    /// Use the same exact review eligibility for writer reservations and archive reads.
+    fn review_pair(&self) -> Option<(&Artifact, &Artifact)> {
+        let source = self.source.as_ref()?;
+        let prepared = self.prepared.as_ref()?;
+        let dimensions = self.dimensions.as_ref()?;
+        // only exact image roles with a valid positive frame and canonical lanes are reviewable
+        (source.kind == "source"
+            && prepared.kind == "prepared"
+            && matches!(source.content_type.as_str(), "image/jpeg" | "image/png")
+            && matches!(prepared.content_type.as_str(), "image/jpeg" | "image/png")
+            && [
+                dimensions.width,
+                dimensions.height,
+                dimensions.source_width,
+                dimensions.source_height,
+            ]
+            .into_iter()
+            .all(|value| value.is_finite() && value > 0.0)
+            && !dimensions.lane_ids.is_empty()
+            && dimensions.lane_ids.len() <= 256
+            && dimensions.lane_ids.iter().collect::<HashSet<_>>().len()
+                == dimensions.lane_ids.len()
+            && dimensions
+                .lane_ids
+                .iter()
+                .all(|lane| !lane.is_empty() && lane.encode_utf16().take(257).count() <= 256))
+        .then_some((source, prepared))
+    }
+
     /// Represent untouched prior observations without inventing current frame bytes.
     fn empty(camera_id: &str) -> Self {
         Self {
@@ -963,6 +1089,9 @@ impl Image {
             height: shape.map(|shape| shape.height),
             source_width: shape.map(|shape| shape.source_width),
             source_height: shape.map(|shape| shape.source_height),
+            source_lane_polygons: None,
+            source_excluded_polygons: None,
+            prepared_display: None,
             rotation_degrees: shape.map(|shape| shape.rotation_degrees),
             lane_ids: shape.map(|shape| shape.lane_ids.clone()),
             sections: shape
@@ -1168,5 +1297,228 @@ mod tests {
             fs::read(sentinel).expect("unowned sentinel remains"),
             b"foreign contents"
         );
+    }
+
+    /// Enforce a caller-selected lower cap before any request artifact is written.
+    #[test]
+    fn lower_store_limit_is_reported_and_blocks_request_admission() {
+        let scratch = Scratch::root();
+        let limit = INDEX_LIMIT + FINALIZATION_RESERVE;
+        let store = Store::open_with_limit(&scratch.0, limit).expect("bounded store");
+        assert_eq!(store.page(None, None).expect("page").limit, limit);
+        let (run, _) = store.begin().expect("run within metadata reserve");
+        let attempt = store
+            .begin_attempt(&run, vec!["9172".to_owned()])
+            .expect("attempt metadata");
+        assert_eq!(
+            store.before_request(&run, &attempt, b"{}"),
+            Err(Error::Capacity)
+        );
+        let stored = store.run(&run.run_id).expect("retained run");
+        assert!(stored.attempts[0].request.is_none());
+        drop(store);
+        assert!(Store::open_with_limit(&scratch.0, INDEX_LIMIT).is_err());
+    }
+
+    /// Describe one inert prepared pair with stable bytes across retained run aliases.
+    fn trial_frame(identity: usize) -> Frame {
+        Frame {
+            source: format!("synthetic source {identity}").into(),
+            content_type: "image/jpeg",
+            frame_token: String::new(),
+            frame_updated_at_ms: None,
+            prepared: serde_json::json!({
+                "imageBase64": STANDARD.encode(b"synthetic prepared"),
+                "width": 20,
+                "height": 10,
+                "sourceWidth": 20,
+                "sourceHeight": 10,
+                "rotationDegrees": 0,
+                "laneIds": ["test-lane"],
+            }),
+        }
+    }
+
+    /// Build compact historical metadata without writing synthetic photo archives.
+    fn archived_trial_run(ordinal: usize, status: &str, identities: &[usize]) -> Run {
+        let mut run = Run {
+            run_id: format!("{ordinal:032x}"),
+            started_at: ordinal as i64,
+            completed_at: Some(ordinal as i64 + 1),
+            status: status.to_owned(),
+            error: None,
+            images: vec![],
+            attempts: vec![],
+            state_json: None,
+        };
+        // each retained round has the same eight camera positions but different evidence
+        for (camera, identity) in identities.iter().enumerate() {
+            let mut image = Image::empty(&(camera + 1).to_string());
+            let frame = trial_frame(*identity);
+            image.source = Some(Artifact {
+                artifact_id: format!("{:032x}", camera * 2),
+                kind: "source".to_owned(),
+                content_type: frame.content_type.to_owned(),
+                size: frame.source.len(),
+                sha256: lower_hash(&Sha256::digest(&frame.source)),
+            });
+            image.prepared = Some(Artifact {
+                artifact_id: format!("{:032x}", camera * 2 + 1),
+                kind: "prepared".to_owned(),
+                content_type: "image/png".to_owned(),
+                size: b"synthetic prepared".len(),
+                sha256: lower_hash(&Sha256::digest(b"synthetic prepared")),
+            });
+            image.dimensions = Some(Prepared {
+                width: 20.0,
+                height: 10.0,
+                source_width: 20.0,
+                source_height: 10.0,
+                rotation_degrees: 0.0,
+                lane_ids: vec!["test-lane".to_owned()],
+                sections: None,
+            });
+            image.disposition = "prepared".to_owned();
+            run.images.push(image);
+        }
+        run
+    }
+
+    /// Reserve slots before a new paired image can be committed or used for inference.
+    #[test]
+    fn trial_rejects_one_new_pair_at_capacity_without_discarding_retained_pairs() {
+        let scratch = Scratch::root();
+        let store = Store::open_trial(&scratch.0, 480 * 1024 * 1024).expect("trial store");
+        {
+            let mut index = store.locked().expect("fixture index");
+            let count = TRIAL_REVIEW_FRAME_LIMIT / 8;
+            // create exactly the permitted unique pairs across reviewable terminal statuses
+            for round in 0..count {
+                let identities: Vec<_> = (round * 8..round * 8 + 8).collect();
+                index.runs.push(archived_trial_run(
+                    round,
+                    ["completed", "partial", "failed"][round % 3],
+                    &identities,
+                ));
+            }
+            index
+                .runs
+                .push(archived_trial_run(count, "completed", &[0]));
+            index
+                .runs
+                .push(archived_trial_run(count + 1, "cancelled", &[9001]));
+            index
+                .runs
+                .push(archived_trial_run(count + 2, "interrupted", &[9002]));
+            let mut invalid = archived_trial_run(count + 3, "completed", &[9003]);
+            invalid.images[0]
+                .dimensions
+                .as_mut()
+                .expect("dimensions")
+                .width = 0.0;
+            index.runs.push(invalid);
+            store
+                .commit(&index)
+                .expect("capacity includes only unique reviewable pairs");
+        }
+        let (run, _) = store
+            .begin()
+            .expect("a duplicate-only round is still admissible");
+        store
+            .image(&run, "1", Some(&trial_frame(0)))
+            .expect("already counted across run aliases");
+        let before = fs::read(scratch.0.join(INDEX)).expect("committed index");
+        assert_eq!(
+            store.image(&run, "2", Some(&trial_frame(9004))),
+            Err(Error::Capacity)
+        );
+        assert_eq!(
+            fs::read(scratch.0.join(INDEX)).expect("unchanged index"),
+            before
+        );
+        assert_eq!(
+            fs::read_dir(scratch.0.join(&run.run_id))
+                .expect("retained files")
+                .count(),
+            2
+        );
+        store
+            .finish(&run, Some("Trial capacity reached"), false)
+            .expect("settle without the rejected pair");
+        let retained = store
+            .run(&run.run_id)
+            .expect("retained failed run remains reviewable");
+        assert_eq!(retained.status, OpenaiDiagnosticRunSummaryStatus::Failed);
+        assert_eq!(retained.images.len(), 1);
+        assert_eq!(retained.images[0].camera_id, "1");
+        let mut index = store.locked().expect("fixture index");
+        let legacy = archived_trial_run(TRIAL_REVIEW_FRAME_LIMIT / 8 + 4, "completed", &[9004]);
+        let legacy_id = legacy.run_id.clone();
+        index.runs.push(legacy);
+        store
+            .write_index(&index, store.limit, 0)
+            .expect("legacy producer did not bound the review namespace");
+        drop(index);
+        drop(store);
+        let old = Store::open_trial(&scratch.0, 480 * 1024 * 1024)
+            .expect("old evidence remains readable");
+        assert_eq!(
+            old.run(&legacy_id)
+                .expect("legacy image remains indexed")
+                .images
+                .len(),
+            1
+        );
+        assert!(matches!(old.begin(), Err(Error::Capacity)));
+    }
+
+    /// Charge index metadata as well as artifacts against the space left after reserving reviews.
+    #[test]
+    fn trial_reserves_review_bytes_without_hiding_legacy_history() {
+        let scratch = Scratch::root();
+        let limit = INDEX_LIMIT + FINALIZATION_RESERVE + TRIAL_REVIEW_RESERVE;
+        let store = Store::open_trial(&scratch.0, limit).expect("trial store");
+        let mut run = archived_trial_run(1, "completed", &[0]);
+        let folder = scratch.0.join(&run.run_id);
+        DirBuilder::new()
+            .mode(0o700)
+            .create(&folder)
+            .expect("fixture run folder");
+        run.images[0].source.as_mut().expect("source").size = INDEX_LIMIT;
+        let mut index = store.locked().expect("fixture index");
+        index.runs.push(run);
+        let index_bytes = serde_json::to_vec(&*index).expect("index bytes").len();
+        let overage = store.write_limit - index.bytes() - index_bytes;
+        index.runs[0].images[0]
+            .source
+            .as_mut()
+            .expect("source")
+            .size += overage;
+        assert_eq!(
+            index.bytes() + serde_json::to_vec(&*index).expect("index bytes").len(),
+            store.write_limit
+        );
+        store.commit(&index).expect("at trial write capacity");
+        index.runs[0].status = "running".to_owned();
+        assert_eq!(store.commit(&index), Err(Error::Capacity));
+        index.runs[0].status = "completed".to_owned();
+        index.runs[0].images[0]
+            .source
+            .as_mut()
+            .expect("source")
+            .size += 1;
+        assert_eq!(store.commit(&index), Err(Error::Capacity));
+        // simulate bytes a legacy producer could retain before the review reserve existed
+        store
+            .write_index(&index, limit, 0)
+            .expect("legacy history fits manifest cap");
+        drop(index);
+        drop(store);
+        let store = Store::open_trial(&scratch.0, limit).expect("legacy history still readable");
+        let page = store.page(None, None).expect("legacy history page");
+        assert_eq!(page.limit, limit);
+        assert_eq!(page.bytes, limit - TRIAL_REVIEW_RESERVE + 1);
+        assert_eq!(page.runs.len(), 1);
+        assert!(matches!(store.begin(), Err(Error::Capacity)));
     }
 }

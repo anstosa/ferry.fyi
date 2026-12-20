@@ -136,17 +136,17 @@ def check() -> None:
                 if "camera_ai_lifecycle_service_application::tests::" in test
             ]
             # inventory prevents silently dropping failure-mapping or delegation coverage
-            if len(focused) != 4:
+            if len(focused) != 5:
                 raise RuntimeError(f"unexpected lifecycle application tests: {focused!r}")
             output = run(
                 binary,
                 "camera_ai_lifecycle_service_application::tests::",
                 "--test-threads=1",
             )
-            if "4 passed; 0 failed" not in output:
+            if "5 passed; 0 failed" not in output:
                 raise RuntimeError(f"lifecycle application tests failed: {output!r}")
         print(
-            "Camera AI lifecycle application: four focused delegation/mapping tests passed opt0/opt3 with strict Clippy"
+            "Camera AI lifecycle application: five focused delegation/mapping tests passed opt0/opt3 with strict Clippy"
         )
 
 

@@ -36,7 +36,13 @@ function load(relative, dependencies) {
   return module.exports;
 }
 
-class DiagnosticStoreError extends Error {}
+class DiagnosticStoreError extends Error {
+  // retain the public status used by the controller's expected error mapping
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
 class OpenaiCameraPreparationError extends Error {}
 
 // Record the real registered POST chains without opening a listener.
@@ -81,9 +87,43 @@ const controller = load("server/controllers/api/admin/cameraDetectionAi.ts", {
         },
       };
     },
+    // mirror the production selector parser without loading physical runtime ports
+    parseOpenaiDiagnosticRunRequest(payload) {
+      // preserve bodyless and empty full-inventory requests
+      if (
+        payload === undefined ||
+        (payload !== null &&
+          !Array.isArray(payload) &&
+          typeof payload === "object" &&
+          Object.keys(payload).length === 0)
+      ) {
+        return {};
+      }
+      // accept only one bounded saved numeric camera identity
+      if (
+        payload !== null &&
+        !Array.isArray(payload) &&
+        typeof payload === "object" &&
+        Object.keys(payload).length === 1 &&
+        typeof payload.cameraId === "string" &&
+        /^\d{1,16}$/.test(payload.cameraId)
+      ) {
+        return { cameraId: payload.cameraId };
+      }
+      throw new DiagnosticStoreError(
+        422,
+        "Expected an optional saved numeric camera ID only"
+      );
+    },
   },
   "~/lib/openaiCameraDiagnosticStore": { DiagnosticStoreError },
   "~/lib/openaiCameraImages": { OpenaiCameraPreparationError },
+  "~/lib/openaiCameraTrialArchive": {
+    // manual mutation parity never opens a configured trial archive
+    OpenaiCameraTrialArchive() {
+      throw new Error("unexpected trial archive");
+    },
+  },
   "../cameraDetectionDebugger": {
     createCameraDetectionDebuggerRateLimiter() {
       return (_request, _response, next) => next();
@@ -107,8 +147,11 @@ const { wrapApiResponse } = load("server/lib/httpApiPolicy.ts", {
 });
 const router = controller.createCameraDetectionAiRouter({
   service: {
-    async start() {
-      return { runId: "run-fixture" };
+    // return one deterministic identifier for full and selected fixture requests
+    async start(request) {
+      return {
+        runId: request.cameraId ? `run-${request.cameraId}` : "run-fixture",
+      };
     },
     async reset() {
       return { generation: "generation-fixture" };
@@ -191,6 +234,8 @@ async function main() {
   await runCase("crop", "/crop-preview", { cameraId: "camera-fixture" });
   await runCase("invalid-crop", "/crop-preview", null);
   await runCase("start", "/ai/runs", {});
+  await runCase("selected-start", "/ai/runs", { cameraId: "9048" });
+  await runCase("invalid-start", "/ai/runs", { cameraId: "camera-9048" });
   await runCase("reset", "/ai/reset", {
     action: "reset-camera-ai-history",
     target: "camera-ai-history:local",

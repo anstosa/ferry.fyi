@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clientBuildEnvDefines } from "../../client/vite.shared";
+import type { OpenaiCameraPipelineOptions } from "../../server/lib/openaiCameraPipeline";
+import detectionAreas from "../../shared/data/camera-detection-areas.json";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
@@ -157,9 +159,30 @@ describe("OpenAI camera runtime", () => {
       detail: "auto",
     });
     expect(mocks.run).toHaveBeenCalledTimes(1);
-    const options = mocks.pipelineOptions.mock.calls[0][0];
-    expect(options.inferenceKey).toMatch(/^[a-f0-9]{64}$/);
-    expect(options.definitions).toHaveLength(8);
+    const { definitions, inferenceKey }: OpenaiCameraPipelineOptions =
+      mocks.pipelineOptions.mock.calls[0][0];
+    expect(inferenceKey).toMatch(/^[a-f0-9]{64}$/);
+    // compare camera identities against the editable eligibility metadata
+    const configuredIds = definitions.map(({ cameraId }) => cameraId).sort();
+    const expectedIds = Object.entries(detectionAreas.cameras)
+      // authored polygons do not substitute for review or enablement
+      .filter(
+        ([, camera]) =>
+          camera.reviewed === true &&
+          camera.detectionEnabled !== false &&
+          camera.allowedAreas.length > 0
+      )
+      .map(([cameraId]) => cameraId)
+      .sort();
+    expect(configuredIds).toEqual(expectedIds);
+    // keep the authored paired view out of inference until it is reviewed
+    const unreviewed = detectionAreas.cameras["9394"];
+    expect(unreviewed).toMatchObject({
+      reviewed: false,
+      detectionEnabled: true,
+    });
+    expect(unreviewed.allowedAreas.length).toBeGreaterThan(0);
+    expect(configuredIds).not.toContain("9394");
     const status = await getOpenaiCameraStatus();
     expect(status).toMatchObject({ active: true, storageAvailable: true });
     expect(JSON.stringify(status)).not.toContain(

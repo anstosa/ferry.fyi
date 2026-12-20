@@ -1740,6 +1740,8 @@ const REVIEWED_EFFECT_OPERATION_KEYS = {
     "GET /api/admin/camera-detection/ai/runs/{runId}",
     "GET /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}",
     "POST /api/admin/camera-detection/ai/reset",
+    "GET /api/admin/camera-detection/ai/trial-reviews",
+    "POST /api/admin/camera-detection/ai/trial-reviews",
   ],
   "api-admin-camera-debug": [
     "GET /api/admin/camera-detection/camera-detection-areas.json",
@@ -1866,8 +1868,19 @@ const EXACT_EFFECT_BINDINGS = {
     handlerMarkers: ["start"],
   },
   "GET /api/admin/camera-detection/ai/runs/{runId}": {
-    effectIds: [EFFECT_IDS.cameraDiagnostics, EFFECT_IDS.diagnosticOwnerProbe],
-    evidence: DIAGNOSTIC_OWNER_PROBE_EVIDENCE,
+    effectIds: [
+      EFFECT_IDS.cache,
+      EFFECT_IDS.cameraDiagnostics,
+      EFFECT_IDS.diagnosticOwnerProbe,
+      EFFECT_IDS.detector,
+    ],
+    evidence: [
+      ...DIAGNOSTIC_OWNER_PROBE_EVIDENCE,
+      {
+        path: "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        markers: ["prepare-review"],
+      },
+    ],
     handlerMarkers: ["getRun"],
   },
   "GET /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}": {
@@ -1879,6 +1892,15 @@ const EXACT_EFFECT_BINDINGS = {
     effectIds: [EFFECT_IDS.cameraDiagnostics, EFFECT_IDS.diagnosticOwnerProbe],
     evidence: DIAGNOSTIC_OWNER_PROBE_EVIDENCE,
     handlerMarkers: ["reset"],
+  },
+  // archived trial reads and sidecars never have a provider effect
+  "GET /api/admin/camera-detection/ai/trial-reviews": {
+    effectIds: [EFFECT_IDS.cameraDiagnostics],
+    handlerMarkers: ["trialReviews"],
+  },
+  "POST /api/admin/camera-detection/ai/trial-reviews": {
+    effectIds: [EFFECT_IDS.cameraDiagnostics],
+    handlerMarkers: ["saveTrialReview"],
   },
   "POST /api/ota/manifest": {
     effectIds: [EFFECT_IDS.s3],

@@ -140,11 +140,17 @@ impl CameraAiLifecycleEffects for LifecycleEffects {
         Initialization
     }
 
-    /// Return one validated definition set without a physical read.
-    fn load_run_plan(
-        &self,
-    ) -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send {
-        self.trace.lock().unwrap().push("plan");
+    /// return one selected or complete validated definition set without a physical read.
+    fn load_run_plan<'effect>(
+        &'effect self,
+        camera_id: Option<&'effect str>,
+    ) -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send + 'effect {
+        // retain whether the application delegated a scoped plan request
+        if camera_id.is_some() {
+            self.trace.lock().unwrap().push("plan-camera");
+        } else {
+            self.trace.lock().unwrap().push("plan");
+        }
         ready(Ok(Some(())))
     }
 
@@ -355,6 +361,27 @@ fn delegates_retained_application_and_native_lifecycle() {
             "execute",
             "reset",
             "close",
+        ]
+    );
+}
+
+/// prove the mutation adapter delegates one camera through native plan loading.
+#[test]
+fn delegates_selected_camera_to_native_lifecycle() {
+    let (application, trace) = application(true, Ok("unused".into()));
+    let Ok(run_id) = settle(application.start_camera_run("9048")) else {
+        panic!("selected native start must succeed")
+    };
+    assert_eq!(run_id, "run-native");
+    assert_eq!(
+        *trace.lock().unwrap(),
+        [
+            "configuration",
+            "task",
+            "initialize",
+            "plan-camera",
+            "begin",
+            "execute",
         ]
     );
 }

@@ -1850,9 +1850,12 @@ export function generateCameraDiagnosticsContractSource({
     prefix: "CAMERA_DIAGNOSTICS",
     interfaceBases: new Map([
       ["OpenaiDiagnosticRun", "OpenaiDiagnosticRunSummary"],
+      ["OpenaiTrialReviewFrame", "OpenaiTrialReviewRequest"],
+      ["OpenaiTrialReviewRequest", "OpenaiTrialReviewIdentity"],
     ]),
     namedNumberTuples: new Map([
       ["OpenaiCameraPixelBounds", ["left", "top", "right", "bottom"]],
+      ["OpenaiCameraSourcePoint", ["x", "y"]],
     ]),
   });
 }

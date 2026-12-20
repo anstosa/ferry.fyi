@@ -71,6 +71,20 @@ where
         async move { lifecycle.start().await.map_err(mutation_failure) }
     }
 
+    /// await one camera-scoped durable acknowledgement and preserve its public failure class.
+    fn start_camera_diagnostic_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        let lifecycle = &self.lifecycle;
+        async move {
+            lifecycle
+                .start_camera(camera_id)
+                .await
+                .map_err(mutation_failure)
+        }
+    }
+
     /// Abort and fence native diagnostic history through the lifecycle owner.
     fn reset_diagnostic_history(
         &self,
@@ -172,6 +186,14 @@ where
     /// Delegate start to the completed native lifecycle service.
     fn start_run(&self) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send {
         self.application.start_run()
+    }
+
+    /// delegate one saved camera to the completed native lifecycle service.
+    fn start_camera_run<'effect>(
+        &'effect self,
+        camera_id: &'effect str,
+    ) -> impl Future<Output = Result<String, CameraAiMutationFailure>> + Send + 'effect {
+        self.application.start_camera_run(camera_id)
     }
 
     /// Delegate reset to the completed native lifecycle service.

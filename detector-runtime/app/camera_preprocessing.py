@@ -30,6 +30,15 @@ _MAX_COMPONENT_RUNS = 100_000
 _MAX_PACKING_WIDTHS = 64
 _MAX_PACKING_MASK_PIXELS = 4 * MAX_IMAGE_PIXELS
 _FOREGROUND_RUN = re.compile(b"\xff+")
+_REVIEW_DIGEST = re.compile(r"[0-9a-f]{64}")
+_MAX_REVIEW_MASK_PIXELS = 4_000_000
+_MAX_REVIEW_CONTOUR_EDGES = 100_000
+_MAX_REVIEW_CONTOUR_VERTICES = 16_384
+_MAX_REVIEW_CONTOUR_RINGS = 512
+_MAX_REVIEW_PNG_BYTES = 1024 * 1024
+_REVIEW_CONTOUR_TOLERANCE = 1.0
+
+Point = tuple[int, int]
 
 
 # normalized annotated area
@@ -85,6 +94,23 @@ class _PreparedSection:
     lane_masks: tuple[tuple[int, Image.Image], ...]
     rotation_degrees: float
     crop_bounds: tuple[int, int, int, int]
+
+
+# retain only the selected display candidate's real pixels and masks
+@dataclass(frozen=True, kw_only=True, slots=True)
+class _ReviewPanel:
+    image: Image.Image
+    lane_masks: tuple[Image.Image, ...]
+
+
+# keep the inferred png layout and optional review inputs together
+@dataclass(frozen=True, kw_only=True, slots=True)
+class _PreparedLayout:
+    annotated: Image.Image
+    annotations: list[dict[str, object]]
+    sections: tuple[dict[str, object], ...]
+    rotation_degrees: float
+    review_panel: _ReviewPanel | None
 
 
 # request validation error
@@ -241,7 +267,9 @@ def parse_camera_areas(header: str | None) -> CameraAreas:
 
 
 # decode image bytes safely
-def _decode_image(image_bytes: bytes) -> Image.Image:
+def _decode_image(
+    image_bytes: bytes, max_pixels: int = MAX_IMAGE_PIXELS
+) -> Image.Image:
     # empty-body guard
     if not image_bytes:
         raise CameraPreparationError("request body must contain image bytes")
@@ -258,7 +286,7 @@ def _decode_image(image_bytes: bytes) -> Image.Image:
         raise CameraPreparationError("request body is not a supported image") from error
     width, height = image.size
     # decoded-size guard
-    if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+    if width <= 0 or height <= 0 or width * height > max_pixels:
         raise CameraPreparationError(
             "decoded image dimensions are unsupported", status_code=413
         )
@@ -610,6 +638,31 @@ def _annotate_lanes(
     return annotated, annotations
 
 
+# retain pre-ink pixels only for an authorized review replay
+def _render_layout(
+    image: Image.Image,
+    mask: Image.Image,
+    lane_masks: Iterable[Image.Image],
+    areas: tuple[CameraArea, ...],
+    sections: tuple[dict[str, object], ...],
+    rotation_degrees: float,
+    review: bool,
+) -> _PreparedLayout:
+    review_panel = None
+    # keep normal common-crop masks streaming one lane at a time
+    if review:
+        review_panel = _ReviewPanel(image=image, lane_masks=tuple(lane_masks))
+        lane_masks = review_panel.lane_masks
+    annotated, annotations = _annotate_lanes(image, mask, lane_masks, areas)
+    return _PreparedLayout(
+        annotated=annotated,
+        annotations=annotations,
+        sections=sections,
+        rotation_degrees=rotation_degrees,
+        review_panel=review_panel,
+    )
+
+
 # encode the prepared PNG with lane identity metadata
 def _encode_png(
     image: Image.Image,
@@ -896,8 +949,10 @@ def _section_layout(
 
 # reconstruct one packed lane panel with non-overlapping component gutters
 def _pack_sections(
-    sections: list[_PreparedSection], areas: tuple[CameraArea, ...]
-) -> tuple[Image.Image, list[dict[str, object]], tuple[dict[str, object], ...]] | None:
+    sections: list[_PreparedSection],
+    areas: tuple[CameraArea, ...],
+    review: bool = False,
+) -> _PreparedLayout | None:
     layout = _section_layout(sections)
     # retain the common crop if no bounded native-scale layout fits
     if layout is None:
@@ -942,19 +997,25 @@ def _pack_sections(
                 "laneIds": [areas[index].area_id for index, _ in fragments],
             }
         )
-    annotated, annotations = _annotate_lanes(image, mask, lane_masks, areas)
-    return annotated, annotations, tuple(transforms)
+    return _render_layout(
+        image, mask, lane_masks, areas, tuple(transforms), 0.0, review
+    )
 
 
-# prepare one camera image request
-def prepare_camera_request(
+# decode one camera request before processing its frozen masks
+def _read_camera_request(
     image_bytes: bytes,
     detection_areas_header: str | None,
     camera_id_header: str | None,
-) -> PreparedCameraImage:
+    *,
+    review: bool,
+) -> tuple[str, CameraAreas, Image.Image]:
     camera_id = _parse_identifier(camera_id_header, "X-Camera-Id")
     areas = parse_camera_areas(detection_areas_header)
-    image = _decode_image(image_bytes)
+    max_pixels = (
+        _MAX_REVIEW_MASK_PIXELS // len(areas.allowed) if review else MAX_IMAGE_PIXELS
+    )
+    image = _decode_image(image_bytes, max_pixels)
     source_width, source_height = image.size
     # source-geometry guard
     if areas.frame_size is not None and areas.frame_size != image.size:
@@ -964,14 +1025,28 @@ def prepare_camera_request(
             f"({expected_width}x{expected_height} expected, "
             f"{source_width}x{source_height} received)"
         )
+    return camera_id, areas, image
+
+
+# find the exact bounded countable area before layout
+def _selection_mask(image: Image.Image, areas: CameraAreas) -> Image.Image:
     combined_mask = _render_area_mask(image.size, areas.allowed, areas.excluded)
     # empty-selection guard
     if combined_mask.getbbox() is None:
         raise CameraPreparationError("allowed areas select no source pixels")
-    fingerprint = _fingerprint(image, combined_mask, areas)
+    return combined_mask
+
+
+# keep inference and review on the same layout and annotation path
+def _prepare_layout(
+    image: Image.Image,
+    areas: CameraAreas,
+    combined_mask: Image.Image,
+    *,
+    review: bool,
+) -> _PreparedLayout:
     common = _prepare_section(image, combined_mask, (), (0, 0, *image.size))
-    rotation_degrees = common.rotation_degrees
-    prepared_image, annotations = _annotate_lanes(
+    layout = _render_layout(
         common.image,
         common.mask,
         # common-crop fallback streams lane masks instead of retaining one per lane
@@ -984,14 +1059,16 @@ def prepare_camera_request(
             for area in areas.allowed
         ),
         areas.allowed,
-    )
-    sections = (
-        {
-            "sourceBounds": common.source_bounds,
-            "packedBounds": (1, 1, common.image.width + 1, common.image.height + 1),
-            "rotationDegrees": round(rotation_degrees, 6),
-            "laneIds": [area.area_id for area in areas.allowed],
-        },
+        (
+            {
+                "sourceBounds": common.source_bounds,
+                "packedBounds": (1, 1, common.image.width + 1, common.image.height + 1),
+                "rotationDegrees": round(common.rotation_degrees, 6),
+                "laneIds": [area.area_id for area in areas.allowed],
+            },
+        ),
+        common.rotation_degrees,
+        review,
     )
     del common
     components = _connected_sections(combined_mask)
@@ -1010,34 +1087,259 @@ def prepare_camera_request(
         # fragmented masks may exceed the rectangular working-memory budget
         if disconnected is not None:
             try:
-                packed = _pack_sections(disconnected, areas.allowed)
+                packed = _pack_sections(disconnected, areas.allowed, review)
             except CameraPreparationError:
                 # never reject an otherwise valid common crop for optional packing
                 packed = None
         # legend and outline gutters must be included in the actual size saving
         if (
             packed is not None
-            and packed[0].width * packed[0].height
-            < prepared_image.width * prepared_image.height
+            and packed.annotated.width * packed.annotated.height
+            < layout.annotated.width * layout.annotated.height
         ):
-            prepared_image, annotations, sections = packed
-            rotation_degrees = 0.0
+            return packed
+    return layout
+
+
+# prepare one camera image request
+def prepare_camera_request(
+    image_bytes: bytes,
+    detection_areas_header: str | None,
+    camera_id_header: str | None,
+) -> PreparedCameraImage:
+    camera_id, areas, image = _read_camera_request(
+        image_bytes, detection_areas_header, camera_id_header, review=False
+    )
+    combined_mask = _selection_mask(image, areas)
+    fingerprint = _fingerprint(image, combined_mask, areas)
+    layout = _prepare_layout(image, areas, combined_mask, review=False)
     image_base64 = _encode_png(
-        prepared_image,
+        layout.annotated,
         camera_id,
-        annotations,
-        round(rotation_degrees, 6),
-        sections,
+        layout.annotations,
+        round(layout.rotation_degrees, 6),
+        layout.sections,
     )
     return PreparedCameraImage(
         image_base64=image_base64,
         fingerprint=fingerprint,
-        width=prepared_image.width,
-        height=prepared_image.height,
-        source_width=source_width,
-        source_height=source_height,
-        rotation_degrees=round(rotation_degrees, 6),
+        width=layout.annotated.width,
+        height=layout.annotated.height,
+        source_width=image.width,
+        source_height=image.height,
+        rotation_degrees=round(layout.rotation_degrees, 6),
         # stable lane order
         lane_ids=tuple(area.area_id for area in areas.allowed),
-        sections=sections,
+        sections=layout.sections,
     )
+
+
+# reject review output beyond the bounded contour budget
+def _review_complexity_error() -> CameraPreparationError:
+    return CameraPreparationError("prepared review contours exceed their limit", 413)
+
+
+# preserve hole winding and full-area boundaries
+def _twice_ring_area(ring: list[Point]) -> int:
+    return sum(
+        x * ring[index - 1][1] - y * ring[index - 1][0]
+        for index, (x, y) in enumerate(ring)
+    )
+
+
+# simplify long staircase runs without losing tiny components
+def _simplify_review_ring(ring: list[Point]) -> list[Point]:
+    # discard exact straight runs before choosing a closed-ring split
+    corners = []
+    for index, (x, y) in enumerate(ring):
+        previous = ring[index - 1]
+        following = ring[(index + 1) % len(ring)]
+        # exclude intermediate vertices on axis-aligned pixel edges
+        if not (previous[0] == x == following[0] or previous[1] == y == following[1]):
+            corners.append((x, y))
+    ring = corners
+    area = _twice_ring_area(ring)
+    # keep rectangles, tiny islands and tiny holes exact
+    if len(ring) <= 4 or abs(area) <= 8:
+        return ring
+    # split the closed ring at a reproducible opposite vertex
+    x0, y0 = ring[0]
+    opposite = max(
+        range(1, len(ring)),
+        key=lambda index: (ring[index][0] - x0) ** 2 + (ring[index][1] - y0) ** 2,
+    )
+    points = [*ring, ring[0]]
+    keep = {0, opposite}
+    work = [(0, opposite), (opposite, len(ring))]
+    remaining = len(ring) * 64
+    # retain vertices only where the segment exceeds the native-pixel tolerance
+    while work:
+        start, end = work.pop()
+        x0, y0 = points[start]
+        x1, y1 = points[end]
+        dx, dy = x1 - x0, y1 - y0
+        length_squared = dx * dx + dy * dy
+        furthest = start
+        limit = _REVIEW_CONTOUR_TOLERANCE**2
+        remaining -= end - start
+        # bound worst-case repeated scans of intricate masks
+        if remaining < 0:
+            raise _review_complexity_error()
+        # measure distance to the finite segment
+        for index in range(start + 1, end):
+            x, y = points[index]
+            position = 0.0
+            # clamp projection beyond either endpoint
+            if length_squared:
+                position = max(
+                    0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / length_squared)
+                )
+            distance = (x - x0 - position * dx) ** 2 + (y - y0 - position * dy) ** 2
+            # record the largest deviation so far
+            if distance > limit:
+                limit, furthest = distance, index
+        # split only segments that still need a vertex
+        if furthest != start:
+            keep.add(furthest)
+            work.extend(((start, furthest), (furthest, end)))
+    simplified = [ring[index] for index in sorted(keep)]
+    # degenerate and winding-flipped simplifications retain their exact ring
+    if len(simplified) < 3 or _twice_ring_area(simplified) * area <= 0:
+        return ring
+    return simplified
+
+
+# trace every foreground cell boundary with its filled side on the right
+def _lane_mask_contours(mask: Image.Image) -> list[list[Point]]:
+    width, height = mask.size
+    stride = width + 1
+    pixels = mask.tobytes()
+    directions = (1, stride, -1, -stride)
+    outgoing: dict[int, int] = {}
+    edge_count = 0
+
+    # encode a directed edge at the exact pixel corner
+    def add_edge(corner: int, direction: int) -> None:
+        nonlocal edge_count
+        edge_count += 1
+        # stop before adversarial fragmentation becomes an oversized graph
+        if edge_count > _MAX_REVIEW_CONTOUR_EDGES:
+            raise _review_complexity_error()
+        outgoing[corner] = outgoing.get(corner, 0) | (1 << direction)
+
+    # visit sparse foreground runs within the bounded mask
+    for y in range(height):
+        row = y * width
+        # run endpoints contribute vertical edges
+        for match in _FOREGROUND_RUN.finditer(pixels, row, row + width):
+            start, end = match.start() - row, match.end() - row
+            corner = y * stride + start
+            add_edge(corner + stride, 3)
+            add_edge(corner + end - start, 1)
+            # compare above and below the run to find horizontal edges
+            for x in range(start, end):
+                corner = y * stride + x
+                # top boundary
+                if not y or not pixels[row + x - width]:
+                    add_edge(corner, 0)
+                # bottom boundary
+                if y == height - 1 or not pixels[row + x + width]:
+                    add_edge(corner + stride + 1, 2)
+
+    rings: list[list[Point]] = []
+    vertex_count = 0
+    # each unconsumed edge belongs to an exterior or hole ring
+    while outgoing:
+        corner = start = next(iter(outgoing))
+        direction = (outgoing[start] & -outgoing[start]).bit_length() - 1
+        ring: list[Point] = []
+        # consume one edge at a time without diagonal cross-links
+        while True:
+            ring.append((corner % stride, corner // stride))
+            outgoing[corner] ^= 1 << direction
+            # remove exhausted vertices
+            if not outgoing[corner]:
+                del outgoing[corner]
+            corner += directions[direction]
+            # return before selecting any edge from another touching ring
+            if corner == start:
+                break
+            choices = outgoing[corner]
+            direction = next(
+                turn
+                for turn in ((direction + 1) % 4, direction, (direction - 1) % 4)
+                if choices & (1 << turn)
+            )
+        ring = _simplify_review_ring(ring)
+        vertex_count += len(ring)
+        # preserve complete rings rather than truncating to available space
+        if (
+            len(rings) >= _MAX_REVIEW_CONTOUR_RINGS
+            or vertex_count > _MAX_REVIEW_CONTOUR_VERTICES
+        ):
+            raise _review_complexity_error()
+        rings.append(ring)
+    return rings
+
+
+# reconstruct clean display pixels only for a byte-identical archived frame
+def prepare_camera_review(
+    image_bytes: bytes,
+    detection_areas_header: str | None,
+    camera_id_header: str | None,
+    expected_digest: str | None,
+) -> dict[str, object]:
+    # accept only the authoritative retained digest format
+    if expected_digest is None or not _REVIEW_DIGEST.fullmatch(expected_digest):
+        raise CameraPreparationError("X-Prepared-Sha256 must be a lowercase SHA-256")
+    camera_id, areas, image = _read_camera_request(
+        image_bytes, detection_areas_header, camera_id_header, review=True
+    )
+    layout = _prepare_layout(image, areas, _selection_mask(image, areas), review=True)
+    rotation = round(layout.rotation_degrees, 6)
+    annotated = _encode_png(
+        layout.annotated, camera_id, layout.annotations, rotation, layout.sections
+    )
+    # do not deliver reconstructed pixels if canonical replay differs
+    if hashlib.sha256(base64.b64decode(annotated)).hexdigest() != expected_digest:
+        raise CameraPreparationError(
+            "prepared replay does not match retained evidence", 409
+        )
+    panel = layout.review_panel
+    assert panel is not None
+    clean = layout.annotated.copy()
+    clean.paste((0, 0, 0), (0, 0, panel.image.width + 2, panel.image.height + 2))
+    clean.paste(panel.image, (1, 1))
+    contours = []
+    ring_count = vertex_count = 0
+    # maintain lane order and map corners into the full padded png
+    for area, mask in zip(areas.allowed, panel.lane_masks, strict=True):
+        rings = _lane_mask_contours(mask)
+        ring_count += len(rings)
+        vertex_count += sum(len(ring) for ring in rings)
+        # cap total geometry across all lanes
+        if (
+            ring_count > _MAX_REVIEW_CONTOUR_RINGS
+            or vertex_count > _MAX_REVIEW_CONTOUR_VERTICES
+        ):
+            raise _review_complexity_error()
+        contours.append(
+            {
+                "laneId": area.area_id,
+                "contours": [[(x + 1, y + 1) for x, y in ring] for ring in rings],
+            }
+        )
+    display = _encode_png(
+        clean, camera_id, layout.annotations, rotation, layout.sections
+    )
+    # bound the encoded display before returning it to the owner gateway
+    if len(base64.b64decode(display)) > _MAX_REVIEW_PNG_BYTES:
+        raise CameraPreparationError("prepared review PNG exceeds its limit", 413)
+    return {
+        "sourceSha256": hashlib.sha256(image_bytes).hexdigest(),
+        "preparedSha256": expected_digest,
+        "imageBase64": display,
+        "width": clean.width,
+        "height": clean.height,
+        "laneContours": contours,
+    }

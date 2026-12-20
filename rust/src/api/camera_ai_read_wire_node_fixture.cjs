@@ -75,6 +75,12 @@ const controller = load("server/controllers/api/admin/cameraDetectionAi.ts", {
   },
   "~/lib/openaiCameraDiagnosticStore": { DiagnosticStoreError },
   "~/lib/openaiCameraImages": { OpenaiCameraPreparationError },
+  "~/lib/openaiCameraTrialArchive": {
+    // ordinary history parity never opens a configured trial archive
+    OpenaiCameraTrialArchive() {
+      throw new Error("unexpected trial archive");
+    },
+  },
   "../cameraDetectionDebugger": {
     createCameraDetectionDebuggerRateLimiter() {
       return (_request, _response, next) => next();
@@ -154,6 +160,18 @@ const run = {
           laneIds: ["lane-a"],
         },
       ],
+      sourceLanePolygons: [
+        { laneId: "lane-a", points: [[2.5, 4], [20, 10], [3, 50]] },
+      ],
+      sourceExcludedPolygons: [[[5, 8], [7, 9], [9, 8]]],
+      preparedDisplay: {
+        sourceSha256: "fixture-digest",
+        preparedSha256: "prepared-digest",
+        imageBase64: "AA==",
+        width: 100,
+        height: 50,
+        laneContours: [{ laneId: "lane-a", contours: [[[0, 0], [20, 0], [20, 10]]] }],
+      },
     },
   ],
   attempts: [

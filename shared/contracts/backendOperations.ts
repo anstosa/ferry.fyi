@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680";
+  "fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-82b4401fd3f6f950ad74850ed7925a15f5e51d65efe8475b6746d9497f608680";
+  "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -237,7 +237,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /healthz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:24a1f34536da022ba02acec330bd9067c279dbe75936e5d1b5ef61c6b1585a38",
     methods: ["GET", "HEAD"],
-    order: 100.0177,
+    order: 100.0179,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
     path: "/healthz",
@@ -262,7 +262,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /readyz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:558e9bc3e489ab3f5c6a159149e0e391140de5ede9589a17b546d8601c4fb132",
     methods: ["GET", "HEAD"],
-    order: 100.0178,
+    order: 100.018,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
     path: "/readyz",
@@ -287,7 +287,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:148242182ee223d22f959ef882dbba06a506dd2d5584b4b7ad5198c5fa1a1f4e",
     methods: ["GET", "HEAD"],
-    order: 140.0155,
+    order: 140.0157,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
     path: "/",
@@ -319,7 +319,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /legacy-ad-report-redirect.js; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:98bca35b5ad7e07a76c491b03f61e9bba046a8e6ec1a517ed7af1d7a48efa296",
     methods: ["GET", "HEAD"],
-    order: 140.0156,
+    order: 140.0158,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
     path: "/legacy-ad-report-redirect.js",
@@ -351,7 +351,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ee251175c052bbbe7cecd26b7add0e6ad5bbbfb32be0a14078b60fc9affd0c0f",
     methods: ["GET", "HEAD"],
-    order: 150.0157,
+    order: 150.0159,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
     path: "/ad-reports",
@@ -383,7 +383,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.css; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:bc4942c3ada9aef772686954ca05ae8f8fa4c5649bd2b23517902cfae744af92",
     methods: ["GET", "HEAD"],
-    order: 150.0158,
+    order: 150.016,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
     path: "/ad-reports/report.css",
@@ -415,7 +415,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.js; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:fc3448a0a88dce993dbb1ca071f504a4451336cdea8fc2f624ba7ec34fb9b04a",
     methods: ["GET", "HEAD"],
-    order: 150.0159,
+    order: 150.0161,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
     path: "/ad-reports/report.js",
@@ -449,7 +449,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-data; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:27071efa5e7a8231f6a464770d3c66fc9fa6f9ef73f1ab28622927ed85ee41b2",
     methods: ["POST"],
-    order: 150.016,
+    order: 150.0162,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
     path: "/ad-reports/report-data",
@@ -483,7 +483,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-export; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:d2174bb4a071ed2f9d3d4397be50c063d4684514d3fb73197655a0ac0aad2f55",
     methods: ["POST"],
-    order: 150.0161,
+    order: 150.0163,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
     path: "/ad-reports/report-export",
@@ -522,7 +522,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/production; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e3469c26fc40046f46023a714542eeb2e4fa5547b1b7c936a8d9d075944e616d",
     methods: ["POST"],
-    order: 200.0153,
+    order: 200.0155,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
     path: "/api/supporter/revenuecat/webhook/production",
@@ -563,7 +563,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/sandbox; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e0999c7ff1489941adc6d6a4051734fe5f24a7fa76d3c5dd756848e9d2dd9cbe",
     methods: ["POST"],
-    order: 200.0154,
+    order: 200.0156,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
     path: "/api/supporter/revenuecat/webhook/sandbox",
@@ -597,7 +597,7 @@ export const backendHttpOperations = [
     inputType:
       "HEAD /api/leaderboards/native/config; auth=native-scoped-bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:44ac74143d14a9ba2f2ec32bda13a6f7d7c7fe0b2c62f6c0c3afee682f8b47fc",
     methods: ["HEAD"],
-    order: 300.0106,
+    order: 300.0108,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:626",
     path: "/api/leaderboards/native/config",
@@ -633,7 +633,7 @@ export const backendHttpOperations = [
     inputType:
       "HEAD /api/leaderboards/native/status; auth=native-scoped-bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:44ac74143d14a9ba2f2ec32bda13a6f7d7c7fe0b2c62f6c0c3afee682f8b47fc",
     methods: ["HEAD"],
-    order: 300.0107,
+    order: 300.0109,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:630",
     path: "/api/leaderboards/native/status",
@@ -674,7 +674,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/leaderboards/native/config; auth=native-scoped-bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c0f2f549b0fb52358043447b90ea95f8bd45b4a2c19f688edc9238c98ea99b55 -> sha256:775127211b774be349a70bfb04a7f3de5d61f28aa8ea52e574cb2c8f33fb78e0 -> sha256:bad5a098a39e1e6128084746cf1523dd7cf16bd90142f5e1cb060aaca4e8f43f -> sha256:81f1949e0679b488f54ce0485ed1ccf672f8b32a19321653041efae149f8cc3d -> sha256:d21d2e7b97441a748cc55e6cd796d6ecdaef9775232778b8bd4c9bcf5b893164 -> sha256:d2fa4132549c9440968b620c1fef206d095ff39a197913734d5eaff5d5b80e34",
     methods: ["GET"],
-    order: 300.0108,
+    order: 300.011,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:634",
     path: "/api/leaderboards/native/config",
@@ -715,7 +715,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/leaderboards/native/status; auth=native-scoped-bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c0f2f549b0fb52358043447b90ea95f8bd45b4a2c19f688edc9238c98ea99b55 -> sha256:775127211b774be349a70bfb04a7f3de5d61f28aa8ea52e574cb2c8f33fb78e0 -> sha256:dbbcadb00211da42a72e8f4e3abaa5a4be988122cb53a9248878b8dba90cae85 -> sha256:81f1949e0679b488f54ce0485ed1ccf672f8b32a19321653041efae149f8cc3d -> sha256:d21d2e7b97441a748cc55e6cd796d6ecdaef9775232778b8bd4c9bcf5b893164 -> sha256:62197bf2875ab2f8f7c7f1d4c44aab4d50273265af51dd6fcb435e8a8d93335b",
     methods: ["GET"],
-    order: 300.0109,
+    order: 300.0111,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:643",
     path: "/api/leaderboards/native/status",
@@ -763,7 +763,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/native/candidates; auth=native-scoped-bearer; parser=strict non-inflated application/json, 4,096 byte limit; registered handler chain=sha256:d74547e286e1c5770898c0b665e1aa1e30a843e056a533c8e2656be785ca6366 -> sha256:b169bfe42d20931045f55eac5ed9f79305a32f94ac9e5511bfa8605c32e41861 -> sha256:5be79463d7effbae7df0d9fa01e95fc92a5655d3dffcf088024212a255dc205c -> sha256:2eacac975c5cc34157fe64116d1d09145cd5c8c6bdbe6a8e2f0e769f6aaa0525 -> sha256:c0f2f549b0fb52358043447b90ea95f8bd45b4a2c19f688edc9238c98ea99b55 -> sha256:775127211b774be349a70bfb04a7f3de5d61f28aa8ea52e574cb2c8f33fb78e0 -> sha256:035ed808c37e037bec5b729e6574e2c901642b565ef7f86c7ae71fad7362bfdd -> sha256:81f1949e0679b488f54ce0485ed1ccf672f8b32a19321653041efae149f8cc3d -> sha256:d21d2e7b97441a748cc55e6cd796d6ecdaef9775232778b8bd4c9bcf5b893164 -> sha256:ffaa8e0de975ac3513c292c5879dc5d2407580648e65d1abd2b99e32e4e820a1",
     methods: ["POST"],
-    order: 300.011,
+    order: 300.0112,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:652",
     path: "/api/leaderboards/native/candidates",
@@ -807,7 +807,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/leaderboards/native/enrollment; auth=native-scoped-bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:c0f2f549b0fb52358043447b90ea95f8bd45b4a2c19f688edc9238c98ea99b55 -> sha256:775127211b774be349a70bfb04a7f3de5d61f28aa8ea52e574cb2c8f33fb78e0 -> sha256:71bf09891d220c682f80fef5ee7ada0b5fa1754b5b7abfd418598234c50f73fb -> sha256:81f1949e0679b488f54ce0485ed1ccf672f8b32a19321653041efae149f8cc3d -> sha256:d21d2e7b97441a748cc55e6cd796d6ecdaef9775232778b8bd4c9bcf5b893164 -> sha256:777ac4ea0a6e6f4d1301fd1cf8aa9183f44f435be43c75a6615ba307c266e5a7",
     methods: ["DELETE"],
-    order: 300.0111,
+    order: 300.0113,
     outputType:
       "status, headers, and body emitted by the registered native-automatic-leaderboard handler chain at server/controllers/api/leaderboardAutomaticNative.ts:665",
     path: "/api/leaderboards/native/enrollment",
@@ -891,7 +891,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ota/manifest; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:33224034207fb2f5484d31a566bc55c95f889817133f0373768bc530d189f7dc",
     methods: ["POST"],
-    order: 410.0129,
+    order: 410.0131,
     outputType:
       "status, headers, and body emitted by the registered api-ota handler chain at server/controllers/api/ota.ts:8",
     path: "/api/ota/manifest",
@@ -924,7 +924,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ads/exposures; auth=public-or-route-specific; parser=application/json, 2 KiB limit before common parser; registered handler chain=sha256:99debdfca70a895de926c9c711116cd2c42c6356404e5f8e9a0d17ad0922fd48 -> sha256:8f70643f2bb3e36d7ff5315eed2570d352811d4af518e1380601adfd76b6eb71",
     methods: ["POST"],
-    order: 520.0062,
+    order: 520.0064,
     outputType:
       "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:56",
     path: "/api/ads/exposures",
@@ -961,7 +961,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ads/measure; auth=public-or-route-specific; parser=application/json, 2 KiB limit before common parser; registered handler chain=sha256:99debdfca70a895de926c9c711116cd2c42c6356404e5f8e9a0d17ad0922fd48 -> sha256:5eb025e03f8c587771944764ccda28a8abadc492129fb56667b39f6a3b2471fc",
     methods: ["POST"],
-    order: 520.0063,
+    order: 520.0065,
     outputType:
       "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:76",
     path: "/api/ads/measure",
@@ -998,7 +998,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ads/click; auth=public-or-route-specific; parser=application/json, 2 KiB limit before common parser; registered handler chain=sha256:99debdfca70a895de926c9c711116cd2c42c6356404e5f8e9a0d17ad0922fd48 -> sha256:204b1d55b880fa81976ec78b14e2f4e7973f05469d1e0619c0f151b5242190a0",
     methods: ["POST"],
-    order: 520.0064,
+    order: 520.0066,
     outputType:
       "status, headers, and body emitted by the registered api-ads handler chain at server/controllers/api/ads.ts:103",
     path: "/api/ads/click",
@@ -1034,7 +1034,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/terminals/bulletins/refresh; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:b2fb5e83ac92fcccb2f3ceaa32aa494e7019e78e8c10a1de8486e2d8de088eb8",
     methods: ["POST"],
-    order: 580.0141,
+    order: 580.0143,
     outputType:
       "status, headers, and body emitted by the registered api-terminals handler chain at server/controllers/api/terminals.ts:19",
     path: "/api/terminals/bulletins/refresh",
@@ -1070,7 +1070,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/schedule/{departingId}/{arrivingId}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d884bac0041bc052eb21b4f90f76f129ef756024545470edf827409c05f14e2c",
     methods: ["POST"],
-    order: 590.0134,
+    order: 590.0136,
     outputType:
       "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
     path: "/api/schedule/{departingId}/{arrivingId}",
@@ -1106,7 +1106,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/schedule/{departingId}/{arrivingId}/{date}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d884bac0041bc052eb21b4f90f76f129ef756024545470edf827409c05f14e2c",
     methods: ["POST"],
-    order: 590.0135,
+    order: 590.0137,
     outputType:
       "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
     path: "/api/schedule/{departingId}/{arrivingId}/{date}",
@@ -1148,7 +1148,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/sailing-recommendations/v2; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:c4516a6f61bcf09a887635a480c474abb9e8489523984e88699c134ae9289062 -> sha256:af926a40e9c074affa7b36a5b13536adf68ef0a7cb79393ab3bc73f25512c989",
     methods: ["POST"],
-    order: 620.0131,
+    order: 620.0133,
     outputType:
       "status, headers, and body emitted by the registered api-sailing-recommendations handler chain at server/controllers/api/sailingRecommendations.ts:50",
     path: "/api/sailing-recommendations/v2",
@@ -1187,7 +1187,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/features/me; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:31caf546d3f7e1cbe88c53dac0c80f76d8026692534bca1fa463722e5535e9ec -> sha256:a6ea4bf8532f82261cbfb929b5034f6bc1005fd36852bc2ae154a0a482de5d81",
     methods: ["GET", "HEAD"],
-    order: 640.0102,
+    order: 640.0104,
     outputType:
       "status, headers, and body emitted by the registered api-features handler chain at server/controllers/api/features.ts:18",
     path: "/api/features/me",
@@ -1223,7 +1223,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/tickets/{ticketId}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:fd151a06d9d5299dfbee58b7e4a7afda9047a9708451f387630175bea2f5e3ba",
     methods: ["DELETE"],
-    order: 650.0145,
+    order: 650.0147,
     outputType:
       "status, headers, and body emitted by the registered api-tickets handler chain at server/controllers/api/tickets.ts:33",
     path: "/api/tickets/{ticketId}",
@@ -1262,7 +1262,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/automatic/disable; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:ff87092affd5a0d1c2b9ca44b6a027acc8a6f83ef45c69b633b29a43d69d2a18",
     methods: ["POST"],
-    order: 660.0114,
+    order: 660.0116,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:292",
     path: "/api/leaderboards/automatic/disable",
@@ -1301,7 +1301,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/automatic/enrollments; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:5728e088d952ec17e1e7f2e0d2c50cfecf1c0674d2056ede8332ca605c5d962f",
     methods: ["POST"],
-    order: 660.0115,
+    order: 660.0117,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:351",
     path: "/api/leaderboards/automatic/enrollments",
@@ -1337,7 +1337,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/leaderboards/automatic/enrollments; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:95f47f218ad9aa51a1173ade98333999783629fa758516f7542ac8b5d13a9faa",
     methods: ["GET", "HEAD"],
-    order: 660.0116,
+    order: 660.0118,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:370",
     path: "/api/leaderboards/automatic/enrollments",
@@ -1376,7 +1376,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/leaderboards/automatic/enrollments/{enrollmentId}/health; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:9fa964448a0235538d9d21a8a21a0f955ad0c6b08ac14baaf416a94989c26a9d",
     methods: ["PUT"],
-    order: 660.0117,
+    order: 660.0119,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:383",
     path: "/api/leaderboards/automatic/enrollments/{enrollmentId}/health",
@@ -1415,7 +1415,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/automatic/enrollments/{enrollmentId}/rotate; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:090b1e302747ca931ffeb49bb81645f42e46f4d48b7d4795870bb56d2f0066db",
     methods: ["POST"],
-    order: 660.0118,
+    order: 660.012,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:409",
     path: "/api/leaderboards/automatic/enrollments/{enrollmentId}/rotate",
@@ -1454,7 +1454,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/automatic/enrollments/{enrollmentId}/rotation/acknowledge; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:0ab6c2267333a822b506f2bd121a78deecd0a966a37aab5d04a8c08d91ba1c3b",
     methods: ["POST"],
-    order: 660.0119,
+    order: 660.0121,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:435",
     path: "/api/leaderboards/automatic/enrollments/{enrollmentId}/rotation/acknowledge",
@@ -1493,7 +1493,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/leaderboards/automatic/enrollments/{enrollmentId}; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:29653e04f61d846cda113ea41376f25562dd7a4fa54d302913d18680fc926c51",
     methods: ["DELETE"],
-    order: 660.012,
+    order: 660.0122,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:461",
     path: "/api/leaderboards/automatic/enrollments/{enrollmentId}",
@@ -1532,7 +1532,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/leaderboards/account; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:f5a3ed0ca98bbad6944e1cb01af1037932264f75fd85745dbe8a5f2e9cc4c52f",
     methods: ["DELETE"],
-    order: 660.0121,
+    order: 660.0123,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:478",
     path: "/api/leaderboards/account",
@@ -1568,7 +1568,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/leaderboards/checkins/terminals/{terminalId}/status; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f755a096d296bcd974eea6174f77791299dc5267945b3a28595769f1f7bb2de0",
     methods: ["GET", "HEAD"],
-    order: 660.0122,
+    order: 660.0124,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:485",
     path: "/api/leaderboards/checkins/terminals/{terminalId}/status",
@@ -1604,7 +1604,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/leaderboards/checkins/vessels/{vesselId}/status; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a4aded3a16958009467581e6d08831a13b5d92fa391112d01f1b70b64fe81734",
     methods: ["GET", "HEAD"],
-    order: 660.0123,
+    order: 660.0125,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:501",
     path: "/api/leaderboards/checkins/vessels/{vesselId}/status",
@@ -1643,7 +1643,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/checkins/vessels; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:c25aea8782e6df91f634353a32ccd90328e540bb22ea59e186c4fb65d61a890c",
     methods: ["POST"],
-    order: 660.0124,
+    order: 660.0126,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:521",
     path: "/api/leaderboards/checkins/vessels",
@@ -1679,7 +1679,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/leaderboards/preferences; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:6e98aecea5603f9dd231b937726e382873d9ad3084aca9c7e21d6185adb24a9c",
     methods: ["GET", "HEAD"],
-    order: 660.0125,
+    order: 660.0127,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:615",
     path: "/api/leaderboards/preferences",
@@ -1718,7 +1718,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/leaderboards/preferences; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:f35f523a686aed429369a4ccf7034b91f6bb7c28c4efabdbc0d7bbe33520bef4",
     methods: ["PUT"],
-    order: 660.0126,
+    order: 660.0128,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:622",
     path: "/api/leaderboards/preferences",
@@ -1757,7 +1757,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/presence/terminals; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:2af39dd6e09b13ab638a456adc705feec7450db70d48877e8ef055a717a04871",
     methods: ["POST"],
-    order: 660.0127,
+    order: 660.0129,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:719",
     path: "/api/leaderboards/presence/terminals",
@@ -1796,7 +1796,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/leaderboards/checkins/terminals; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:626d293603d4825b6b3b6abf3b8f5593c89025a8c15adba80c45926b98900339",
     methods: ["POST"],
-    order: 660.0128,
+    order: 660.013,
     outputType:
       "status, headers, and body emitted by the registered api-leaderboards handler chain at server/controllers/api/leaderboards.ts:816",
     path: "/api/leaderboards/checkins/terminals",
@@ -1832,7 +1832,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/camera-detection-areas.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e4482f2abf824302d45ccbe584e0ccc7872df73efefb2c1c80e42c80f3f23912",
     methods: ["GET"],
-    order: 750.007,
+    order: 750.0072,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:250",
     path: "/api/debug/camera-detection/camera-detection-areas.json",
@@ -1870,7 +1870,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/camera-display-overrides.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e04565ceaabaaaeecea83133f2c05ac8f3dfdcdd6589f14638b27f783328302c",
     methods: ["GET"],
-    order: 750.0072,
+    order: 750.0074,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:255",
     path: "/api/debug/camera-detection/camera-display-overrides.json",
@@ -1908,7 +1908,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/camera-benchmark.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:d825095a8150c3c681178711a96aa2ba110b32046756f2f6a2bb86be6ac0a46d",
     methods: ["GET"],
-    order: 750.0076,
+    order: 750.0078,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:280",
     path: "/api/debug/camera-detection/camera-benchmark.json",
@@ -1946,7 +1946,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/camera-benchmark-labels.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a01f4026bcd115d87a19b5620e14cc8c5596a1aa6478343ad35a18a3896ee034",
     methods: ["GET"],
-    order: 750.0078,
+    order: 750.008,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:287",
     path: "/api/debug/camera-detection/camera-benchmark-labels.json",
@@ -1988,7 +1988,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/capture-runs; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5d5fd5fb41c5b0352b1dc70ffc32cdeab681bccadc775f4e4ec8a4295facd601",
     methods: ["GET"],
-    order: 750.008,
+    order: 750.0082,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:294",
     path: "/api/debug/camera-detection/capture-runs",
@@ -2026,7 +2026,7 @@ export const backendHttpOperations = [
     inputType:
       "GET /api/debug/camera-detection/camera-benchmark-frame/{filename}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e09064616619817d6865e70d27f3fddae454ca09cc3d21c4f062e10784513fce",
     methods: ["GET"],
-    order: 750.009,
+    order: 750.0092,
     outputType:
       "status, headers, and body emitted by the registered api-debug-camera handler chain at server/controllers/api/cameraDetectionDebugger.ts:357",
     path: "/api/debug/camera-detection/camera-benchmark-frame/{filename}",
@@ -2064,7 +2064,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/debug/alert; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:602c1ab9c7b91d995aa193f36da1f0a61c32a84148c14c9395e7bff7e22fa20f",
     methods: ["POST"],
-    order: 760.0098,
+    order: 760.01,
     outputType:
       "status, headers, and body emitted by the registered api-debug handler chain at server/controllers/api/debug.ts:22",
     path: "/api/debug/alert",
@@ -2218,7 +2218,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/users; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:2be87ff6ff1a540e2d2f0f96e3430cf405339e42edb4fd18b341dcded88069fd",
     methods: ["GET", "HEAD"],
-    order: 810.0058,
+    order: 810.006,
     outputType:
       "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:11",
     path: "/api/admin/users",
@@ -2257,7 +2257,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/users/lookup; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5514651d4c6195eccf4b7e11d7e4e4f468a407a2cacbe591df1105ebee892b76",
     methods: ["GET", "HEAD"],
-    order: 810.0059,
+    order: 810.0061,
     outputType:
       "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:27",
     path: "/api/admin/users/lookup",
@@ -2301,7 +2301,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/admin/users/{subject}; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:832246e7943f51d736257ad23ee08e86a919d73894699475cbbfe861fd8311f9 -> sha256:b0e53635659c15375a344d4c48c8eb72160a0520d057907b0dd6a37280559a0a",
     methods: ["DELETE"],
-    order: 810.006,
+    order: 810.0062,
     outputType:
       "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:58",
     path: "/api/admin/users/{subject}",
@@ -2345,7 +2345,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/users/{subject}/force-sign-out; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:0be219b61c814ec89458937883ecf9107c365f435056ff0fb119cac15f6d1f59 -> sha256:dfd53089477b8d1e9c21a8ba59c261e37a1b102f300f2447dcb19bd67239f8ab",
     methods: ["POST"],
-    order: 810.0061,
+    order: 810.0063,
     outputType:
       "status, headers, and body emitted by the registered api-admin-users handler chain at server/controllers/api/admin/users.ts:73",
     path: "/api/admin/users/{subject}/force-sign-out",
@@ -2858,7 +2858,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/leaderboards/metrics; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c9fa81a31ec37e852a12a083c20fb32fbc7777c02b14a272a2567e7a7c9ec4fd",
     methods: ["GET", "HEAD"],
-    order: 812.0035,
+    order: 812.0037,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:16",
     path: "/api/admin/leaderboards/metrics",
@@ -2897,7 +2897,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/leaderboards/subjects/{subject}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:dc3b2ef54720cfe956013c7f473dbfbe1343cb73d363bbcd416f937c0049f284",
     methods: ["GET", "HEAD"],
-    order: 812.0036,
+    order: 812.0038,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:22",
     path: "/api/admin/leaderboards/subjects/{subject}",
@@ -2940,7 +2940,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/admin/leaderboards/checkins/{id}; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:29b2b5117e9b04507bec73708b6d77ee063ddc7b1f27edd0059fa97c56ffc07b -> sha256:e52ae618938925ed6307a6dba381db3da149e52bd0d49d2e6eed51b12d0e204c",
     methods: ["DELETE"],
-    order: 812.0037,
+    order: 812.0039,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:43",
     path: "/api/admin/leaderboards/checkins/{id}",
@@ -2983,7 +2983,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/leaderboards/subjects/{subject}/hide; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:536e8a9e31e5efbccf459932f42c9a22e95eb09ea74e0c9d5ab940e1e81639bc -> sha256:77998142ea27c7bc7fc624c538dd2c8e7e5b6b8b1df48d1bd4c37bb26b36e345",
     methods: ["POST"],
-    order: 812.0038,
+    order: 812.004,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:56",
     path: "/api/admin/leaderboards/subjects/{subject}/hide",
@@ -3026,7 +3026,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/leaderboards/subjects/{subject}/opt-out; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:cc311508715cb6ae0eeb3b1968878c7dec61053d6c06410ff316636f388eb39c -> sha256:77998142ea27c7bc7fc624c538dd2c8e7e5b6b8b1df48d1bd4c37bb26b36e345",
     methods: ["POST"],
-    order: 812.0039,
+    order: 812.0041,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:74",
     path: "/api/admin/leaderboards/subjects/{subject}/opt-out",
@@ -3069,7 +3069,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/leaderboards/subjects/{subject}/reset; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:7f59fb749963568a676d6d2906a092e12e6ed615921f9e9331edbd3dc393a81a -> sha256:0534ad7afd59de0fc0a9c33311047c023cf806696d16744fc9c033c4e98fcf93",
     methods: ["POST"],
-    order: 812.004,
+    order: 812.0042,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:92",
     path: "/api/admin/leaderboards/subjects/{subject}/reset",
@@ -3112,7 +3112,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/leaderboards/rebuild; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:0ff6feed956196cbe80e955c74d874dab966d982bca5c6618f18153058d410ae -> sha256:64b5eafd7daaea4ac42d7c89901e323d1c05589e0996ed84b7b3e5e91e4ddbe5",
     methods: ["POST"],
-    order: 812.0041,
+    order: 812.0043,
     outputType:
       "status, headers, and body emitted by the registered api-admin-leaderboards handler chain at server/controllers/api/admin/leaderboards.ts:108",
     path: "/api/admin/leaderboards/rebuild",
@@ -3151,7 +3151,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/openai-cameras; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:48d5a1082ef07f3df5f90ec197b00207b91caaea7684c2b50d135755b721b202",
     methods: ["GET", "HEAD"],
-    order: 813.0051,
+    order: 813.0053,
     outputType:
       "status, headers, and body emitted by the registered api-admin-openai-cameras handler chain at server/controllers/api/admin/openaiCameras.ts:6",
     path: "/api/admin/openai-cameras",
@@ -3190,7 +3190,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/content; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c0f2455a52502b41d93bf4ea362428b744a7ac1048df13b4815c59cb75ffc90b",
     methods: ["GET", "HEAD"],
-    order: 814.0022,
+    order: 814.0024,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:19",
     path: "/api/admin/content",
@@ -3230,7 +3230,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/content/announcements; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:bebd79f48bd44814ee53e8763698efb8e993bb6e3bcba661b9ac2582d033bb84 -> sha256:06f01b869c28ac08ed7e485386c65663580b8185388bfff6ab4d29cf92c8fab4",
     methods: ["POST"],
-    order: 814.0023,
+    order: 814.0025,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:23",
     path: "/api/admin/content/announcements",
@@ -3270,7 +3270,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/content/announcements/{id}; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:b579131a93a2df9561ce82d854aebdea5af0875b095b431c4cac7d03a05b3e44 -> sha256:32099deb2c94c89dca352931d5624d7ce1872df28dad2ade2161e37ae7fd6f81",
     methods: ["PUT"],
-    order: 814.0024,
+    order: 814.0026,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:42",
     path: "/api/admin/content/announcements/{id}",
@@ -3310,7 +3310,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/content/maintenance; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:e8d34259756554aaa9e43bb62f4f19b15f0b0bf2954d84064c879546a001a6e5 -> sha256:790b97b8943543ea164962c6f18a9317784362db9dad0aeaa11755577a259dd9",
     methods: ["PUT"],
-    order: 814.0025,
+    order: 814.0027,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:63",
     path: "/api/admin/content/maintenance",
@@ -3350,7 +3350,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/content/settings; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:ff55722e1151a6f35ff237840d476b0c96111aa2842e9408bb9b70ef0d2a8f05 -> sha256:52cfa47394cfef0b3d4c38a5244ce8f23aa29d365aef0f9357f31b4109fb0ba6",
     methods: ["PUT"],
-    order: 814.0026,
+    order: 814.0028,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:82",
     path: "/api/admin/content/settings",
@@ -3390,7 +3390,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/content/crawler-policy; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:90636bdc2c425163a037cb38c5a89975746b11294315df53c80caec566eebabc -> sha256:4fe59b5f6aab822f8b9a47fb3fdb4b9ba7661960aab6e38b69d89d5293f6fb9e",
     methods: ["PUT"],
-    order: 814.0027,
+    order: 814.0029,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:101",
     path: "/api/admin/content/crawler-policy",
@@ -3430,7 +3430,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/content/leaderboard-discovery; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:217f07f4977c9122e96968d0c3b07c1a2dbb83a54e689aedee8b4293018dcff9 -> sha256:1af6c82b61aa42385279a35cfbaa1dfff7070f802970bdf7c087e41d2b2624d9",
     methods: ["PUT"],
-    order: 814.0028,
+    order: 814.003,
     outputType:
       "status, headers, and body emitted by the registered api-admin-content handler chain at server/controllers/api/admin/content.ts:120",
     path: "/api/admin/content/leaderboard-discovery",
@@ -3469,7 +3469,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/notifications; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:3f726909637d0a56e7365baa5fbd2fe5d30eecdb5c7c8317ea65fc4cac5a5323",
     methods: ["GET", "HEAD"],
-    order: 815.0042,
+    order: 815.0044,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:7",
     path: "/api/admin/notifications",
@@ -3509,7 +3509,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/pause; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:df6b919cb9d5ea9a602875ce919b11ca46d2e0368d8455ac656ef09eb0a45dad -> sha256:4495f6ccb462845d615c046a13b43e9f9e0426e018117481f799d2eec67274e6",
     methods: ["POST"],
-    order: 815.0043,
+    order: 815.0045,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:20",
     path: "/api/admin/notifications/pause",
@@ -3549,7 +3549,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/resume; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:b1cef1927373909193fe52a06780e8b5c5b4d97b90624a6c4d54566917b3bf2f -> sha256:ee206e865060b4bcb2edb804542c90ba4915bd9727f8e92000145a9feef00bd5",
     methods: ["POST"],
-    order: 815.0044,
+    order: 815.0046,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:33",
     path: "/api/admin/notifications/resume",
@@ -3588,7 +3588,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/broadcast/preview; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:9f2c28ef73744bb1e79d0aad24ad760e2b97e98120d08ecd485d556e5c5c207f",
     methods: ["POST"],
-    order: 815.0045,
+    order: 815.0047,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:104",
     path: "/api/admin/notifications/broadcast/preview",
@@ -3628,7 +3628,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/broadcast/send; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:be1d244a31235d6686e9816220d5231c49b4335287c4cb3ddc6657a8bf7b756a -> sha256:3ce80fc15e956f67f07fc66799565c7a0c07263ba7ce4b09c0b8c5f6cfa02e8e",
     methods: ["POST"],
-    order: 815.0046,
+    order: 815.0048,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:107",
     path: "/api/admin/notifications/broadcast/send",
@@ -3667,7 +3667,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/targeted/{subject}/preview; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:fedb4ed2126c9e2a11faad9c7e105a943782ae674dffce93934c77eb8526d77e",
     methods: ["POST"],
-    order: 815.0047,
+    order: 815.0049,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:116",
     path: "/api/admin/notifications/targeted/{subject}/preview",
@@ -3707,7 +3707,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/targeted/{subject}/send; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:5f20139ecc7ad7b2b6876b4816b16ce3adda9cd24c41baa0c584504618a5892b -> sha256:ed620c452060c99efdcfd9f925dffc56aa1e00fe1a9be6628b50cdd34d7081c7",
     methods: ["POST"],
-    order: 815.0048,
+    order: 815.005,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:121",
     path: "/api/admin/notifications/targeted/{subject}/send",
@@ -3746,7 +3746,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/test/preview; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:18c3f776a930cd77bd084d7201355b75efd40bf2ee4725aad5237193051117a7",
     methods: ["POST"],
-    order: 815.0049,
+    order: 815.0051,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:134",
     path: "/api/admin/notifications/test/preview",
@@ -3786,7 +3786,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/notifications/test/send; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:a60b58761f60eefcb075a58ffc4c945222856985ac1e08bd7327e7930be0b99c -> sha256:8779a7e0624ddb86a94445fef0be43470daa63c93f109d4e6470c6937c960fa4",
     methods: ["POST"],
-    order: 815.005,
+    order: 815.0052,
     outputType:
       "status, headers, and body emitted by the registered api-admin-notifications handler chain at server/controllers/api/admin/notifications.ts:137",
     path: "/api/admin/notifications/test/send",
@@ -3825,7 +3825,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/operations; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a29b16c81d116dd8f444685fd399bb2412283644b40a2c5997d9cc35d0dd7840",
     methods: ["GET", "HEAD"],
-    order: 816.0052,
+    order: 816.0054,
     outputType:
       "status, headers, and body emitted by the registered api-admin-operations handler chain at server/controllers/api/admin/operations.ts:10",
     path: "/api/admin/operations",
@@ -3868,7 +3868,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/operations/{operation}/run; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:e3fffe76fbe5950874c050584f475d68c2b9e9a7baa91edfa94a99c309478691 -> sha256:56139a5ed316612b319276adc8ad24544236bfd3514503bf4793b11d32b410c7",
     methods: ["POST"],
-    order: 816.0053,
+    order: 816.0055,
     outputType:
       "status, headers, and body emitted by the registered api-admin-operations handler chain at server/controllers/api/admin/operations.ts:26",
     path: "/api/admin/operations/{operation}/run",
@@ -3907,7 +3907,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/tickets; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:153f9500405c46079d7452ad2e4c81629982fda61ab1d140c2c2516420a0c921",
     methods: ["GET", "HEAD"],
-    order: 817.0056,
+    order: 817.0058,
     outputType:
       "status, headers, and body emitted by the registered api-admin-tickets handler chain at server/controllers/api/admin/tickets.ts:8",
     path: "/api/admin/tickets",
@@ -3947,7 +3947,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/tickets/settings; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:1a4e6cf4c42d155fcbe862fbf8218f07d6c621024095f706a9e4dd8af86d5568 -> sha256:de6a89b3d2a95a91bf169c08d911e760578f6e41d8e76008927b1957b88f0bca",
     methods: ["PUT"],
-    order: 817.0057,
+    order: 817.0059,
     outputType:
       "status, headers, and body emitted by the registered api-admin-tickets handler chain at server/controllers/api/admin/tickets.ts:14",
     path: "/api/admin/tickets/settings",
@@ -3986,7 +3986,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/terminal-locations; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:afc66bd81a34427ee52fd823fc391579d7e561ff6422514a58deef335392ddc2",
     methods: ["GET", "HEAD"],
-    order: 818.0054,
+    order: 818.0056,
     outputType:
       "status, headers, and body emitted by the registered api-admin-terminal-locations handler chain at server/controllers/api/admin/terminalLocations.ts:13",
     path: "/api/admin/terminal-locations",
@@ -4026,7 +4026,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/terminal-locations/{terminalId}; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:6dd98c88bca3583e3c07719d13e7eaf3862b7a12057321a1d8e65e2a1584688b -> sha256:535f57938719add1f0af8ff3048f72dbf3beb299897174a7f8cd2f7d91bea2ef",
     methods: ["PUT"],
-    order: 818.0055,
+    order: 818.0057,
     outputType:
       "status, headers, and body emitted by the registered api-admin-terminal-locations handler chain at server/controllers/api/admin/terminalLocations.ts:22",
     path: "/api/admin/terminal-locations/{terminalId}",
@@ -4065,7 +4065,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/features/leaderboards; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:dc2fd40073155ebbca97d7fad607109ea5a2fb723a7e500598dbc47266d65fd5",
     methods: ["GET", "HEAD"],
-    order: 819.0029,
+    order: 819.0031,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:25",
     path: "/api/admin/features/leaderboards",
@@ -4105,7 +4105,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/features/automaticLeaderboardCheckins; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:dc2fd40073155ebbca97d7fad607109ea5a2fb723a7e500598dbc47266d65fd5",
     methods: ["GET", "HEAD"],
-    order: 819.003,
+    order: 819.0032,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:25",
     path: "/api/admin/features/automaticLeaderboardCheckins",
@@ -4145,7 +4145,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/features/leaderboards; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d4a6b4c4f6e6dc1977a68573b3ad2f76628a7858264568cc19a1f4c352818863",
     methods: ["PUT"],
-    order: 819.0031,
+    order: 819.0033,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:34",
     path: "/api/admin/features/leaderboards",
@@ -4185,7 +4185,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/features/automaticLeaderboardCheckins; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d4a6b4c4f6e6dc1977a68573b3ad2f76628a7858264568cc19a1f4c352818863",
     methods: ["PUT"],
-    order: 819.0032,
+    order: 819.0034,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:34",
     path: "/api/admin/features/automaticLeaderboardCheckins",
@@ -4226,7 +4226,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/features/leaderboards/kill-switch; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:44e971fdb8fda1abc72052b805b32030645761f575983757ad881a3b10e9d7e2 -> sha256:ef9c5fbc2c5ed06113c433141e75f92e3c0f7f5a4865459f04a5230f1f606d63",
     methods: ["PUT"],
-    order: 819.0033,
+    order: 819.0035,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:58",
     path: "/api/admin/features/leaderboards/kill-switch",
@@ -4267,7 +4267,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/admin/features/automaticLeaderboardCheckins/kill-switch; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:44e971fdb8fda1abc72052b805b32030645761f575983757ad881a3b10e9d7e2 -> sha256:ef9c5fbc2c5ed06113c433141e75f92e3c0f7f5a4865459f04a5230f1f606d63",
     methods: ["PUT"],
-    order: 819.0034,
+    order: 819.0036,
     outputType:
       "status, headers, and body emitted by the registered api-admin-features handler chain at server/controllers/api/admin/features.ts:58",
     path: "/api/admin/features/automaticLeaderboardCheckins/kill-switch",
@@ -4312,7 +4312,7 @@ export const backendHttpOperations = [
     methods: ["POST"],
     order: 821.0016,
     outputType:
-      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:82",
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:107",
     path: "/api/admin/camera-detection/crop-preview",
     policy: [
       "telemetry",
@@ -4330,7 +4330,7 @@ export const backendHttpOperations = [
       "typed-confirmation-when-declared",
     ],
     source:
-      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@82",
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@107",
     status: "inventoried-current-node-behavior",
     surface: "api-admin-camera-ai",
     effectScope:
@@ -4349,16 +4349,16 @@ export const backendHttpOperations = [
     ],
     environment: "development",
     handlerChain: [
-      "sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1",
+      "sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514",
     ],
     id: "http.api-admin-camera-ai.get.api-admin-camera-detection-ai",
     implicitHead: true,
     inputType:
-      "GET|HEAD /api/admin/camera-detection/ai; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:9fb15e3714a284bd4755c05ad3601bfe8ce8aee24490b59dbba9d3e543f644f1",
+      "GET|HEAD /api/admin/camera-detection/ai; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:700e053cfbab611604ef5917939f71f6379350a3132d8db40fc5873855770514",
     methods: ["GET", "HEAD"],
     order: 821.0017,
     outputType:
-      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:110",
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:135",
     path: "/api/admin/camera-detection/ai",
     policy: [
       "telemetry",
@@ -4376,7 +4376,7 @@ export const backendHttpOperations = [
       "typed-confirmation-when-declared",
     ],
     source:
-      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@110",
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@135",
     status: "inventoried-current-node-behavior",
     surface: "api-admin-camera-ai",
     effectScope:
@@ -4397,16 +4397,16 @@ export const backendHttpOperations = [
     ],
     environment: "development",
     handlerChain: [
-      "sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c",
+      "sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d",
     ],
     id: "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-runs",
     implicitHead: false,
     inputType:
-      "POST /api/admin/camera-detection/ai/runs; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:28d926724a7cd251d7999aee7fceddda3829c7cacdfa511f6036b8f5a67f869c",
+      "POST /api/admin/camera-detection/ai/runs; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:1a8957c3c23d57f34d804abf74222f00d11fe37c0d5de0eac2c86267c47bb19d",
     methods: ["POST"],
     order: 821.0018,
     outputType:
-      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:142",
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:165",
     path: "/api/admin/camera-detection/ai/runs",
     policy: [
       "telemetry",
@@ -4424,7 +4424,7 @@ export const backendHttpOperations = [
       "typed-confirmation-when-declared",
     ],
     source:
-      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@142",
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@165",
     status: "inventoried-current-node-behavior",
     surface: "api-admin-camera-ai",
     effectScope:
@@ -4436,117 +4436,27 @@ export const backendHttpOperations = [
     effectEvidence: [
       "server/controllers/api/admin/cameraDetectionAi.ts",
       "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+      "server/lib/openaiCameraTrialPreparedDisplay.ts#prepare-review",
     ],
     effectIds: [
+      "effect.cache.runtime-memory",
       "effect.fs.camera-diagnostics",
       "effect.process.diagnostic-owner-probe",
+      "effect.provider.detector-compute",
     ],
     environment: "development",
     handlerChain: [
-      "sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8",
+      "sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548",
     ],
     id: "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
     implicitHead: true,
     inputType:
-      "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:c115f7f5b1b00c41213ef301bbdba383d93f689952bd4805469f60d8665f54c8",
+      "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:42b1aa9183cc689c82924da28c14da9d43bc4e0d30f680d819e0a2da6f372548",
     methods: ["GET", "HEAD"],
     order: 821.0019,
     outputType:
-      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:148",
-    path: "/api/admin/camera-detection/ai/runs/{runId}",
-    policy: [
-      "telemetry",
-      "security",
-      "api-no-store",
-      "production-https",
-      "api-cors",
-      "wsf-envelope",
-      "sensitive-preflight-origin",
-      "paid-provider-origin",
-      "route-class-rate-limit",
-      "common-json-default-limit",
-      "bearer-auth",
-      "owner-admin",
-      "typed-confirmation-when-declared",
-    ],
-    source:
-      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@148",
-    status: "inventoried-current-node-behavior",
-    surface: "api-admin-camera-ai",
-    effectScope:
-      "domain handler effects only; shared middleware effects are inventoried separately",
-  },
-  {
-    auth: "bearer-owner-admin",
-    body: "no request body; registered handler owns path/query parsing",
-    effectEvidence: [
-      "server/controllers/api/admin/cameraDetectionAi.ts",
-      "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
-    ],
-    effectIds: [
-      "effect.fs.camera-diagnostics",
-      "effect.process.diagnostic-owner-probe",
-    ],
-    environment: "development",
-    handlerChain: [
-      "sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338",
-    ],
-    id: "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid",
-    implicitHead: true,
-    inputType:
-      "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:63e3881148b4a9684f2498e83a360d2cc00a00838b5a7d3afd8e9ef9d4e58338",
-    methods: ["GET", "HEAD"],
-    order: 821.002,
-    outputType:
-      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:158",
-    path: "/api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}",
-    policy: [
-      "telemetry",
-      "security",
-      "api-no-store",
-      "production-https",
-      "api-cors",
-      "wsf-envelope",
-      "sensitive-preflight-origin",
-      "paid-provider-origin",
-      "route-class-rate-limit",
-      "common-json-default-limit",
-      "bearer-auth",
-      "owner-admin",
-      "typed-confirmation-when-declared",
-    ],
-    source:
-      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@158",
-    status: "inventoried-current-node-behavior",
-    surface: "api-admin-camera-ai",
-    effectScope:
-      "domain handler effects only; shared middleware effects are inventoried separately",
-  },
-  {
-    auth: "bearer-owner-admin",
-    body: "common application/json parser before registered handler validation",
-    effectEvidence: [
-      "server/controllers/api/admin/cameraDetectionAi.ts",
-      "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
-    ],
-    effectIds: [
-      "effect.fs.camera-diagnostics",
-      "effect.process.diagnostic-owner-probe",
-    ],
-    environment: "development",
-    handlerChain: [
-      "sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735",
-      "sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8",
-    ],
-    id: "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset",
-    implicitHead: false,
-    inputType:
-      "POST /api/admin/camera-detection/ai/reset; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735 -> sha256:a8412bbf1adadb2bdf4fee6b708e6e4d75d6c05915c86ac59ecd81077c1d1ac8",
-    methods: ["POST"],
-    order: 821.0021,
-    outputType:
       "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:179",
-    path: "/api/admin/camera-detection/ai/reset",
+    path: "/api/admin/camera-detection/ai/runs/{runId}",
     policy: [
       "telemetry",
       "security",
@@ -4572,6 +4482,179 @@ export const backendHttpOperations = [
   {
     auth: "bearer-owner-admin",
     body: "no request body; registered handler owns path/query parsing",
+    effectEvidence: [
+      "server/controllers/api/admin/cameraDetectionAi.ts",
+      "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+    ],
+    effectIds: [
+      "effect.fs.camera-diagnostics",
+      "effect.process.diagnostic-owner-probe",
+    ],
+    environment: "development",
+    handlerChain: [
+      "sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2",
+    ],
+    id: "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid-artifacts-artifactid",
+    implicitHead: true,
+    inputType:
+      "GET|HEAD /api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:3bdd19e8b5c41d9d9c2e84bdfffb44039c6257d1f0eed0c60f8de43db0f3d6c2",
+    methods: ["GET", "HEAD"],
+    order: 821.002,
+    outputType:
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:191",
+    path: "/api/admin/camera-detection/ai/runs/{runId}/artifacts/{artifactId}",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "paid-provider-origin",
+      "route-class-rate-limit",
+      "common-json-default-limit",
+      "bearer-auth",
+      "owner-admin",
+      "typed-confirmation-when-declared",
+    ],
+    source:
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@191",
+    status: "inventoried-current-node-behavior",
+    surface: "api-admin-camera-ai",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer-owner-admin",
+    body: "common application/json parser before registered handler validation",
+    effectEvidence: [
+      "server/controllers/api/admin/cameraDetectionAi.ts",
+      "server/lib/openaiCameraDiagnosticStore.ts#process.kill(current.pid, 0)",
+    ],
+    effectIds: [
+      "effect.fs.camera-diagnostics",
+      "effect.process.diagnostic-owner-probe",
+    ],
+    environment: "development",
+    handlerChain: [
+      "sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735",
+      "sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf",
+    ],
+    id: "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-reset",
+    implicitHead: false,
+    inputType:
+      "POST /api/admin/camera-detection/ai/reset; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:666ca532c1b5d6de1f9e0bfdf99b5babd96778ef11d3f3adb33802a1130e9735 -> sha256:cd19b961a10f7df38d69b8c85c0d5bc4c95e8b079e26824be2f950df1cc69caf",
+    methods: ["POST"],
+    order: 821.0021,
+    outputType:
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:212",
+    path: "/api/admin/camera-detection/ai/reset",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "paid-provider-origin",
+      "route-class-rate-limit",
+      "common-json-default-limit",
+      "bearer-auth",
+      "owner-admin",
+      "typed-confirmation-when-declared",
+    ],
+    source:
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@212",
+    status: "inventoried-current-node-behavior",
+    surface: "api-admin-camera-ai",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer-owner-admin",
+    body: "no request body; registered handler owns path/query parsing",
+    effectEvidence: ["server/controllers/api/admin/cameraDetectionAi.ts"],
+    effectIds: ["effect.fs.camera-diagnostics"],
+    environment: "development",
+    handlerChain: [
+      "sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf",
+    ],
+    id: "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-trial-reviews",
+    implicitHead: true,
+    inputType:
+      "GET|HEAD /api/admin/camera-detection/ai/trial-reviews; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a5656cae7b8fff706871e590a8d1cbe702a722a3333536ab2a2ce7128712d0bf",
+    methods: ["GET", "HEAD"],
+    order: 821.0022,
+    outputType:
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:230",
+    path: "/api/admin/camera-detection/ai/trial-reviews",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "paid-provider-origin",
+      "route-class-rate-limit",
+      "common-json-default-limit",
+      "bearer-auth",
+      "owner-admin",
+      "typed-confirmation-when-declared",
+    ],
+    source:
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@230",
+    status: "inventoried-current-node-behavior",
+    surface: "api-admin-camera-ai",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer-owner-admin",
+    body: "common application/json parser before registered handler validation",
+    effectEvidence: ["server/controllers/api/admin/cameraDetectionAi.ts"],
+    effectIds: ["effect.fs.camera-diagnostics"],
+    environment: "development",
+    handlerChain: [
+      "sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387",
+    ],
+    id: "http.api-admin-camera-ai.post.api-admin-camera-detection-ai-trial-reviews",
+    implicitHead: false,
+    inputType:
+      "POST /api/admin/camera-detection/ai/trial-reviews; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:88f811f3a8b97f2d305ca28a3914d891d2e01defb335aea689df6a8c4509a387",
+    methods: ["POST"],
+    order: 821.0023,
+    outputType:
+      "status, headers, and body emitted by the registered api-admin-camera-ai handler chain at server/controllers/api/admin/cameraDetectionAi.ts:237",
+    path: "/api/admin/camera-detection/ai/trial-reviews",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "paid-provider-origin",
+      "route-class-rate-limit",
+      "common-json-default-limit",
+      "bearer-auth",
+      "owner-admin",
+      "typed-confirmation-when-declared",
+    ],
+    source:
+      "server/controllers/api/admin/cameraDetectionAi.ts:createCameraDetectionAiRouter@237",
+    status: "inventoried-current-node-behavior",
+    surface: "api-admin-camera-ai",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer-owner-admin",
+    body: "no request body; registered handler owns path/query parsing",
     effectEvidence: ["server/controllers/api/cameraDetectionDebugger.ts"],
     effectIds: ["effect.fs.camera-diagnostics", "effect.fs.dev-diagnostics"],
     environment: "development",
@@ -4583,7 +4666,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/camera-detection-areas.json; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e4482f2abf824302d45ccbe584e0ccc7872df73efefb2c1c80e42c80f3f23912",
     methods: ["GET", "HEAD"],
-    order: 822.0071,
+    order: 822.0073,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:250",
     path: "/api/admin/camera-detection/camera-detection-areas.json",
@@ -4623,7 +4706,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/camera-display-overrides.json; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e04565ceaabaaaeecea83133f2c05ac8f3dfdcdd6589f14638b27f783328302c",
     methods: ["GET", "HEAD"],
-    order: 822.0073,
+    order: 822.0075,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:255",
     path: "/api/admin/camera-detection/camera-display-overrides.json",
@@ -4663,7 +4746,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/save-annotations; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:17c178621a6272ff0d072b2386f4b7d280f675dbe23bd86d6f443b7b2ed29c01",
     methods: ["POST"],
-    order: 822.0075,
+    order: 822.0077,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:262",
     path: "/api/admin/camera-detection/save-annotations",
@@ -4703,7 +4786,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/camera-benchmark.json; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:d825095a8150c3c681178711a96aa2ba110b32046756f2f6a2bb86be6ac0a46d",
     methods: ["GET", "HEAD"],
-    order: 822.0077,
+    order: 822.0079,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:280",
     path: "/api/admin/camera-detection/camera-benchmark.json",
@@ -4743,7 +4826,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/camera-benchmark-labels.json; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:a01f4026bcd115d87a19b5620e14cc8c5596a1aa6478343ad35a18a3896ee034",
     methods: ["GET", "HEAD"],
-    order: 822.0079,
+    order: 822.0081,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:287",
     path: "/api/admin/camera-detection/camera-benchmark-labels.json",
@@ -4787,7 +4870,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/capture-runs; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5d5fd5fb41c5b0352b1dc70ffc32cdeab681bccadc775f4e4ec8a4295facd601",
     methods: ["GET", "HEAD"],
-    order: 822.0081,
+    order: 822.0083,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:294",
     path: "/api/admin/camera-detection/capture-runs",
@@ -4831,7 +4914,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/capture-runs; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:e6531714fc8f40c0e488a627c644a8ad46b07a5afeca701faae7d9900de77086",
     methods: ["POST"],
-    order: 822.0083,
+    order: 822.0085,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:299",
     path: "/api/admin/camera-detection/capture-runs",
@@ -4875,7 +4958,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/capture-runs/{sessionId}/stop; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:ff79c39b510cf71ffa422743a74a64b272b3aa6df24d85f006230b02749b07a8",
     methods: ["POST"],
-    order: 822.0085,
+    order: 822.0087,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:318",
     path: "/api/admin/camera-detection/capture-runs/{sessionId}/stop",
@@ -4919,7 +5002,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/capture-runs/{sessionId}/import; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:bef66c751b6eca507c07c8f97d4343205898cf15bba979af82b140478ac50c87",
     methods: ["POST"],
-    order: 822.0087,
+    order: 822.0089,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:330",
     path: "/api/admin/camera-detection/capture-runs/{sessionId}/import",
@@ -4963,7 +5046,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/admin/camera-detection/capture-runs/{sessionId}; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:96d527f9b9cddda56ca877dfb345ea697b006b113ca8e5f3921a6f9e44b3f0c2",
     methods: ["DELETE"],
-    order: 822.0089,
+    order: 822.0091,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:345",
     path: "/api/admin/camera-detection/capture-runs/{sessionId}",
@@ -5003,7 +5086,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/admin/camera-detection/camera-benchmark-frame/{filename}; auth=bearer-owner-admin; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:e09064616619817d6865e70d27f3fddae454ca09cc3d21c4f062e10784513fce",
     methods: ["GET", "HEAD"],
-    order: 822.0091,
+    order: 822.0093,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:357",
     path: "/api/admin/camera-detection/camera-benchmark-frame/{filename}",
@@ -5043,7 +5126,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/save-benchmark-labels; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:b72c776e09b4a438975be071e64c4bed7c857d00b7fa6d7adf80eacbe558a966",
     methods: ["POST"],
-    order: 822.0093,
+    order: 822.0095,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:374",
     path: "/api/admin/camera-detection/save-benchmark-labels",
@@ -5087,7 +5170,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/admin/camera-detection/detect-current-image; auth=bearer-owner-admin; parser=common application/json parser before registered handler validation; registered handler chain=sha256:cf3958793f4d8be349f956ee443fc8779766e4af96c5d89c4a35467c45751a79",
     methods: ["POST"],
-    order: 822.0095,
+    order: 822.0097,
     outputType:
       "status, headers, and body emitted by the registered api-admin-camera-debug handler chain at server/controllers/api/cameraDetectionDebugger.ts:398",
     path: "/api/admin/camera-detection/detect-current-image",
@@ -5127,7 +5210,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/ios-migration/status; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:6e0fede13381c96902d6254a045874cd20058fe3d4d1f71b019cf1b41a572a09",
     methods: ["GET", "HEAD"],
-    order: 830.0103,
+    order: 830.0105,
     outputType:
       "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:248",
     path: "/api/ios-migration/status",
@@ -5169,7 +5252,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ios-migration/verification-email; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:6de7dc276d1ae458a8403d7015f1b570eaf2d2645900c5310c3b9f86f05bb73f -> sha256:7d234ee9ef16f5f4f2339854c9cc73817fd45f314e48b85d274559d81f822301",
     methods: ["POST"],
-    order: 830.0104,
+    order: 830.0106,
     outputType:
       "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:249",
     path: "/api/ios-migration/verification-email",
@@ -5213,7 +5296,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ios-migration/link; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:613bfc3fd5da985525ccac4fffef1ae45333f576a2b914e09183c63a4bf38eaa -> sha256:38953ff9ad112cd4b8e8c3d9e81040cedf46cb44de01012ceccfdbe74c4f9e27",
     methods: ["POST"],
-    order: 830.0105,
+    order: 830.0107,
     outputType:
       "status, headers, and body emitted by the registered api-ios-migration handler chain at server/controllers/api/iosMigration.ts:260",
     path: "/api/ios-migration/link",
@@ -5258,7 +5341,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/supporter; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:9f9c0d77bea0dc3ecc5387c834e1a9273e6d1220b3dbea136d11c98586f7c263",
     methods: ["GET", "HEAD"],
-    order: 850.0136,
+    order: 850.0138,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:24",
     path: "/api/supporter",
@@ -5301,7 +5384,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/reconcile; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:6f1ce53012ce9d5517a112fc82986c94ea38d7d618a43526be1beebfe302cc50",
     methods: ["POST"],
-    order: 850.0137,
+    order: 850.0139,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:44",
     path: "/api/supporter/reconcile",
@@ -5342,7 +5425,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/supporter/preferences; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:4dab9ef9d05e79262d42123b1ae4872eb4e058779088c5ea53236402dd00e476",
     methods: ["PUT"],
-    order: 850.0138,
+    order: 850.014,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:72",
     path: "/api/supporter/preferences",
@@ -5384,7 +5467,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/management; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:72878065bc8ae8de654f4a75f4bf866c4f26549b48aa2ddb50f13a04b7bab488",
     methods: ["POST"],
-    order: 850.0139,
+    order: 850.0141,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:98",
     path: "/api/supporter/management",
@@ -5451,7 +5534,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /dev/camera-detection; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f442db263d637661e351a961f33c4906058b8f0092cf7f223ac5a4deb37b823d",
     methods: ["GET", "HEAD"],
-    order: 1110.0065,
+    order: 1110.0067,
     outputType:
       "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
     path: "/dev/camera-detection",
@@ -5483,7 +5566,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /dev/camera-detection/editor; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f442db263d637661e351a961f33c4906058b8f0092cf7f223ac5a4deb37b823d",
     methods: ["GET", "HEAD"],
-    order: 1110.0066,
+    order: 1110.0068,
     outputType:
       "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
     path: "/dev/camera-detection/editor",
@@ -5515,7 +5598,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /dev/camera-detection/ai; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f442db263d637661e351a961f33c4906058b8f0092cf7f223ac5a4deb37b823d",
     methods: ["GET", "HEAD"],
-    order: 1110.0067,
+    order: 1110.0069,
     outputType:
       "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
     path: "/dev/camera-detection/ai",
@@ -5547,7 +5630,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /dev/camera-detection/benchmarks; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f442db263d637661e351a961f33c4906058b8f0092cf7f223ac5a4deb37b823d",
     methods: ["GET", "HEAD"],
-    order: 1110.0068,
+    order: 1110.007,
     outputType:
       "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
     path: "/dev/camera-detection/benchmarks",
@@ -5579,7 +5662,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /dev/camera-detection/capture; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f442db263d637661e351a961f33c4906058b8f0092cf7f223ac5a4deb37b823d",
     methods: ["GET", "HEAD"],
-    order: 1110.0069,
+    order: 1110.0071,
     outputType:
       "status, headers, and body emitted by the registered development-camera-pages handler chain at server/controllers/api/cameraDetectionDebugger.ts:226",
     path: "/dev/camera-detection/capture",
@@ -5635,7 +5718,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:b226e507aedc732f13301648fb7afdbfedf7c521c2f13f53079a1e70da6873e9",
     methods: ["GET", "HEAD"],
-    order: 1200.0176,
+    order: 1200.0178,
     outputType:
       "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
     path: "/index.html",
@@ -5667,7 +5750,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /robots.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0164,
+    order: 1210.0166,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/robots.txt",
@@ -5702,7 +5785,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /sitemap.xml; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0165,
+    order: 1210.0167,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/sitemap.xml",
@@ -5737,7 +5820,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /llms.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0166,
+    order: 1210.0168,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/llms.txt",
@@ -5772,7 +5855,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /openapi.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0167,
+    order: 1210.0169,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/openapi.json",
@@ -5807,7 +5890,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/security.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0168,
+    order: 1210.017,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/security.txt",
@@ -5842,7 +5925,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/assetlinks.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0169,
+    order: 1210.0171,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/assetlinks.json",
@@ -5901,7 +5984,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a",
     methods: ["GET", "HEAD"],
-    order: 1400.0162,
+    order: 1400.0164,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:240",
     path: "/index.html",
@@ -5937,7 +6020,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /{*path}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c",
     methods: ["GET", "HEAD"],
-    order: 1400.0163,
+    order: 1400.0165,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:250",
     path: "/{*path}",
@@ -7310,20 +7393,20 @@ export const backendOperationsDiscovery = {
   effectPolicyReceipt: {
     effectCount: 43,
     exclusionCount: 2,
-    sha256: "cac191584ae2bedbaebe43243139eae9a2f14556a848670cd5fe4130e8b9993c",
+    sha256: "89121e94d3367be0144f50884deb4db45e510c59097e12e3cadcfaf2e150a396",
     source:
       "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
   },
   operationCoverageReceipt: {
-    count: 202,
-    sha256: "ee5c72cd7a9dc3038ffa33d3ff2a6a2f68f04ba78912581e37192dc7fc450e0a",
+    count: 204,
+    sha256: "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
     source: "docs/backend-inventory/operation-coverage.json",
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "ce019de133b30dfd87a17f6b358e6131ab4a838f8fa1f29885243482b2632f64",
-    operationCount: 202,
-    referenceCount: 231,
+      "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
+    operationCount: 204,
+    referenceCount: 234,
     status: "source-reviewed-not-execution",
   },
   publicApiAuthority: {
@@ -7594,7 +7677,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/admin/cameraDetectionAi.ts",
         sha256:
-          "1819e8425b58174b39305a3b4534d39416a9a2a920372170c36c3b22a3fdcda9",
+          "a1514067c8bdf3bf83940ce43847864721f7277f1c0ecf540c38fc9926d1c25c",
       },
       {
         path: "server/controllers/api/admin/confirmation.ts",
@@ -8094,7 +8177,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/openaiCameraDiagnostics.ts",
         sha256:
-          "e36346cfedb70a5aed6cdd6a071dedac2d6898862b39102dff701c174071b8fd",
+          "1dadc312d91002c9e5207fd7cc1043e32ae6e9a49e4271e46f0b5aa488752bf4",
       },
       {
         path: "server/lib/openaiCameraDiagnosticStore.ts",
@@ -8124,7 +8207,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/openaiCameraProvider.ts",
         sha256:
-          "496d9773b50fd642540d00038eb21da36e322eca74b011a59e6020939ec55acc",
+          "ae4bd21ebe1ef796de85989d1c8648989176c810e3ebb3c78e3e37d124be864d",
       },
       {
         path: "server/lib/openaiCameraRoundEngine.ts",
@@ -8145,6 +8228,16 @@ export const backendOperationsDiscovery = {
         path: "server/lib/openaiCameraStore.ts",
         sha256:
           "17c936afe6c68082c1d34ee7d29e7cdb42de1a8e1e34b1509a220af8c9e3cd87",
+      },
+      {
+        path: "server/lib/openaiCameraTrialArchive.ts",
+        sha256:
+          "28a84c8a5717f2ddd4f68a063eda1d9b15996d780282c520610f898d9f433310",
+      },
+      {
+        path: "server/lib/openaiCameraTrialPreparedDisplay.ts",
+        sha256:
+          "c2f3a72b5e7f0bcd6288872bee6d00ba66bfc3176113352ca3abb5a1b2f26aec",
       },
       {
         path: "server/lib/openaiCameraTypes.ts",
@@ -9315,7 +9408,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
-        line: 67,
+        line: 70,
         method: "USE",
         paths: [null],
         receiver: "router",
@@ -9328,7 +9421,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
-        line: 71,
+        line: 74,
         method: "USE",
         paths: [null],
         receiver: "router",
@@ -9341,7 +9434,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
-        line: 82,
+        line: 107,
         method: "POST",
         paths: ["/crop-preview"],
         receiver: "router",
@@ -9354,66 +9447,92 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
-        line: 110,
+        line: 135,
         method: "GET",
         paths: ["/ai"],
         receiver: "router",
         receiverKind: "router",
         source: "server/controllers/api/admin/cameraDetectionAi.ts",
         handlerExpressionsSha256:
-          "646699235eeecc3642953c62444bc7274f3b3c292caecba54d8d67ccd6433cf8",
+          "134cce59559f6670e695eb16b0ae632cfdc89184ba4ac01bc1c43f9dab2e5a70",
       },
       {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
-        line: 142,
+        line: 165,
         method: "POST",
         paths: ["/ai/runs"],
         receiver: "router",
         receiverKind: "router",
         source: "server/controllers/api/admin/cameraDetectionAi.ts",
         handlerExpressionsSha256:
-          "b4701653720f579bf0aee674814744879149fbd32e5b8c5ca909817873a9a13e",
-      },
-      {
-        chained: false,
-        environment: "all",
-        functionName: "createCameraDetectionAiRouter",
-        line: 148,
-        method: "GET",
-        paths: ["/ai/runs/:runId"],
-        receiver: "router",
-        receiverKind: "router",
-        source: "server/controllers/api/admin/cameraDetectionAi.ts",
-        handlerExpressionsSha256:
-          "55b40559b9e263c257f447b9dfae63825861568b14df4f9dd54d90a1d0bcc334",
-      },
-      {
-        chained: false,
-        environment: "all",
-        functionName: "createCameraDetectionAiRouter",
-        line: 158,
-        method: "GET",
-        paths: ["/ai/runs/:runId/artifacts/:artifactId"],
-        receiver: "router",
-        receiverKind: "router",
-        source: "server/controllers/api/admin/cameraDetectionAi.ts",
-        handlerExpressionsSha256:
-          "c0dcbf57e9270e99ced8d4c8596be7b38233d0abe7ae0f72970df05a46e8f409",
+          "8e10bf349a02204274acce1b967070f70e19a3b8d162e1c26793ec024201a858",
       },
       {
         chained: false,
         environment: "all",
         functionName: "createCameraDetectionAiRouter",
         line: 179,
+        method: "GET",
+        paths: ["/ai/runs/:runId"],
+        receiver: "router",
+        receiverKind: "router",
+        source: "server/controllers/api/admin/cameraDetectionAi.ts",
+        handlerExpressionsSha256:
+          "18f404678702bfae0a771a03beaac10f90499aa977371979b459e29e66a8bac1",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createCameraDetectionAiRouter",
+        line: 191,
+        method: "GET",
+        paths: ["/ai/runs/:runId/artifacts/:artifactId"],
+        receiver: "router",
+        receiverKind: "router",
+        source: "server/controllers/api/admin/cameraDetectionAi.ts",
+        handlerExpressionsSha256:
+          "e7fc2c9b8d37576f1c4f22374953eaa2fac1472c4d9f6dbbb530aba58893e3cf",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createCameraDetectionAiRouter",
+        line: 212,
         method: "POST",
         paths: ["/ai/reset"],
         receiver: "router",
         receiverKind: "router",
         source: "server/controllers/api/admin/cameraDetectionAi.ts",
         handlerExpressionsSha256:
-          "aaa11085ccc88e86fc444db551025119574e7fd38a04350dee09b2d78ed006fd",
+          "f9abc9efa1b8d6d8b19f91555066cab8218ea565edadcc129de33b13529c723b",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createCameraDetectionAiRouter",
+        line: 230,
+        method: "GET",
+        paths: ["/ai/trial-reviews"],
+        receiver: "router",
+        receiverKind: "router",
+        source: "server/controllers/api/admin/cameraDetectionAi.ts",
+        handlerExpressionsSha256:
+          "d59477e307f8219aec433c8d66b734c58f25f1ba5531cc89809c4143de5751d6",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createCameraDetectionAiRouter",
+        line: 237,
+        method: "POST",
+        paths: ["/ai/trial-reviews"],
+        receiver: "router",
+        receiverKind: "router",
+        source: "server/controllers/api/admin/cameraDetectionAi.ts",
+        handlerExpressionsSha256:
+          "210a4ff35aed6452db770ed941d30094114a038d95431620582680ece950439a",
       },
       {
         chained: false,

@@ -281,15 +281,17 @@ impl CameraAiLifecycleEffects for FixtureEffects {
         }
     }
 
-    /// Return the configured validated plan without physical reads.
-    fn load_run_plan(
-        &self,
-    ) -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send {
+    /// return the configured selected or complete validated plan without physical reads.
+    fn load_run_plan<'effect>(
+        &'effect self,
+        camera_id: Option<&'effect str>,
+    ) -> impl Future<Output = Result<Option<Self::Plan>, Self::Error>> + Send + 'effect {
+        let event = camera_id.map_or_else(|| "plan:load".into(), |id| format!("plan:load:{id}"));
         self.shared
             .trace
             .lock()
             .expect("fixture trace poisoned")
-            .push("plan:load".into());
+            .push(event);
         ready(
             self.shared
                 .plan
@@ -431,6 +433,35 @@ fn acknowledges_only_after_tracked_durable_start() {
             "initialize:start",
             "initialize:settle",
             "plan:load",
+            "run:begin",
+            "run:execute:run-a:plan-a:false",
+        ]
+    );
+
+    drop(task);
+}
+
+/// prove one saved camera selector reaches plan loading before the durable claim.
+#[test]
+fn selected_start_delegates_camera_to_the_same_tracked_lifecycle() {
+    let shared = FixtureShared::available(true);
+    let service = service(&shared);
+    let mut start = pin!(service.start_camera("9048"));
+
+    assert!(poll(start.as_mut()).is_pending());
+    let mut task = shared.take_task();
+    assert!(poll(task.as_mut()).is_pending());
+    assert_eq!(poll(start.as_mut()), Poll::Ready(Ok("run-a".into())));
+    assert_eq!(
+        shared.trace(),
+        [
+            "configuration",
+            "background:check",
+            "cancellation:create",
+            "background:issue",
+            "initialize:start",
+            "initialize:settle",
+            "plan:load:9048",
             "run:begin",
             "run:execute:run-a:plan-a:false",
         ]
