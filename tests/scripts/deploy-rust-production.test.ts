@@ -154,3 +154,146 @@ describe("Rust production verification", () => {
     expect(result.stdout).toContain("already serving; skipping replacement");
   });
 });
+
+// run only the prepare gate inside a synthetic repository with stubbed providers
+const prepareFixture = (
+  migrate: boolean,
+  receipt?: (previous: string, trees: Record<string, string>) => unknown
+) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "rust-prepare-"));
+  temporaryDirectories.push(directory);
+  const repository = path.join(directory, "repository");
+  const git = (...args: string[]) =>
+    spawnSync("git", args, { cwd: repository, encoding: "utf8" }).stdout.trim();
+  fs.mkdirSync(path.join(repository, "server/migrations"), { recursive: true });
+  fs.mkdirSync(path.join(repository, "detector-runtime"));
+  fs.mkdirSync(path.join(repository, "migration-runtime"));
+  fs.mkdirSync(path.join(repository, "scripts"));
+  fs.writeFileSync(path.join(repository, "server/migrations/0001.js"), "1\n");
+  fs.writeFileSync(path.join(repository, "detector-runtime/app.py"), "1\n");
+  fs.writeFileSync(
+    path.join(repository, "migration-runtime/verify.mjs"),
+    "1\n"
+  );
+  fs.writeFileSync(path.join(repository, "README.md"), "fixture\n");
+  spawnSync("git", ["init", "-q", repository]);
+  const commit = () => {
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=fixture",
+      "-c",
+      "user.email=fixture@example.test",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "fixture"
+    );
+    return git("rev-parse", "HEAD");
+  };
+  const previous = commit();
+  fs.writeFileSync(path.join(repository, "README.md"), "changed\n");
+  // model a reviewed schema change after the serving release
+  if (migrate) {
+    fs.writeFileSync(path.join(repository, "server/migrations/0002.js"), "2\n");
+  }
+  if (receipt) {
+    // the staged tree is what the next commit records
+    git("add", "-A");
+    const trees = Object.fromEntries(
+      ["server/migrations", "migration-runtime", "detector-runtime"].map(
+        (tree) => [tree, git("write-tree", `--prefix=${tree}/`)]
+      )
+    );
+    fs.writeFileSync(path.join(repository, "docs-review.md"), "review\n");
+    fs.writeFileSync(
+      path.join(repository, "scripts/rust-compatibility-receipt.json"),
+      JSON.stringify(receipt(previous, trees))
+    );
+  }
+  const release = commit();
+  const bin = path.join(directory, "bin");
+  fs.mkdirSync(bin);
+  // the first provider read after the gate proves admission without any mutation
+  fs.writeFileSync(
+    path.join(bin, "aws"),
+    '#!/bin/bash\ntouch "$DEPLOY_DIR/admitted"\nexit 99\n',
+    { mode: 0o700 }
+  );
+  fs.writeFileSync(
+    path.join(bin, "curl"),
+    '#!/bin/bash\nprintf \'<meta name="ferry-fyi-release" content="%s">\\n\' "$FIXTURE_PREVIOUS"\n',
+    { mode: 0o700 }
+  );
+  const deployDirectory = path.join(directory, "deploy");
+  spawnSync(
+    "bash",
+    [path.resolve("scripts/deploy-rust-production.sh"), "prepare"],
+    {
+      cwd: repository,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        BASE_URL: "https://ferry.fyi",
+        DEPLOY_DIR: deployDirectory,
+        ECS_CLUSTER: "fixture",
+        FIXTURE_PREVIOUS: previous,
+        GITHUB_REF: "refs/heads/production",
+        GITHUB_RUN_ID: "fixture",
+        GITHUB_SHA: release,
+        MIGRATION_IMAGE: image,
+        PATH: bin + path.delimiter + process.env.PATH,
+        WEB_IMAGE: image,
+        WEB_SERVICE: "fixture",
+        WEB_TASK_DEFINITION_FAMILY: "fixture",
+      },
+    }
+  );
+  return fs.existsSync(path.join(deployDirectory, "admitted"));
+};
+
+describe("Rust production compatibility gate", () => {
+  // routine releases pass without any receipt
+  it("admits releases without schema or detector changes", () => {
+    expect(prepareFixture(false)).toBe(true);
+  });
+
+  // unreviewed schema changes never reach a provider call
+  it("refuses schema changes without a receipt", () => {
+    expect(prepareFixture(true)).toBe(false);
+  });
+
+  // a receipt admits only its exact serving release and trees
+  it("admits only the exact reviewed change set", () => {
+    const review = "docs-review.md";
+    expect(
+      prepareFixture(true, (previousRelease, trees) => ({
+        previousRelease,
+        review,
+        trees,
+      }))
+    ).toBe(true);
+    expect(
+      prepareFixture(true, (_previous, trees) => ({
+        previousRelease: "c".repeat(40),
+        review,
+        trees,
+      }))
+    ).toBe(false);
+    expect(
+      prepareFixture(true, (previousRelease, trees) => ({
+        previousRelease,
+        review,
+        trees: { ...trees, "server/migrations": "d".repeat(40) },
+      }))
+    ).toBe(false);
+    expect(
+      prepareFixture(true, (previousRelease, trees) => ({
+        previousRelease,
+        review: "missing-review.md",
+        trees,
+      }))
+    ).toBe(false);
+  });
+});

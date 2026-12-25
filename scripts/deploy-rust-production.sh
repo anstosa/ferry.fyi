@@ -83,7 +83,15 @@ case "${1:?deployment phase required}" in
     [[ "$previous" =~ ^[0-9a-f]{40}$ ]]
     git merge-base --is-ancestor "$previous" "$GITHUB_SHA"
     # require separate compatibility review for schema or detector changes
-    git diff --quiet "$previous" "$GITHUB_SHA" -- server/migrations migration-runtime detector-runtime
+    if ! git diff --quiet "$previous" "$GITHUB_SHA" -- server/migrations migration-runtime detector-runtime; then
+      # admit only the exact reviewed change set recorded against this serving release
+      receipt=scripts/rust-compatibility-receipt.json
+      jq -e --arg previous "$previous" '.previousRelease == $previous' "$receipt" >/dev/null
+      for tree in server/migrations migration-runtime detector-runtime; do
+        test "$(jq -er --arg tree "$tree" '.trees[$tree]' "$receipt")" = "$(git rev-parse "$GITHUB_SHA:$tree")"
+      done
+      test -f "$(jq -er '.review' "$receipt")"
+    fi
     describe_service "$DEPLOY_DIR/service.json"
     old_definition="$(jq -er '.services[0].taskDefinition' "$DEPLOY_DIR/service.json")"
     aws ecs describe-task-definition --task-definition "$old_definition" --include TAGS > "$DEPLOY_DIR/task.json"

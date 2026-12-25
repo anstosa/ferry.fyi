@@ -293,7 +293,11 @@ singleton, with serial 100/0 service configuration and rollback disabled. It
 qualifies both native architectures, builds separate web and migration images,
 and records immutable image and task identities before mutation. Schema or
 detector changes since the serving release require a separate compatibility
-decision; they are not admitted by the routine workflow.
+decision; they are not admitted by the routine workflow. A recorded decision
+lives in `docs/compatibility-reviews/` with a matching
+`scripts/rust-compatibility-receipt.json`. The receipt admits only its exact
+serving release and the exact `server/migrations`, `migration-runtime` and
+`detector-runtime` trees, so it stops matching once that release is replaced.
 
 The unchanged migration set must complete successfully in the database-only
 migration task. The old scheduler must exit cleanly and the service must have
