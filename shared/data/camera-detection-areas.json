@@ -561,6 +561,7 @@
       "allowedAreas": [
         {
           "id": "mukilteo_sr_525_at_mp_7_4_clover_ln_wsf_mukilteo_queue_lane",
+          "type": "queue_lane",
           "label": "Queue Lane",
           "polygon": [
             [
@@ -579,8 +580,7 @@
               0.9951,
               0.5073
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [],
@@ -642,6 +642,7 @@
       "allowedAreas": [
         {
           "id": "mukilteo_mukilteo_holding_holding_lane_7",
+          "type": "holding_lane",
           "label": "Lane 7",
           "polygon": [
             [
@@ -676,11 +677,11 @@
               0.2495,
               0.4124
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_holding_lane_6",
+          "type": "holding_lane",
           "label": "Lane 6",
           "polygon": [
             [
@@ -715,11 +716,11 @@
               0.4462,
               0.426
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_holding_lane_5",
+          "type": "holding_lane",
           "label": "Lane 5",
           "polygon": [
             [
@@ -754,11 +755,11 @@
               0.5462,
               0.4368
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_holding_lane_4",
+          "type": "holding_lane",
           "label": "Lane 4",
           "polygon": [
             [
@@ -789,11 +790,11 @@
               0.6454,
               0.4368
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_queue_lane_3",
+          "type": "queue_lane",
           "label": "Lane 3",
           "polygon": [
             [
@@ -820,11 +821,11 @@
               0.7584,
               0.4495
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_queue_lane_2",
+          "type": "queue_lane",
           "label": "Lane 2",
           "polygon": [
             [
@@ -851,11 +852,11 @@
               0.8628,
               0.4567
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "mukilteo_mukilteo_holding_queue_lane_1",
+          "type": "queue_lane",
           "label": "Lane 1",
           "polygon": [
             [
@@ -882,8 +883,7 @@
               0.9878,
               0.4577
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [],
@@ -907,6 +907,7 @@
       "allowedAreas": [
         {
           "id": "clinton_clinton_terminal_holding_lane_1_front",
+          "type": "holding_lane",
           "label": "Lane 1 Front",
           "polygon": [
             [
@@ -925,11 +926,11 @@
               0.5836,
               0.7051
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_2_front",
+          "type": "holding_lane",
           "label": "Lane 2 Front",
           "polygon": [
             [
@@ -948,11 +949,11 @@
               0.5152,
               0.6726
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_3_front",
+          "type": "holding_lane",
           "label": "Lane 3 Front",
           "polygon": [
             [
@@ -971,11 +972,11 @@
               0.4602,
               0.6465
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_4_front",
+          "type": "holding_lane",
           "label": "Lane 4 Front",
           "polygon": [
             [
@@ -994,11 +995,11 @@
               0.4104,
               0.626
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_5_front",
+          "type": "holding_lane",
           "label": "Lane 5 Front",
           "polygon": [
             [
@@ -1017,11 +1018,11 @@
               0.3836,
               0.6112
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_6_front",
+          "type": "holding_lane",
           "label": "Line 6 Front",
           "polygon": [
             [
@@ -1040,11 +1041,11 @@
               0.3323,
               0.5893
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_7_front",
+          "type": "holding_lane",
           "label": "Lane 7 Front",
           "polygon": [
             [
@@ -1063,11 +1064,11 @@
               0.2959,
               0.573
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_1_back",
+          "type": "holding_lane",
           "label": "Lane 1 Back",
           "polygon": [
             [
@@ -1086,11 +1087,11 @@
               1,
               0.2057
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_2_back",
+          "type": "queue_lane",
           "label": "Lane 2 Back",
           "polygon": [
             [
@@ -1109,11 +1110,11 @@
               0.0825,
               0.2756
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_3_back",
+          "type": "queue_lane",
           "label": "Lane 3 Back",
           "polygon": [
             [
@@ -1132,11 +1133,11 @@
               1,
               0.1188
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_4_back",
+          "type": "queue_lane",
           "label": "Lane 4 Back",
           "polygon": [
             [
@@ -1155,11 +1156,11 @@
               1,
               0.0955
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_5_back",
+          "type": "queue_lane",
           "label": "Lane 5 Back",
           "polygon": [
             [
@@ -1178,11 +1179,11 @@
               0.1584,
               0.2439
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_6",
+          "type": "queue_lane",
           "label": "Lane 6 Back",
           "polygon": [
             [
@@ -1201,11 +1202,11 @@
               0.1836,
               0.2333
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_7_back",
+          "type": "queue_lane",
           "label": "Lane 7 Back",
           "polygon": [
             [
@@ -1224,11 +1225,11 @@
               1,
               0.0418
             ]
-          ],
-          "type": "queue_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_8_front",
+          "type": "holding_lane",
           "label": "Lane 8 Front",
           "polygon": [
             [
@@ -1247,11 +1248,11 @@
               0,
               0.5201
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_holding_lane_9_front",
+          "type": "holding_lane",
           "label": "Lane 9 Front",
           "polygon": [
             [
@@ -1270,11 +1271,11 @@
               0,
               0.5102
             ]
-          ],
-          "type": "holding_lane"
+          ]
         },
         {
           "id": "clinton_clinton_terminal_queue_lane_8_back",
+          "type": "queue_lane",
           "label": "Lane 8 Back",
           "polygon": [
             [
@@ -1293,8 +1294,7 @@
               0.2238,
               0.2177
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [],
@@ -1394,6 +1394,7 @@
       "allowedAreas": [
         {
           "id": "clinton_clinton_uphill_queue_lane",
+          "type": "queue_lane",
           "label": "Queue Lane",
           "polygon": [
             [
@@ -1440,8 +1441,7 @@
               0,
               0.4695
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [],
@@ -1465,6 +1465,7 @@
       "allowedAreas": [
         {
           "id": "clinton_clinton_dock_ferry_slip_a",
+          "type": "ferry_slip",
           "label": "Clinton Slip A",
           "polygon": [
             [
@@ -1483,8 +1484,7 @@
               0.9934,
               0.5171
             ]
-          ],
-          "type": "ferry_slip"
+          ]
         }
       ],
       "excludedAreas": [],
@@ -1508,6 +1508,7 @@
       "allowedAreas": [
         {
           "id": "clinton_clinton_e_sr_525_queue_lane",
+          "type": "queue_lane",
           "label": "Queue lane",
           "polygon": [
             [
@@ -1562,13 +1563,13 @@
               0.4149,
               0.3069
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [
         {
           "id": "clinton_clinton_e_sr_525_driveway_break_1",
+          "type": "driveway_break",
           "label": "Exclude: Clinton Clinton E SR 525 driveway break",
           "polygon": [
             [
@@ -1587,8 +1588,7 @@
               1,
               0.5853
             ]
-          ],
-          "type": "driveway_break"
+          ]
         }
       ],
       "excludedAreaNotes": [
@@ -1611,6 +1611,7 @@
       "allowedAreas": [
         {
           "id": "clinton_clinton_w_sr_525_queue_lane",
+          "type": "queue_lane",
           "label": "Queue Lane",
           "polygon": [
             [
@@ -1661,13 +1662,13 @@
               0.0014,
               0.185
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [
         {
           "id": "clinton_clinton_w_sr_525_intersection_break_1",
+          "type": "intersection_break",
           "label": "Intersection",
           "polygon": [
             [
@@ -1686,8 +1687,7 @@
               0.0004,
               0.3081
             ]
-          ],
-          "type": "intersection_break"
+          ]
         }
       ],
       "excludedAreaNotes": [
@@ -1748,6 +1748,7 @@
       "allowedAreas": [
         {
           "id": "mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_queue_lane",
+          "type": "queue_lane",
           "label": "Queue Lane",
           "polygon": [
             [
@@ -1798,13 +1799,13 @@
               0.184,
               0.9199
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [
         {
           "id": "mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_driveway",
+          "type": "driveway_break",
           "label": "Driveway",
           "polygon": [
             [
@@ -1827,11 +1828,11 @@
               0.222,
               0.9199
             ]
-          ],
-          "type": "driveway_break"
+          ]
         },
         {
           "id": "mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_intersection_break_4th",
+          "type": "intersection_break",
           "label": "4th Ave",
           "polygon": [
             [
@@ -1850,8 +1851,7 @@
               0.618,
               0.221
             ]
-          ],
-          "type": "intersection_break"
+          ]
         }
       ],
       "excludedAreaNotes": [
@@ -2121,6 +2121,7 @@
       "allowedAreas": [
         {
           "id": "mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_queue_lane",
+          "type": "queue_lane",
           "label": "Queue Lane",
           "polygon": [
             [
@@ -2159,13 +2160,13 @@
               0.2421,
               0.9153
             ]
-          ],
-          "type": "queue_lane"
+          ]
         }
       ],
       "excludedAreas": [
         {
           "id": "mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_5th",
+          "type": "intersection_break",
           "label": "5th Ave",
           "polygon": [
             [
@@ -2184,8 +2185,7 @@
               0.255,
               0.5595
             ]
-          ],
-          "type": "intersection_break"
+          ]
         }
       ],
       "excludedAreaNotes": [

@@ -11,28 +11,27 @@ use crate::contract::{
 
 /// exact raw catalog bytes
 pub const CAMERA_DETECTION_CONFIG_SOURCE_SHA256: &str =
-    "860a566db5b363a67909fd037cb8965d560296b2588314310d985de3ff5edb68";
+    "0b038935a1998041d73ad2e13079b91b3f6fc449f5b32f04c9a9b8e9957bcabd";
 /// normalized catalog semantics including audit provenance
 pub const CAMERA_DETECTION_CONFIG_SEMANTIC_SHA256: &str =
-    "11f8369675743af5d2a5195cd2b0ebc6175732f1f55087f44ea3dfc63bca02e6";
+    "4a1e20091a9a18d53a159d7ca559b13c743a9e3c25408238e86696b78e37d5ea";
 /// generated types consumed by this catalog
 pub const CAMERA_DETECTION_TYPES_SHA256: &str =
-    "7d77a8a546cb777fd8df3b3bd56990fa82e8dc9d42124134a97c2578eb559c09";
+    "32ed9d49739ad4c2a529308d55b0b8a992378c4a4dddab68370b97cfc06f8836";
 /// exact eligible detector-mask byte table
 pub const CAMERA_DETECTION_MASKS_SHA256: &str =
-    "037703d6028661839d5ea5f6ef0c1facfd1bdf98a6baf933495d3403ce0a39fc";
+    "f8bf8d00798b0d951171b4c8c1d588aa9007e01b2f34a1fb646a27064a93cf69";
 
 /// source annotation timestamp retained outside the wire contract
-pub const CAMERA_DETECTION_SOURCE_ANNOTATED_AT: &str = "2026-10-27T02:36:34.105Z";
+pub const CAMERA_DETECTION_SOURCE_ANNOTATED_AT: &str = "2026-12-13T17:49:35.237Z";
 /// source annotation notes retained outside the wire contract
 pub const CAMERA_DETECTION_SOURCE_NOTES: &str = "Manual polygons drawn in ferry-fyi-camera-polygon-annotator. allowedAreas are countable queue/holding regions. excludedAreas are holes/breaks/ignore regions that split or suppress detection.";
 /// source annotation author retained outside the wire contract
 pub const CAMERA_DETECTION_SOURCE_SAVED_BY: &str = "ferry-fyi-camera-detection-debugger";
 
 /// active reviewed cameras in canonical source order
-pub const CAMERA_LINE_DETECTION_CAMERA_IDS: &[&str] = &[
-    "9174", "9166", "9172", "9175", "9161", "9728", "9394", "9164",
-];
+pub const CAMERA_LINE_DETECTION_CAMERA_IDS: &[&str] =
+    &["9174", "9166", "9172", "9175", "9161", "9728", "9164"];
 
 /// exact pre-serialized detector mask header bytes
 pub const CAMERA_LINE_DETECTION_MASKS: &[(&str, &str)] = &[
@@ -46,23 +45,19 @@ pub const CAMERA_LINE_DETECTION_MASKS: &[(&str, &str)] = &[
     ),
     (
         "9172",
-        "{\"allowedAreas\":[{\"id\":\"clinton_clinton_uphill_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.2852,0.4961],[0.2192,0.4532],[0.2169,0.4174],[0.3669,0.3693],[0.9075,0.2252],[0.9075,0.1873],[0.8505,0.1863],[0.3219,0.2558],[0.1015,0.265],[0,0.2937],[0,0.4695]]}],\"excludedAreas\":[]}",
+        "{\"allowedAreas\":[{\"id\":\"clinton_clinton_uphill_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.2852,0.4961],[0.2192,0.4532],[0.2169,0.4174],[0.3669,0.3693],[0.9127,0.2361],[0.9075,0.1873],[0.8505,0.1863],[0.3219,0.2558],[0.1015,0.265],[0,0.2937],[0,0.4695]]}],\"excludedAreas\":[]}",
     ),
     (
         "9175",
-        "{\"allowedAreas\":[{\"id\":\"clinton_clinton_w_sr_525_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.0014,0.2893],[0.539,0.2225],[0.6282,0.1954],[0.6835,0.165],[0.7396,0.1342],[0.7366,0.1088],[0.7246,0.1061],[0.7035,0.1208],[0.6634,0.1382],[0.53,0.1623],[0.0014,0.185]]}],\"excludedAreas\":[{\"id\":\"clinton_clinton_w_sr_525_intersection_break_1\",\"type\":\"intersection_break\",\"label\":\"Intersection\",\"polygon\":[[0.4458,0.2372],[0.4438,0.1543],[0.0004,0.1676],[0.0004,0.3081]]}]}",
+        "{\"allowedAreas\":[{\"id\":\"clinton_clinton_w_sr_525_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.0014,0.2893],[0.539,0.2225],[0.6282,0.1954],[0.6906,0.1707],[0.7396,0.1342],[0.7366,0.1088],[0.7246,0.1061],[0.7035,0.1208],[0.6634,0.1382],[0.53,0.1623],[0.2072,0.187],[0.0014,0.185]]}],\"excludedAreas\":[{\"id\":\"clinton_clinton_w_sr_525_intersection_break_1\",\"type\":\"intersection_break\",\"label\":\"Intersection\",\"polygon\":[[0.3483,0.2596],[0.325,0.153],[0.0004,0.1676],[0.0004,0.3081]]}]}",
     ),
     (
         "9161",
-        "{\"allowedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_7_4_clover_ln_wsf_mukilteo_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.9922,0.834],[0.2018,0.196],[0.2593,0.1689],[0.9951,0.5073]]}],\"excludedAreas\":[]}",
+        "{\"allowedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_7_4_clover_ln_wsf_mukilteo_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.9963,0.8816],[0.1146,0.1513],[0.1699,0.1481],[0.9951,0.5073]]}],\"excludedAreas\":[]}",
     ),
     (
         "9728",
-        "{\"allowedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.393,0.9172],[0.4289,0.3951],[0.4533,0.3178],[0.4274,0.2791],[0.4145,0.2791],[0.4203,0.312],[0.3771,0.3681],[0.2895,0.5633],[0.2421,0.9153]]}],\"excludedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_5th\",\"type\":\"intersection_break\",\"label\":\"5th Ave\",\"polygon\":[[0.3053,0.4686],[0.4346,0.4647],[0.4145,0.9191],[0.2119,0.9191],[0.255,0.5595]]},{\"id\":\"mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_washington\",\"type\":\"intersection_break\",\"label\":\"Washington Ave\",\"polygon\":[[0.357,0.3565],[0.4562,0.3623],[0.4519,0.4261],[0.3268,0.4029]]}]}",
-    ),
-    (
-        "9394",
-        "{\"allowedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.0012,0.9167],[0,0.7761],[0.4736,0.3258],[0.5454,0.2365],[0.5473,0.1851],[0.511,0.1671],[0.5454,0.1594],[0.5913,0.1748],[0.6047,0.2288],[0.5397,0.3624],[0.3735,0.6297],[0.184,0.9199]]}],\"excludedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_driveway\",\"type\":\"driveway_break\",\"label\":\"Driveway\",\"polygon\":[[0.5614,0.3577],[0.3905,0.3386],[0,0.6675],[0,0.9167],[0.222,0.9199]]},{\"id\":\"mukilteo_sr_525_at_mp_8_2_5th_st_north_wsf_mukilteo_intersection_break_4th\",\"type\":\"intersection_break\",\"label\":\"4th Ave\",\"polygon\":[[0.6199,0.2416],[0.5378,0.2288],[0.5378,0.2082],[0.618,0.221]]}]}",
+        "{\"allowedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_queue_lane\",\"type\":\"queue_lane\",\"label\":\"Queue Lane\",\"polygon\":[[0.393,0.9172],[0.4289,0.3951],[0.4613,0.3173],[0.4354,0.2809],[0.4145,0.2791],[0.4203,0.312],[0.3771,0.3681],[0.2895,0.5633],[0.2421,0.9153]]}],\"excludedAreas\":[{\"id\":\"mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_5th\",\"type\":\"intersection_break\",\"label\":\"5th Ave\",\"polygon\":[[0.4291,0.5107],[0.4145,0.9191],[0.2119,0.9191],[0.255,0.5595]]}]}",
     ),
     (
         "9164",
@@ -88,8 +83,7 @@ pub fn camera_line_detection_mask(camera_id: &str) -> Option<&'static str> {
         "9175" => Some(CAMERA_LINE_DETECTION_MASKS[3].1),
         "9161" => Some(CAMERA_LINE_DETECTION_MASKS[4].1),
         "9728" => Some(CAMERA_LINE_DETECTION_MASKS[5].1),
-        "9394" => Some(CAMERA_LINE_DETECTION_MASKS[6].1),
-        "9164" => Some(CAMERA_LINE_DETECTION_MASKS[7].1),
+        "9164" => Some(CAMERA_LINE_DETECTION_MASKS[6].1),
         _ => None,
     }
 }
@@ -423,7 +417,7 @@ CameraDetectionArea {
         allowed_areas: vec![CameraDetectionArea {
         id: "clinton_clinton_uphill_queue_lane".to_owned(),
         label: "Queue Lane".to_owned(),
-        polygon: vec![[0.2852, 0.4961], [0.2192, 0.4532], [0.2169, 0.4174], [0.3669, 0.3693], [0.9075, 0.2252], [0.9075, 0.1873], [0.8505, 0.1863], [0.3219, 0.2558], [0.1015, 0.265], [0.0, 0.2937], [0.0, 0.4695]],
+        polygon: vec![[0.2852, 0.4961], [0.2192, 0.4532], [0.2169, 0.4174], [0.3669, 0.3693], [0.9127, 0.2361], [0.9075, 0.1873], [0.8505, 0.1863], [0.3219, 0.2558], [0.1015, 0.265], [0.0, 0.2937], [0.0, 0.4695]],
         r#type: CameraAreaOccupancyType::QueueLane,
     }],
         detection_enabled: Some(true),
@@ -445,7 +439,7 @@ CameraDetectionArea {
         allowed_areas: vec![CameraDetectionArea {
         id: "clinton_clinton_w_sr_525_queue_lane".to_owned(),
         label: "Queue Lane".to_owned(),
-        polygon: vec![[0.0014, 0.2893], [0.539, 0.2225], [0.6282, 0.1954], [0.6835, 0.165], [0.7396, 0.1342], [0.7366, 0.1088], [0.7246, 0.1061], [0.7035, 0.1208], [0.6634, 0.1382], [0.53, 0.1623], [0.0014, 0.185]],
+        polygon: vec![[0.0014, 0.2893], [0.539, 0.2225], [0.6282, 0.1954], [0.6906, 0.1707], [0.7396, 0.1342], [0.7366, 0.1088], [0.7246, 0.1061], [0.7035, 0.1208], [0.6634, 0.1382], [0.53, 0.1623], [0.2072, 0.187], [0.0014, 0.185]],
         r#type: CameraAreaOccupancyType::QueueLane,
     }],
         detection_enabled: Some(true),
@@ -454,7 +448,7 @@ CameraDetectionArea {
         excluded_areas: vec![CameraDetectionArea {
         id: "clinton_clinton_w_sr_525_intersection_break_1".to_owned(),
         label: "Intersection".to_owned(),
-        polygon: vec![[0.4458, 0.2372], [0.4438, 0.1543], [0.0004, 0.1676], [0.0004, 0.3081]],
+        polygon: vec![[0.3483, 0.2596], [0.325, 0.153], [0.0004, 0.1676], [0.0004, 0.3081]],
         r#type: CameraAreaOccupancyType::IntersectionBreak,
     }],
         frame_size: CameraDetectionCameraConfigFrameSize {
@@ -914,7 +908,7 @@ CameraDetectionArea {
         allowed_areas: vec![CameraDetectionArea {
         id: "mukilteo_sr_525_at_mp_7_4_clover_ln_wsf_mukilteo_queue_lane".to_owned(),
         label: "Queue Lane".to_owned(),
-        polygon: vec![[0.9922, 0.834], [0.2018, 0.196], [0.2593, 0.1689], [0.9951, 0.5073]],
+        polygon: vec![[0.9963, 0.8816], [0.1146, 0.1513], [0.1699, 0.1481], [0.9951, 0.5073]],
         r#type: CameraAreaOccupancyType::QueueLane,
     }],
         detection_enabled: Some(true),
@@ -936,7 +930,7 @@ CameraDetectionArea {
         allowed_areas: vec![CameraDetectionArea {
         id: "mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_queue_lane".to_owned(),
         label: "Queue Lane".to_owned(),
-        polygon: vec![[0.393, 0.9172], [0.4289, 0.3951], [0.4533, 0.3178], [0.4274, 0.2791], [0.4145, 0.2791], [0.4203, 0.312], [0.3771, 0.3681], [0.2895, 0.5633], [0.2421, 0.9153]],
+        polygon: vec![[0.393, 0.9172], [0.4289, 0.3951], [0.4613, 0.3173], [0.4354, 0.2809], [0.4145, 0.2791], [0.4203, 0.312], [0.3771, 0.3681], [0.2895, 0.5633], [0.2421, 0.9153]],
         r#type: CameraAreaOccupancyType::QueueLane,
     }],
         detection_enabled: Some(true),
@@ -945,13 +939,7 @@ CameraDetectionArea {
         excluded_areas: vec![CameraDetectionArea {
         id: "mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_5th".to_owned(),
         label: "5th Ave".to_owned(),
-        polygon: vec![[0.3053, 0.4686], [0.4346, 0.4647], [0.4145, 0.9191], [0.2119, 0.9191], [0.255, 0.5595]],
-        r#type: CameraAreaOccupancyType::IntersectionBreak,
-    },
-CameraDetectionArea {
-        id: "mukilteo_sr_525_at_mp_8_1_5th_st_south_wsf_mukilteo_intersection_break_washington".to_owned(),
-        label: "Washington Ave".to_owned(),
-        polygon: vec![[0.357, 0.3565], [0.4562, 0.3623], [0.4519, 0.4261], [0.3268, 0.4029]],
+        polygon: vec![[0.4291, 0.5107], [0.4145, 0.9191], [0.2119, 0.9191], [0.255, 0.5595]],
         r#type: CameraAreaOccupancyType::IntersectionBreak,
     }],
         frame_size: CameraDetectionCameraConfigFrameSize {
@@ -993,7 +981,7 @@ CameraDetectionArea {
         },
         image_url: "https://images.wsdot.wa.gov/nw/525vc00820.jpg".to_owned(),
         requires_daylight_review: false,
-        reviewed: true,
+        reviewed: false,
         terminal: "Mukilteo".to_owned(),
         terminal_id: "14".to_owned(),
         title: "SR 525 at MP 8.2: 5th St North - WSF Mukilteo".to_owned(),
@@ -1349,7 +1337,7 @@ CameraDetectionArea {
         coordinate_space: CameraDetectionAreasConfigCoordinateSpace::NormalizedImage,
         origin: CameraDetectionAreasConfigOrigin::TopLeft,
         point_format: CameraDetectionAreasConfigPointFormat,
-        reviewed_camera_ids: vec!["9173".to_owned(), "9174".to_owned(), "9166".to_owned(), "9172".to_owned(), "9175".to_owned(), "9162".to_owned(), "9163".to_owned(), "9161".to_owned(), "9728".to_owned(), "9394".to_owned(), "9944".to_owned(), "9164".to_owned()],
+        reviewed_camera_ids: vec!["9173".to_owned(), "9174".to_owned(), "9166".to_owned(), "9172".to_owned(), "9175".to_owned(), "9162".to_owned(), "9163".to_owned(), "9161".to_owned(), "9728".to_owned(), "9944".to_owned(), "9164".to_owned()],
         schema_version: CameraDetectionAreasConfigSchemaVersion,
         status: "manual-partial-review".to_owned(),
     }

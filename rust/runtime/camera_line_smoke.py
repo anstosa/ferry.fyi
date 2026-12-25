@@ -143,7 +143,6 @@ def check(binary: Path) -> None:
         "9175",
         "9161",
         "9728",
-        "9394",
         "9164",
     ]
     assert source["invalid"] == {

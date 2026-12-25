@@ -101,13 +101,13 @@ fn main() {
     let catalog = camera_detection_areas_config();
     assert_eq!(catalog.camera_ids.len(), 61);
     assert_eq!(catalog.cameras.len(), 61);
-    assert_eq!(catalog.reviewed_camera_ids.len(), 12);
-    assert_eq!(CAMERA_LINE_DETECTION_CAMERA_IDS, ["9174", "9166", "9172", "9175", "9161", "9728", "9394", "9164"]);
-    assert_eq!(CAMERA_LINE_DETECTION_MASKS.len(), 8);
-    assert_eq!(CAMERA_DETECTION_CONFIG_SOURCE_SHA256, "860a566db5b363a67909fd037cb8965d560296b2588314310d985de3ff5edb68");
-    assert_eq!(CAMERA_DETECTION_TYPES_SHA256, "7d77a8a546cb777fd8df3b3bd56990fa82e8dc9d42124134a97c2578eb559c09");
-    assert_eq!(CAMERA_DETECTION_MASKS_SHA256, "037703d6028661839d5ea5f6ef0c1facfd1bdf98a6baf933495d3403ce0a39fc");
-    assert_eq!(CAMERA_DETECTION_SOURCE_ANNOTATED_AT, "2026-10-27T02:36:34.105Z");
+    assert_eq!(catalog.reviewed_camera_ids.len(), 11);
+    assert_eq!(CAMERA_LINE_DETECTION_CAMERA_IDS, ["9174", "9166", "9172", "9175", "9161", "9728", "9164"]);
+    assert_eq!(CAMERA_LINE_DETECTION_MASKS.len(), 7);
+    assert_eq!(CAMERA_DETECTION_CONFIG_SOURCE_SHA256, "0b038935a1998041d73ad2e13079b91b3f6fc449f5b32f04c9a9b8e9957bcabd");
+    assert_eq!(CAMERA_DETECTION_TYPES_SHA256, "32ed9d49739ad4c2a529308d55b0b8a992378c4a4dddab68370b97cfc06f8836");
+    assert_eq!(CAMERA_DETECTION_MASKS_SHA256, "f8bf8d00798b0d951171b4c8c1d588aa9007e01b2f34a1fb646a27064a93cf69");
+    assert_eq!(CAMERA_DETECTION_SOURCE_ANNOTATED_AT, "2026-12-13T17:49:35.237Z");
     assert_eq!(CAMERA_DETECTION_SOURCE_SAVED_BY, "ferry-fyi-camera-detection-debugger");
     assert!(!CAMERA_DETECTION_SOURCE_NOTES.is_empty());
     for (camera_id, mask) in CAMERA_LINE_DETECTION_MASKS {
@@ -120,8 +120,8 @@ fn main() {
     assert_eq!(catalog.cameras["9048"].frame_size.height, 245.0);
     let polygon_count: usize = catalog.cameras.values().map(|camera| camera.allowed_areas.len() + camera.excluded_areas.len()).sum();
     let point_count: usize = catalog.cameras.values().flat_map(|camera| camera.allowed_areas.iter().chain(&camera.excluded_areas)).map(|area| area.polygon.len()).sum();
-    assert_eq!(polygon_count, 37);
-    assert_eq!(point_count, 207);
+    assert_eq!(polygon_count, 36);
+    assert_eq!(point_count, 203);
 }
 `
   );
@@ -205,7 +205,6 @@ test("generation preserves active order and exact detector mask bytes", () => {
     "9175",
     "9161",
     "9728",
-    "9394",
     "9164",
   ]);
   const masks = eligible.map((cameraId) => {
@@ -220,7 +219,7 @@ test("generation preserves active order and exact detector mask bytes", () => {
   });
   assert.equal(
     crypto.createHash("sha256").update(JSON.stringify(masks)).digest("hex"),
-    "037703d6028661839d5ea5f6ef0c1facfd1bdf98a6baf933495d3403ce0a39fc"
+    "f8bf8d00798b0d951171b4c8c1d588aa9007e01b2f34a1fb646a27064a93cf69"
   );
   const generated = generate(SOURCE);
   // require every exact raw mask in emitted rust

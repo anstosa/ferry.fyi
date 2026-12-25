@@ -31,7 +31,7 @@ describe("client asset budgets", () => {
   // keep the existing stylesheet limit without javascript gates
   it("enforces only the existing CSS allocation", () => {
     expect(DEFAULT_CLIENT_BUDGETS).toEqual({
-      cssBytes: 152_000,
+      cssBytes: 156_000,
     });
   });
 
@@ -51,7 +51,7 @@ describe("client asset budgets", () => {
   // remove byte, count, single-chunk and optional billing enforcement together
   it("does not reject growth beyond any former JavaScript limit", () => {
     const summary = {
-      cssBytes: 152_000,
+      cssBytes: 156_000,
       javascriptBytes: 100_000_000,
       javascriptFiles: 1_000,
       largestJavascriptBytes: 10_000_000,
@@ -82,11 +82,11 @@ describe("client asset budgets", () => {
   // retain an inclusive css threshold and its actionable failure
   it("rejects only stylesheet growth beyond the CSS limit", () => {
     const summary = summarizeClientAssets(
-      fixture({ "app.css": 152_000, "map.js": 101 })
+      fixture({ "app.css": 156_000, "map.js": 101 })
     );
     expect(() => assertClientBudgets(summary)).not.toThrow();
     expect(() =>
-      assertClientBudgets({ ...summary, cssBytes: 152_001 })
+      assertClientBudgets({ ...summary, cssBytes: 156_001 })
     ).toThrow(/cssBytes/);
   });
 

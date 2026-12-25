@@ -6,8 +6,8 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_CLIENT_BUDGETS = Object.freeze({
-  // allow measured navigation and terminal-editor style growth
-  cssBytes: 152_000,
+  // allow measured navigation, terminal-editor and ticket import style growth
+  cssBytes: 156_000,
 });
 
 export const summarizeClientAssets = (directory) => {

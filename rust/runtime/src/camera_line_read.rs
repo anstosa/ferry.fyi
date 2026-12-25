@@ -320,9 +320,11 @@ mod tests {
     #[test]
     fn accepts_the_generated_saved_catalog() {
         let owner = CameraLineRead::new().expect("generated catalog must match source eligibility");
-        assert_eq!(owner.configured_camera_ids.len(), 8);
+        assert_eq!(owner.configured_camera_ids.len(), 7);
         assert_eq!(owner.configured_camera_ids[0], "9174");
-        assert_eq!(owner.configured_camera_ids[7], "9164");
+        assert_eq!(owner.configured_camera_ids[6], "9164");
+        // the unreviewed paired view stays out of public line detection
+        assert!(!owner.configured_camera_ids.iter().any(|id| id == "9394"));
     }
 
     /// a frames-only owner cannot supply a detector to the scheduler

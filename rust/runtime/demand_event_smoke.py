@@ -1,5 +1,6 @@
 """Exercise fixed demand providers and physical PostgreSQL writes without public traffic."""
 
+import datetime
 import http.server
 import json
 import runpy
@@ -9,8 +10,10 @@ import subprocess
 import tempfile
 import threading
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
+PACIFIC = ZoneInfo("America/Los_Angeles")
 PROJECT = HERE.parents[1]
 HOSTS = "DNS:statsapi.mlb.com,DNS:site.api.espn.com,DNS:ospi.k12.wa.us"
 MIGRATE = r"""
@@ -50,6 +53,19 @@ def migrate_fixture(dsn: str) -> None:
         timeout=10,
         check=True,
     )
+
+
+def shift_years(day: datetime.date, years: int) -> datetime.date:
+    """Move a civil date by whole years, clamping a leap day."""
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:
+        return day.replace(year=day.year + years, day=28)
+
+
+def midnight(day: datetime.date) -> int:
+    """Return the epoch seconds of one Pacific local midnight."""
+    return int(datetime.datetime.combine(day, datetime.time(), PACIFIC).timestamp())
 
 
 def check(binary: Path) -> None:
@@ -219,7 +235,30 @@ def check(binary: Path) -> None:
                     server.shutdown()
                     thread.join(timeout=2)
                 assert not thread.is_alive()
-        assert fixture["sql"](container, 'SELECT count(*) FROM "DemandEvents";') == "11"
+        # generated fallbacks follow the clock-relative window, so derive their count from it
+        rows = [
+            line.split("|")
+            for line in fixture["sql"](
+                container,
+                'SELECT "source","startsAt","endsAt" FROM "DemandEvents";',
+            ).splitlines()
+        ]
+        generated = [
+            (int(starts), int(ends))
+            for source, starts, ends in rows
+            if source == "generated-school-breaks"
+        ]
+        today = datetime.datetime.now(PACIFIC).date()
+        earliest = midnight(shift_years(today, -1))
+        latest = midnight(shift_years(today, 2))
+        assert generated
+        for starts, ends in generated:
+            assert ends >= earliest and starts <= latest
+            begins = datetime.datetime.fromtimestamp(starts, PACIFIC).date()
+            # the official 2026-27 page replaces that school year's generated rows
+            assert (begins.year if begins.month >= 7 else begins.year - 1) != 2026
+        assert sum(source == "ospi-school-breaks" for source, _, _ in rows) == 3
+        assert len(rows) == 2 + 3 + len(generated)
         assert (
             fixture["sql"](
                 container,

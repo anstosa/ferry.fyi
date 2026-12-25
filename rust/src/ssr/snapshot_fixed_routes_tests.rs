@@ -75,22 +75,25 @@ fn produces_neutral_not_found_for_both_public_hosts() {
     }
 }
 
-/// private ticket and erasure routes never produce anonymous snapshots.
+/// the private erasure route never produces an anonymous snapshot.
 #[test]
-fn excludes_private_ticket_and_erasure_routes() {
-    // both exact paths use the private shell under the generated match table
-    for id in ["tickets", "ticket-email-erase"] {
-        assert_eq!(route(id).kind, snapshot_identity::RouteKind::Private);
-        assert!(route(id).required_sources.is_empty());
-        assert!(produce_fixed_route_snapshot(route(id), HostProfile::FerryFyi, 0, None).is_err());
-    }
+fn excludes_private_erasure_route() {
+    assert_eq!(
+        route("ticket-email-erase").kind,
+        snapshot_identity::RouteKind::Private
+    );
+    assert!(route("ticket-email-erase").required_sources.is_empty());
+    assert!(
+        produce_fixed_route_snapshot(route("ticket-email-erase"), HostProfile::FerryFyi, 0, None)
+            .is_err()
+    );
 }
 
-/// editorial bytes retain canonical metadata and exact json string escaping.
+/// ticket bytes carry only release editorial fields and the canonical guidance constant.
 #[test]
-fn produces_editorial_with_exact_json_escaping() {
+fn produces_ticket_guidance_with_exact_json_escaping() {
     let snapshot = produce_fixed_route_snapshot(
-        route("about"),
+        route("tickets"),
         HostProfile::FerryFyi,
         1_775_000_000_000,
         Some(FixedEditorial {
@@ -99,12 +102,17 @@ fn produces_editorial_with_exact_json_escaping() {
             version: "v\t雪",
         }),
     )
-    .expect("editorial snapshot");
-    assert_eq!(snapshot.route(), FixedSnapshotRoute::Editorial);
+    .expect("ticket snapshot");
+    assert_eq!(snapshot.route(), FixedSnapshotRoute::Tickets);
     let output = json(&snapshot);
     assert!(output.contains(r#""contentRevision":"rev\n\"\\é""#));
     assert!(output.contains(r#""publishedAt":null,"version":"v\t雪""#));
-    assert!(!output.contains("ticketGuidance"));
+    assert!(output.contains(
+        r#""capabilities":{"barcodeScanner":"available","savedTickets":"after-hydration","ticketLookup":"after-hydration"}"#
+    ));
+    assert!(output.contains(
+        r#""guidance":{"body":"Sign in after the page loads to look up and save eligible tickets.","title":"Ferry tickets"}"#
+    ));
 }
 
 /// produce every canonical editorial-only static route from one wire emitter.
@@ -137,6 +145,10 @@ fn rejects_every_unsupported_fixed_route_combination() {
         Err(FixedRouteSnapshotError::UnsupportedRoute)
     );
     assert_eq!(
+        produce_fixed_route_snapshot(route("tickets"), HostProfile::HowManyBoatsToday, 0, None),
+        Err(FixedRouteSnapshotError::UnsupportedHost)
+    );
+    assert_eq!(
         produce_fixed_route_snapshot(
             route("about"),
             HostProfile::HowManyBoatsToday,
@@ -144,6 +156,10 @@ fn rejects_every_unsupported_fixed_route_combination() {
             Some(editorial())
         ),
         Err(FixedRouteSnapshotError::UnsupportedHost)
+    );
+    assert_eq!(
+        produce_fixed_route_snapshot(route("tickets"), HostProfile::FerryFyi, 0, None),
+        Err(FixedRouteSnapshotError::MissingEditorial)
     );
     assert_eq!(
         produce_fixed_route_snapshot(route("about"), HostProfile::FerryFyi, 0, None),
@@ -157,6 +173,15 @@ fn rejects_every_unsupported_fixed_route_combination() {
             Some(editorial())
         ),
         Err(FixedRouteSnapshotError::UnexpectedEditorial)
+    );
+
+    let wrong_sources = RouteDefinition {
+        required_sources: &[PublicSsrSourceKey::Editorial],
+        ..*route("tickets")
+    };
+    assert_eq!(
+        produce_fixed_route_snapshot(&wrong_sources, HostProfile::FerryFyi, 0, Some(editorial())),
+        Err(FixedRouteSnapshotError::UnsupportedSources)
     );
 
     let editorial_wrong_sources = RouteDefinition {
@@ -201,7 +226,7 @@ fn rejects_every_unsupported_fixed_route_combination() {
 
     let wrong_policy = RouteDefinition {
         path: "/wrong",
-        ..*route("about")
+        ..*route("tickets")
     };
     assert_eq!(
         produce_fixed_route_snapshot(&wrong_policy, HostProfile::FerryFyi, 0, Some(editorial())),
@@ -223,7 +248,7 @@ fn rejects_invalid_clock_and_editorial_timestamp() {
     );
     assert_eq!(
         produce_fixed_route_snapshot(
-            route("about"),
+            route("tickets"),
             HostProfile::FerryFyi,
             0,
             Some(FixedEditorial {
@@ -241,7 +266,7 @@ fn rejects_oversized_editorial_before_generation() {
     let oversized = "x".repeat(protocol::SSR_RENDERER_MAX_FRAME_BYTES);
     assert_eq!(
         produce_fixed_route_snapshot(
-            route("about"),
+            route("tickets"),
             HostProfile::FerryFyi,
             0,
             Some(FixedEditorial {

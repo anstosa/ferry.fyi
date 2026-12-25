@@ -63488,7 +63488,7 @@
   "rawJson": [
     {
       "bytes": 67378,
-      "contentHash": "80e8ced3b5df28cf474f5d5ce892327f4492dc645bde442cdded00aa37b3c736",
+      "contentHash": "0b038935a1998041d73ad2e13079b91b3f6fc449f5b32f04c9a9b8e9957bcabd",
       "id": "shared/data/camera-detection-areas.json",
       "review": {
         "classification": "data",
@@ -65528,5 +65528,5 @@
       "total": 251
     }
   },
-  "contentHash": "d90aa647d2295eb1822ed57039e1f9c9577a3ca9b366e65aed9838708ec094f7"
+  "contentHash": "a561bfeaf50476c1ddf7dbafe60e7faf24d7795c69c22c7ab261470b2b628306"
 }
