@@ -5,6 +5,7 @@ import {
   installObjectHasOwnPolyfill,
   installPreloadRecovery,
 } from "./lib/runtimeRecovery";
+import { installTicketEmailErase } from "./lib/ticketEmailErase";
 
 type BrowserWindow = Window & {
   Capacitor?: { isNativePlatform?: () => boolean };
@@ -159,14 +160,17 @@ if (
   (window as Window & { __FERRY_FYI_BOOTSTRAP__?: boolean })
     .__FERRY_FYI_BOOTSTRAP__
 ) {
-  installArrayAtPolyfill();
-  installObjectHasOwnPolyfill();
-  installPreloadRecovery();
-  // Push token setup must not wait for route preloading or authentication UI.
-  // Register the worker as soon as the browser bootstrap runs; the later
-  // browser phase safely shares the same registration attempt.
-  import("./lib/worker")
-    .then(({ initializeServiceWorker }) => initializeServiceWorker())
-    .catch(() => undefined);
-  scheduleDeferredStartup();
+  // erasure links never start the account, worker or telemetry runtime
+  if (!installTicketEmailErase(window).isolated) {
+    installArrayAtPolyfill();
+    installObjectHasOwnPolyfill();
+    installPreloadRecovery();
+    // Push token setup must not wait for route preloading or authentication UI.
+    // Register the worker as soon as the browser bootstrap runs; the later
+    // browser phase safely shares the same registration attempt.
+    import("./lib/worker")
+      .then(({ initializeServiceWorker }) => initializeServiceWorker())
+      .catch(() => undefined);
+    scheduleDeferredStartup();
+  }
 }

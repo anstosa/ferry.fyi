@@ -66,8 +66,8 @@ describe("backend persistence and effect inventory", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       effectSiteCount: effects.scan.classifiedSites.length,
-      migrationCount: 57,
-      modelFileCount: 56,
+      migrationCount: 61,
+      modelFileCount: 58,
     });
     expect(effects.scan.unclassified).toEqual([]);
     expect(effects.sourceReview).toMatchObject({
@@ -136,20 +136,20 @@ describe("backend persistence and effect inventory", () => {
 
     // keep the persistence bytes tied to the held execution profile
     expect(inventoryHash).toBe(
-      "ec80bb9a3c13b21f9f98c4a3c5f96881bde41a55aa1c84a337642337d421219d"
+      "3c66ee4697b5a0c5aa6d25c17798cc9e3b568b0ab8abfa3d784fe7099b309a65"
     );
     expect(schema).toEqual({
       formatVersion: "ferry-fyi-p2-schema-comparison-v1",
       status: "runtime-validation-pending",
       runtimeAuthorized: false,
       historicalP1: {
-        fullRelationCount: 171,
+        fullRelationCount: 207,
         fullSchemaFingerprint: observedBaseline.schemaFingerprint,
         readOnly: true,
         receipt: {
-          path: "tests/fixtures/backend-effects/p1-observed-schema.json",
+          path: "tests/fixtures/backend-effects/observed-schema.json",
           sha256:
-            "baef6efba93dd4e3fcc671be4210af42e2250fa2168b8cd939ca3e0b835e28c3",
+            "550d81d171a9196eb633239dd5a21e77131e1b67041a0373fc63b652f0454abc",
         },
       },
       projection: {
@@ -167,10 +167,10 @@ describe("backend persistence and effect inventory", () => {
         },
       },
       freshP2: {
-        expectedApplicationRelationCount: 169,
-        expectedMigrationCount: 57,
+        expectedApplicationRelationCount: 205,
+        expectedMigrationCount: 61,
         migrationInputsSha256:
-          "3d0ef6e83cf2da65c4c9ed0a350680560804f6dc82a94bfc9ad3f048d6cd4ac1",
+          "97bedb6a51c008cad6691a6af1d84767b7f46e9fdfb06126b7dff7e54055b248",
         fixtureMetadata: "forbidden",
         postgresMajor: 16,
       },
@@ -194,7 +194,7 @@ describe("backend persistence and effect inventory", () => {
         sha256: inventoryHash,
       },
     });
-    expect(markdown).toContain("169 application relations");
+    expect(markdown).toContain("205 application relations");
     expect(markdown).toContain(
       "Do not compare a fresh schema to the full P1 fingerprint"
     );
@@ -556,7 +556,7 @@ ${insertion}`
     const root = createInventoryRoot();
     const receiptPath = path.join(
       root,
-      "tests/fixtures/backend-effects/p1-observed-schema.json"
+      "tests/fixtures/backend-effects/observed-schema.json"
     );
     const accepted = fs.readFileSync(receiptPath, "utf8");
     const replacement = accepted.replace(
@@ -633,7 +633,7 @@ ${insertion}`
       fs.readFileSync(
         path.join(
           repositoryRoot,
-          "tests/fixtures/backend-effects/p1-observed-schema.json"
+          "tests/fixtures/backend-effects/observed-schema.json"
         ),
         "utf8"
       )
@@ -646,11 +646,11 @@ ${insertion}`
     );
 
     expect(observed).toMatchObject({
-      migrationCount: 57,
+      migrationCount: 61,
       postgresMajor: 16,
-      publicRelationCount: 171,
+      publicRelationCount: 207,
       schemaFingerprint:
-        "7d708393b29c9b48419e680fa0d5dc8eb1ef45e3ee1c7244185d4413f818530f",
+        "f6662036b816ac519e5b4731bbcf139e47ef1ad896f4b26d42a1d659a84c1d69",
     });
     expect(persistence.migrations.createTableCallCount).toBe(49);
     expect(
@@ -659,13 +659,13 @@ ${insertion}`
           count + migration.rawSql.length,
         0
       )
-    ).toBe(29);
+    ).toBe(37);
     expect(
       persistence.migrations.migrations.filter(
         (migration: { transactions: unknown[] }) =>
           migration.transactions.length > 0
       )
-    ).toHaveLength(18);
+    ).toHaveLength(21);
     expect(
       persistence.migrations.migrations.reduce(
         (count: number, migration: { indexes: unknown[] }) =>
@@ -676,6 +676,7 @@ ${insertion}`
     expect(persistence.sourceDataTypes).toEqual([
       "ARRAY",
       "BIGINT",
+      "BLOB",
       "BOOLEAN",
       "DATE",
       "DATEONLY",
@@ -694,7 +695,7 @@ ${insertion}`
       discovered: [],
       status: "none-found",
     });
-    expect(persistence.observedBaseline.relationCount).toBe(171);
+    expect(persistence.observedBaseline.relationCount).toBe(207);
     expect(persistence.queryPlans).toEqual({
       fixtures: [],
       runtimeValidation:

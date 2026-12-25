@@ -22,7 +22,6 @@ import {
   PublicSchedule,
   PublicTerminalDetails,
 } from "../../client/views/PublicSsrPages";
-import { TicketsPublicPage } from "../../client/views/TicketsPublicContent";
 import { PUBLIC_SSR_SNAPSHOT_VERSION } from "../../shared/contracts/ssr";
 import { PUBLIC_SSR_SNAPSHOT_SCRIPT_ID } from "../../shared/contracts/ssrDocument";
 
@@ -35,31 +34,23 @@ const source = (value: unknown) => ({
 
 const snapshot = {
   canonicalHost: "ferry.fyi",
-  canonicalPath: "/tickets",
+  canonicalPath: "/about",
   hostProfile: "ferry.fyi",
   indexability: "indexable",
   metadata: {
-    canonicalPath: "/tickets",
-    description: "Tickets",
+    canonicalPath: "/about",
+    description: "About",
     robots: "index,follow",
-    title: "Tickets - Ferry FYI",
+    title: "About - Ferry FYI",
   },
-  normalizedUrl: { path: "/tickets", query: {} },
+  normalizedUrl: { path: "/about", query: {} },
   renderedAt: "2026-07-28T12:00:00.000Z",
-  routeId: "tickets",
+  routeId: "about",
   routeParams: {},
   sources: {
     editorial: source({
       contentRevision: "test",
       release: { publishedAt: null, version: "test" },
-    }),
-    ticketGuidance: source({
-      capabilities: {
-        barcodeScanner: "available",
-        savedTickets: "after-hydration",
-        ticketLookup: "after-hydration",
-      },
-      guidance: { body: "Use your saved tickets.", title: "Tickets" },
     }),
   },
   version: PUBLIC_SSR_SNAPSHOT_VERSION,
@@ -207,11 +198,16 @@ describe("public SSR seeds", () => {
     expect(readPublicSsrSeed(document)).toBeUndefined();
   });
 
-  it("presents ticket guidance synchronously before ticket-native code loads", () => {
-    const markup = renderSeeded(React.createElement(TicketsPublicPage));
-    expect(markup).toContain("Ferry tickets, ready to scan");
-    expect(markup).toContain("Scan a ticket code");
-    expect(markup).toContain("No saved tickets yet");
+  // previous ticket snapshots must not hydrate the signed-in wallet route
+  it("rejects an obsolete public ticket snapshot", () => {
+    document.body.innerHTML = `<script id="${PUBLIC_SSR_SNAPSHOT_SCRIPT_ID}" type="application/json">${JSON.stringify({
+      ...snapshot,
+      routeId: "tickets",
+      canonicalPath: "/tickets",
+      normalizedUrl: { path: "/tickets", query: {} },
+      metadata: { ...snapshot.metadata, canonicalPath: "/tickets" },
+    })}</script>`;
+    expect(readPublicSsrSeed(document)).toBeUndefined();
   });
 
   it("presents seeded public leaderboard ranks, alert guidance, and vessel context", () => {

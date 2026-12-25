@@ -26,12 +26,12 @@ const OPERATION_LEDGER_PATH = "shared/contracts/backendOperations.ts";
 const REVIEWED_SOURCE_HASHES_PATH =
   "tests/fixtures/backend-effects/reviewed-source-hashes.json";
 const P1_OBSERVED_SCHEMA_PATH =
-  "tests/fixtures/backend-effects/p1-observed-schema.json";
+  "tests/fixtures/backend-effects/observed-schema.json";
 const P1_OBSERVED_SCHEMA_SHA256 =
-  "baef6efba93dd4e3fcc671be4210af42e2250fa2168b8cd939ca3e0b835e28c3";
-// hashJson of ordered path and raw hashes from p0 manifest bc379e pinned by p1 build-safety 6f9cb1
+  "550d81d171a9196eb633239dd5a21e77131e1b67041a0373fc63b652f0454abc";
+// hashJson of ordered path and raw hashes for the 61 migrations captured with scripts/capture-schema-baseline.cjs
 const P1_MIGRATION_INPUTS_SHA256 =
-  "3d0ef6e83cf2da65c4c9ed0a350680560804f6dc82a94bfc9ad3f048d6cd4ac1";
+  "97bedb6a51c008cad6691a6af1d84767b7f46e9fdfb06126b7dff7e54055b248";
 
 const DB_READ_METHODS = new Set([
   "count",

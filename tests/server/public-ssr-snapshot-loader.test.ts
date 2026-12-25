@@ -394,6 +394,7 @@ describe("public SSR snapshot loader", () => {
   });
 
   it.each([
+    ["/ticket-email-erase", "ticket-email-erase"],
     ["/account", "account"],
     ["/login", "login"],
     ["/logout", "logout"],

@@ -19,6 +19,7 @@ SUBJECT = "auth0|fixture-account"
 OTHER_SUBJECT = "auth0|fixture-private-neighbor"
 PATHS = (
     "/api/user",
+    "/api/user/tickets/email/erase",
     "/api/supporter",
     "/api/supporter/preferences",
     "/api/supporter/reconcile",
@@ -53,6 +54,7 @@ const jose = require("express-oauth2-jwt-bearer/node_modules/jose");
   const proofs = {};
   for (const path of [
     "/api/user",
+    "/api/user/tickets/email/erase",
     "/api/supporter",
     "/api/supporter/preferences",
     "/api/supporter/reconcile",
@@ -241,6 +243,21 @@ def check(binary: Path) -> None:
                 assert (
                     sql(container, 'SELECT count(*) FROM "SupporterCustomers";') == "0"
                 )
+
+                # authenticate against the erasure path itself before checking dev custody
+                erase_path = "/api/user/tickets/email/erase"
+                missing = request(port, ca, "POST", erase_path, payload={})
+                assert missing[0] == 401 and b'"unauthorized"' in missing[1], missing[:2]
+                mismatched = request(
+                    port, ca, "POST", erase_path, payload={}, token=token,
+                    proof=proofs["/api/user"]["POST"],
+                )
+                assert mismatched[0] == 401, mismatched[:2]
+                unavailable = request(
+                    port, ca, "POST", erase_path, payload={}, token=token,
+                    proof=proofs[erase_path]["POST"],
+                )
+                assert unavailable[0] == 503 and b'"ticket_email_unavailable"' in unavailable[1], unavailable[:2]
 
                 status, body, headers = request(
                     port,

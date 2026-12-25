@@ -1,5 +1,7 @@
 import type { TravelMode } from "shared/contracts/sailingRecommendations";
 
+import { stripTicketEmailCapability } from "./ticketEmailErase";
+
 export interface SailingTrip {
   address: string;
   buffer: number;
@@ -95,7 +97,7 @@ export const redactSailingTripTelemetry = <Value>(value: Value): Value => {
   const visit = (item: unknown): unknown => {
     // strip addresses from request URLs, navigation breadcrumbs and span fields
     if (typeof item === "string") {
-      return stripSailingTripAddress(item);
+      return stripTicketEmailCapability(stripSailingTripAddress(item));
     }
     // preserve non-record values and native objects
     if (

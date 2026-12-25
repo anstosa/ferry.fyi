@@ -1,7 +1,7 @@
 {
-  "coverageHash": "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
+  "coverageHash": "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb",
+  "manifestVersion": "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {
@@ -859,9 +859,9 @@
     "getCurrentUser": {
       "currentImplementation": {
         "handlerChain": [
-          "async (request, response) => { const settings = await getUserSettings(response.locals.user.sub); const appMetadata = await getNormalizedAppMetadata(settings); const supporter = await getSupporterSummaryForSubject( response.locals.user.sub ); return response.send(serializeUserSettings(settings, appMetadata, supporter)); }"
+          "async (request, response) => { const subject = response.locals.user.sub; // keep implicit read-side writes behind the same authorization fence try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, false, async (transaction) => { const settings = await getUserSettings(subject, transaction); const appMetadata = await getNormalizedAppMetadata( settings, transaction ); return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { // do not recreate settings from a revoked in-flight request if (ticketWalletErrorStatus(error) === 401) { return response.status(401).send({ error: \"unauthorized\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@132"
+        "source": "server/controllers/api/user.ts:<module>@148"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -909,7 +909,7 @@
             "user API",
             "returns the current DB-backed app metadata"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "An authenticated GET returns the composed app metadata from the mocked account state."
         }
       ]
@@ -917,9 +917,9 @@
     "updateCurrentUser": {
       "currentImplementation": {
         "handlerChain": [
-          "async (request, response) => { const settings = await getUserSettings(response.locals.user.sub); const update = sanitizeUserUpdate(request.body); const appMetadata = normalizeAppMetadata({ ...normalizeAppMetadata(settings.appMetadata ?? {}), ...(update.app_metadata ?? {}), }); await settings.update({ appMetadata, ...(update.favoriteRouteIds ? { favoriteRouteIds: update.favoriteRouteIds } : {}), }); if (update.app_metadata?.tickets) { await deleteUnsavedUserTickets( response.locals.user.sub, update.app_metadata.tickets.map(getSavedTicketLookupId) ); } const supporter = await getSupporterSummaryForSubject( response.locals.user.sub ); return response.send(serializeUserSettings(settings, appMetadata, supporter)); }"
+          "async (request, response) => { const update = sanitizeUserUpdate(request.body); const subject = response.locals.user.sub; // preserve the existing account deletion transaction boundary try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, update.app_metadata?.tickets !== undefined, async (transaction) => { const settings = await getUserSettings(subject, transaction); const appMetadata = normalizeAppMetadata({ ...normalizeAppMetadata(settings.appMetadata ?? {}), ...(update.app_metadata ?? {}), }); const changes = { appMetadata, ...(update.favoriteRouteIds ? { favoriteRouteIds: update.favoriteRouteIds } : {}), }; // force explicit legacy list writes through the locked guard if (update.app_metadata?.tickets) { settings.changed(\"appMetadata\", true); } await settings.update(changes, { fields: Object.keys(changes), transaction, }); // prune only the list committed by this authorized transaction if (update.app_metadata?.tickets) { await deleteUnsavedUserTickets( subject, (appMetadata.tickets ?? []).map(getSavedTicketLookupId), transaction ); } return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { const status = ticketWalletErrorStatus(error); // reject stale sessions without leaking account state if (status === 401) { return response.status(401).send({ error: \"unauthorized\" }); } // tell old clients to refresh rather than discard imported tickets if (status === 409) { return response.status(409).send({ error: \"ticket_wallet_changed\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@141"
+        "source": "server/controllers/api/user.ts:<module>@215"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -967,7 +967,7 @@
             "user API",
             "updates only allowed app metadata fields in the DB"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "The authenticated update persists normalized allowlisted metadata and discards privileged fields."
         }
       ]
@@ -977,7 +977,7 @@
         "handlerChain": [
           "async (request, response) => { response.set(\"Cache-Control\", \"no-store\"); // destructive confirmation guard if (request.body?.confirmation !== ACCOUNT_DELETION_CONFIRMATION) { return response.status(400).send({ error: \"confirmation_required\" }); } // isolate continuing billing acknowledgement try { return response.send( await deleteFerryUserAccount( response.locals.user.sub, request.body?.continuingBillingAcknowledged === true ) ); } catch (error) { // billing acknowledgement guard if (error instanceof ContinuingBillingAcknowledgementRequiredError) { return response.status(409).send({ error: \"continuing_billing_acknowledgement_required\", }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@166"
+        "source": "server/controllers/api/user.ts:<module>@273"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -1026,7 +1026,7 @@
             "user API",
             "permanently deletes only the authenticated account after confirmation"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "Confirmed DELETE returns the exact completion payload, sets no-store and calls the mocked deletion service for the authenticated subject."
         },
         {
@@ -1035,7 +1035,7 @@
             "user API",
             "requires exact destructive confirmation before deleting an account"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "Lowercase confirmation is rejected with 400 without calling account deletion."
         }
       ]
@@ -10699,6 +10699,85 @@
         }
       ]
     },
+    "http.api-user.post.api-user-tickets": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685"
+        ],
+        "source": "server/controllers/api/user.ts:<module>@179"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/user.ts:<module>@179",
+        "server/controllers/api/user.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_user_post_api_user_tickets.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-user.post.api-user-tickets",
+      "inputDescriptor": {
+        "auth": "bearer",
+        "bodyParser": "common application/json parser before registered handler validation",
+        "effectiveMethods": [
+          "POST"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/user/tickets",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "paid-provider-origin",
+          "route-class-rate-limit",
+          "common-json-default-limit",
+          "bearer-auth"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:179",
+        "surface": "api-user"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_user_post_api_user_tickets_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_user",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_user.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "does not recreate a wallet when account deletion wins"
+          ],
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "behavior": "A wallet command that loses to account deletion returns 401 and does not recreate the settings row."
+        },
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "uses the token subject for one idempotent ticket command"
+          ],
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "behavior": "A valid wallet command mutates only the bearer subject's wallet and returns 204 without accepting a supplied subject."
+        }
+      ]
+    },
     "http.api-supporter.get.api-supporter": {
       "currentImplementation": {
         "handlerChain": [
@@ -11961,12 +12040,12 @@
         "handlerChain": [
           "sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a"
         ],
-        "source": "server/controllers/static/browser.ts:createBrowserRouter@240"
+        "source": "server/controllers/static/browser.ts:createBrowserRouter@241"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/static/browser.ts:createBrowserRouter@240",
+        "server/controllers/static/browser.ts:createBrowserRouter@241",
         "server/controllers/static/browser.ts"
       ],
       "differentialFixture": {
@@ -12004,7 +12083,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:240",
+        "boundary": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
         "surface": "browser"
       },
       "plannedRustTest": {
@@ -12031,12 +12110,12 @@
         "handlerChain": [
           "sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c"
         ],
-        "source": "server/controllers/static/browser.ts:createBrowserRouter@250"
+        "source": "server/controllers/static/browser.ts:createBrowserRouter@251"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/static/browser.ts:createBrowserRouter@250",
+        "server/controllers/static/browser.ts:createBrowserRouter@251",
         "server/controllers/static/browser.ts"
       ],
       "differentialFixture": {
@@ -12073,7 +12152,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:250",
+        "boundary": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
         "surface": "browser"
       },
       "plannedRustTest": {

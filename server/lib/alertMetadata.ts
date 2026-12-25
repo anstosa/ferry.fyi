@@ -184,6 +184,13 @@ export const normalizeAppMetadata = (input: AppMetadata): AppMetadata => {
     });
   }
 
+  // retain the server-owned receipt markers
+  if (Array.isArray(input.emailImportedTickets)) {
+    metadata.emailImportedTickets = input.emailImportedTickets.filter(
+      (ticket) => typeof ticket === "string"
+    );
+  }
+
   // token guard
   if (typeof input.fcmToken === "string" || input.fcmToken === null) {
     metadata.fcmToken = input.fcmToken;

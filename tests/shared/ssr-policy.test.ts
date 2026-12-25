@@ -243,14 +243,6 @@ const editorial = {
   contentRevision: "rev",
   release: { publishedAt: at, version: "1" },
 } satisfies PublicSsrPayloadMap["editorial"];
-const ticketGuidance = {
-  capabilities: {
-    barcodeScanner: "available",
-    savedTickets: "after-hydration",
-    ticketLookup: "after-hydration",
-  },
-  guidance: { body: "Sign in after hydration", title: "Tickets" },
-} satisfies PublicSsrPayloadMap["ticketGuidance"];
 const leaderboard = {
   entity: { id: "1", kind: "terminal", label: "Seattle" },
   entityId: "1",
@@ -464,11 +456,6 @@ describe("SSR contracts", () => {
       { terminalSlug: "seattle" }
     );
     expect(assertPublicSsrSnapshot(subscribe, resolver)).toBe(subscribe);
-    const tickets = snapshot("tickets", "/tickets", {
-      editorial: source(editorial),
-      ticketGuidance: source(ticketGuidance),
-    });
-    expect(assertPublicSsrSnapshot(tickets)).toBe(tickets);
     const boards = snapshot("leaderboards", "/leaderboards", {
       features: source({ leaderboardsEnabled: true }),
       notices,

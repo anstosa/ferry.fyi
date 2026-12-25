@@ -145,6 +145,35 @@
     }
   }
 
+  // transparent destructive actions retain contrast on always-light cards in either theme
+  &-danger-text {
+    @apply border-transparent;
+    @apply bg-transparent;
+    @apply shadow-none;
+    @apply text-red-dark;
+
+    html.dark & {
+      @apply border-transparent;
+      @apply bg-transparent;
+      @apply text-red-dark;
+    }
+
+    &:hover,
+    &:active {
+      @apply translate-y-0;
+      @apply border-transparent;
+      @apply bg-red-dark;
+      @apply shadow-none;
+      @apply text-white;
+
+      html.dark & {
+        @apply border-transparent;
+        @apply bg-red-dark;
+        @apply text-white;
+      }
+    }
+  }
+
   &-glass {
     @apply border-lighten-lower;
     @apply bg-lighten-lower;

@@ -1,0 +1,2 @@
+# py3 universal wheel from pypi
+authresults==0.1.0 --hash=sha256:7669910eac665dfb05e1a58afda82aa8f3ea76f6f3066bc5135fcb39138706ea

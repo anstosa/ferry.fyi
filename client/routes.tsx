@@ -1,3 +1,4 @@
+import { useAuth0 } from "@auth0/auth0-react";
 import React, { lazy, type ReactElement } from "react";
 import { Navigate, type RouteObject, useRoutes } from "react-router-dom";
 import type { PublicSsrRouteDefinition } from "shared/contracts/ssr";
@@ -80,6 +81,16 @@ const loadTickets = () =>
   import("~/views/Tickets").then(({ Tickets }) => ({ default: Tickets }));
 const Tickets = lazy(loadTickets);
 
+// never mount the wallet until authentication has resolved
+export const TicketsRoute = (): ReactElement => {
+  const { isAuthenticated, isLoading } = useAuth0();
+  // guests and unresolved sessions keep the same public page the server rendered
+  if (isLoading || !isAuthenticated) {
+    return <TicketsPublicPage />;
+  }
+  return <Tickets />;
+};
+
 /** Preload the browser-only view before replacing the seeded document tree. */
 export const preloadBrowserRoute = async (
   pathname: string,
@@ -96,8 +107,8 @@ export const preloadBrowserRoute = async (
   if (pathname === "/today" || pathname === "/callback") {
     return;
   }
-  if (pathname === "/tickets") {
-    await loadTickets();
+  // load ticket tools only after the browser route authorizes access
+  if (pathname === "/tickets" || pathname === "/ticket-email-erase") {
     return;
   }
   if (pathname === "/account") {
@@ -197,7 +208,9 @@ const browserRouteElement = (route: PublicSsrRouteDefinition): ReactElement => {
     case "logout":
       return <Logout />;
     case "tickets":
-      return <Tickets />;
+      return <TicketsRoute />;
+    case "ticket-email-erase":
+      return <ClientOnlyPlaceholder />;
     case "about":
       return <About />;
     case "admin":

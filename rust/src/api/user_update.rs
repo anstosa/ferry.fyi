@@ -110,6 +110,22 @@ pub trait UserUpdateEffects {
         favorite_route_ids: Option<&'effect [String]>,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'effect;
 
+    /// preserve ticket intent at the physical settings write boundary
+    fn update_settings_with_ticket_intent<'effect>(
+        &'effect self,
+        subject: &'effect str,
+        app_metadata: &'effect UserUpdateNormalizedMetadata,
+        favorite_route_ids: Option<&'effect [String]>,
+        _legacy_ticket_write: bool,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'effect {
+        self.update_settings(subject, app_metadata, favorite_route_ids)
+    }
+
+    /// identify a protected wallet conflict without exposing storage details
+    fn is_ticket_wallet_conflict(&self, _error: &Self::Error) -> bool {
+        false
+    }
+
     /// remove cached ticket rows absent from the submitted ticket list
     fn delete_unsaved_user_tickets<'effect>(
         &'effect self,
@@ -128,6 +144,7 @@ pub trait UserUpdateEffects {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UserUpdateErrorBody {
     InternalError,
+    TicketWalletChanged,
 }
 
 impl UserUpdateErrorBody {
@@ -135,6 +152,7 @@ impl UserUpdateErrorBody {
     pub const fn value(self) -> &'static str {
         match self {
             Self::InternalError => "internal_error",
+            Self::TicketWalletChanged => "ticket_wallet_changed",
         }
     }
 }
@@ -213,20 +231,29 @@ where
     else {
         return failure_response(status());
     };
-    // persist before any ticket cleanup or supporter read
-    if effects
-        .update_settings(subject, &app_metadata, update.favorite_route_ids.as_deref())
-        .await
-        .is_err()
-    {
-        return failure_response(status());
-    }
-    // clean cached tickets only when the submitted metadata carried tickets
-    if let Some(tickets) = update
+    let submitted_tickets = update
         .app_metadata
         .as_ref()
-        .and_then(|metadata| metadata.known().tickets.as_ref())
+        .and_then(|metadata| metadata.known().tickets.as_ref());
+    // persist with explicit legacy ticket intent or preserve the current wallet
+    if let Err(error) = effects
+        .update_settings_with_ticket_intent(
+            subject,
+            &app_metadata,
+            update.favorite_route_ids.as_deref(),
+            submitted_tickets.is_some(),
+        )
+        .await
     {
+        // report only the typed legacy wallet conflict
+        return if effects.is_ticket_wallet_conflict(&error) {
+            error_response(status(), UserUpdateErrorBody::TicketWalletChanged, 409)
+        } else {
+            failure_response(status())
+        };
+    }
+    // clean caches for legacy accounts only
+    if let Some(tickets) = submitted_tickets {
         let lookup_ids = tickets
             .iter()
             .map(|ticket| effects.saved_ticket_lookup_id(ticket))
@@ -296,7 +323,18 @@ fn sanitize_user_update_state<E: UserUpdateEffects>(
         };
     };
     let app_metadata = field(object, "app_metadata")
-        .and_then(|value| effects.normalize_app_metadata(value))
+        .and_then(object_fields)
+        // reject writes to server-owned receipt metadata
+        .map(|fields| {
+            UserUpdateJson::Object(
+                fields
+                    .iter()
+                    .filter(|(key, _)| key != "emailImportedTickets")
+                    .cloned()
+                    .collect(),
+            )
+        })
+        .and_then(|value| effects.normalize_app_metadata(&value))
         .filter(|metadata| !metadata_is_empty(metadata.known()));
     let favorite_route_ids = field(object, "favoriteRouteIds")
         .and_then(string_list)
@@ -397,13 +435,19 @@ fn metadata_is_empty(metadata: &AppMetadata) -> bool {
 
 /// hide private persistence, cleanup, and provider failures
 fn failure_response(wsf_status: WsfStatus) -> UserUpdateResponse {
+    error_response(wsf_status, UserUpdateErrorBody::InternalError, 500)
+}
+
+/// encode one typed private account error
+fn error_response(
+    wsf_status: WsfStatus,
+    body: UserUpdateErrorBody,
+    status: u16,
+) -> UserUpdateResponse {
     UserUpdateResponse {
         app_metadata_raw: None,
-        envelope: UserUpdateApiEnvelope::ErrorHandler {
-            body: UserUpdateErrorBody::InternalError,
-            wsf_status,
-        },
-        metadata: metadata(500, Some("noindex, noarchive")),
+        envelope: UserUpdateApiEnvelope::ErrorHandler { body, wsf_status },
+        metadata: metadata(status, Some("noindex, noarchive")),
     }
 }
 

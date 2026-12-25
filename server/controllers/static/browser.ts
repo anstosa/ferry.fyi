@@ -56,6 +56,7 @@ const APP_PATHS = new Set([
   "/privacy",
   "/support",
   "/tickets",
+  "/ticket-email-erase",
   "/today",
 ]);
 

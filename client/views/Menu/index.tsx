@@ -23,6 +23,7 @@ import { isInstalledApp, useDevice } from "~/lib/device";
 import { useFeatureFlags } from "~/lib/featureFlags";
 import { stripSailingTripAddress } from "~/lib/sailingTrip";
 import { colors } from "~/lib/theme";
+import { stripTicketEmailCapability } from "~/lib/ticketEmailErase";
 import logo from "~/static/images/icon_monochrome-256.png";
 import AppStoreIcon from "~/static/images/icons/brands/app-store-ios.svg";
 import GooglePlayIcon from "~/static/images/icons/brands/google-play.svg";
@@ -162,8 +163,10 @@ export const Menu = ({
   // login route
   const login = async () => {
     // preserve current controls after url-only edits without router updates
-    const authRedirectPath = stripSailingTripAddress(
-      `${window.location.pathname}${window.location.search}${window.location.hash}`
+    const authRedirectPath = stripTicketEmailCapability(
+      stripSailingTripAddress(
+        `${window.location.pathname}${window.location.search}${window.location.hash}`
+      )
     );
     // native browser login
     if (device?.isNativeMobile) {

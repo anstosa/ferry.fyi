@@ -532,3 +532,76 @@ connections, stopping keep-alive admission and settling active transfers
 within a bounded connection drain.
 See [the cutover runbook](../../docs/rust-backend-cutover.md) for its separate
 approval and rehearsal gates.
+
+### Ticket email
+
+Inbound Wave2Go receipts remain disabled by default. Production receive
+requires the qualified, acknowledged native mail scheduler so accepted
+receipts always have a retention owner even when parsing or sending is
+paused. The separate PDF service renders only qualified PDFs and reads their
+CODE128/QR barcodes; no text or OCR extraction occurs. Preserve the replay secret during rollback so existing
+erasure and suppression remain available. See the
+[ticket email runbook](../../docs/email-ticket-import.md) for the individual
+gates, private provider configuration, and production qualification.
+
+The browser PDF upload is a synchronous authenticated wallet import at
+`POST /api/tickets/import-pdf-v1`, gated by `TICKET_PDF_UPLOAD_ENABLED=1` and a
+separate `TICKET_PDF_UPLOAD_URL` decoder. Known legacy `/parse` and `/render-v1`
+configuration normalizes only to the fixed private `/decode-v1`; no text
+extraction fallback exists. The old public `/api/tickets/parse-pdf` returns 410.
+After rechecking the session under the deletion fence, the route adds each
+decoded code to the caller's wallet in one transaction and returns 200 with the
+saved `tickets`, the `added` count, `pageCount` and `partial`. Neither the PDF
+nor page images are stored. Mail receipts publish their numeric barcodes as
+pending receipt codes, which the verified mailbox claim imports into the wallet.
+`TICKET_EMAIL_RENDER_PAUSED=1` narrows decoding while verified claims, erasure,
+prior delivery and raw retention continue under the existing physical owner.
+Separate fixed maintenance/render slots prevent a held decode from occupying
+future maintenance ticks. Existing account/mailbox erasure covers pending codes.
+See the updated [ticket import contract](../../docs/email-ticket-import.md).
+
+On the development HTTPS origin, the existing development scheduler can
+own mail admission, parsing, retention and verified account claims.
+Explicitly configure `FERRY_LOCAL_ENABLE_TICKET_EMAIL=1`,
+`TICKET_EMAIL_SCHEDULER_ACK=1` and the development-only ingress and replay
+secrets on the marked development database. Enable admission and processing
+with `TICKET_EMAIL_RECEIVE_ENABLED=1` and `TICKET_EMAIL_PROCESS_ENABLED=1`,
+using the installed absolute classifier path and loopback parser URL. Signed
+Auth0 account and Management API configuration is required. Do not route
+production mail here or install a real Forward Email password: development
+has no outbound capability. Development mail also refuses account deletion
+and identity migration writes in the shared Auth0 tenant. A signed-in,
+verified user can erase development mail custody with an empty JSON POST
+to `/api/user/tickets/email/erase`. This leaves already-imported wallet
+tickets and the Auth0 account intact. Leave scheduler custody enabled while admitted development
+mail is retained.
+
+### Ticket email fixtures
+
+`python3.14 -I -B rust/runtime/ticket_email_smoke.py` runs the bounded mail
+admission, replay, erasure, and retention checks against a fresh disposable
+PostgreSQL schema. For the synthetic TLS/MIME/PDF/identity round trip, add
+`--python /absolute/path/to/parser-test-venv/bin/python --parser-port PORT`
+with the test dependencies and a **loopback-only** PDF service as described in
+[`ticket-email-runtime/README.md`](../../ticket-email-runtime/README.md).
+`--binary /path/to/ferry-server` reuses an already built linked native binary.
+These commands do not touch the live mailbox, Forward Email, or real Wave2Go receipts.
+
+### Forward Email outbound provider
+
+The ticket sender uses only the fixed Forward Email HTTPS API with the generated
+`tickets@ferry.fyi` alias password in `TICKET_EMAIL_FORWARD_EMAIL_PASSWORD`.
+Cloudflare inbound authentication and raw MIME receipt handling are unchanged.
+No ticket-specific SES, SNS or SQS capability is used; Auth0 SES is separate.
+
+Read-only polling correlates the persisted provider ID or deterministic
+per-attempt Message-ID, the exact original envelope and recipient. A missing
+record does not prove a failed send and never triggers automatic resubmission.
+Provider `sent` plus matching recipient acceptance means the recipient's SMTP
+server accepted the message, not that the customer read it or saw it in an inbox.
+A credential rejection preserves pending work with a bounded provider-wide
+cooldown, while ambiguous outcomes remain explicitly recoverable. Accepted but
+unresolved provider work stays within the raw-retention and operator-recovery
+boundaries in the runbook. See `ticket_email_forwardemail.rs` tests for the
+verified loopback HTTPS submission and status fixture; no live provider account
+or credentials are used by unit tests.

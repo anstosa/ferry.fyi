@@ -274,6 +274,7 @@ export type PublicSsrRouteSourceMap = {
   login: never;
   logout: never;
   tickets: "editorial" | "ticketGuidance";
+  "ticket-email-erase": never;
   about: "editorial";
   admin: never;
   "leaderboards-settings": never;

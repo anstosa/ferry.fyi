@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Transaction } from "sequelize";
 import {
   ACCOUNT_DELETION_CONFIRMATION,
   AppMetadata,
@@ -20,6 +21,12 @@ import {
   normalizeAppMetadata,
 } from "~/lib/alertMetadata";
 import { getSupporterSummaryForSubject } from "~/lib/supporter";
+import {
+  mutateTicketWallet,
+  parseTicketWalletCommand,
+  ticketWalletErrorStatus,
+  withTicketWalletSettingsWrite,
+} from "~/lib/ticketWallet";
 import { deleteUnsavedUserTickets } from "~/lib/wsf/userTicketCache";
 import { UserSettings } from "~/models/UserSettings";
 
@@ -94,23 +101,31 @@ export const sanitizeUserUpdate = (input: unknown): UserUpdatePayload => {
 };
 
 // find or create app settings
-const getUserSettings = async (subject: string): Promise<UserSettings> => {
+const getUserSettings = async (
+  subject: string,
+  transaction?: Transaction
+): Promise<UserSettings> => {
   const [settings] = await UserSettings.findOrCreate({
     defaults: { appMetadata: {}, favoriteRouteIds: [], subject },
     where: { subject },
+    ...(transaction ? { transaction } : {}),
   });
   return settings;
 };
 
 // persisted metadata migration
 const getNormalizedAppMetadata = async (
-  settings: UserSettings
+  settings: UserSettings,
+  transaction?: Transaction
 ): Promise<AppMetadata> => {
   const currentMetadata = settings.appMetadata ?? {};
   const nextMetadata = normalizeAppMetadata(currentMetadata);
   // stale metadata guard
   if (hasAppMetadataChanged(currentMetadata, nextMetadata)) {
-    await settings.update({ appMetadata: nextMetadata });
+    await settings.update(
+      { appMetadata: nextMetadata },
+      transaction ? { transaction } : undefined
+    );
   }
   return nextMetadata;
 };
@@ -129,38 +144,130 @@ const serializeUserSettings = (
   };
 };
 
+// serialize find-or-create and normalization with account erasure
 userRouter.get("/", async (request, response) => {
-  const settings = await getUserSettings(response.locals.user.sub);
-  const appMetadata = await getNormalizedAppMetadata(settings);
-  const supporter = await getSupporterSummaryForSubject(
-    response.locals.user.sub
-  );
-  return response.send(serializeUserSettings(settings, appMetadata, supporter));
+  const subject = response.locals.user.sub;
+  // keep implicit read-side writes behind the same authorization fence
+  try {
+    const result = await withTicketWalletSettingsWrite(
+      subject,
+      response.locals.user.iat ?? 0,
+      false,
+      async (transaction) => {
+        const settings = await getUserSettings(subject, transaction);
+        const appMetadata = await getNormalizedAppMetadata(
+          settings,
+          transaction
+        );
+        return { settings, appMetadata };
+      }
+    );
+    const supporter = await getSupporterSummaryForSubject(subject);
+    return response.send(
+      serializeUserSettings(result.settings, result.appMetadata, supporter)
+    );
+  } catch (error) {
+    // do not recreate settings from a revoked in-flight request
+    if (ticketWalletErrorStatus(error) === 401) {
+      return response.status(401).send({ error: "unauthorized" });
+    }
+    throw error;
+  }
 });
 
-userRouter.post("/", async (request, response) => {
-  const settings = await getUserSettings(response.locals.user.sub);
-  const update = sanitizeUserUpdate(request.body);
-  const appMetadata = normalizeAppMetadata({
-    ...normalizeAppMetadata(settings.appMetadata ?? {}),
-    ...(update.app_metadata ?? {}),
-  });
-  await settings.update({
-    appMetadata,
-    ...(update.favoriteRouteIds
-      ? { favoriteRouteIds: update.favoriteRouteIds }
-      : {}),
-  });
-  if (update.app_metadata?.tickets) {
-    await deleteUnsavedUserTickets(
-      response.locals.user.sub,
-      update.app_metadata.tickets.map(getSavedTicketLookupId)
-    );
+// mutate only the authenticated wallet
+userRouter.post("/tickets", async (request, response) => {
+  const command = parseTicketWalletCommand(request.body);
+  // reject invalid or privileged commands
+  if (!command) {
+    return response
+      .status(400)
+      .send({ error: "invalid_ticket_wallet_command" });
   }
-  const supporter = await getSupporterSummaryForSubject(
-    response.locals.user.sub
-  );
-  return response.send(serializeUserSettings(settings, appMetadata, supporter));
+  // keep database conflict details private
+  try {
+    await mutateTicketWallet(
+      response.locals.user.sub,
+      command,
+      response.locals.user.iat ?? 0
+    );
+    return response.status(204).end();
+  } catch (error) {
+    const status = ticketWalletErrorStatus(error);
+    // reject a deletion that won after middleware authentication
+    if (status === 401) {
+      return response.status(401).send({ error: "unauthorized" });
+    }
+    // retain actionable wallet failures
+    if (status) {
+      return response.status(status).send({
+        error:
+          status === 409
+            ? "ticket_wallet_changed"
+            : "invalid_ticket_wallet_command",
+      });
+    }
+    throw new Error("Ticket wallet update unavailable");
+  }
+});
+
+// persist supported settings without bypassing wallet protection
+userRouter.post("/", async (request, response) => {
+  const update = sanitizeUserUpdate(request.body);
+  const subject = response.locals.user.sub;
+  // preserve the existing account deletion transaction boundary
+  try {
+    const result = await withTicketWalletSettingsWrite(
+      subject,
+      response.locals.user.iat ?? 0,
+      update.app_metadata?.tickets !== undefined,
+      async (transaction) => {
+        const settings = await getUserSettings(subject, transaction);
+        const appMetadata = normalizeAppMetadata({
+          ...normalizeAppMetadata(settings.appMetadata ?? {}),
+          ...(update.app_metadata ?? {}),
+        });
+        const changes = {
+          appMetadata,
+          ...(update.favoriteRouteIds
+            ? { favoriteRouteIds: update.favoriteRouteIds }
+            : {}),
+        };
+        // force explicit legacy list writes through the locked guard
+        if (update.app_metadata?.tickets) {
+          settings.changed("appMetadata", true);
+        }
+        await settings.update(changes, {
+          fields: Object.keys(changes),
+          transaction,
+        });
+        // prune only the list committed by this authorized transaction
+        if (update.app_metadata?.tickets) {
+          await deleteUnsavedUserTickets(
+            subject,
+            (appMetadata.tickets ?? []).map(getSavedTicketLookupId),
+            transaction
+          );
+        }
+        return { settings, appMetadata };
+      }
+    );
+    const supporter = await getSupporterSummaryForSubject(subject);
+    return response.send(
+      serializeUserSettings(result.settings, result.appMetadata, supporter)
+    );
+  } catch (error) {
+    const status = ticketWalletErrorStatus(error);
+    // reject stale sessions without leaking account state
+    if (status === 401) {
+      return response.status(401).send({ error: "unauthorized" });
+    }
+    // tell old clients to refresh rather than discard imported tickets
+    if (status === 409) {
+      return response.status(409).send({ error: "ticket_wallet_changed" });
+    }
+    throw error;
+  }
 });
 
 userRouter.delete("/", async (request, response) => {

@@ -1,0 +1,5 @@
+#!/bin/sh
+# run only the installed classifier interpreter
+set -eu
+here="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+exec "$here/venv/bin/python" -I -B "$here/classify.py" "$@"

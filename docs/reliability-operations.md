@@ -370,3 +370,20 @@ provider latency, and selected model state/version/prior/confidence. They never
 forward raw exceptions or include origin, request/provider bodies, terminal,
 account, address, coordinate, or credential fields. Internal snapshot/observation
 failures are schedule-unavailable rather than mislabeled Google outages.
+
+## Ticket mail qualification
+
+The [ticket email pipeline](email-ticket-import.md) is default-off and native
+Rust owned. SMTP acceptance follows bounded authenticated durable admission;
+parser output cannot choose recipient/account identity. Track accepted versus
+extracted/imported, accepted versus delivered, and unknown versus failed sends
+separately. A protected PDF is unsupported, not an invitation to remove its
+restrictions. Use synthetic extraction-permitted fixtures for import tests.
+
+Verify capacity reservation, stale-wallet concurrency, mailbox deletion fences,
+known-receipt replay after re-enable, raw-retention terminal dispositions and
+fair signup reconciliation under the actual Auth0 budget. Parser resource and
+network isolation must be qualified on ARM64/Fargate. Keep live email routing
+and public setup disabled until those proofs and a real Wave2Go separate
+customer-field test and Forward Email delivery/status verification are available.
+Never expose private email, account or ticket fields in metric labels or logs.

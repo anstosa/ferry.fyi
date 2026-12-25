@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!confine.c
+!render_contract.py
+!render_pdf.py
+!pdf_service.py
+!pdf-requirements.txt
+!render-requirements.txt

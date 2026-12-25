@@ -22,6 +22,16 @@ const render = (
 };
 
 describe("ticket wallet introduction", () => {
+  // keep pdf guidance behind the qualified parser capability
+  it("advertises pdf upload only when configured", () => {
+    expect(render({ pdfUploadAvailable: true }).textContent).toContain(
+      "Upload an image or eligible PDF"
+    );
+    expect(render({ pdfUploadAvailable: false }).textContent).not.toContain(
+      "Wave2Go PDF"
+    );
+  });
+
   // remove only outer presentation and guidance rather than usable wallet tools
   it("renders an unboxed introduction without the wallet guidance card", () => {
     const page = render();

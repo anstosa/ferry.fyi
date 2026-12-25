@@ -25,9 +25,13 @@ fn canonical_literal_unions_are_exact() {
         PublicSsrRouteKind::ALL.map(PublicSsrRouteKind::as_str),
         ["static", "dynamic", "private", "redirect", "not-found"]
     );
-    assert_eq!(PublicSsrRouteId::ALL.len(), 41);
+    assert_eq!(PublicSsrRouteId::ALL.len(), 42);
     assert_eq!(PublicSsrRouteId::ALL[0].as_str(), "home");
-    assert_eq!(PublicSsrRouteId::ALL[40].as_str(), "unknown-public-path");
+    assert_eq!(PublicSsrRouteId::ALL[41].as_str(), "unknown-public-path");
+    assert_eq!(
+        PublicSsrRouteId::parse_exact("ticket-email-erase"),
+        Some(PublicSsrRouteId::TicketEmailErase)
+    );
     assert_eq!(
         PublicSsrQueryName::ALL.map(PublicSsrQueryName::as_str),
         [

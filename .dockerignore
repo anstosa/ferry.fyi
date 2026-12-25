@@ -1,8 +1,6 @@
 # dependencies
 node_modules
-client/node_modules
-server/node_modules
-shared/node_modules
+**/node_modules
 
 # build outputs
 dist
@@ -22,10 +20,23 @@ core.*
 .env.*
 .envrc
 .envrc.*
+**/.env
+**/.env.*
+**/.envrc
+**/.envrc.*
 !.envrc.sample
 *.pem
 *.key
+**/*.pem
+**/*.key
+**/*.p12
 *.keystore
+.npmrc
+**/.npmrc
+.netrc
+**/.netrc
+**/.node_init.cjs
+**/.v33.cjs
 
 # Android and Gradle outputs
 android/.gradle
@@ -60,6 +71,12 @@ infra/aws/terraform/crash.*.log
 # editor and OS noise
 .vscode
 .idea
+.local
+.codex
+.aws
+.ssh
+.config
+.yarn
 .DS_Store
 *.swp
 

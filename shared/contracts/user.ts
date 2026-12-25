@@ -27,6 +27,8 @@ export interface AppMetadata {
   alertRules?: AlertRule[];
   alertSubscriptions?: AlertSubscriptions;
   tickets?: string[];
+  /** Server-owned receipt provenance for the saved barcode fallback. */
+  emailImportedTickets?: string[];
   subscribedTerminals?: string[];
   fcmToken?: string | null;
 }

@@ -364,6 +364,7 @@ fn normalize_fixture(input: &UserUpdateJson) -> Option<UserUpdateNormalizedMetad
             ),
             _ => None,
         },
+        email_imported_tickets: None,
         subscribed_terminals: None,
         fcm_token: match normalized.raw().get("fcmToken") {
             Some(AlertMetadataJsonValue::Null) => Some(None),
@@ -538,8 +539,14 @@ impl UserUpdateEffects for FixtureEffects {
         ));
         ready(match self.failure {
             "update" => Err("update"),
+            "wallet-conflict" => Err("wallet-conflict"),
             _ => Ok(()),
         })
+    }
+
+    /// propagate only a known wallet conflict to the private API response
+    fn is_ticket_wallet_conflict(&self, error: &Self::Error) -> bool {
+        *error == "wallet-conflict"
     }
 
     /// capture ticket cleanup after settings persistence.
@@ -898,4 +905,57 @@ fn ordered_unknown_fields_survive_replacement_and_partial_merge() {
 #[test]
 fn authenticated_proof_remains_update_scoped() {
     assert_eq!(verified_user().into_subject(), "auth0|123");
+}
+
+/// server-owned import provenance cannot be supplied on a legacy write
+#[test]
+fn ignores_submitted_email_import_provenance() {
+    let effects = FixtureEffects {
+        failure: "none",
+        settings: settings_state("normal"),
+        trace: Mutex::new(Vec::new()),
+        update: Mutex::new(None),
+    };
+    let input = object(vec![(
+        "app_metadata",
+        object(vec![("emailImportedTickets", strings(&["private"]))]),
+    )]);
+    assert_eq!(sanitize_user_update(&input, &effects).app_metadata, None);
+}
+
+/// a stale legacy wallet edit cannot reach cleanup or leak settings
+#[test]
+fn protected_wallet_conflict_is_typed_and_no_store() {
+    let effects = FixtureEffects {
+        failure: "wallet-conflict",
+        settings: settings_state("normal"),
+        trace: Mutex::new(Vec::new()),
+        update: Mutex::new(None),
+    };
+    let user = verified_user();
+    let input = object(vec![(
+        "app_metadata",
+        object(vec![("tickets", strings(&["stale"]))]),
+    )]);
+    let response = settle(handle_post_current_user(
+        &user,
+        &input,
+        WsfStatus {
+            core_ready: None,
+            offline: false,
+            warming: None,
+        },
+        &effects,
+    ));
+    assert_eq!(response.metadata.status, 409);
+    assert_eq!(response.metadata.cache_control, "no-store");
+    assert!(response.app_metadata_raw.is_none());
+    assert!(matches!(
+        response.envelope,
+        UserUpdateApiEnvelope::ErrorHandler {
+            body: UserUpdateErrorBody::TicketWalletChanged,
+            ..
+        }
+    ));
+    assert_eq!(effects.trace(), "find,update");
 }

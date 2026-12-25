@@ -1,0 +1,13 @@
+{
+  "algorithm": "sorted-public-columns-constraints-indexes-triggers-canonical-sha256",
+  "migrationCount": 61,
+  "postgresMajor": 16,
+  "provenance": [
+    "scripts/capture-schema-baseline.cjs",
+    "captured 2026-12-25 on fresh PostgreSQL 16 after all 61 migrations, with the p1_fixture_identity marker added in a rolled-back transaction",
+    "the same capture reproduces tests/fixtures/backend-effects/p1-observed-schema.json exactly at 57 migrations"
+  ],
+  "publicRelationCount": 207,
+  "schemaFingerprint": "f6662036b816ac519e5b4731bbcf139e47ef1ad896f4b26d42a1d659a84c1d69",
+  "status": "reviewed-fresh-migration-baseline"
+}

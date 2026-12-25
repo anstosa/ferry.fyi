@@ -5,6 +5,8 @@ import type {
   RedirectLoginOptions,
 } from "@auth0/auth0-react";
 
+import { stripTicketEmailCapability } from "./ticketEmailErase";
+
 type Auth0RedirectUriOptions = {
   domain: string;
   platform?: string;
@@ -84,7 +86,7 @@ export const getAuth0ReturnPath = (
   } catch {
     return fallback;
   }
-  return candidate;
+  return stripTicketEmailCapability(candidate);
 };
 
 // ios callback fallback

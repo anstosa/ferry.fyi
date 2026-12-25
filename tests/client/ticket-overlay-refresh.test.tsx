@@ -120,9 +120,7 @@ describe("ticket overlay refresh", () => {
     });
 
     expect(container.textContent).toContain("Refreshing ticket details…");
-    expect(container.textContent).not.toContain(
-      "Automatic ticket lookup failed"
-    );
+    expect(container.textContent).not.toContain("Automatic lookup failed");
     expect(
       container.querySelector('[role="status"] .animate-spin')
     ).not.toBeNull();
@@ -133,7 +131,7 @@ describe("ticket overlay refresh", () => {
     });
 
     expect(container.textContent).not.toContain("Refreshing ticket details…");
-    expect(container.textContent).toContain("Automatic ticket lookup failed");
+    expect(container.textContent).toContain("Automatic lookup failed");
   });
 
   it("turns the copy action green and shows a check after copying", async () => {

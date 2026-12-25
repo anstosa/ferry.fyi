@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
+  "operationProjectionSha256": "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
@@ -226,7 +226,7 @@
       ]
     },
     "getCurrentUser": {
-      "operationSha256": "5bf42a3c8b9e14832f2d0662423ee0bb48c465c8212a84cb53dc699e2919eaf8",
+      "operationSha256": "b26a12ad31482b8e220ba84617d9e7e5ff95de863f0cd6a2a771a35565e551cf",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -234,13 +234,13 @@
             "user API",
             "returns the current DB-backed app metadata"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "An authenticated GET returns the composed app metadata from the mocked account state."
         }
       ]
     },
     "updateCurrentUser": {
-      "operationSha256": "226ce240022d4de4d5fa9a684498d2bc34a48fc0501560dc0d5c4ff1957f370d",
+      "operationSha256": "70150777a06267e68c7b3a7463405f3068fee3b91ce928c80c6bc148b0644c1e",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -248,13 +248,13 @@
             "user API",
             "updates only allowed app metadata fields in the DB"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "The authenticated update persists normalized allowlisted metadata and discards privileged fields."
         }
       ]
     },
     "deleteCurrentUser": {
-      "operationSha256": "4547315f66ffded5990ffc903d8bc2432e8f1d8ba0add9b75767e8fba4ae9682",
+      "operationSha256": "55f14b8507d0ba6893d0a419105fbfb903075a73f2c6d82d1b936fcd8a30622a",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -262,7 +262,7 @@
             "user API",
             "permanently deletes only the authenticated account after confirmation"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "Confirmed DELETE returns the exact completion payload, sets no-store and calls the mocked deletion service for the authenticated subject."
         },
         {
@@ -271,7 +271,7 @@
             "user API",
             "requires exact destructive confirmation before deleting an account"
           ],
-          "sourceSha256": "a4960f07ae928502c4ccdb85595e3c402e0d741ebff3f4b5a8f4a33c67547efe",
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
           "behavior": "Lowercase confirmation is rejected with 400 without calling account deletion."
         }
       ]
@@ -2586,7 +2586,7 @@
       ]
     },
     "http.browser.get.index-html.shadowed": {
-      "operationSha256": "470292427dd1ec9b2392e7fb47a283843653f5687332eed90fcf5af3eebabfe9",
+      "operationSha256": "a1786c31fb7101547894f18e142718495cdf723e2a6964382f45147bd2682de5",
       "cases": [
         {
           "file": "tests/server/ssr-static-router.test.ts",
@@ -2600,7 +2600,7 @@
       ]
     },
     "http.browser.get.wildcard": {
-      "operationSha256": "81d4245bc3a7cafb6eac2dc736b6344881c5a234ad1731ad62888f6c05c301d9",
+      "operationSha256": "f0f22e533094b89d8cc4dd3b22a836d4a34f3577bd68b8a8e79cbfce773f95c3",
       "cases": [
         {
           "file": "tests/server/ssr-static-router.test.ts",
@@ -3125,6 +3125,29 @@
           ],
           "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
           "behavior": "An initial provider failure followed by policy pause suppresses the retry and reports not submitted."
+        }
+      ]
+    },
+    "http.api-user.post.api-user-tickets": {
+      "operationSha256": "921a9be88f361af156d2e31b034b7b76347c809e53001de6693928825a1562b6",
+      "cases": [
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "uses the token subject for one idempotent ticket command"
+          ],
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "behavior": "A valid wallet command mutates only the bearer subject's wallet and returns 204 without accepting a supplied subject."
+        },
+        {
+          "file": "tests/server/user-api.test.ts",
+          "titles": [
+            "user API",
+            "does not recreate a wallet when account deletion wins"
+          ],
+          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "behavior": "A wallet command that loses to account deletion returns 401 and does not recreate the settings row."
         }
       ]
     }

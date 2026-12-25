@@ -5,9 +5,9 @@ extern crate alloc;
 use alloc::{string::String, vec::Vec};
 
 pub const USER_UPDATE_SCHEMA_SHA256: &str =
-    "cfafd298e5bbce0b442827369650602f13d134346e782ed57794309a256c2892";
+    "2eb87cd86814ae021db3463776ef560549ec4693dcadbffb4ea523500799783b";
 pub const USER_UPDATE_SOURCE_SHA256: &str =
-    "cdb280364ec6d40dc94eb7c9fe7f19a0a2451387cb04820f07d05ce7a1c39afd";
+    "656d1d6d35e5f6ee8a55c39eab36baae91ea378bf6b143fcc644b2816567b731";
 
 pub use crate::contract::generated_alert_subscriptions::AlertSubscriptionChannel;
 pub use crate::contract::generated_seo::{JsonObject, JsonValue};
@@ -34,6 +34,7 @@ pub struct AppMetadata {
     pub alert_rules: Option<Vec<AlertRule>>,
     pub alert_subscriptions: Option<AlertSubscriptions>,
     pub tickets: Option<Vec<String>>,
+    pub email_imported_tickets: Option<Vec<String>>,
     pub subscribed_terminals: Option<Vec<String>>,
     pub fcm_token: Option<Option<String>>,
 }

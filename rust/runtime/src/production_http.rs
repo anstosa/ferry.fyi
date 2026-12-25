@@ -44,6 +44,8 @@ const MAX_JWKS_BODY: usize = 256 * 1024;
 const MAX_USER_INFO_BODY: usize = 16 * 1024;
 const MAX_MANAGEMENT_BODY: usize = 16 * 1024;
 const MAX_MANAGEMENT_CREDENTIAL_BYTES: usize = 4 * 1024;
+const MAX_MANAGEMENT_TOKEN_BYTES: usize = 16 * 1024;
+const MAX_MANAGEMENT_TOKEN_RESPONSE_BYTES: usize = 32 * 1024;
 const MAX_MANAGEMENT_SUBJECT_BYTES: usize = 4 * 1024;
 const MAX_MANAGEMENT_REVOCATION_ITEMS: usize = 128;
 const MAX_JWKS_KEYS: usize = 32;
@@ -364,8 +366,8 @@ impl Auth0ManagementClient {
         page: u64,
         query: Option<&str>,
     ) -> Result<Auth0DirectoryPage, ProductionAuthError> {
-        if !valid_management_text(client_id)
-            || !valid_management_text(client_secret)
+        if !valid_management_credential(client_id)
+            || !valid_management_credential(client_secret)
             || query.is_some_and(|value| value.len() > 400)
         {
             return Err(ProductionAuthError::Configuration);
@@ -425,7 +427,7 @@ impl Auth0ManagementClient {
         client_secret: &str,
         target: Uri,
     ) -> Result<(StatusCode, Bytes), ProductionAuthError> {
-        if !valid_management_text(client_id) || !valid_management_text(client_secret) {
+        if !valid_management_credential(client_id) || !valid_management_credential(client_secret) {
             return Err(ProductionAuthError::Configuration);
         }
         let deadline = Instant::now() + MANAGEMENT_REQUEST_BUDGET;
@@ -463,8 +465,8 @@ impl Auth0ManagementClient {
         subject: &str,
     ) -> Result<Option<String>, ProductionAuthError> {
         // reject unbounded credentials and ambiguous subject input before egress
-        if !valid_management_text(client_id)
-            || !valid_management_text(client_secret)
+        if !valid_management_credential(client_id)
+            || !valid_management_credential(client_secret)
             || subject.is_empty()
             || subject.len() > MAX_MANAGEMENT_SUBJECT_BYTES
         {
@@ -519,8 +521,8 @@ impl Auth0ManagementClient {
         subject: &str,
     ) -> Result<(), ProductionAuthError> {
         // reject unbounded credentials and ambiguous subject input before destructive egress
-        if !valid_management_text(client_id)
-            || !valid_management_text(client_secret)
+        if !valid_management_credential(client_id)
+            || !valid_management_credential(client_secret)
             || subject.is_empty()
             || subject.len() > MAX_MANAGEMENT_SUBJECT_BYTES
         {
@@ -567,8 +569,8 @@ impl Auth0ManagementClient {
         subject: &str,
     ) -> Auth0CredentialRevocation {
         // reject ambiguous provider credentials and subjects before egress
-        if !valid_management_text(client_id)
-            || !valid_management_text(client_secret)
+        if !valid_management_credential(client_id)
+            || !valid_management_credential(client_secret)
             || subject.is_empty()
             || subject.len() > MAX_MANAGEMENT_SUBJECT_BYTES
         {
@@ -726,7 +728,7 @@ impl Auth0ManagementClient {
         target: Uri,
     ) -> Result<(StatusCode, Bytes), ProductionAuthError> {
         // credential validation precedes construction of an authenticated request
-        if !valid_management_text(client_id) || !valid_management_text(client_secret) {
+        if !valid_management_credential(client_id) || !valid_management_credential(client_secret) {
             return Err(ProductionAuthError::Configuration);
         }
         let deadline = Instant::now() + MANAGEMENT_REQUEST_BUDGET;
@@ -766,8 +768,8 @@ impl Auth0ManagementClient {
         body: Vec<u8>,
     ) -> Result<StatusCode, ProductionAuthError> {
         // credential and JSON bounds precede construction of an authenticated request
-        if !valid_management_text(client_id)
-            || !valid_management_text(client_secret)
+        if !valid_management_credential(client_id)
+            || !valid_management_credential(client_secret)
             || body.is_empty()
             || body.len() > MAX_MANAGEMENT_BODY
         {
@@ -833,12 +835,8 @@ impl Auth0ManagementClient {
         if response.status() != StatusCode::OK {
             return Err(ProductionAuthError::HttpStatus(response.status().as_u16()));
         }
-        let bytes = response.body(MAX_MANAGEMENT_BODY, deadline).await?;
-        let document: ManagementTokenDocument =
-            serde_json::from_slice(&bytes).map_err(|_| ProductionAuthError::Discovery)?;
-        if !valid_management_text(&document.access_token) {
-            return Err(ProductionAuthError::Discovery);
-        }
+        let bytes = response.body(MAX_MANAGEMENT_TOKEN_RESPONSE_BYTES, deadline).await?;
+        let document = decode_management_token(&bytes)?;
         let ttl = document
             .expires_in
             .as_ref()
@@ -1008,7 +1006,7 @@ impl ProductionHttpsClient {
             || target.scheme().is_some()
             || !target.path().starts_with("/api/v2/users/")
             || target.query() != Some("fields=email&include_fields=true")
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1042,7 +1040,7 @@ impl ProductionHttpsClient {
         if target.authority().is_some()
             || target.scheme().is_some()
             || (!listing && !exact_email)
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1072,7 +1070,7 @@ impl ProductionHttpsClient {
             || !target.path().starts_with("/api/v2/users/")
             || target.path().len() == "/api/v2/users/".len()
             || target.query().is_some()
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1113,7 +1111,7 @@ impl ProductionHttpsClient {
         if target.authority().is_some()
             || target.scheme().is_some()
             || (!device_credentials && !sessions)
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1149,7 +1147,7 @@ impl ProductionHttpsClient {
             || target.scheme().is_some()
             || target.query().is_some()
             || (!device_credential && !session)
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1184,7 +1182,7 @@ impl ProductionHttpsClient {
         if target.authority().is_some()
             || target.scheme().is_some()
             || (!profile && !email_lookup)
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
         {
             return Err(ProductionAuthError::Configuration);
         }
@@ -1218,7 +1216,7 @@ impl ProductionHttpsClient {
             || target.scheme().is_some()
             || target.query().is_some()
             || (!verification && !link)
-            || !valid_management_text(access_token)
+            || !valid_management_token(access_token)
             || body.is_empty()
             || body.len() > MAX_MANAGEMENT_BODY
         {
@@ -1585,11 +1583,29 @@ fn untrusted_token_issuer(compact: &str) -> Option<String> {
     claims.get("iss")?.as_str().map(str::to_owned)
 }
 
-/// bound one retained management credential or token string
-fn valid_management_text(value: &str) -> bool {
+/// Bound retained client credentials separately from server-issued bearer tokens.
+fn valid_management_credential(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= MAX_MANAGEMENT_CREDENTIAL_BYTES
         && !value.contains(['\r', '\n'])
+}
+
+/// Admit one printable management bearer that fits the outbound header budget.
+fn valid_management_token(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_MANAGEMENT_TOKEN_BYTES
+        && value.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+/// Keep malformed token responses out of both cache and authenticated requests.
+fn decode_management_token(bytes: &[u8]) -> Result<ManagementTokenDocument, ProductionAuthError> {
+    let document: ManagementTokenDocument =
+        serde_json::from_slice(bytes).map_err(|_| ProductionAuthError::Discovery)?;
+    // the same bearer check also guards all management Authorization headers
+    if !valid_management_token(&document.access_token) {
+        return Err(ProductionAuthError::Discovery);
+    }
+    Ok(document)
 }
 
 /// apply JavaScript encodeURIComponent semantics to one Auth0 subject
@@ -1710,6 +1726,34 @@ mod tests {
             "auth_ferry.fyi",
         ] {
             assert!(!valid_domain(invalid), "accepted {invalid}");
+        }
+    }
+
+    #[test]
+    /// Large scope-bearing tokens are allowed without relaxing the credential limit.
+    fn bounds_management_tokens_separately_from_credentials() {
+        let token = format!("eyJhbGciOiJSUzI1NiJ9.{}.c2lnbmF0dXJl", "A".repeat(5_000));
+        let body = serde_json::json!({"access_token": token, "expires_in": 300}).to_string();
+        let parsed = decode_management_token(body.as_bytes()).expect("bounded bearer response");
+        assert_eq!(parsed.access_token, token);
+        assert!(!valid_management_credential(&token));
+        assert!(valid_management_token(&"B".repeat(MAX_MANAGEMENT_TOKEN_BYTES)));
+        // reject every unsafe token before it enters the cache or HTTP header
+        for invalid in [
+            String::new(),
+            "B".repeat(MAX_MANAGEMENT_TOKEN_BYTES + 1),
+            "bearer\r\nother-header".to_owned(),
+            "bearer\tvalue".to_owned(),
+            "bearer value".to_owned(),
+            "bearer\u{007f}value".to_owned(),
+            "bearer-ø".to_owned(),
+        ] {
+            assert!(!valid_management_token(&invalid));
+            let body = serde_json::json!({"access_token": invalid}).to_string();
+            assert_eq!(
+                decode_management_token(body.as_bytes()).err(),
+                Some(ProductionAuthError::Discovery)
+            );
         }
     }
 

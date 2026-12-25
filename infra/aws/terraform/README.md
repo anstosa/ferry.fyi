@@ -55,6 +55,18 @@ create_app_secret_placeholder_version = true
 
 Then replace the secret value manually in AWS Secrets Manager before running services.
 
+## Optional native ticket email
+
+Ticket mail remains disabled by default. A qualified, pinned PDF parser image
+provisions only the isolated parser, not mail activation. The five explicit
+controls in `ticket-email.tf` wire native custody, receipt admission, PDF
+processing, Forward Email credential references, and outbound sending. Put
+credentials in the existing app-config JSON without editing generic
+`app_secret_keys` for this feature. Keep custody enabled when pausing mail with
+records retained. The [ticket email runbook](../../../docs/email-ticket-import.md)
+contains exact secret names, separate Cloudflare routing, qualification, and
+full activation and pause examples. Existing Auth0 SES is unchanged.
+
 ## Cloudflare Tunnel cutover
 
 The production default uses Cloudflare Tunnel and leaves the ALB disabled to avoid fixed ALB and ALB public IPv4 charges.

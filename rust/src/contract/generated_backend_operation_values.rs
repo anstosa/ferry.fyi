@@ -7,11 +7,11 @@ use super::generated_ssr_routing::{
 };
 
 pub const BACKEND_OPERATION_VALUES_SOURCE_SHA256: &str =
-    "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5";
+    "61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb";
 pub const BACKEND_OPERATION_VALUES_PUBLIC_API_SOURCE_SHA256: &str =
     "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915";
 pub const BACKEND_OPERATION_VALUES_SSR_ROUTES_SOURCE_SHA256: &str =
-    "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f";
+    "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BackendBootJobConfigurationSelectors {
@@ -248,19 +248,19 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
     effect_policy_receipt: BackendDiscoveryEffectPolicyReceipt {
         effect_count: 43,
         exclusion_count: 2,
-        sha256: "89121e94d3367be0144f50884deb4db45e510c59097e12e3cadcfaf2e150a396",
+        sha256: "cbc4fe7aec5e78eb9e56b9b16f31540506917a55389b2884e1c6618894b2d58a",
         source: "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
     },
     operation_coverage_receipt: BackendDiscoveryOperationCoverageReceipt {
-        count: 204,
-        sha256: "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
+        count: 205,
+        sha256: "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
         source: "docs/backend-inventory/operation-coverage.json",
     },
     node_case_review_receipt: BackendDiscoveryNodeCaseReviewReceipt {
         operation_projection_sha256:
-            "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
-        operation_count: 204,
-        reference_count: 234,
+            "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+        operation_count: 205,
+        reference_count: 236,
         status: "source-reviewed-not-execution",
     },
     public_api_authority: BackendDiscoveryCountAuthority {
@@ -642,7 +642,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/user.ts",
-                sha256: "33714ad82ba3e17a9a6d61459a1c825370ef33c0ab7d2cfc66dbce07d45b35c9",
+                sha256: "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/vessels.ts",
@@ -658,7 +658,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/static/browser.ts",
-                sha256: "7685dc7cc2ef6b9b30a23197a84bac4acdd57112d1f9e7cacae0c635f54cfe07",
+                sha256: "573f9a4acaacdbeb1deb85d28fa48d13bcbdc3e48618897a027634dcd87c9965",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/static/index.ts",
@@ -730,7 +730,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/alertMetadata.ts",
-                sha256: "c8279a68867946c9fce46a0d09cf30c896730d352fb24a9e221277f550328980",
+                sha256: "80908b03d60c0af6d07d6f2c3dd61c1d091d27a16ac2a20221791c9e53ead8c7",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/api.ts",
@@ -878,7 +878,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/httpSecurity.ts",
-                sha256: "3d64360cfd44ff8520ce8aae07d54a72627514576565c3255646dbb22a69f01a",
+                sha256: "b0faebe8b9ba721878e02424f30c3f97e6874c191ee8556d495b5a24279686e0",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/httpTelemetry.ts",
@@ -1041,6 +1041,10 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 sha256: "bf319f25b69c4854a5b54c7cbb12aaf9be381dcd8e42ba12f1e949f06cca3f94",
             },
             BackendDiscoveryCompositionSource {
+                path: "server/lib/ticketWallet.ts",
+                sha256: "e23919afbf49c90d696a5bd84fe06f6ea87f03eae2a9c89983de059d37c239ab",
+            },
+            BackendDiscoveryCompositionSource {
                 path: "server/lib/tides/backfill.ts",
                 sha256: "e57fa15c120bb68560cf52c01d7ee9e0f7b33c3fa2fe3033473b6ca25e87013f",
             },
@@ -1162,7 +1166,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/userTicketCache.ts",
-                sha256: "071c48547ca4be669c8c52d0d047ee2ed9629ea39f7761ccd7f4e16d77c38bdd",
+                sha256: "44cebeedcdd72c4e8198d90fcb5e32f0d5e4d453f827a8607ecf75368f37608e",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/main.ts",
@@ -1359,6 +1363,14 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             BackendDiscoveryCompositionSource {
                 path: "server/models/TicketLookupControl.ts",
                 sha256: "36ad11db427b0c38c03e4b99c69bd774090152b2acce0bf74f488b1f5f07f4ff",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/models/TicketPdfDocument.ts",
+                sha256: "7f6e37edd5b295e0dbd4a7259f0cb1ab73ca94f1938aebf585b7d9219f8e5962",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/models/TicketPdfPage.ts",
+                sha256: "14f4b66ba47f4f18c8dd68e99dc9cecf509c0acf90bc98f048b8254f06ffab14",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/TideForecast.ts",
@@ -1582,7 +1594,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "shared/lib/ssrRoutes.ts",
-                sha256: "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+                sha256: "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8",
             },
         ],
         express_registrations: &[
@@ -3974,8 +3986,8 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
-                    "2ee4e8a48b7647069ab6aa596864ceaca1604e915d0dac11a8f6b9792a7d6fad",
-                line: 132,
+                    "36b86ec98a075e0fe3ffc3de0caedb700df71040a077f35d20f2899bc5dbbb64",
+                line: 148,
                 method: "GET",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -3987,8 +3999,21 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
-                    "4012d8d340cf172bf7711958ba66efb626841645708df7382f5588e725c5fa93",
-                line: 141,
+                    "48da3974ce45dbb6d7bb94eb7314e44686b602a6f9cb7c5887daca9619d91457",
+                line: 179,
+                method: "POST",
+                paths: &[Some("/tickets")],
+                receiver: "userRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/user.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "ca0a85a4f55c8b8a3805d96a736be059009649d253c41d100fe79985d9597ac2",
+                line: 215,
                 method: "POST",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -4001,7 +4026,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "a99498c8d2b5fe74a789b9114dd070059437875b53523c1a20bd227bb6895219",
-                line: 166,
+                line: 273,
                 method: "DELETE",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -4196,7 +4221,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createBrowserRouter",
                 handler_expressions_sha256:
                     "258bb4d811aabb38d43474366b4d5337295db7a1dda7b22640dc4265b6389574",
-                line: 240,
+                line: 241,
                 method: "GET",
                 paths: &[Some("/index.html")],
                 receiver: "browserRouter",
@@ -4209,7 +4234,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createBrowserRouter",
                 handler_expressions_sha256:
                     "4e03f4c1b99db064cc99960b3c541002ef675923da5b1fe4d858c28765d4e3b4",
-                line: 250,
+                line: 251,
                 method: "GET",
                 paths: &[Some("{*path}")],
                 receiver: "browserRouter",
@@ -4693,9 +4718,9 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
         scheduler_source: "server/server.ts",
     },
     ssr_authority: BackendDiscoveryCountAuthority {
-        count: 41,
+        count: 42,
         source: "shared/lib/ssrRoutes.ts:PUBLIC_SSR_ROUTE_MANIFEST",
-        source_sha256: "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+        source_sha256: "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8",
     },
 };
 
@@ -4704,7 +4729,7 @@ pub const BACKEND_PUBLIC_API_OPERATIONS: &[PublicApiOperation; 22] = &PUBLIC_API
 
 // Source binding: shared/contracts/backendOperations.ts#backendPublicSsrRouteManifest
 // Source binding: shared/lib/ssrRoutes.ts#PUBLIC_SSR_ROUTE_MANIFEST
-pub const BACKEND_PUBLIC_SSR_ROUTE_MANIFEST: &[BackendPublicSsrRouteDefinition; 41] = &[
+pub const BACKEND_PUBLIC_SSR_ROUTE_MANIFEST: &[BackendPublicSsrRouteDefinition; 42] = &[
     BackendPublicSsrRouteDefinition {
         allowed_query: &[],
         boundary_label: "Home",
@@ -4837,6 +4862,21 @@ pub const BACKEND_PUBLIC_SSR_ROUTE_MANIFEST: &[BackendPublicSsrRouteDefinition; 
             PublicSsrSourceKey::Editorial,
             PublicSsrSourceKey::TicketGuidance,
         ],
+        view: None,
+    },
+    BackendPublicSsrRouteDefinition {
+        allowed_query: &[],
+        boundary_label: "Delete retained email tickets",
+        browser_mount: None,
+        id: PublicSsrRouteId::TicketEmailErase,
+        indexability_policy: PublicSsrIndexabilityPolicy::Noindex,
+        kind: PublicSsrRouteKind::Private,
+        loader: PublicSsrLoader::None,
+        path: "/ticket-email-erase",
+        placeholder: PublicSsrPlaceholder::ClientOnly,
+        redirect_to: None,
+        refresh: PublicSsrRefresh::None,
+        required_sources: &[],
         view: None,
     },
     BackendPublicSsrRouteDefinition {

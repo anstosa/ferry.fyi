@@ -67,8 +67,8 @@ const renderOverlay = async (
   });
 };
 
-// open removal confirmation
-const openRemovalConfirmation = (container: HTMLElement): void => {
+// find the always-visible removal control
+const getRemoveButton = (container: HTMLElement): HTMLButtonElement => {
   const removeButton = container.querySelector<HTMLButtonElement>(
     'button[aria-label="Remove saved item"]'
   );
@@ -77,17 +77,152 @@ const openRemovalConfirmation = (container: HTMLElement): void => {
   if (!removeButton) {
     throw new Error("Could not find saved item removal");
   }
-  act(() => removeButton.click());
+  return removeButton;
+};
+
+// open removal confirmation
+const openRemovalConfirmation = (container: HTMLElement): void => {
+  act(() => getRemoveButton(container).click());
 };
 
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe("ticket overlay deletion", () => {
+  // avoid antialiasing seams where adjacent qr modules share fractional screen coordinates
+  it("renders qr modules with crisp edges at responsive sizes", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await renderOverlay(container, vi.fn().mockResolvedValue(undefined));
+    expect(
+      container
+        .querySelector(".overflow-y-auto svg")
+        ?.getAttribute("shape-rendering")
+    ).toBe("crispEdges");
+  });
+
+  // keep the full code visible when the fixed header and footer leave a short scrollport
+  it("sizes codes to the measured scrollport and releases resize observation", async () => {
+    let resize: (() => void) | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        // retain the browser callback for a later viewport resize
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      }
+    );
+    const height = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockReturnValue(149);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await renderOverlay(container, vi.fn().mockResolvedValue(undefined));
+    const code = container.querySelector<SVGElement>(".overflow-y-auto svg");
+    const codeContainer = code?.parentElement;
+    expect(
+      codeContainer?.style.getPropertyValue("--ticket-code-max-size")
+    ).toBe("115px");
+    expect(code?.style.width).toContain("--ticket-code-max-size");
+    expect(observe).toHaveBeenCalledWith(
+      container.querySelector(".overflow-y-auto")
+    );
+    height.mockReturnValue(400);
+    act(() => resize?.());
+    expect(
+      codeContainer?.style.getPropertyValue("--ticket-code-max-size")
+    ).toBe("366px");
+    act(() => root?.unmount());
+    root = undefined;
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  // keep removal visible when long ticket details scroll and dark mode is active
+  it("draws a text removal button outside the scroll area without deleting on open", async () => {
+    const onDelete = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await renderOverlay(container, onDelete, onClose);
+
+    const button = getRemoveButton(container);
+    expect(button.textContent?.trim()).toBe("Remove");
+    expect(button.classList.contains("button-danger-text")).toBe(true);
+    expect(button.classList.contains("button-danger")).toBe(false);
+    expect(button.closest(".overflow-y-auto")).toBeNull();
+
+    openRemovalConfirmation(container);
+    expect(getDialog(container).textContent).toContain("Remove ticket?");
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // lookup recovery must not displace the barcode above the fold
+  it("places automatic lookup recovery at the bottom of the scroll content", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    await renderOverlay(container, vi.fn().mockResolvedValue(undefined));
+    const content = container.querySelector(".overflow-y-auto");
+    const help = container.querySelector(
+      '[aria-labelledby="ticket-lookup-error-title"]'
+    );
+    expect(content?.lastElementChild).toBe(help);
+    expect(help?.querySelector("h3")?.textContent?.trim()).toBe(
+      "Automatic lookup failed"
+    );
+    expect(help?.querySelector("p")?.textContent?.trim()).toBe(
+      "Manually check ticket status:"
+    );
+    expect(content?.textContent).not.toContain("Keep brightness up");
+    expect(content?.querySelector("svg")).not.toBeNull();
+    expect(
+      (content?.querySelector("svg")?.compareDocumentPosition(help!) ?? 0) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).not.toBe(0);
+  });
+
+  // cycling controls belong to the backdrop rather than the moving ticket card
+  it("keeps arrows and swipe guidance outside the ticket card", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(
+        <BarcodeOverlay
+          ticket={{ type: "ticket", id: "synthetic-qr", codeFormat: "qr" }}
+          onClose={vi.fn()}
+          onDelete={vi.fn().mockResolvedValue(undefined)}
+          onNext={vi.fn()}
+          total={2}
+          position={1}
+        />
+      );
+    });
+    const card = container.querySelector('[style*="--ticket-swipe-offset"]');
+    const navigation = container.querySelector(
+      'nav[aria-label="Ticket navigation"]'
+    );
+    expect(navigation).not.toBeNull();
+    expect(card?.contains(navigation)).toBe(false);
+    expect(container.firstElementChild?.contains(navigation)).toBe(true);
+    expect(navigation?.textContent).toContain(
+      "Swipe or click to switch tickets"
+    );
+    expect(
+      card?.querySelector('button[aria-label="Remove saved item"]')
+    ).not.toBeNull();
+  });
+
   // verify retryable deletion failure
   it("keeps the confirmation open and allows retry after deletion fails", async () => {
     const failure = new Error("metadata update failed");

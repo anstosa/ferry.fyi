@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 pub const SEO_SOURCE_SHA256: &str =
-    "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd";
+    "f2fcfae38f95e313354a129ff33ef55e4c95d2ab92d81d9fdf7aca2a07ee3035";
 pub const JSON_CONTRACT_SOURCE_SHA256: &str =
     "02cdcd0e7af7e3bc731a59bc14e313b72c98c0df1e325cffe8ba1aba6306f11f";
 pub const SEO_CONTRACT_SEMANTIC_SHA256: &str =

@@ -126,16 +126,23 @@ const _useUser = (): Response => {
     isAuthenticated,
     isLoading: isAuthLoading,
   } = useRequiredAuth0();
-  const [accessToken, setAccessToken] = useState<string>("");
+  const [tokenState, setTokenState] = useState<{
+    subject: string;
+    token: string;
+  } | null>(null);
+  const subject = isAuthenticated ? auth0User?.sub : undefined;
+  const activeSubjectRef = useRef(subject);
+  activeSubjectRef.current = subject;
+  const accessToken =
+    tokenState?.subject === subject ? tokenState?.token : undefined;
   const isInteractiveAuthLaunchingRef = useRef<boolean>(false);
   // capture the native callback platform synchronously
   const platform = Capacitor.getPlatform();
 
   // load account profile
   const loadUser = async (token: string) => {
-    const subject = auth0User?.sub ?? null;
     // subject readiness guard
-    if (!subject) {
+    if (!subject || activeSubjectRef.current !== subject) {
       return;
     }
     setHasRequestedUser(true);
@@ -145,7 +152,15 @@ const _useUser = (): Response => {
     // cached user guard
     if (cachedUserPromise && userPromiseSubject === subject) {
       try {
-        setUser(await cachedUserPromise);
+        const cached = await cachedUserPromise;
+        // ignore cached profiles superseded by a newer refresh or another account
+        if (
+          userPromise === cachedUserPromise &&
+          activeSubjectRef.current === subject &&
+          cached.user_id === subject
+        ) {
+          setUser(cached);
+        }
         return;
       } catch {
         clearUserPromise(cachedUserPromise);
@@ -153,7 +168,7 @@ const _useUser = (): Response => {
     }
     const nextUserPromise = get("/user", token).then((response) => {
       // response shape guard
-      if (!isCurrentUser(response)) {
+      if (!isCurrentUser(response) || response.user_id !== subject) {
         throw new Error("User profile response was empty or invalid");
       }
       return response;
@@ -161,9 +176,20 @@ const _useUser = (): Response => {
     userPromise = nextUserPromise;
     userPromiseSubject = subject;
     try {
-      setUser(await nextUserPromise);
+      const loaded = await nextUserPromise;
+      // only the current subject can install a newly fetched snapshot
+      if (
+        userPromise === nextUserPromise &&
+        activeSubjectRef.current === subject
+      ) {
+        setUser(loaded);
+      }
     } catch (error) {
       clearUserPromise(nextUserPromise);
+      // stale auth failures must not launch login for the next account
+      if (activeSubjectRef.current !== subject) {
+        return;
+      }
       setUserError(getUserError(error));
       console.error(error);
       // authorization recovery guard
@@ -171,7 +197,10 @@ const _useUser = (): Response => {
         throw error;
       }
     } finally {
-      setUserLoading(false);
+      // do not settle loading on a different account
+      if (activeSubjectRef.current === subject) {
+        setUserLoading(false);
+      }
     }
   };
 
@@ -207,7 +236,6 @@ const _useUser = (): Response => {
 
   // sync access token
   const getAccessToken = async (options: GetAccessTokenOptions = {}) => {
-    const subject = auth0User?.sub;
     // auth0 subject guard
     if (!subject) {
       return undefined;
@@ -220,10 +248,18 @@ const _useUser = (): Response => {
           scope: USER_AUTH_SCOPE,
         },
       });
-      setAccessToken(nextAccessToken);
+      // avoid returning credentials for a session that just switched
+      if (activeSubjectRef.current !== subject) {
+        return undefined;
+      }
+      setTokenState({ subject, token: nextAccessToken });
       await loadUser(nextAccessToken);
       return nextAccessToken;
     } catch (error) {
+      // a departed account cannot request recovery on the current screen
+      if (activeSubjectRef.current !== subject) {
+        return;
+      }
       setHasRequestedUser(true);
       // stale token recovery guard
       if (isApiUnauthorized(error) && !options.bypassCache) {
@@ -259,7 +295,12 @@ const _useUser = (): Response => {
     }
   };
 
+  // refresh only while the requesting identity remains current
   const refreshUser = async (inputToken?: string) => {
+    // ignore old wallet command completions after an account switch
+    if (!subject || activeSubjectRef.current !== subject) {
+      return;
+    }
     const token = inputToken ?? accessToken;
     // token recovery guard
     if (!token) {
@@ -275,21 +316,22 @@ const _useUser = (): Response => {
   // fetch metadata
   useEffect(() => {
     getAccessToken();
-  }, [getAccessTokenSilently, auth0User?.sub]);
+  }, [getAccessTokenSilently, subject]);
 
+  const currentUser = subject && user?.user_id === subject ? user : null;
   const state: State = {
-    ...user?.app_metadata,
-    ...user?.user_metadata,
-    favoriteRouteIds: user?.favoriteRouteIds ?? [],
+    ...currentUser?.app_metadata,
+    ...currentUser?.user_metadata,
+    favoriteRouteIds: currentUser?.favoriteRouteIds ?? [],
     isAuthenticated,
     isUserLoading:
       isAuthLoading ||
       (isAuthenticated &&
-        !user &&
-        Boolean(auth0User?.sub) &&
+        !currentUser &&
+        Boolean(subject) &&
         (!hasRequestedUser || isUserLoading)),
     userError,
-    user,
+    user: currentUser,
   };
 
   const actions: Actions = {
@@ -310,6 +352,7 @@ const _useUser = (): Response => {
       setUser(null);
     },
     getAccessToken,
+    // retain profile updates only for the active authenticated subject
     updateUser: async (data) => {
       // adapt the closed payload to the existing JSON transport type
       const nextUser = (await post(
@@ -317,9 +360,16 @@ const _useUser = (): Response => {
         data as Record<string, unknown>,
         accessToken
       )) as CurrentUser;
-      userPromise = Promise.resolve(nextUser);
-      userPromiseSubject = auth0User?.sub ?? null;
-      setUser({ ...nextUser });
+      // discard a stale update response rather than changing account state
+      if (
+        subject &&
+        activeSubjectRef.current === subject &&
+        nextUser.user_id === subject
+      ) {
+        userPromise = Promise.resolve(nextUser);
+        userPromiseSubject = subject;
+        setUser({ ...nextUser });
+      }
     },
     refreshUser,
   };

@@ -21,18 +21,18 @@ import {
 
 const snapshot = {
   canonicalHost: "ferry.fyi",
-  canonicalPath: "/tickets",
+  canonicalPath: "/about",
   hostProfile: "ferry.fyi",
   indexability: "indexable",
   metadata: {
-    canonicalPath: "/tickets",
-    description: "Tickets",
+    canonicalPath: "/about",
+    description: "About",
     robots: "index,follow",
-    title: "Tickets - Ferry FYI",
+    title: "About - Ferry FYI",
   },
-  normalizedUrl: { path: "/tickets", query: {} },
+  normalizedUrl: { path: "/about", query: {} },
   renderedAt: "2026-07-28T12:00:00.000Z",
-  routeId: "tickets",
+  routeId: "about",
   routeParams: {},
   sources: {
     editorial: {
@@ -42,19 +42,6 @@ const snapshot = {
       value: {
         contentRevision: "test",
         release: { publishedAt: null, version: "test" },
-      },
-    },
-    ticketGuidance: {
-      observedAt: "2026-07-28T12:00:00.000Z",
-      outcome: "value",
-      sourceUpdatedAt: "2026-07-28T12:00:00.000Z",
-      value: {
-        capabilities: {
-          barcodeScanner: "available",
-          savedTickets: "after-hydration",
-          ticketLookup: "after-hydration",
-        },
-        guidance: { body: "Seeded ticket guidance", title: "Tickets" },
       },
     },
   },

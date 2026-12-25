@@ -4,10 +4,10 @@ extern crate alloc;
 use alloc::{string::String, vec::Vec};
 
 pub const SSR_ROUTING_SOURCE_SHA256: &str =
-    "ec359ce2277bcb31d7c7b3d0b1b2271b3607d4e595bbbcaee7b48abd00250a76";
+    "f5c924d0e530c05d8272b4dce89e729cdb1fab8f721abac957097fbb466dd294";
 
 pub const SSR_SNAPSHOT_SOURCE_SHA256: &str =
-    "bcf81bf4dc6f2d134559a120a967f14ae953d53e40660ea54e58c59c12324825";
+    "a48503d48eb4ceb32fc55c7b90f5d2a5f8911bb45f9c355d470f4406b2bc3086";
 
 // Source binding: shared/contracts/ssrRouting.ts#PublicSsrRouteKind
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -64,6 +64,7 @@ pub enum PublicSsrRouteId {
     Login,
     Logout,
     Tickets,
+    TicketEmailErase,
     About,
     Admin,
     Leaderboards,
@@ -101,7 +102,7 @@ pub enum PublicSsrRouteId {
 
 impl PublicSsrRouteId {
     /// list every canonical TypeScript literal in source order.
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 42] = [
         Self::Home,
         Self::Today,
         Self::Callback,
@@ -110,6 +111,7 @@ impl PublicSsrRouteId {
         Self::Login,
         Self::Logout,
         Self::Tickets,
+        Self::TicketEmailErase,
         Self::About,
         Self::Admin,
         Self::Leaderboards,
@@ -156,6 +158,7 @@ impl PublicSsrRouteId {
             Self::Login => "login",
             Self::Logout => "logout",
             Self::Tickets => "tickets",
+            Self::TicketEmailErase => "ticket-email-erase",
             Self::About => "about",
             Self::Admin => "admin",
             Self::Leaderboards => "leaderboards",
@@ -203,6 +206,7 @@ impl PublicSsrRouteId {
             b"login" => Some(Self::Login),
             b"logout" => Some(Self::Logout),
             b"tickets" => Some(Self::Tickets),
+            b"ticket-email-erase" => Some(Self::TicketEmailErase),
             b"about" => Some(Self::About),
             b"admin" => Some(Self::Admin),
             b"leaderboards" => Some(Self::Leaderboards),

@@ -1,0 +1,79 @@
+name: Publish ticket PDF decoder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-ticket-parser
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test and publish the ARM64 decoder image
+    runs-on: ubuntu-24.04-arm
+    if: github.ref == 'refs/heads/production'
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Use Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Run decoder and confinement tests on ARM64
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          python -m venv "$RUNNER_TEMP/decoder"
+          "$RUNNER_TEMP/decoder/bin/pip" install --disable-pip-version-check --only-binary=:all: --require-hashes \
+            -r ticket-email-runtime/mime-requirements.txt \
+            -r ticket-email-runtime/pdf-requirements.txt \
+            -r ticket-email-runtime/render-requirements.txt
+          # the launcher tests compile confine.c and exercise the real seccomp child
+          "$RUNNER_TEMP/decoder/bin/python" -B -m unittest discover -s ticket-email-runtime
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the immutable decoder image
+        run: |
+          set -euo pipefail
+          repository="${ECR_REPOSITORY_URL}-ticket-pdf"
+          tag="ticket-pdf-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker build --platform linux/arm64 -t "${repository}:${tag}" ticket-email-runtime
+          # prove the built image serves only its probe before publishing it
+          container="$(docker run -d --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 127.0.0.1::8080 "${repository}:${tag}")"
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          port="$(docker port "$container" 8080 | head -1 | cut -d: -f2)"
+          for _ in $(seq 1 20); do
+            curl -fsS "http://127.0.0.1:${port}/healthz" >/dev/null && break
+            sleep 1
+          done
+          curl -fsS "http://127.0.0.1:${port}/healthz" >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${port}/render-v1")" = 410
+          docker push "${repository}:${tag}"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${repository}:${tag}")"
+          {
+            echo "### Decoder image"
+            echo
+            echo "Set the Terraform variable \`ticket_email_parser_image\` to:"
+            echo
+            echo "\`${digest}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "ticket_email_parser_image=${digest}"

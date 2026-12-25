@@ -11,8 +11,8 @@ const DEFAULT_INPUT="shared/contracts/backendOperations.ts";
 const V2_SHA="4f6c57bbad28dc6e64804203bfca82ab9916398cffe44890b4e644dcf2b1ec19";
 const V4_SHA="4ebc43ec60beaaee11dcee82a84ac0c318d3b7568cc0e3cf4fc701021a459c84";
 // pin the current operation source without changing boot selectors or job rows
-const CURRENT_SHA="05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5";
-const CURRENT_MANIFEST="p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
+const CURRENT_SHA="61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb";
+const CURRENT_MANIFEST="p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772";
 const FILES={main:"server/server.ts",dev:"server/development.ts",runtime:"server/lib/serverRuntime.ts",camera:"server/lib/openaiCameraSchedule.ts"};
 const PINS={
   [FILES.main]:"2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
@@ -22,7 +22,7 @@ const PINS={
   "server/main.ts":"f55b67b17e0b97cf5117e74b37f21dbfe6754a76c8b58a3416c952316f81159e",
   "server/devServer.ts":"14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
   "server/vite.config.ts":"d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
-  "package.json":"920f65116db4c9327a09bdf6b24c723ae34bdb5a85b73d641601d3294f1796f0",
+  "package.json":"63726e9061154433a9a13b6a5066fe5ecfd9fa95b1d52c57dc5135b713d29a27",
 };
 const FROZEN_SSR_SCRIPTS='    "test:e2e:ssr": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n'+'    "test:e2e:accessibility": "playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';
 const TELEMETRY_OFF_SSR_SCRIPTS='    "test:e2e:ssr": "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",\n'+'    "test:e2e:ssr:artifacts": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n'+'    "test:e2e:accessibility": "node scripts/run-telemetry-off.mjs -- playwright test --config playwright.ssr.config.ts --grep @accessibility",\n';

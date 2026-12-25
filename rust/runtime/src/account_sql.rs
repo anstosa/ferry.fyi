@@ -100,6 +100,7 @@ const ROUTE_DATA: &str = include_str!("../../../shared/data/wsf-core.json");
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum DatabaseError {
     Driver,
+    TicketWalletChanged,
     Projection,
     Unavailable,
 }
@@ -119,6 +120,10 @@ pub(super) struct Database {
     deletion_operation_sequence: AtomicU64,
     deletion_latest_terminal: AtomicU64,
     tasks: Mutex<JoinSet<()>>,
+    ticket_email_deletion: std::sync::OnceLock<(
+        Arc<super::ticket_email::Runtime>,
+        super::feature_auth::FeatureAuth,
+    )>,
 }
 
 impl Database {
@@ -133,7 +138,17 @@ impl Database {
             deletion_operation_sequence: AtomicU64::new(0),
             deletion_latest_terminal: AtomicU64::new(0),
             tasks: Mutex::new(JoinSet::new()),
+            ticket_email_deletion: std::sync::OnceLock::new(),
         })
+    }
+
+    /// install retained mail custody on the same account deletion owner
+    pub(super) fn install_ticket_email_deletion(
+        &self,
+        runtime: Arc<super::ticket_email::Runtime>,
+        auth: super::feature_auth::FeatureAuth,
+    ) -> bool {
+        self.ticket_email_deletion.set((runtime, auth)).is_ok()
     }
 
     /// Create one request-local settings owner with retained write custody.
@@ -195,6 +210,78 @@ impl Database {
         // wait for every already-admitted settings operation
         while tasks.join_next().await.is_some() {}
         self.pool.close().await;
+    }
+
+    /// authorize one wallet command again under the account deletion fence
+    pub(super) async fn mutate_ticket_wallet(
+        self: &Arc<Self>,
+        user: &ferry_application::http::application_auth::AuthorizedUser<'_>,
+        value: &serde_json::Value,
+    ) -> Result<(), super::ticket_wallet::CommandError> {
+        use super::ticket_wallet::{Command, CommandError};
+        use ferry_application::{
+            api::ticket_lookup_ids::get_saved_ticket_lookup_id,
+            http::application_revocation::{subject_authorization_lock_keys, token_is_revoked},
+            persistence::admin_session_revocation_sql::ACQUIRE_SUBJECT_AUTHORIZATION_LOCK,
+        };
+        let command = Command::parse(value)?;
+        let owner = self.user_owner();
+        let remove_lookup_id = command
+            .removed_code()
+            .map(|code| get_saved_ticket_lookup_id(code, &owner));
+        let mut database = AdmissionDatabase(Arc::clone(self));
+        let mut transaction = database
+            .begin()
+            .await
+            .map_err(|_| CommandError::Unavailable)?;
+        let subject = user.subject();
+        let digest = transaction
+            .subject_digest(subject)
+            .map_err(|_| CommandError::Unavailable)?
+            .ok_or(CommandError::Unavailable)?;
+        let (first, second) = subject_authorization_lock_keys(&digest);
+        transaction
+            .acquire_subject_lock(ACQUIRE_SUBJECT_AUTHORIZATION_LOCK, first, second)
+            .await
+            .map_err(|_| CommandError::Unavailable)?;
+        // do not let a token authenticated before erasure recreate the wallet
+        if token_is_revoked(
+            &mut transaction,
+            subject,
+            user.issued_at_seconds(),
+            now_millis(),
+            RevocationScope::CallerTransaction { lock: true },
+        )
+        .await
+        .map_err(|_| CommandError::Unavailable)?
+        {
+            return Err(CommandError::Unauthorized);
+        }
+        let lease = transaction
+            .lease
+            .as_ref()
+            .ok_or(CommandError::Unavailable)?;
+        let deadline = Instant::now() + OPERATION_LIMIT;
+        lease
+            .bounded(deadline, async {
+                match command
+                    .execute(lease.client(), subject, remove_lookup_id.as_deref())
+                    .await
+                {
+                    // preserve only typed client failures before redaction
+                    Err(error) => match CommandError::from_sql(&error) {
+                        Some(known) => Ok(Err(known)),
+                        None => Err(error),
+                    },
+                    Ok(()) => Ok(Ok(())),
+                }
+            })
+            .await
+            .map_err(|_| CommandError::Unavailable)??;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| CommandError::Unavailable)
     }
 
     /// Check out one session inside the shared account deadline.
@@ -840,6 +927,7 @@ impl AccountDeletionTransaction for DeletionTransaction {
         let predecessor = self.cleanup_gate.take();
         let (successor, cleanup_gate) = oneshot::channel();
         self.cleanup_gate = Some(cleanup_gate);
+        let ticket_email = self.database.ticket_email_deletion.get().cloned();
         let task = tokio::spawn(async move {
             // preserve source issue order while all three receipts remain concurrently owned
             let predecessor_complete = match predecessor {
@@ -847,14 +935,31 @@ impl AccountDeletionTransaction for DeletionTransaction {
                 None => false,
             };
             let outcome = match (permitted, lease, predecessor_complete) {
-                (true, Some(lease), true) => lease
-                    .bounded(
-                        Instant::now() + OPERATION_LIMIT,
-                        lease.client().execute(sql, &[&subject]),
-                    )
+                (true, Some(lease), true) => {
+                    async {
+                        // fence a verified mailbox even if signup tickets were never claimed
+                        if sql == ACCOUNT_DELETE_SETTINGS_SQL
+                            && let Some((runtime, auth)) = ticket_email
+                        {
+                            tokio::time::timeout(
+                                Duration::from_secs(12),
+                                runtime.fence_account_deletion(&lease, &auth, &subject),
+                            )
+                            .await
+                            .map_err(|_| DatabaseError::Unavailable)?
+                            .map_err(|_| DatabaseError::Unavailable)?;
+                        }
+                        lease
+                            .bounded(
+                                Instant::now() + OPERATION_LIMIT,
+                                lease.client().execute(sql, &[&subject]),
+                            )
+                            .await
+                            .map(|_| ())
+                            .map_err(|_| DatabaseError::Driver)
+                    }
                     .await
-                    .map(|_| ())
-                    .map_err(|_| DatabaseError::Driver),
+                }
                 _ => Err(DatabaseError::Projection),
             };
             let _ = successor.send(());
@@ -1091,6 +1196,11 @@ impl UserSettingsSqlTransport for SettingsTransport {
         }
     }
 
+    /// identify the database guard conflict without string parsing
+    fn is_ticket_wallet_conflict(error: &Self::Error) -> bool {
+        *error == DatabaseError::TicketWalletChanged
+    }
+
     /// Bind one typed metadata or favorites update exactly once.
     async fn execute_user_settings_update<'a>(
         &'a mut self,
@@ -1098,10 +1208,29 @@ impl UserSettingsSqlTransport for SettingsTransport {
     ) -> Result<(), Self::Error> {
         let deadline = Instant::now() + OPERATION_LIMIT;
         let lease = self.0.checkout(deadline).await?;
+        // label the one explicit replacement inside its own transaction
+        if statement.legacy_ticket_write {
+            lease
+                .bounded(
+                    deadline,
+                    lease.client().batch_execute(
+                        "BEGIN; SELECT set_config('ferry.ticket_wallet_write','legacy',true)",
+                    ),
+                )
+                .await
+                .map_err(|_| DatabaseError::Driver)?;
+        }
         let affected = execute_settings_update(&lease, deadline, statement).await?;
         // reject a scope mismatch instead of reporting a cross-account write
         if affected != 1 {
             return Err(DatabaseError::Projection);
+        }
+        // reset transaction-local intent before pooling the connection
+        if statement.legacy_ticket_write {
+            lease
+                .bounded(deadline, lease.client().batch_execute("COMMIT"))
+                .await
+                .map_err(|_| DatabaseError::Driver)?;
         }
         self.0.pool.release(lease);
         Ok(())
@@ -1130,15 +1259,8 @@ async fn execute_settings_update(
             };
             let metadata = Jsonb(alert_object_to_json(metadata));
             let time = micros_to_time(time.unix_micros)?;
-            lease
-                .bounded(
-                    deadline,
-                    lease
-                        .client()
-                        .execute(statement.sql, &[&metadata, &time, subject]),
-                )
+            guarded_settings_update(lease, deadline, statement.sql, &[&metadata, &time, subject])
                 .await
-                .map_err(|_| DatabaseError::Driver)
         }
         USER_SETTINGS_UPDATE_FAVORITES_SQL => {
             let [
@@ -1153,15 +1275,13 @@ async fn execute_settings_update(
                 favorites.iter().cloned().map(OrderedJson::String).collect(),
             ));
             let time = micros_to_time(time.unix_micros)?;
-            lease
-                .bounded(
-                    deadline,
-                    lease
-                        .client()
-                        .execute(statement.sql, &[&favorites, &time, subject]),
-                )
-                .await
-                .map_err(|_| DatabaseError::Driver)
+            guarded_settings_update(
+                lease,
+                deadline,
+                statement.sql,
+                &[&favorites, &time, subject],
+            )
+            .await
         }
         USER_SETTINGS_UPDATE_BOTH_SQL => {
             let [
@@ -1178,22 +1298,50 @@ async fn execute_settings_update(
                 favorites.iter().cloned().map(OrderedJson::String).collect(),
             ));
             let time = micros_to_time(time.unix_micros)?;
-            lease
-                .bounded(
-                    deadline,
-                    lease
-                        .client()
-                        .execute(statement.sql, &[&metadata, &favorites, &time, subject]),
-                )
-                .await
-                .map_err(|_| DatabaseError::Driver)
+            guarded_settings_update(
+                lease,
+                deadline,
+                statement.sql,
+                &[&metadata, &favorites, &time, subject],
+            )
+            .await
         }
         _ => Err(DatabaseError::Projection),
     }
 }
 
+/// classify the one known server refusal before the pool redacts driver errors
+async fn guarded_settings_update(
+    lease: &Lease,
+    deadline: Instant,
+    sql: &str,
+    binds: &[&(dyn ToSql + Sync)],
+) -> Result<u64, DatabaseError> {
+    lease
+        .bounded(deadline, async {
+            match lease.client().execute(sql, binds).await {
+                // retain only the non-sensitive wallet conflict code
+                Err(error) if error.code().is_some_and(|state| state.code() == "PT409") => {
+                    Ok(Err(DatabaseError::TicketWalletChanged))
+                }
+                result => result.map(Ok),
+            }
+        })
+        .await
+        .map_err(|_| DatabaseError::Driver)?
+}
+
 /// Execute only the account-scoped ticket cleanup used by current-user updates.
 pub(super) struct TicketTransport(Arc<Database>);
+
+/// skip stale legacy pruning once any command protects the imported wallet
+const LEGACY_TICKET_PRUNE_EMPTY_GUARDED: &str = r#"DELETE FROM "UserTickets"
+WHERE subject=$1 AND NOT EXISTS (SELECT 1 FROM "UserSettings"
+WHERE subject=$1 AND "appMetadata" ? 'emailImportedTickets')"#;
+const LEGACY_TICKET_PRUNE_GUARDED: &str = r#"DELETE FROM "UserTickets"
+WHERE subject=$1 AND NOT ("ticketId" = ANY($2::text[]))
+AND NOT EXISTS (SELECT 1 FROM "UserSettings"
+WHERE subject=$1 AND "appMetadata" ? 'emailImportedTickets')"#;
 
 impl UserTicketCacheSqlTransport for TicketTransport {
     type Error = DatabaseError;
@@ -1235,7 +1383,12 @@ impl UserTicketCacheSqlTransport for TicketTransport {
             }
             (USER_TICKET_PRUNE_EMPTY_SQL, [UserTicketBind::Text(subject)]) => {
                 lease
-                    .bounded(deadline, lease.client().execute(sql, &[subject]))
+                    .bounded(
+                        deadline,
+                        lease
+                            .client()
+                            .execute(LEGACY_TICKET_PRUNE_EMPTY_GUARDED, &[subject]),
+                    )
                     .await
                     .map_err(|_| DatabaseError::Driver)?;
             }
@@ -1249,7 +1402,9 @@ impl UserTicketCacheSqlTransport for TicketTransport {
                 lease
                     .bounded(
                         deadline,
-                        lease.client().execute(sql, &[subject, ticket_ids]),
+                        lease
+                            .client()
+                            .execute(LEGACY_TICKET_PRUNE_GUARDED, &[subject, ticket_ids]),
                     )
                     .await
                     .map_err(|_| DatabaseError::Driver)?;

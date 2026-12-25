@@ -120,6 +120,10 @@ const fixedPages: Record<string, Pick<SeoMetadata, "title" | "description">> = {
     description:
       "Use Ferry FYI to save eligible Washington State Ferry tickets, refresh ticket status, and scan supported barcodes without exposing ticket details publicly.",
   },
+  "/ticket-email-erase": {
+    title: "Delete Retained Email Tickets - Ferry FYI",
+    description: "Confirm a request to delete retained email ticket data.",
+  },
   "/privacy": {
     title: "Privacy Policy - Ferry FYI",
     description:

@@ -11,7 +11,7 @@ use super::{
     owner_lock::{OwnerLockKey, PhysicalOwnerLock, PhysicalOwnerSession},
     postgres::{Pool, ReadinessDatabase},
     push_runtime,
-    scheduler_work_queue::Jobs,
+    scheduler_work_queue::{Jobs, MailJob},
     terminal_actor::TerminalActor,
     tide_forecast_sql, weather_forecast_sql, wsf_https, wsf_live,
     wsf_notification_port::WsfNotificationPort,
@@ -72,6 +72,7 @@ const OWNER_RETRY: Duration = Duration::from_secs(5);
 const QUARANTINE_POLL: Duration = Duration::from_secs(1);
 const DRAIN_LIMIT: Duration = Duration::from_secs(20);
 const REQUEST_QUEUE_LIMIT: usize = 32;
+const TICKET_MAIL_CADENCE: Duration = Duration::from_secs(3);
 const TAKEOVER_QUARANTINE: Duration = Duration::from_secs(30);
 const ENVIRONMENT_CADENCE: Duration = Duration::from_secs(60 * 60);
 const WSF_METADATA_CADENCE: Duration = Duration::from_secs(5 * 60);
@@ -128,6 +129,7 @@ pub(super) struct LiveSchedulerConfig {
     alerts: bool,
     cadence: Duration,
     development: bool,
+    mail_fixture_only: bool,
     idle_poll: Duration,
     noaa_application: String,
     quarantine: Duration,
@@ -161,6 +163,7 @@ impl LiveSchedulerConfig {
             alerts: true,
             cadence: ENVIRONMENT_CADENCE,
             development: false,
+            mail_fixture_only: false,
             idle_poll: QUARANTINE_POLL,
             noaa_application: noaa_application.to_owned(),
             quarantine: TAKEOVER_QUARANTINE,
@@ -174,6 +177,7 @@ impl LiveSchedulerConfig {
             alerts: false,
             cadence: Duration::from_secs(60),
             development: false,
+            mail_fixture_only: false,
             idle_poll: Duration::from_millis(50),
             noaa_application: "ferry_fyi/test".to_owned(),
             quarantine: Duration::ZERO,
@@ -187,6 +191,7 @@ impl LiveSchedulerConfig {
             alerts: false,
             cadence: ENVIRONMENT_CADENCE,
             development: true,
+            mail_fixture_only: false,
             idle_poll: QUARANTINE_POLL,
             noaa_application: "ferry_fyi_dev".to_owned(),
             quarantine: TAKEOVER_QUARANTINE,
@@ -323,6 +328,38 @@ pub(super) struct LiveSchedulerHandle {
     worker: Option<SchedulerWorker>,
 }
 
+/// Read-only proof that the exact scheduler has observed and admits its owner.
+pub(super) struct MailAdmission {
+    admissions: Arc<EffectAdmissions>,
+    evidence: Arc<Evidence>,
+}
+
+impl MailAdmission {
+    /// Close mail admission before startup and on observed lost or draining ownership.
+    pub(super) fn ready(&self) -> bool {
+        self.evidence.snapshot().phase == LiveSchedulerPhase::Active
+            && !self.admissions.stopped.load(Ordering::Acquire)
+    }
+}
+
+#[cfg(test)]
+#[test]
+/// Only an active scheduler whose admission is still open can receive dev mail.
+fn development_mail_admission_tracks_scheduler_ownership() {
+    let gate = MailAdmission {
+        admissions: Arc::new(EffectAdmissions::new()),
+        evidence: Arc::new(Evidence::default()),
+    };
+    assert!(!gate.ready());
+    gate.evidence.set_phase(LiveSchedulerPhase::Active);
+    assert!(gate.ready());
+    gate.evidence.set_phase(LiveSchedulerPhase::Lost);
+    assert!(!gate.ready());
+    gate.evidence.set_phase(LiveSchedulerPhase::Active);
+    gate.admissions.stop();
+    assert!(!gate.ready());
+}
+
 /// Cloneable, passive-safe ingress for exact administrator operation requests.
 #[derive(Clone)]
 pub(super) struct OperationRequests {
@@ -423,6 +460,7 @@ impl OperationRequests {
 struct EffectAdmissions {
     active: Mutex<Vec<Weak<AtomicBool>>>,
     stopped: AtomicBool,
+    render_cancelled: watch::Sender<bool>,
 }
 
 impl EffectAdmissions {
@@ -431,6 +469,7 @@ impl EffectAdmissions {
         Self {
             active: Mutex::new(Vec::new()),
             stopped: AtomicBool::new(false),
+            render_cancelled: watch::channel(false).0,
         }
     }
 
@@ -459,6 +498,8 @@ impl EffectAdmissions {
         for fence in active.drain(..).filter_map(|fence| fence.upgrade()) {
             fence.store(false, Ordering::Release);
         }
+        // wake an in-flight render even if its private transport is stalled
+        self.render_cancelled.send_replace(true);
     }
 }
 
@@ -476,6 +517,14 @@ impl LiveSchedulerHandle {
     /// Read canary evidence without treating it as web or full-roster readiness.
     pub(super) fn snapshot(&self) -> LiveSchedulerEvidence {
         self.evidence.snapshot()
+    }
+
+    /// Clone only read access to the shared scheduler mail admission status.
+    pub(super) fn mail_admission(&self) -> MailAdmission {
+        MailAdmission {
+            admissions: Arc::clone(&self.admissions),
+            evidence: Arc::clone(&self.evidence),
+        }
     }
 
     /// Signal the scheduler effect gate before the surrounding HTTP drain begins.
@@ -550,6 +599,10 @@ struct Runtime {
     weather_store: weather_forecast_sql::Database,
     terminals: Vec<WeatherForecastTerminal>,
     wsf: Option<tokio::sync::Mutex<WsfRuntime>>,
+    ticket_email: Option<(
+        Arc<super::ticket_email::Runtime>,
+        super::feature_auth::FeatureAuth,
+    )>,
 }
 
 struct WsfRuntime {
@@ -637,6 +690,10 @@ pub(super) fn launch(
     camera_line: Option<Arc<camera_line_runtime::Runtime>>,
     push: Arc<push_runtime::Runtime>,
     bulletins: Arc<BulletinPublication>,
+    ticket_email: Option<(
+        Arc<super::ticket_email::Runtime>,
+        super::feature_auth::FeatureAuth,
+    )>,
 ) -> Result<LiveSchedulerHandle, LiveSchedulerError> {
     // active WSF notification ownership must never start on the inert default provider
     if config.development || !push.provider_enabled() {
@@ -707,6 +764,7 @@ pub(super) fn launch(
         google_monitoring,
         demand_events,
         Some(forecast),
+        ticket_email,
         config,
     )
 }
@@ -719,6 +777,7 @@ pub(super) async fn launch_development(
     wsdot_access_code: String,
     camera_line: Option<Arc<camera_line_runtime::Runtime>>,
     bulletins: Arc<BulletinPublication>,
+    ticket_email: Option<(Arc<super::ticket_email::Runtime>, super::feature_auth::FeatureAuth)>,
 ) -> Result<LiveSchedulerHandle, LiveSchedulerError> {
     database
         .verify_development_database()
@@ -759,6 +818,7 @@ pub(super) async fn launch_development(
         None,
         None,
         Some(forecast),
+        ticket_email,
         LiveSchedulerConfig::development(),
     )
 }
@@ -776,6 +836,10 @@ fn launch_with_clients(
     google_monitoring: Option<Arc<google_monitoring::Runtime>>,
     demand_events: Option<Arc<demand_event_runtime::Runtime>>,
     forecast: Option<Arc<forecast_runtime::Runtime>>,
+    ticket_email: Option<(
+        Arc<super::ticket_email::Runtime>,
+        super::feature_auth::FeatureAuth,
+    )>,
     config: LiveSchedulerConfig,
 ) -> Result<LiveSchedulerHandle, LiveSchedulerError> {
     let key = OwnerLockKey::new(OWNER_KEY_NAMESPACE, OWNER_KEY_NAME)
@@ -820,6 +884,7 @@ fn launch_with_clients(
         weather_store: weather_forecast_sql::Database::new(database),
         terminals,
         wsf: wsf.map(tokio::sync::Mutex::new),
+        ticket_email,
     };
     let (finished, completion) = oneshot::channel();
     let thread = thread::Builder::new()
@@ -864,6 +929,7 @@ pub(super) async fn verify_disposable(
         database,
         noaa,
         open_meteo,
+        None,
         None,
         None,
         None,
@@ -920,6 +986,58 @@ pub(super) async fn verify_disposable(
         && final_evidence.completed_operations == 2
         && final_evidence.phase == LiveSchedulerPhase::Lost)
         .then_some(final_evidence)
+        .ok_or(LiveSchedulerError::Verification)
+}
+
+/// Exercise the actual mail lanes and physical lock against disposable ports only.
+pub(super) async fn verify_disposable_mail_owner(
+    database: &ReadinessDatabase,
+    endpoint: SocketAddr,
+    roots: RootCertStore,
+    mail: Arc<super::ticket_email::Runtime>,
+    auth: super::feature_auth::FeatureAuth,
+) -> Result<(), LiveSchedulerError> {
+    database
+        .verify_fixture()
+        .await
+        .map_err(|_| LiveSchedulerError::Configuration)?;
+    // construct only inert loopback provider ports and admit no unrelated scheduled jobs
+    let noaa = HttpsClient::new(endpoint, roots.clone(), Authority::NoaaCoops)
+        .map_err(|_| LiveSchedulerError::Provider)?;
+    let open_meteo = HttpsClient::new(endpoint, roots, Authority::OpenMeteoForecast)
+        .map_err(|_| LiveSchedulerError::Provider)?;
+    let mut config = LiveSchedulerConfig::disposable();
+    config.mail_fixture_only = true;
+    let scheduler = launch_with_clients(
+        database,
+        noaa,
+        open_meteo,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some((mail, auth)),
+        config,
+    )?;
+    let lost = timeout(Duration::from_secs(24), async {
+        // wait for the harness to terminate precisely the held advisory session
+        loop {
+            match scheduler.snapshot().phase {
+                LiveSchedulerPhase::Lost => break true,
+                LiveSchedulerPhase::Failed => break false,
+                _ => tokio::time::sleep(Duration::from_millis(20)).await,
+            }
+        }
+    })
+    .await
+    .unwrap_or(false);
+    let evidence = scheduler.shutdown().await?;
+    (lost && evidence.phase == LiveSchedulerPhase::Lost)
+        .then_some(())
         .ok_or(LiveSchedulerError::Verification)
 }
 
@@ -1085,7 +1203,8 @@ impl Runtime {
             };
         }
         // the isolated provider verifier has no WSF owner to hand it the first trigger
-        let mut next_fixture_environment = self.wsf.is_none().then(Instant::now);
+        let mut next_fixture_environment =
+            (self.wsf.is_none() && !self.config.mail_fixture_only).then(Instant::now);
         let mut last_environment_starts = [None, None];
         let mut next_wsf_startup = self.wsf.as_ref().map(|_| Instant::now());
         let mut next_wsf_long = self
@@ -1182,7 +1301,7 @@ impl Runtime {
         } else {
             None
         };
-        let retention = !self.config.development;
+        let retention = !self.config.development && !self.config.mail_fixture_only;
         let mut next_leaderboard_startup =
             retention.then(|| Instant::now() + STARTUP_MAINTENANCE_DELAY);
         let mut next_leaderboard_daily = retention
@@ -1234,11 +1353,24 @@ impl Runtime {
             .as_ref()
             .map(|_| duration_to_next_pacific_time(0).map(|delay| Instant::now() + delay))
             .transpose()?;
+        let mut next_ticket_email = self.ticket_email.as_ref().map(|_| Instant::now());
         let outcome: Result<(), LiveSchedulerError> = async {
             loop {
                 // every admission turn reobserves the same exact physical generation
                 if *shutdown.borrow() || !self.observe_owner(session, &ownership)? {
                     break;
+                }
+                // independently coalesce mail lanes under the same physical owner
+                if next_ticket_email.is_some_and(|deadline| Instant::now() >= deadline) {
+                    jobs.schedule_mail(
+                        MailJob::Maintenance,
+                        self.run_ticket_email(session, &ownership, &stopping),
+                    );
+                    jobs.schedule_mail(
+                        MailJob::Render,
+                        self.run_ticket_email_render(session, &ownership, &stopping),
+                    );
+                    next_ticket_email = Some(Instant::now() + TICKET_MAIL_CADENCE);
                 }
                 // submit at most one camera round on each exact five-minute wall boundary
                 if next_camera.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -1470,6 +1602,7 @@ impl Runtime {
                     next_leaderboard_daily,
                     next_capacity_retention,
                     next_camera,
+                    next_ticket_email,
                     next_camera_line_startup,
                     next_camera_line,
                     next_ad_exposure_cleanup,
@@ -2602,6 +2735,81 @@ impl Runtime {
         cleaned
             .map(|_| ())
             .map_err(|_| LiveSchedulerError::Database)
+    }
+
+    /// admit only background mail reconciliation under the scheduler's physical owner
+    async fn run_ticket_email(
+        &self,
+        session: PhysicalOwnerSession,
+        ownership: &RefCell<SchedulerOwnership>,
+        shutdown: &watch::Receiver<bool>,
+    ) -> Result<(), LiveSchedulerError> {
+        let (runtime, auth) = self
+            .ticket_email
+            .as_ref()
+            .ok_or(LiveSchedulerError::Configuration)?;
+        // development must have its own non-delivering runtime and physical owner
+        if (self.config.development && !runtime.development_worker())
+            || *shutdown.borrow()
+            || !self.observe_owner(session, ownership)?
+        {
+            return Err(LiveSchedulerError::Ownership);
+        }
+        let admitted = self
+            .admissions
+            .admit()
+            .ok_or(LiveSchedulerError::Ownership)?;
+        let result = self
+            .drive_direct_effect(
+                session,
+                ownership,
+                shutdown,
+                Some(&admitted),
+                runtime.tick(auth, &admitted),
+            )
+            .await?;
+        admitted.store(false, Ordering::Release);
+        result.map_err(|_| LiveSchedulerError::Provider)
+    }
+
+    /// Hold one cancellable render attempt under the existing physical owner.
+    async fn run_ticket_email_render(
+        &self,
+        session: PhysicalOwnerSession,
+        ownership: &RefCell<SchedulerOwnership>,
+        shutdown: &watch::Receiver<bool>,
+    ) -> Result<(), LiveSchedulerError> {
+        let (runtime, _) = self
+            .ticket_email
+            .as_ref()
+            .ok_or(LiveSchedulerError::Configuration)?;
+        // use the same development and observed physical-owner admission as maintenance
+        if (self.config.development && !runtime.development_worker())
+            || *shutdown.borrow()
+            || !self.observe_owner(session, ownership)?
+        {
+            return Err(LiveSchedulerError::Ownership);
+        }
+        let admitted = self
+            .admissions
+            .admit()
+            .ok_or(LiveSchedulerError::Ownership)?;
+        let result = cancellable_mail_render(
+            &admitted,
+            self.admissions.render_cancelled.subscribe(),
+            self.config.idle_poll,
+            || {
+                // shutdown never waits for the renderer on the generic provider drain
+                if *shutdown.borrow() {
+                    return Ok(false);
+                }
+                self.observe_owner(session, ownership)
+            },
+            runtime.render_tick(&admitted),
+        )
+        .await;
+        admitted.store(false, Ordering::Release);
+        result?.map_err(|_| LiveSchedulerError::Provider)
     }
 
     /// Run the exact long, short, and schedule sequence under one shared WSF lease.
@@ -3865,6 +4073,49 @@ async fn wait_or_shutdown(receiver: &mut watch::Receiver<bool>, duration: Durati
     }
 }
 
+/// Cancel a render in custody without draining long private transport work.
+async fn cancellable_mail_render<T>(
+    admitted: &AtomicBool,
+    mut cancelled: watch::Receiver<bool>,
+    idle_poll: Duration,
+    mut current_owner: impl FnMut() -> Result<bool, LiveSchedulerError>,
+    render: impl std::future::Future<Output = T>,
+) -> Result<T, LiveSchedulerError> {
+    let mut work = Box::pin(render);
+    // poll physical ownership even while the renderer has no socket activity
+    let result = loop {
+        // an already revoked slot must not poll a successor
+        if *cancelled.borrow() || !admitted.load(Ordering::Acquire) {
+            break Err(LiveSchedulerError::Ownership);
+        }
+        let heartbeat = Box::pin(wait_or_shutdown(&mut cancelled, idle_poll));
+        // prioritize the explicit stop over additional render progress
+        match select(heartbeat, work).await {
+            Either::Left((stopped, pending)) => {
+                work = pending;
+                // dropping work also closes its private transport
+                if stopped {
+                    break Err(LiveSchedulerError::Ownership);
+                }
+                match current_owner() {
+                    Ok(true) => {}
+                    Ok(false) => break Err(LiveSchedulerError::Ownership),
+                    Err(error) => break Err(error),
+                }
+            }
+            Either::Right((output, _)) => {
+                // a submitted commit is reconciled from durable state on retry
+                return admitted
+                    .load(Ordering::Acquire)
+                    .then_some(output)
+                    .ok_or(LiveSchedulerError::Ownership);
+            }
+        }
+    };
+    admitted.store(false, Ordering::Release);
+    result
+}
+
 impl From<noaa_tide_https::NoaaTideHttpError> for LiveSchedulerError {
     /// Collapse provider construction diagnostics before they cross the scheduler boundary.
     fn from(_: noaa_tide_https::NoaaTideHttpError) -> Self {
@@ -3882,6 +4133,74 @@ impl From<open_meteo_https::OpenMeteoHttpError> for LiveSchedulerError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct RenderLeaseProbe<'a>(&'a Cell<bool>);
+
+    impl Drop for RenderLeaseProbe<'_> {
+        /// Record cancellation of an in-flight render resource.
+        fn drop(&mut self) {
+            self.0.set(true);
+        }
+    }
+
+    /// Stop and observed ownership loss cancel rather than drain a held render.
+    #[test]
+    fn held_mail_render_is_dropped_on_stop_or_owner_loss() {
+        let executor = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        executor.block_on(async {
+            // exercise an explicit scheduler stop and loss on heartbeat
+            for stop in [true, false] {
+                let admissions = EffectAdmissions::new();
+                let admitted = admissions.admit().unwrap();
+                let closed = Cell::new(false);
+                let owns_lock = Cell::new(true);
+                let (started, entered) = oneshot::channel();
+                let operation = cancellable_mail_render(
+                    &admitted,
+                    admissions.render_cancelled.subscribe(),
+                    // explicit stop must not wait for the next heartbeat
+                    if stop {
+                        Duration::from_secs(60)
+                    } else {
+                        Duration::from_millis(1)
+                    },
+                    || {
+                        // observe the lost physical owner before granting more work
+                        if !owns_lock.get() {
+                            admissions.stop();
+                        }
+                        Ok(owns_lock.get())
+                    },
+                    async {
+                        let _child = RenderLeaseProbe(&closed);
+                        started.send(()).unwrap();
+                        std::future::pending::<()>().await;
+                    },
+                );
+                let request_stop = async {
+                    entered.await.unwrap();
+                    owns_lock.set(false);
+                    // an explicit scheduler shutdown signals immediate cancellation
+                    if stop {
+                        admissions.stop();
+                    }
+                };
+                let (outcome, ()) = timeout(
+                    Duration::from_secs(1),
+                    futures_util::future::join(operation, request_stop),
+                )
+                .await
+                .unwrap();
+                assert_eq!(outcome, Err(LiveSchedulerError::Ownership));
+                assert!(closed.get());
+                assert!(!admitted.load(Ordering::Acquire));
+                assert!(admissions.admit().is_none());
+            }
+        });
+    }
 
     /// Lock the exact canary gate and reject every partial or Node-active variant.
     #[test]

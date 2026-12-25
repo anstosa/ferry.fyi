@@ -1582,6 +1582,10 @@ const EFFECT_BINDING_PROFILES = {
   "legacy-ad-report-host": {
     GET: [],
   },
+  // the wallet command reads and rewrites only the bearer's own settings row
+  "api-user": {
+    POST: [EFFECT_IDS.applicationRead, EFFECT_IDS.applicationWrite],
+  },
   "native-automatic-leaderboard": {
     DELETE: [EFFECT_IDS.applicationRead, EFFECT_IDS.leaderboardCommit],
     GET: [EFFECT_IDS.applicationRead],
@@ -1599,6 +1603,7 @@ const EFFECT_BINDING_PROFILES = {
 const REVIEWED_EFFECT_OPERATION_KEYS = {
   health: ["GET /healthz", "GET /readyz"],
   "legacy-ad-report-host": ["GET /", "GET /legacy-ad-report-redirect.js"],
+  "api-user": ["POST /api/user/tickets"],
   "ad-reports": [
     "GET /ad-reports",
     "GET /ad-reports/report.css",
@@ -3725,7 +3730,7 @@ const BOOT_ELIGIBILITY_SOURCE_PINS = {
   "server/main.ts": "f55b67b17e0b97cf5117e74b37f21dbfe6754a76c8b58a3416c952316f81159e",
   "server/devServer.ts": "14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
   "server/vite.config.ts": "d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
-  "package.json": "920f65116db4c9327a09bdf6b24c723ae34bdb5a85b73d641601d3294f1796f0"
+  "package.json": "63726e9061154433a9a13b6a5066fe5ecfd9fa95b1d52c57dc5135b713d29a27"
 };
 const FROZEN_SSR_SCRIPTS =
   '    "test:e2e:ssr": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n' +
@@ -3951,10 +3956,10 @@ const discoverOperationFacts = (root) => {
   validateManualEvidence(root);
   const publicAuthority = readPublicApiAuthority(root);
   const ssrAuthority = readSsrAuthority(root);
-  // preserve the approved 41-route logical authority
-  if (ssrAuthority.count !== 41) {
+  // preserve the approved 42-route logical authority, including ticket email erasure
+  if (ssrAuthority.count !== 42) {
     throw new Error(
-      `expected 41 logical SSR policies, found ${ssrAuthority.count}`
+      `expected 42 logical SSR policies, found ${ssrAuthority.count}`
     );
   }
   const registryOperations = discoverRegistryOperations(root);

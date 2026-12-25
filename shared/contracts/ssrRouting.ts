@@ -10,6 +10,7 @@ export type PublicSsrRouteId =
   | "login"
   | "logout"
   | "tickets"
+  | "ticket-email-erase"
   | "about"
   | "admin"
   | "leaderboards"

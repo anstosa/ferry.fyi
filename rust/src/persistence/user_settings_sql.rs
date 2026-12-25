@@ -66,6 +66,7 @@ pub enum UserSettingsSqlBind<'a> {
 pub struct UserSettingsUpdateStatement<'a> {
     pub sql: &'static str,
     pub binds: Vec<UserSettingsSqlBind<'a>>,
+    pub legacy_ticket_write: bool,
 }
 
 /// distinguish source transaction failures, malformed scope, and metadata projection.
@@ -125,6 +126,11 @@ pub trait UserSettingsSqlTransport: Send {
 
     /// sample the managed update clock only for a statement with dirty fields.
     fn sample_update_timestamp(&mut self) -> UserSettingsSqlTimestamp;
+
+    /// map native driver wallet conflicts to the application boundary
+    fn is_ticket_wallet_conflict(_error: &Self::Error) -> bool {
+        false
+    }
 
     /// execute one exact installed instance update.
     fn execute_user_settings_update<'a>(
@@ -286,7 +292,7 @@ pub async fn save_user_read_metadata<T: UserSettingsSqlTransport>(
     {
         return Err(UserSettingsSqlError::IncoherentMetadataCarrier);
     }
-    save_user_settings(transport, row, next, None).await
+    save_user_settings(transport, row, next, None, false).await
 }
 
 /// persist normalized update metadata and an optional validated favorites replacement.
@@ -295,6 +301,17 @@ pub async fn save_user_update_settings<T: UserSettingsSqlTransport>(
     row: &mut UserSettingsSqlRow,
     metadata: &user_update::UserUpdateNormalizedMetadata,
     favorite_route_ids: Option<&[String]>,
+) -> Result<UserSettingsSaveOutcome, UserSettingsSqlError<T::Error>> {
+    save_user_update_with_ticket_intent(transport, row, metadata, favorite_route_ids, false).await
+}
+
+/// persist a validated user projection with explicit legacy ticket intent
+pub async fn save_user_update_with_ticket_intent<T: UserSettingsSqlTransport>(
+    transport: &mut T,
+    row: &mut UserSettingsSqlRow,
+    metadata: &user_update::UserUpdateNormalizedMetadata,
+    favorite_route_ids: Option<&[String]>,
+    legacy_ticket_write: bool,
 ) -> Result<UserSettingsSaveOutcome, UserSettingsSqlError<T::Error>> {
     let next = update_json_object_to_metadata::<T::Error>(metadata.raw())?;
     let normalized = normalize_app_metadata(&next, &[]).map_err(UserSettingsSqlError::Metadata)?;
@@ -305,7 +322,14 @@ pub async fn save_user_update_settings<T: UserSettingsSqlTransport>(
     {
         return Err(UserSettingsSqlError::IncoherentMetadataCarrier);
     }
-    save_user_settings(transport, row, next, favorite_route_ids).await
+    save_user_settings(
+        transport,
+        row,
+        next,
+        favorite_route_ids,
+        legacy_ticket_write,
+    )
+    .await
 }
 
 /// apply Sequelize structural dirtiness and exact field-order statements.
@@ -314,6 +338,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
     row: &mut UserSettingsSqlRow,
     next_metadata: AlertMetadataJsonObject,
     favorite_route_ids: Option<&[String]>,
+    legacy_ticket_write: bool,
 ) -> Result<UserSettingsSaveOutcome, UserSettingsSqlError<T::Error>> {
     let metadata_dirty = !json_object_equal(&row.app_metadata, &next_metadata);
     let favorites_dirty =
@@ -327,6 +352,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
     let timestamp = transport.sample_update_timestamp();
     let statement = match outcome {
         UserSettingsSaveOutcome::Metadata => UserSettingsUpdateStatement {
+            legacy_ticket_write,
             sql: USER_SETTINGS_UPDATE_METADATA_SQL,
             binds: vec![
                 UserSettingsSqlBind::AppMetadata(&next_metadata),
@@ -335,6 +361,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
             ],
         },
         UserSettingsSaveOutcome::Favorites => UserSettingsUpdateStatement {
+            legacy_ticket_write,
             sql: USER_SETTINGS_UPDATE_FAVORITES_SQL,
             binds: vec![
                 UserSettingsSqlBind::FavoriteRouteIds(
@@ -345,6 +372,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
             ],
         },
         UserSettingsSaveOutcome::MetadataAndFavorites => UserSettingsUpdateStatement {
+            legacy_ticket_write,
             sql: USER_SETTINGS_UPDATE_BOTH_SQL,
             binds: vec![
                 UserSettingsSqlBind::AppMetadata(&next_metadata),
@@ -557,6 +585,7 @@ fn read_app_metadata(
         alert_rules: rules.map(|rules| rules.iter().map(read_rule).collect()),
         alert_subscriptions: None,
         tickets: string_array(raw.get("tickets")),
+        email_imported_tickets: string_array(raw.get("emailImportedTickets")),
         subscribed_terminals: None,
         fcm_token: optional_token(raw.get("fcmToken")),
     }
@@ -571,6 +600,7 @@ fn update_app_metadata(
         alert_rules: rules.map(|rules| rules.iter().map(update_rule).collect()),
         alert_subscriptions: None,
         tickets: string_array(raw.get("tickets")),
+        email_imported_tickets: string_array(raw.get("emailImportedTickets")),
         subscribed_terminals: None,
         fcm_token: optional_token(raw.get("fcmToken")),
     }

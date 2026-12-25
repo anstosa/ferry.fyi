@@ -1,8 +1,10 @@
 import React, { type ReactElement, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { getSeoMetadata } from "shared/lib/seo";
 
 import { Page } from "~/components/Page";
 import { SeoHelmet } from "~/components/SeoHelmet";
+import { TicketEmailInstructions } from "~/components/TicketEmailInstructions";
 import ExternalLinkIcon from "~/static/images/icons/solid/external-link.svg";
 
 const WSF_RESERVATION_URL =
@@ -16,6 +18,7 @@ interface TicketsPublicContentProps {
   showEmptyState?: boolean;
   showPurchaseLinks?: boolean;
   tools?: ReactNode;
+  pdfUploadAvailable?: boolean;
 }
 
 // render unboxed wallet tools without personal ticket state
@@ -23,6 +26,7 @@ export const TicketsPublicContent = ({
   showEmptyState = false,
   showPurchaseLinks = true,
   tools,
+  pdfUploadAvailable = process.env.TICKET_PDF_UPLOAD_ENABLED === "1",
 }: TicketsPublicContentProps): ReactElement => (
   <>
     <section className="mt-4 space-y-5">
@@ -35,8 +39,11 @@ export const TicketsPublicContent = ({
         </h2>
         <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-gray-600 dark:text-gray-300">
           Keep Washington State Ferries tickets handy by scanning a barcode or
-          QR code, uploading a clear ticket image, or entering its code
-          manually.
+          QR code, uploading a clear ticket image
+          {/* advertise pdfs only on a release with a configured parser */}
+          {pdfUploadAvailable ? " or eligible PDF" : ""}, or entering its code
+          manually. One photo or screenshot can contain multiple ticket barcodes
+          or QR codes.
         </p>
       </div>
 
@@ -47,13 +54,18 @@ export const TicketsPublicContent = ({
             Scan a ticket code
           </li>
           <li className="rounded-xl bg-white p-3 dark:bg-white/5">
-            Upload a ticket image
+            {pdfUploadAvailable
+              ? "Upload an image or eligible PDF"
+              : "Upload a ticket image"}
           </li>
           <li className="rounded-xl bg-white p-3 dark:bg-white/5">
             Enter a code manually
           </li>
         </ul>
       )}
+
+      {/* expose only qualified automatic email setup */}
+      {showPurchaseLinks ? <TicketEmailInstructions /> : null}
 
       {/* preserve focused wallet entry */}
       {showPurchaseLinks ? (
@@ -104,10 +116,19 @@ export const TicketsPublicContent = ({
   </>
 );
 
-// render the complete universal ticket page
+// render the public ticket page for search and signed-out visitors
 export const TicketsPublicPage = (): ReactElement => (
   <Page publicTitle="Tickets">
     <SeoHelmet seo={getSeoMetadata("/tickets")} />
     <TicketsPublicContent showEmptyState />
+    {/* keep the wallet itself behind the exact allowlisted return target */}
+    <p className="mt-5 text-center">
+      <Link
+        className="font-extrabold text-green-dark underline dark:text-green-light"
+        to="/login?returnTo=tickets"
+      >
+        Sign in to save tickets
+      </Link>
+    </p>
   </Page>
 );

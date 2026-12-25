@@ -36,13 +36,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 
 // login page fixture
-const renderLogin = async (): Promise<HTMLElement> => {
+const renderLogin = async (path = "/login"): Promise<HTMLElement> => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root?.render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <Login />
       </MemoryRouter>
     );
@@ -132,5 +132,20 @@ describe("iOS login page", () => {
         },
       },
     });
+  });
+});
+
+// tickets entry must use the web provider flow without forcing an iOS connection
+it("returns normal provider login to Tickets from its fixed web entry", async () => {
+  renderContext.platform = "web";
+  const container = await renderLogin("/login?returnTo=tickets");
+  await act(async () => container.querySelector("button")?.click());
+  expect(appAuth.loginWithAppFlow).toHaveBeenCalledWith({
+    loginWithPopup: auth.loginWithPopup,
+    loginWithRedirect: auth.loginWithRedirect,
+    options: {
+      appState: { redirectPath: "/tickets" },
+      authorizationParams: { redirect_uri: "fyi.ferry://callback" },
+    },
   });
 });

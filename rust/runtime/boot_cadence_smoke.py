@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FROZEN_PACKAGE_SHA256 = (
-    "920f65116db4c9327a09bdf6b24c723ae34bdb5a85b73d641601d3294f1796f0"
+    "63726e9061154433a9a13b6a5066fe5ecfd9fa95b1d52c57dc5135b713d29a27"
 )
 RENDERER_APPEND = (
     " && NODE_ENV=production vite build --config server/vite.renderer.config.ts"

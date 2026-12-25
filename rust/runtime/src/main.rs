@@ -104,7 +104,13 @@ mod scheduler_work_queue;
 mod static_delivery;
 mod terminal_actor;
 mod terminal_dock_sql;
+mod ticket_email;
+mod ticket_email_forwardemail;
 mod ticket_http;
+mod ticket_pdf;
+mod ticket_pdf_codec;
+mod ticket_pdf_store;
+mod ticket_wallet;
 mod tide_forecast_sql;
 mod weather_forecast_job_fixture;
 mod weather_forecast_sql;
@@ -263,7 +269,7 @@ use ferry_application::{
 use futures_util::future::{Either, select};
 use http_body_util::{BodyExt, Full, LengthLimitError, Limited, combinators::UnsyncBoxBody};
 use hyper::{
-    Request, Response, StatusCode,
+    Method, Request, Response, StatusCode,
     body::{Body, Incoming},
     header::{HeaderName, HeaderValue},
     server::conn::http1,
@@ -459,6 +465,8 @@ struct State {
     feature_auth: Option<feature_auth::FeatureAuth>,
     accounts: Option<Arc<account_http::Database>>,
     ticket: Option<ticket_http::TicketHttp>,
+    ticket_email: Option<Arc<ticket_email::Runtime>>,
+    ticket_pdf_upload: Option<ticket_pdf::Upload>,
     foreground: Option<Arc<foreground_leaderboard_http::Database>>,
     development_alert: Option<development_alert_http::DevelopmentAlertHttp>,
     camera_crop: Option<camera_crop_http::Crop>,
@@ -603,6 +611,14 @@ impl State {
         if let Some(native) = &self.native {
             native.close().await;
         }
+        // drain durable mail only after scheduler and HTTP effects settle
+        if let Some(ticket_email) = &self.ticket_email {
+            ticket_email.close().await;
+        }
+        // release pdf import sessions after the authenticated http drain
+        if let Some(upload) = &self.ticket_pdf_upload {
+            upload.close().await;
+        }
         // drain optional-auth ticket tasks before retiring the shared database
         if let Some(ticket) = &self.ticket {
             ticket.close().await;
@@ -717,6 +733,251 @@ fn refusal(status: StatusCode, close: bool) -> Reply {
     result
 }
 
+/// serve one exact wallet command behind the current account authorization fence
+async fn dispatch_ticket_wallet(
+    request: &Request<()>,
+    incoming: Incoming,
+    secure: bool,
+    state: &State,
+) -> Reply {
+    let headers = request.headers();
+    let origin = if state.development_host {
+        CAMERA_DEVELOPMENT_ORIGIN
+    } else {
+        deployment_profile::BASE_ORIGIN
+    };
+    let host = if state.development_host {
+        CAMERA_DEVELOPMENT_HOST
+    } else {
+        deployment_profile::BASE_AUTHORITY
+    };
+    let origin_header = header_text(headers, "origin");
+    let trusted_origin = origin_header.is_none_or(|value| value == origin);
+    // the account mutation uses the same fixed browser proof target as other private routes
+    if !secure || header_text(headers, "host") != Some(host) || !trusted_origin {
+        return wallet_reply(StatusCode::FORBIDDEN, Some("untrusted_origin"), None);
+    }
+    // acknowledge only the known same-origin post preflight
+    if request.method() == Method::OPTIONS && origin_header == Some(origin) {
+        let mut response = wallet_reply(StatusCode::NO_CONTENT, None, origin_header);
+        response.headers_mut().insert(
+            "access-control-allow-methods",
+            HeaderValue::from_static("POST"),
+        );
+        response.headers_mut().insert(
+            "access-control-allow-headers",
+            HeaderValue::from_static("authorization,content-type,dpop"),
+        );
+        return response;
+    }
+    // reject unrelated methods and incompatible body shapes
+    if request.method() != Method::POST {
+        return wallet_reply(
+            StatusCode::METHOD_NOT_ALLOWED,
+            Some("method_not_allowed"),
+            origin_header,
+        );
+    }
+    let media = header_text(headers, "content-type")
+        .and_then(|value| value.split(';').next())
+        .map(str::trim);
+    // accept only small json commands on the authenticated route
+    if media != Some("application/json") || headers.contains_key("content-encoding") {
+        return wallet_reply(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Some("invalid_ticket_wallet_command"),
+            origin_header,
+        );
+    }
+    let (Some(auth), Some(database), Some(accounts)) =
+        (&state.feature_auth, &state.database, &state.accounts)
+    else {
+        return wallet_reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            Some("ticket_wallet_unavailable"),
+            origin_header,
+        );
+    };
+    let request_url = format!("{origin}{}", request.uri().path());
+    let input = AuthInput {
+        authorization: header_text(headers, "authorization"),
+        dpop_proof: header_text(headers, "dpop"),
+        query_access_token: None,
+        body_access_token: None,
+        form_encoded: false,
+        method: "POST",
+        request_url: &request_url,
+    };
+    let admin_route = request.uri().path() == ticket_email::RECONCILE_PATH;
+    let decision = if admin_route {
+        auth.authorize_admin_request(database, input).await
+    } else {
+        auth.authorize_ticket_wallet(database, input).await
+    };
+    let user = match decision {
+        Ok(AuthDecision::User(user)) => user,
+        Ok(_) => {
+            return wallet_reply(
+                StatusCode::UNAUTHORIZED,
+                Some("unauthorized"),
+                origin_header,
+            );
+        }
+        Err(AuthFailure::Validation(error) | AuthFailure::Revocation(error)) => {
+            use ferry_application::http::api_policy::{ApiClass, ResponseStage, api_error};
+            let error = api_error(
+                ApiClass::Authenticated,
+                ResponseStage::AfterApiWrapper,
+                error.hints(),
+            );
+            let mut response = wallet_reply(
+                StatusCode::from_u16(error.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                Some(error.code.wire()),
+                origin_header,
+            );
+            // preserve the same upstream proof challenge used by existing account routes
+            if let Some(challenge) = error
+                .www_authenticate
+                .and_then(|value| HeaderValue::from_str(value).ok())
+            {
+                response.headers_mut().insert("www-authenticate", challenge);
+                response.headers_mut().insert(
+                    "access-control-expose-headers",
+                    HeaderValue::from_static("WWW-Authenticate"),
+                );
+            }
+            return response;
+        }
+    };
+    // the exact delivery command retains the existing owner access boundary
+    if admin_route {
+        let Some(admin) = state.admin.as_ref() else {
+            return wallet_reply(StatusCode::NOT_FOUND, Some("api_not_found"), origin_header);
+        };
+        // check owner identity before parsing the operator input
+        if !admin.authorize_ticket_email(auth, &user).await {
+            return wallet_reply(StatusCode::FORBIDDEN, Some("forbidden"), origin_header);
+        }
+    }
+    let body = match collect_body(incoming).await {
+        Ok(body) => body,
+        Err(status) => {
+            return wallet_reply(status, Some("invalid_ticket_wallet_command"), origin_header);
+        }
+    };
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(&body) else {
+        return wallet_reply(
+            StatusCode::BAD_REQUEST,
+            Some("invalid_ticket_wallet_command"),
+            origin_header,
+        );
+    };
+    // owner-only reconciliation changes custody state but never sends on request
+    if admin_route {
+        let Some(runtime) = state.ticket_email.as_ref() else {
+            return wallet_reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some("ticket_email_unavailable"),
+                origin_header,
+            );
+        };
+        return match runtime.resolve_unknown(user.subject(), value).await {
+            Ok(true) => wallet_reply(StatusCode::NO_CONTENT, None, origin_header),
+            Ok(false) => wallet_reply(
+                StatusCode::CONFLICT,
+                Some("ticket_email_attempt_changed"),
+                origin_header,
+            ),
+            Err(status) => wallet_reply(
+                status,
+                Some("ticket_email_resolution_failed"),
+                origin_header,
+            ),
+        };
+    }
+    // reopening and development mailbox erasure require fresh verified ownership
+    if matches!(
+        request.uri().path(),
+        ticket_email::ENABLE_PATH | ticket_email::DEV_ERASE_PATH
+    ) {
+        let erasing = request.uri().path() == ticket_email::DEV_ERASE_PATH;
+        let Some(runtime) = state
+            .ticket_email
+            .as_ref()
+            .filter(|runtime| !erasing || runtime.development_worker())
+        else {
+            return wallet_reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some("ticket_email_unavailable"),
+                origin_header,
+            );
+        };
+        // no user supplied mailbox or identity is accepted
+        if !value.as_object().is_some_and(serde_json::Map::is_empty) {
+            return wallet_reply(
+                StatusCode::BAD_REQUEST,
+                Some(if erasing {
+                    "invalid_ticket_email_erase"
+                } else {
+                    "invalid_ticket_email_enable"
+                }),
+                origin_header,
+            );
+        }
+        // use only the mailbox erasure capability on the development route
+        let result = if erasing {
+            runtime.erase_development_verified(auth, &user).await
+        } else {
+            runtime.enable_verified(auth, &user).await
+        };
+        return match result {
+            Ok(true) => wallet_reply(StatusCode::NO_CONTENT, None, origin_header),
+            Ok(false) => wallet_reply(
+                StatusCode::FORBIDDEN,
+                Some("verified_email_required"),
+                origin_header,
+            ),
+            Err(()) => wallet_reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some("ticket_email_unavailable"),
+                origin_header,
+            ),
+        };
+    }
+    match accounts.mutate_ticket_wallet(&user, &value).await {
+        Ok(()) => wallet_reply(StatusCode::NO_CONTENT, None, origin_header),
+        Err(error) => wallet_reply(
+            StatusCode::from_u16(error.status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            Some(error.code()),
+            origin_header,
+        ),
+    }
+}
+
+/// serialize a private command result without a writable api response surface
+fn wallet_reply(status: StatusCode, error: Option<&'static str>, origin: Option<&str>) -> Reply {
+    let mut response = ticket_email::reply(status);
+    // no response body is emitted for an accepted command
+    if let Some(error) = error {
+        let body = serde_json::to_vec(&serde_json::json!({"body":{"error":error}}))
+            .expect("error serialization");
+        *response.body_mut() = buffered_body(Bytes::from(body));
+        response
+            .headers_mut()
+            .insert("content-type", HeaderValue::from_static("application/json"));
+    }
+    // never reflect an origin unless the caller already validated it
+    if let Some(origin) = origin.and_then(|value| HeaderValue::from_str(value).ok()) {
+        response
+            .headers_mut()
+            .insert("access-control-allow-origin", origin);
+        response
+            .headers_mut()
+            .insert("vary", HeaderValue::from_static("Origin"));
+    }
+    response
+}
+
 /// Bind the existing ingress to a validated Hyper request head and a real socket peer.
 async fn dispatch(
     request: &Request<()>,
@@ -745,6 +1006,41 @@ async fn dispatch(
         authority.and_then(|value| value.parse::<hyper::http::uri::Authority>().ok());
     let transport = deployment_profile::transport(state.deployed, peer, tls, request.headers());
     let secure = transport.effective_protocol() == "https";
+    // expose only a loopback-host development custody probe without opening public ingress
+    if target == "/__ticket-email-custody" {
+        let local = state.development_host
+            && peer.ip().is_loopback()
+            && parsed_authority
+                .as_ref()
+                .is_some_and(|value| value.host() == "127.0.0.1")
+            && !request.headers().contains_key("forwarded")
+            && !request.headers().contains_key("x-forwarded-for");
+        // forwarded public traffic cannot obtain native custody evidence
+        if !local || request.method() != Method::GET {
+            return Ok(Some(refusal(StatusCode::NOT_FOUND, true)));
+        }
+        let ready = state
+            .ticket_email
+            .as_ref()
+            .is_some_and(|runtime| runtime.custody_ready());
+        let mut response = refusal(
+            if ready {
+                StatusCode::OK
+            } else {
+                StatusCode::SERVICE_UNAVAILABLE
+            },
+            true,
+        );
+        *response.body_mut() = buffered_body(Bytes::from_static(if ready {
+            b"ready"
+        } else {
+            b"not ready"
+        }));
+        response
+            .headers_mut()
+            .insert("cache-control", HeaderValue::from_static("no-store"));
+        return Ok(Some(response));
+    }
     let head = IngressRequest {
         production: state.production_http,
         transport,
@@ -773,6 +1069,143 @@ async fn dispatch(
         &mut output,
     )
     .map_err(|_| InvalidOutput)?;
+    // select private mail ingress before the ordinary body collector
+    if matches!(target, ticket_email::PATH | ticket_email::ERASE_PATH)
+        && !matches!(
+            selected,
+            HttpIngressRootOutcome::Written | HttpIngressRootOutcome::ProbeAwait(_)
+        )
+    {
+        let expected_host = if state.development_host {
+            CAMERA_DEVELOPMENT_HOST
+        } else {
+            deployment_profile::BASE_AUTHORITY
+        };
+        // secure transport and the fixed host must agree before reading input
+        if !secure || authority != Some(expected_host) || request.method() != Method::POST {
+            return Ok(Some(ticket_email::reply(StatusCode::NOT_FOUND)));
+        }
+        let Some(runtime) = state
+            .ticket_email
+            .as_ref()
+            .filter(|_| state.accepting_effects.load(Ordering::Acquire))
+        else {
+            return Ok(Some(ticket_email::reply(StatusCode::SERVICE_UNAVAILABLE)));
+        };
+        let mut result = if target == ticket_email::PATH {
+            runtime.receive(request, incoming).await
+        } else {
+            let origin = if state.development_host {
+                CAMERA_DEVELOPMENT_ORIGIN
+            } else {
+                deployment_profile::BASE_ORIGIN
+            };
+            // only a same-origin browser can submit an erase capability
+            if header("origin").is_some_and(|supplied| supplied != origin) {
+                return Ok(Some(ticket_email::reply(StatusCode::FORBIDDEN)));
+            }
+            runtime.erase(request, incoming).await
+        };
+        result.headers_mut().extend(output.headers);
+        return Ok(Some(result));
+    }
+    // permanently deny cached extraction clients before collecting their bodies
+    if request
+        .uri()
+        .path()
+        .eq_ignore_ascii_case(ticket_pdf::LEGACY_PATH)
+    {
+        return Ok(Some(wallet_reply(
+            StatusCode::GONE,
+            Some("ticket_pdf_endpoint_retired"),
+            None,
+        )));
+    }
+    // admit authenticated pdf imports separately from account mutations and raw mail
+    if target == ticket_pdf::UPLOAD_PATH
+        && !matches!(
+            selected,
+            HttpIngressRootOutcome::Written | HttpIngressRootOutcome::ProbeAwait(_)
+        )
+    {
+        let (expected_host, origin) = if state.development_host {
+            (CAMERA_DEVELOPMENT_HOST, CAMERA_DEVELOPMENT_ORIGIN)
+        } else {
+            (
+                deployment_profile::BASE_AUTHORITY,
+                deployment_profile::BASE_ORIGIN,
+            )
+        };
+        // reject cross-origin browser submissions without consuming a parser slot
+        let mut result = if !secure
+            || authority != Some(expected_host)
+            || request
+                .headers()
+                .get_all("origin")
+                .iter()
+                .any(|value| value != origin)
+            || request
+                .headers()
+                .get_all("sec-fetch-site")
+                .iter()
+                .any(|value| value != "same-origin" && value != "none")
+        {
+            wallet_reply(StatusCode::FORBIDDEN, Some("untrusted_origin"), None)
+        } else if request.method() != Method::POST {
+            wallet_reply(
+                StatusCode::METHOD_NOT_ALLOWED,
+                Some("method_not_allowed"),
+                None,
+            )
+        } else if let Some(upload) = state
+            .ticket_pdf_upload
+            .as_ref()
+            .filter(|_| state.accepting_effects.load(Ordering::Acquire))
+        {
+            // imports require the same configured signed-account authority as wallet commands
+            if let (Some(auth), Some(database)) = (&state.feature_auth, &state.database) {
+                upload
+                    .parse(
+                        request,
+                        incoming,
+                        auth,
+                        database,
+                        origin,
+                        &state.accepting_effects,
+                    )
+                    .await
+            } else {
+                wallet_reply(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    Some("ticket_pdf_unavailable"),
+                    None,
+                )
+            }
+        } else {
+            wallet_reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some("ticket_pdf_unavailable"),
+                None,
+            )
+        };
+        result.headers_mut().extend(output.headers);
+        return Ok(Some(result));
+    }
+    // route the exact authenticated wallet command without our mail limits
+    if matches!(
+        target,
+        "/api/user/tickets"
+            | ticket_email::ENABLE_PATH
+            | ticket_email::DEV_ERASE_PATH
+            | ticket_email::RECONCILE_PATH
+    ) && !matches!(
+        selected,
+        HttpIngressRootOutcome::Written | HttpIngressRootOutcome::ProbeAwait(_)
+    ) {
+        let mut result = dispatch_ticket_wallet(request, incoming, secure, state).await;
+        result.headers_mut().extend(output.headers);
+        return Ok(Some(result));
+    }
     // settle health, readiness and complete head-only owners before reading a request body
     let body = if matches!(
         selected,
@@ -1575,6 +2008,19 @@ enum PrivateRoute {
     Admin,
 }
 
+#[cfg(test)]
+#[test]
+/// Development mail account lookup cannot enable shared tenant mutation routes.
+fn development_mail_keeps_identity_writes_disabled() {
+    assert!(PrivateRoute::DeleteUser.blocked_development_mail_effect(true));
+    assert!(PrivateRoute::IosMigrationLink.blocked_development_mail_effect(true));
+    assert!(PrivateRoute::IosMigrationVerification.blocked_development_mail_effect(true));
+    assert!(!PrivateRoute::User.blocked_development_mail_effect(true));
+    assert!(!PrivateRoute::UpdateUser.blocked_development_mail_effect(true));
+    assert!(!PrivateRoute::DeleteUser.blocked_development_mail_effect(false));
+    assert!(!PrivateRoute::IosMigrationLink.blocked_development_mail_effect(false));
+}
+
 /// Keep signed enrollment ledger operations separate from native bearer candidate routes.
 enum AutomaticRoute {
     List,
@@ -1915,6 +2361,15 @@ struct PrivateRouteContext<'a> {
 }
 
 impl PrivateRoute {
+    /// Development mail may look up verified accounts but may not mutate Auth0 identities.
+    fn blocked_development_mail_effect(&self, development_worker: bool) -> bool {
+        development_worker
+            && matches!(
+                self,
+                Self::DeleteUser | Self::IosMigrationLink | Self::IosMigrationVerification
+            )
+    }
+
     /// Execute signed authorization before opening the exact selected private data owner.
     async fn write(
         self,
@@ -1930,6 +2385,21 @@ impl PrivateRoute {
             source,
             freshness,
         } = context;
+        // refuse provider-changing operations before constructing any identity effect
+        if self.blocked_development_mail_effect(
+            state
+                .ticket_email
+                .as_ref()
+                .is_some_and(|runtime| runtime.development_worker()),
+        ) {
+            let mut response = wallet_reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some("development_identity_mutation_unavailable"),
+                None,
+            );
+            response.headers_mut().extend(output.headers);
+            return Ok(Some(response));
+        }
         let (Some(auth), Some(database)) = (&state.feature_auth, &state.database) else {
             return Ok(None);
         };
@@ -2055,6 +2525,10 @@ impl PrivateRoute {
                     }
                     Self::User => {
                         let accounts = state.accounts.as_ref().ok_or(InvalidOutput)?;
+                        // make verified first use opportunistic without replacing the durable sweep
+                        if let Some(ticket_email) = state.ticket_email.as_ref() {
+                            ticket_email.bootstrap(auth, user.subject()).await;
+                        }
                         execute_ordinary_current_user_read_terminal(
                             OrdinaryParsedDispatch::Admitted(request),
                             environment,
@@ -2432,6 +2906,70 @@ fn header_text<'a>(headers: &'a hyper::HeaderMap, name: &str) -> Option<&'a str>
     headers.get(name).and_then(|value| value.to_str().ok())
 }
 
+/// Match the private document aliases without allocating an unbounded decoded path.
+fn private_ticket_document(path: &str) -> bool {
+    ["/tickets", "/ticket-email-erase"]
+        .iter()
+        .any(|expected| ticket_document_matches(path, expected))
+}
+
+/// Match one document route, its percent-encoded and case aliases, and trailing slashes.
+fn ticket_document_matches(path: &str, expected: &str) -> bool {
+    let mut input = path.as_bytes().iter().copied();
+    // decode only the short ascii route and compare case-insensitively
+    for wanted in expected.bytes() {
+        let decoded = match input.next() {
+            Some(b'%') => {
+                let high = input.next().and_then(|byte| (byte as char).to_digit(16));
+                let low = input.next().and_then(|byte| (byte as char).to_digit(16));
+                match (high, low) {
+                    (Some(high), Some(low)) => (high * 16 + low) as u8,
+                    _ => return false,
+                }
+            }
+            Some(byte) => byte,
+            None => return false,
+        };
+        // unrelated or malformed routes retain their existing document policy
+        if decoded.to_ascii_lowercase() != wanted {
+            return false;
+        }
+    }
+    input.all(|byte| byte == b'/')
+}
+
+#[cfg(test)]
+#[test]
+/// Encoded private routes cannot shed framing or indexing protection.
+fn private_ticket_document_aliases() {
+    // cover browser-router aliases and unrelated paths without network effects
+    for path in [
+        "/tickets",
+        "/TICKETS/",
+        "/tick%65ts",
+        "/ticket-email-erase///",
+    ] {
+        assert!(private_ticket_document(path), "{path}");
+    }
+    // only erasure aliases leave search results
+    assert!(ticket_document_matches(
+        "/Ticket-Email-Erase/",
+        "/ticket-email-erase"
+    ));
+    assert!(!ticket_document_matches("/tickets", "/ticket-email-erase"));
+    // malformed and longer routes must not change global page policy
+    for path in [
+        "/",
+        "/login",
+        "/tickets-extra",
+        "/tickets/a",
+        "/tick%6ts",
+        "/%ffickets",
+    ] {
+        assert!(!private_ticket_document(path), "{path}");
+    }
+}
+
 /// Serve a bounded socket; forwarding is evaluated only by the selected deployment profile.
 async fn handle(
     request: Request<Incoming>,
@@ -2441,11 +2979,29 @@ async fn handle(
 ) -> Result<Reply, Infallible> {
     let (head, incoming) = request.into_parts();
     let request = Request::from_parts(head, ());
-    Ok(dispatch(&request, incoming, peer, tls, state)
+    let mut reply = dispatch(&request, incoming, peer, tls, state)
         .await
         .ok()
         .flatten()
-        .unwrap_or_else(|| refusal(StatusCode::SERVICE_UNAVAILABLE, false)))
+        .unwrap_or_else(|| refusal(StatusCode::SERVICE_UNAVAILABLE, false));
+    // deny embedding before scripts can observe a private page or erasure fragment
+    if private_ticket_document(request.uri().path()) {
+        reply
+            .headers_mut()
+            .insert("x-frame-options", HeaderValue::from_static("DENY"));
+        reply.headers_mut().append(
+            "content-security-policy",
+            HeaderValue::from_static("frame-ancestors 'none'"),
+        );
+        // the public tickets page stays indexable while erasure links stay out of search
+        if ticket_document_matches(request.uri().path(), "/ticket-email-erase") {
+            reply.headers_mut().insert(
+                "x-robots-tag",
+                HeaderValue::from_static("noindex, nofollow"),
+            );
+        }
+    }
+    Ok(reply)
 }
 
 /// Bound physical body collection only for a selected owner that needs it.
@@ -2854,6 +3410,41 @@ async fn run() -> io::Result<()> {
     if argument == "--verify-disposable-revenuecat-inbox" {
         return verify_disposable_revenuecat_inbox().await;
     }
+    // run only against the separately marked disposable ticket email schema
+    if matches!(
+        argument.as_str(),
+        "--verify-disposable-ticket-email"
+            | "--verify-disposable-ticket-email-process"
+            | "--verify-disposable-ticket-email-claim"
+            | "--verify-disposable-ticket-email-erase"
+            | "--verify-disposable-ticket-email-scheduler"
+    ) {
+        let dsn = env::var("FERRY_LOCAL_DATABASE_URL").map_err(|_| {
+            io::Error::other("missing disposable ticket email database configuration")
+        })?;
+        let database = postgres::ReadinessDatabase::local(&dsn, None, false)?;
+        let result = match argument.as_str() {
+            // fixture-only mail custody exercises the real scheduler without a web listener
+            "--verify-disposable-ticket-email-scheduler" => {
+                verify_disposable_ticket_email_scheduler(&database).await
+            }
+            "--verify-disposable-ticket-email-process" => {
+                ticket_email::process_disposable(&database).await
+            }
+            "--verify-disposable-ticket-email-claim" | "--verify-disposable-ticket-email-erase" => {
+                let (address, roots) = configure_provider_fixture(
+                    "FERRY_LOCAL_TICKET_EMAIL_AUTH0_ENDPOINT",
+                    "FERRY_LOCAL_TICKET_EMAIL_AUTH0_CA",
+                )?;
+                let auth = feature_auth::FeatureAuth::new(address, roots)
+                    .map_err(|_| io::Error::other("invalid disposable mail identity provider"))?;
+                ticket_email::claim_disposable(&database, &auth, argument.ends_with("-erase")).await
+            }
+            _ => ticket_email::verify_disposable(&database).await,
+        };
+        database.close().await;
+        return result;
+    }
     let scheduler_lane_requested = argument == "--serve-production-environment-scheduler";
     // only explicit deployment commands can read production credential boundaries
     let deployment = if argument == "--serve-production" || scheduler_lane_requested {
@@ -2930,6 +3521,18 @@ async fn run() -> io::Result<()> {
     let development_admin = development_opt_in("FERRY_LOCAL_ENABLE_ADMIN", development_host)?;
     let development_integrations =
         development_opt_in("FERRY_LOCAL_ENABLE_INTEGRATIONS", development_host)?;
+    let development_ticket_email = development_opt_in(
+        "FERRY_LOCAL_ENABLE_TICKET_EMAIL",
+        development_host && development_scheduler && deployment.is_none(),
+    )?;
+    // do not construct a development mail owner without a management client identity
+    if development_ticket_email
+        && !env::var("AUTH0_SERVER_ID").is_ok_and(|value| !value.trim().is_empty())
+    {
+        return Err(io::Error::other(
+            "development ticket email requires Auth0 management identity",
+        ));
+    }
     let ca = env::var_os("FERRY_LOCAL_PG_CA").map(std::path::PathBuf::from);
     let node_compatible = match env::var("FERRY_LOCAL_PG_NODE_TLS") {
         Ok(value) if value == "1" => true,
@@ -2966,7 +3569,7 @@ async fn run() -> io::Result<()> {
         }
     };
     // bind dev service owners to the same marked database as dev scheduling
-    if development_admin || development_integrations {
+    if development_admin || development_integrations || development_ticket_email {
         database
             .as_ref()
             .ok_or_else(|| io::Error::other("development services require PostgreSQL"))?
@@ -3135,11 +3738,12 @@ async fn run() -> io::Result<()> {
             "camera AI trial requires the live marked development scheduler and HTTPS owner",
         ));
     }
-    // authenticate dev admin and integrations through the real configured issuer
+    // authenticate development account owners through the real configured issuer
     let feature_auth = if deployment.is_some()
         || live_camera_development_auth
         || development_admin
         || development_integrations
+        || development_ticket_email
     {
         Some(
             feature_auth::FeatureAuth::production_from_environment()
@@ -3217,7 +3821,8 @@ async fn run() -> io::Result<()> {
             if deployment.is_none()
                 && revenuecat_fixture.is_none()
                 && !development_admin
-                && !development_integrations =>
+                && !development_integrations
+                && !development_ticket_email =>
         {
             None
         }
@@ -3226,6 +3831,7 @@ async fn run() -> io::Result<()> {
                 || revenuecat_fixture.is_some()
                 || development_admin
                 || development_integrations
+                || development_ticket_email
                 || matches!(value, Ok(ref flag) if flag == "1") =>
         {
             let (Some(database), Some(auth)) = (database.as_ref(), feature_auth.as_ref()) else {
@@ -3501,6 +4107,49 @@ async fn run() -> io::Result<()> {
     };
     let (assets, browser) =
         configure_browser(browser_origin, home, ranking_documents, deployment.as_ref()).await?;
+    // select exactly one mail authority before reading capability credentials
+    let profile = if deployed {
+        ticket_email::Profile::Production {
+            scheduler: scheduler_lane_requested,
+        }
+    } else if development_ticket_email {
+        ticket_email::Profile::Development
+    } else if tls.is_some()
+        && production_http
+        && env::var("FERRY_LOCAL_ENABLE_TICKET_EMAIL_FIXTURE").as_deref() == Ok("1")
+    {
+        ticket_email::Profile::Fixture
+    } else {
+        ticket_email::Profile::Disabled
+    };
+    let mail_parser = ticket_pdf::Parser::configure("TICKET_EMAIL_PDF_URL", deployed)?;
+    let ticket_pdf_upload = ticket_pdf::Upload::configure(
+        deployed,
+        profile == ticket_email::Profile::Fixture,
+        mail_parser.as_ref(),
+        database.as_ref(),
+    )?;
+    let ticket_email =
+        ticket_email::Runtime::configure(database.as_ref(), profile, mail_parser).await?;
+    // an enabled dev service must have durable ownership and an authenticated account route
+    if development_ticket_email
+        && (accounts.is_none()
+            || feature_auth.is_none()
+            || !ticket_email
+                .as_ref()
+                .is_some_and(|runtime| runtime.development_worker()))
+    {
+        return Err(io::Error::other(
+            "development ticket email requires durable scheduler custody",
+        ));
+    }
+    // mailbox deletion uses the same admitted identity and physical transaction as wallet deletion
+    if let Some(runtime) = ticket_email.as_ref()
+        && let (Some(accounts), Some(auth)) = (&accounts, &feature_auth)
+        && !accounts.install_ticket_email_deletion(Arc::clone(runtime), auth.clone())
+    {
+        return Err(io::Error::other("duplicate mail deletion owner"));
+    }
     let state = Arc::new(State {
         started: Instant::now(),
         deployed,
@@ -3515,6 +4164,8 @@ async fn run() -> io::Result<()> {
         feature_auth,
         accounts,
         ticket,
+        ticket_email,
+        ticket_pdf_upload,
         foreground,
         development_alert,
         camera_crop,
@@ -3562,6 +4213,17 @@ async fn run() -> io::Result<()> {
             .and_then(camera_line_read::CameraLineRead::detector_cache)
             .ok_or_else(|| io::Error::other("scheduler camera cache unavailable"))?;
         let classical_camera = camera_line_runtime::Runtime::production(line_cache, roots.clone())?;
+        let ticket_email_worker = state
+            .ticket_email
+            .as_ref()
+            .filter(|runtime| runtime.worker_enabled())
+            .map(|runtime| {
+                let auth = state.feature_auth.as_ref().ok_or_else(|| {
+                    io::Error::other("ticket email identity capability unavailable")
+                })?;
+                Ok::<_, io::Error>((Arc::clone(runtime), auth.clone()))
+            })
+            .transpose()?;
         let handle = live_scheduler::launch(
             database,
             roots,
@@ -3573,6 +4235,7 @@ async fn run() -> io::Result<()> {
             classical_camera,
             Arc::clone(state.push.as_ref().expect("production push policy")),
             Arc::clone(&state.bulletin_publication),
+            ticket_email_worker,
         )
         .map_err(|_| io::Error::other("covered production scheduler startup failed"))?;
         if !state
@@ -3617,6 +4280,13 @@ async fn run() -> io::Result<()> {
             .and_then(camera_line_read::CameraLineRead::detector_cache)
             .map(|cache| camera_line_runtime::Runtime::development(cache, roots.clone()))
             .transpose()?;
+        // attach mail only to the signed development owner constructed above
+        let mail = state
+            .ticket_email
+            .as_ref()
+            .zip(state.feature_auth.as_ref())
+            .filter(|(runtime, _)| runtime.development_worker())
+            .map(|(runtime, auth)| (Arc::clone(runtime), auth.clone()));
         let handle = live_scheduler::launch_development(
             database,
             roots,
@@ -3624,9 +4294,21 @@ async fn run() -> io::Result<()> {
             wsdot_key,
             classical_camera,
             Arc::clone(&state.bulletin_publication),
+            mail,
         )
         .await
         .map_err(|_| io::Error::other("development scheduler startup failed"))?;
+        // mail will reply with a temporary failure until this scheduler becomes active
+        if let Some(mail) = state
+            .ticket_email
+            .as_ref()
+            .filter(|runtime| runtime.development_worker())
+            && !mail.install_development_owner(handle.mail_admission())
+        {
+            return Err(io::Error::other(
+                "duplicate development mail admission owner",
+            ));
+        }
         // dev admin may request only operations allowed by the development scheduler
         if development_admin
             && let Some(admin) = &state.admin
@@ -4267,6 +4949,37 @@ async fn verify_disposable_live_scheduler() -> io::Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Exercise only fixture mail custody under the real advisory-lock scheduler.
+async fn verify_disposable_ticket_email_scheduler(
+    database: &postgres::ReadinessDatabase,
+) -> io::Result<()> {
+    database.verify_fixture().await?;
+    let (endpoint, roots) = configure_provider_fixture(
+        "FERRY_LOCAL_TICKET_EMAIL_AUTH0_ENDPOINT",
+        "FERRY_LOCAL_TICKET_EMAIL_AUTH0_CA",
+    )?;
+    let auth = feature_auth::FeatureAuth::new(endpoint, roots.clone())
+        .map_err(|_| io::Error::other("invalid disposable mail identity provider"))?;
+    let parser = ticket_pdf::Parser::configure("TICKET_EMAIL_PDF_URL", false)?;
+    let mail = ticket_email::Runtime::configure(
+        Some(database),
+        ticket_email::Profile::Fixture,
+        parser,
+    )
+    .await?
+    .ok_or_else(|| io::Error::other("disposable mail custody is disabled"))?;
+    let result = live_scheduler::verify_disposable_mail_owner(
+        database,
+        endpoint,
+        roots,
+        Arc::clone(&mail),
+        auth,
+    )
+    .await;
+    mail.close().await;
+    result.map_err(|error| io::Error::other(format!("disposable mail ownership: {error:?}")))
 }
 
 /// Verify physical lock ownership separately from web or scheduler admission.

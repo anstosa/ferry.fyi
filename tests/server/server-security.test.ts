@@ -2,6 +2,7 @@ import express from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { protectTicketDocuments } from "../../client/ticketDocumentSecurity";
 import {
   classifyHttpCache,
   DISCOVERY_CACHE_CONTROL,
@@ -12,6 +13,17 @@ import {
   createHttpSecurityMiddleware,
 } from "../../server/lib/httpSecurity";
 import { createApp } from "../../server/server";
+
+// keep header and routing tests independent of any database connection
+vi.mock("../../server/lib/db", async () => {
+  const { Sequelize } = await import("sequelize");
+  return {
+    db: new Sequelize("postgres://fixture:fixture@127.0.0.1:1/fixture", {
+      logging: false,
+    }),
+    dbInit: Promise.resolve(),
+  };
+});
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -38,6 +50,59 @@ describe("server security boundary", () => {
     ).not.toContain("frame-ancestors");
     expect(response.headers["permissions-policy"]).toContain("camera=(self)");
   });
+
+  // exercise both document-serving middleware boundaries with fixed synthetic paths
+  it.each([
+    ["Node", createHttpSecurityMiddleware({ environment: "development" })],
+    ["Vite", protectTicketDocuments],
+  ] as const)(
+    "%s development framing is denied only for ticket documents",
+    async (_owner, middleware) => {
+      const app = express();
+      app.use(middleware);
+      app.use((_request, response) =>
+        response.type("text/html").send("fixture")
+      );
+
+      // verify both private paths and variants that can reach the same client route
+      for (const pathname of [
+        "/tickets",
+        "/TICKETS/?source=legacy",
+        "/tick%65ts?source=legacy",
+        "/ticket-email-erase?source=direct",
+      ]) {
+        const response = await request(app).get(pathname).expect(200);
+        expect(response.headers["content-security-policy"]).toBe(
+          "frame-ancestors 'none'"
+        );
+        expect(response.headers["x-frame-options"]).toBe("DENY");
+        // only the erasure document leaves search; the public tickets page stays indexable
+        expect(response.headers["x-robots-tag"]).toBe(
+          pathname.startsWith("/ticket-email-erase")
+            ? "noindex, nofollow"
+            : undefined
+        );
+      }
+      const head = await request(app).head("/ticket-email-erase").expect(200);
+      expect(head.headers["x-frame-options"]).toBe("DENY");
+
+      // do not alter Auth0, public framing, similarly named assets or upload APIs
+      for (const pathname of [
+        "/",
+        "/login",
+        "/callback",
+        "/tickets/example.js",
+        "/ticket-email-erase-other",
+        "/api/tickets/import-pdf-v1",
+      ]) {
+        const response = await request(app).get(pathname).expect(200);
+        expect(response.headers["content-security-policy"]).toBeUndefined();
+        expect(response.headers["x-frame-options"]).toBeUndefined();
+      }
+      const post = await request(app).post("/tickets").expect(200);
+      expect(post.headers["x-frame-options"]).toBeUndefined();
+    }
+  );
 
   it("blocks production framing with enforced modern and legacy headers", async () => {
     const app = express();

@@ -28,7 +28,8 @@ locals {
   rust_camera_ai_configured = var.enable_rust_candidate_readiness && var.rust_camera_ai_model != null
   web_secret_keys = distinct(concat(
     var.app_secret_keys,
-    local.rust_camera_ai_configured ? ["OPENAI_CAMERA_API_KEY"] : []
+    local.rust_camera_ai_configured ? ["OPENAI_CAMERA_API_KEY"] : [],
+    local.ticket_email_web_secret_keys
   ))
 
   web_environment = concat([
@@ -59,7 +60,7 @@ locals {
     { name = "OPENAI_CAMERA_MODEL", value = var.rust_camera_ai_model },
     { name = "OPENAI_CAMERA_IMAGE_DETAIL", value = var.rust_camera_ai_image_detail },
     { name = "OPENAI_CAMERA_PREPROCESSOR_ENDPOINT", value = replace(local.detector_endpoint, "/detect", "/prepare") }
-    ] : []
+    ] : [], local.ticket_email_web_environment, local.ticket_pdf_upload_web_environment
   )
 
   app_secret_references = [
@@ -828,6 +829,35 @@ resource "aws_ecs_task_definition" "web" {
     precondition {
       condition     = var.rust_camera_ai_model == null || var.enable_rust_candidate_readiness
       error_message = "A qualified Rust camera model requires the native candidate task."
+    }
+    precondition {
+      condition = (
+        !(var.ticket_email_receive_enabled || var.ticket_email_process_enabled || var.ticket_email_send_enabled || var.ticket_email_forward_email_configured) ||
+        var.ticket_email_custody_enabled
+      )
+      error_message = "Ticket email receiving, processing, sending and provider reconciliation require qualified custody."
+    }
+    precondition {
+      condition = !var.ticket_email_custody_enabled || (
+        var.enable_rust_candidate_readiness && var.rust_scheduler_quarantine_acknowledged
+      )
+      error_message = "Ticket email custody requires native readiness and the acknowledged Rust scheduler."
+    }
+    precondition {
+      condition     = !var.ticket_email_process_enabled || local.ticket_email_configured
+      error_message = "Ticket email processing requires a qualified private PDF parser image."
+    }
+    precondition {
+      condition     = !var.ticket_pdf_upload_enabled || local.ticket_email_configured
+      error_message = "Ticket PDF uploads require a qualified private PDF parser image."
+    }
+    precondition {
+      condition     = !var.ticket_email_send_enabled || var.ticket_email_forward_email_configured
+      error_message = "Ticket email sending requires the Forward Email alias credential reference."
+    }
+    precondition {
+      condition     = alltrue([for key in var.app_secret_keys : !startswith(key, "TICKET_EMAIL_")])
+      error_message = "Ticket email settings and secret references must be managed by the dedicated ticket email controls."
     }
   }
 }

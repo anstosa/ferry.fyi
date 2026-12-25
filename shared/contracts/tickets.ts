@@ -59,3 +59,21 @@ export interface TicketLookupAdminSettings {
     userAgent: string;
   }[];
 }
+
+// authenticated wallet edit
+export interface TicketWalletCommand {
+  action: "add" | "remove";
+  code: string;
+  operationId: string;
+}
+
+// committed wallet import from one decoded pdf
+export interface TicketPdfResult {
+  // saved codes read from the pdf, in page order
+  tickets: string[];
+  // how many of those codes were new to the wallet
+  added: number;
+  pageCount: number;
+  // some codes could not be read or saved
+  partial: boolean;
+}

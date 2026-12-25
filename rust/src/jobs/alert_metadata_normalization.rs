@@ -128,6 +128,19 @@ pub fn normalize_app_metadata(
             ),
         ));
     }
+    // retain server-owned receipt provenance on settings reads
+    if let Some(AlertRuleJsonValue::Array(tickets)) = input.get("emailImportedTickets") {
+        metadata.push((
+            "emailImportedTickets".to_owned(),
+            AlertRuleJsonValue::Array(
+                tickets
+                    .iter()
+                    .filter(|ticket| matches!(ticket, AlertRuleJsonValue::String(_)))
+                    .cloned()
+                    .collect(),
+            ),
+        ));
+    }
     // preserve only the installed string-or-null token contract
     match input.get("fcmToken") {
         Some(AlertRuleJsonValue::String(token)) => metadata.push((

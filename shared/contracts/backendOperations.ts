@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
+  "91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-fd936cb33e037186ef56b0f8279322fa928f480ea477ff94d8460e726e8e51cb";
+  "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -237,7 +237,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /healthz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:24a1f34536da022ba02acec330bd9067c279dbe75936e5d1b5ef61c6b1585a38",
     methods: ["GET", "HEAD"],
-    order: 100.0179,
+    order: 100.018,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
     path: "/healthz",
@@ -262,7 +262,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /readyz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:558e9bc3e489ab3f5c6a159149e0e391140de5ede9589a17b546d8601c4fb132",
     methods: ["GET", "HEAD"],
-    order: 100.018,
+    order: 100.0181,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
     path: "/readyz",
@@ -287,7 +287,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:148242182ee223d22f959ef882dbba06a506dd2d5584b4b7ad5198c5fa1a1f4e",
     methods: ["GET", "HEAD"],
-    order: 140.0157,
+    order: 140.0158,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
     path: "/",
@@ -319,7 +319,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /legacy-ad-report-redirect.js; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:98bca35b5ad7e07a76c491b03f61e9bba046a8e6ec1a517ed7af1d7a48efa296",
     methods: ["GET", "HEAD"],
-    order: 140.0158,
+    order: 140.0159,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
     path: "/legacy-ad-report-redirect.js",
@@ -351,7 +351,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ee251175c052bbbe7cecd26b7add0e6ad5bbbfb32be0a14078b60fc9affd0c0f",
     methods: ["GET", "HEAD"],
-    order: 150.0159,
+    order: 150.016,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
     path: "/ad-reports",
@@ -383,7 +383,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.css; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:bc4942c3ada9aef772686954ca05ae8f8fa4c5649bd2b23517902cfae744af92",
     methods: ["GET", "HEAD"],
-    order: 150.016,
+    order: 150.0161,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
     path: "/ad-reports/report.css",
@@ -415,7 +415,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.js; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:fc3448a0a88dce993dbb1ca071f504a4451336cdea8fc2f624ba7ec34fb9b04a",
     methods: ["GET", "HEAD"],
-    order: 150.0161,
+    order: 150.0162,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
     path: "/ad-reports/report.js",
@@ -449,7 +449,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-data; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:27071efa5e7a8231f6a464770d3c66fc9fa6f9ef73f1ab28622927ed85ee41b2",
     methods: ["POST"],
-    order: 150.0162,
+    order: 150.0163,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
     path: "/ad-reports/report-data",
@@ -483,7 +483,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-export; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:d2174bb4a071ed2f9d3d4397be50c063d4684514d3fb73197655a0ac0aad2f55",
     methods: ["POST"],
-    order: 150.0163,
+    order: 150.0164,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
     path: "/ad-reports/report-export",
@@ -522,7 +522,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/production; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e3469c26fc40046f46023a714542eeb2e4fa5547b1b7c936a8d9d075944e616d",
     methods: ["POST"],
-    order: 200.0155,
+    order: 200.0156,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
     path: "/api/supporter/revenuecat/webhook/production",
@@ -563,7 +563,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/sandbox; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e0999c7ff1489941adc6d6a4051734fe5f24a7fa76d3c5dd756848e9d2dd9cbe",
     methods: ["POST"],
-    order: 200.0156,
+    order: 200.0157,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
     path: "/api/supporter/revenuecat/webhook/sandbox",
@@ -5322,6 +5322,43 @@ export const backendHttpOperations = [
   },
   {
     auth: "bearer",
+    body: "common application/json parser before registered handler validation",
+    effectEvidence: ["server/controllers/api/user.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685",
+    ],
+    id: "http.api-user.post.api-user-tickets",
+    implicitHead: false,
+    inputType:
+      "POST /api/user/tickets; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685",
+    methods: ["POST"],
+    order: 840.0149,
+    outputType:
+      "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:179",
+    path: "/api/user/tickets",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "paid-provider-origin",
+      "route-class-rate-limit",
+      "common-json-default-limit",
+      "bearer-auth",
+    ],
+    source: "server/controllers/api/user.ts:<module>@179",
+    status: "inventoried-current-node-behavior",
+    surface: "api-user",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer",
     body: "no request body; registered handler owns path/query parsing",
     effectEvidence: [
       "server/controllers/api/supporter.ts",
@@ -5718,7 +5755,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:b226e507aedc732f13301648fb7afdbfedf7c521c2f13f53079a1e70da6873e9",
     methods: ["GET", "HEAD"],
-    order: 1200.0178,
+    order: 1200.0179,
     outputType:
       "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
     path: "/index.html",
@@ -5750,7 +5787,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /robots.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0166,
+    order: 1210.0167,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/robots.txt",
@@ -5785,7 +5822,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /sitemap.xml; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0167,
+    order: 1210.0168,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/sitemap.xml",
@@ -5820,7 +5857,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /llms.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0168,
+    order: 1210.0169,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/llms.txt",
@@ -5855,7 +5892,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /openapi.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0169,
+    order: 1210.017,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/openapi.json",
@@ -5890,7 +5927,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/security.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.017,
+    order: 1210.0171,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/security.txt",
@@ -5925,7 +5962,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/assetlinks.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0171,
+    order: 1210.0172,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/assetlinks.json",
@@ -5984,9 +6021,9 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a",
     methods: ["GET", "HEAD"],
-    order: 1400.0164,
+    order: 1400.0165,
     outputType:
-      "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:240",
+      "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
     path: "/index.html",
     policy: [
       "telemetry",
@@ -6000,7 +6037,7 @@ export const backendHttpOperations = [
       "ssr-browser-catch-all",
       "shadowed-by-static-index-redirect",
     ],
-    source: "server/controllers/static/browser.ts:createBrowserRouter@240",
+    source: "server/controllers/static/browser.ts:createBrowserRouter@241",
     status: "inventoried-current-node-behavior",
     surface: "browser",
     effectScope:
@@ -6020,9 +6057,9 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /{*path}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c",
     methods: ["GET", "HEAD"],
-    order: 1400.0165,
+    order: 1400.0166,
     outputType:
-      "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:250",
+      "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
     path: "/{*path}",
     policy: [
       "telemetry",
@@ -6035,7 +6072,7 @@ export const backendHttpOperations = [
       "browser-rate-limit",
       "ssr-browser-catch-all",
     ],
-    source: "server/controllers/static/browser.ts:createBrowserRouter@250",
+    source: "server/controllers/static/browser.ts:createBrowserRouter@251",
     status: "inventoried-current-node-behavior",
     surface: "browser",
     effectScope:
@@ -7393,20 +7430,20 @@ export const backendOperationsDiscovery = {
   effectPolicyReceipt: {
     effectCount: 43,
     exclusionCount: 2,
-    sha256: "89121e94d3367be0144f50884deb4db45e510c59097e12e3cadcfaf2e150a396",
+    sha256: "cbc4fe7aec5e78eb9e56b9b16f31540506917a55389b2884e1c6618894b2d58a",
     source:
       "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
   },
   operationCoverageReceipt: {
-    count: 204,
-    sha256: "a9497a7310629d3d91deb451d029cc6fc0224ab5d0bfdf22517d34079e57bd16",
+    count: 205,
+    sha256: "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
     source: "docs/backend-inventory/operation-coverage.json",
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "7bfd58ec4c8a259e6999112202b37ac9ff36a9ad6c66c6fc69474374fbedf771",
-    operationCount: 204,
-    referenceCount: 234,
+      "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+    operationCount: 205,
+    referenceCount: 236,
     status: "source-reviewed-not-execution",
   },
   publicApiAuthority: {
@@ -7822,7 +7859,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/user.ts",
         sha256:
-          "33714ad82ba3e17a9a6d61459a1c825370ef33c0ab7d2cfc66dbce07d45b35c9",
+          "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
       },
       {
         path: "server/controllers/api/vessels.ts",
@@ -7842,7 +7879,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/static/browser.ts",
         sha256:
-          "7685dc7cc2ef6b9b30a23197a84bac4acdd57112d1f9e7cacae0c635f54cfe07",
+          "573f9a4acaacdbeb1deb85d28fa48d13bcbdc3e48618897a027634dcd87c9965",
       },
       {
         path: "server/controllers/static/index.ts",
@@ -7932,7 +7969,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/alertMetadata.ts",
         sha256:
-          "c8279a68867946c9fce46a0d09cf30c896730d352fb24a9e221277f550328980",
+          "80908b03d60c0af6d07d6f2c3dd61c1d091d27a16ac2a20221791c9e53ead8c7",
       },
       {
         path: "server/lib/api.ts",
@@ -8117,7 +8154,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/httpSecurity.ts",
         sha256:
-          "3d64360cfd44ff8520ce8aae07d54a72627514576565c3255646dbb22a69f01a",
+          "b0faebe8b9ba721878e02424f30c3f97e6874c191ee8556d495b5a24279686e0",
       },
       {
         path: "server/lib/httpTelemetry.ts",
@@ -8320,6 +8357,11 @@ export const backendOperationsDiscovery = {
           "bf319f25b69c4854a5b54c7cbb12aaf9be381dcd8e42ba12f1e949f06cca3f94",
       },
       {
+        path: "server/lib/ticketWallet.ts",
+        sha256:
+          "e23919afbf49c90d696a5bd84fe06f6ea87f03eae2a9c89983de059d37c239ab",
+      },
+      {
         path: "server/lib/tides/backfill.ts",
         sha256:
           "e57fa15c120bb68560cf52c01d7ee9e0f7b33c3fa2fe3033473b6ca25e87013f",
@@ -8472,7 +8514,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/wsf/userTicketCache.ts",
         sha256:
-          "071c48547ca4be669c8c52d0d047ee2ed9629ea39f7761ccd7f4e16d77c38bdd",
+          "44cebeedcdd72c4e8198d90fcb5e32f0d5e4d453f827a8607ecf75368f37608e",
       },
       {
         path: "server/main.ts",
@@ -8718,6 +8760,16 @@ export const backendOperationsDiscovery = {
         path: "server/models/TicketLookupControl.ts",
         sha256:
           "36ad11db427b0c38c03e4b99c69bd774090152b2acce0bf74f488b1f5f07f4ff",
+      },
+      {
+        path: "server/models/TicketPdfDocument.ts",
+        sha256:
+          "7f6e37edd5b295e0dbd4a7259f0cb1ab73ca94f1938aebf585b7d9219f8e5962",
+      },
+      {
+        path: "server/models/TicketPdfPage.ts",
+        sha256:
+          "14f4b66ba47f4f18c8dd68e99dc9cecf509c0acf90bc98f048b8254f06ffab14",
       },
       {
         path: "server/models/TideForecast.ts",
@@ -8997,7 +9049,7 @@ export const backendOperationsDiscovery = {
       {
         path: "shared/lib/ssrRoutes.ts",
         sha256:
-          "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+          "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8",
       },
     ],
     expressRegistrations: [
@@ -11374,33 +11426,46 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 132,
+        line: 148,
         method: "GET",
         paths: ["/"],
         receiver: "userRouter",
         receiverKind: "router",
         source: "server/controllers/api/user.ts",
         handlerExpressionsSha256:
-          "2ee4e8a48b7647069ab6aa596864ceaca1604e915d0dac11a8f6b9792a7d6fad",
+          "36b86ec98a075e0fe3ffc3de0caedb700df71040a077f35d20f2899bc5dbbb64",
       },
       {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 141,
+        line: 179,
+        method: "POST",
+        paths: ["/tickets"],
+        receiver: "userRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/user.ts",
+        handlerExpressionsSha256:
+          "48da3974ce45dbb6d7bb94eb7314e44686b602a6f9cb7c5887daca9619d91457",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 215,
         method: "POST",
         paths: ["/"],
         receiver: "userRouter",
         receiverKind: "router",
         source: "server/controllers/api/user.ts",
         handlerExpressionsSha256:
-          "4012d8d340cf172bf7711958ba66efb626841645708df7382f5588e725c5fa93",
+          "ca0a85a4f55c8b8a3805d96a736be059009649d253c41d100fe79985d9597ac2",
       },
       {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 166,
+        line: 273,
         method: "DELETE",
         paths: ["/"],
         receiver: "userRouter",
@@ -11595,7 +11660,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createBrowserRouter",
-        line: 240,
+        line: 241,
         method: "GET",
         paths: ["/index.html"],
         receiver: "browserRouter",
@@ -11608,7 +11673,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createBrowserRouter",
-        line: 250,
+        line: 251,
         method: "GET",
         paths: ["{*path}"],
         receiver: "browserRouter",
@@ -12094,9 +12159,9 @@ export const backendOperationsDiscovery = {
     schedulerSource: "server/server.ts",
   },
   ssrAuthority: {
-    count: 41,
+    count: 42,
     source: "shared/lib/ssrRoutes.ts:PUBLIC_SSR_ROUTE_MANIFEST",
     sourceSha256:
-      "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+      "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8",
   },
 } as const;

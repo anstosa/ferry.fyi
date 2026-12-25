@@ -3115,7 +3115,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "2decf25a5ab730ea924891e3629256c43066ceab8be061871ca674032424920a"
+          "4292272f40a05841e2c566e0b192622500b03ec13a3cc78744f11b189f3c8adc"
         ]
       ],
       "canonicalDeclarations": [
@@ -3125,7 +3125,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "2decf25a5ab730ea924891e3629256c43066ceab8be061871ca674032424920a"
+          "4292272f40a05841e2c566e0b192622500b03ec13a3cc78744f11b189f3c8adc"
         ]
       ],
       "constructFlags": [],
@@ -3190,7 +3190,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "750f5fd80a520d685e3d5473a8e0df672dfae3c939eb6e7935f19a449d201619"
+          "86c743d1118cdb095a76c5e622c467e25c2bbf955128d543453626f83342de1f"
         ]
       ],
       "canonicalDeclarations": [
@@ -3200,7 +3200,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "750f5fd80a520d685e3d5473a8e0df672dfae3c939eb6e7935f19a449d201619"
+          "86c743d1118cdb095a76c5e622c467e25c2bbf955128d543453626f83342de1f"
         ]
       ],
       "constructFlags": [],
@@ -3259,7 +3259,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7312,
+          7349,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3269,7 +3269,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7312,
+          7349,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3422,7 +3422,7 @@
           "backendHttpOperations",
           225,
           14,
-          "5bd1c0691f171bf191ae76af21eddda37b449544384e06944b69924362f72727"
+          "5bb1e60aef6f00cd42317826fdd2424c9a3abfdd0e08f5d01ccce730107e6d25"
         ]
       ],
       "canonicalDeclarations": [
@@ -3432,7 +3432,7 @@
           "backendHttpOperations",
           225,
           14,
-          "5bd1c0691f171bf191ae76af21eddda37b449544384e06944b69924362f72727"
+          "5bb1e60aef6f00cd42317826fdd2424c9a3abfdd0e08f5d01ccce730107e6d25"
         ]
       ],
       "constructFlags": [
@@ -3670,7 +3670,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6149,
+          6186,
           14,
           "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
         ]
@@ -3680,7 +3680,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6149,
+          6186,
           14,
           "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
         ]
@@ -3931,7 +3931,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6626,
+          6663,
           14,
           "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
         ]
@@ -3941,7 +3941,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6626,
+          6663,
           14,
           "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
         ]
@@ -4038,9 +4038,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7392,
+          7429,
           14,
-          "da5ba68804af8b1cc7c7567ea8e2a3bc078756332b98a7ec79ceda07b28247bf"
+          "415b1f2a31cb56e26a30ac6fa8178f3f0d1318b890e4911988a93b6b31671155"
         ]
       ],
       "canonicalDeclarations": [
@@ -4048,9 +4048,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7392,
+          7429,
           14,
-          "da5ba68804af8b1cc7c7567ea8e2a3bc078756332b98a7ec79ceda07b28247bf"
+          "415b1f2a31cb56e26a30ac6fa8178f3f0d1318b890e4911988a93b6b31671155"
         ]
       ],
       "constructFlags": [
@@ -4111,7 +4111,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7370,
+          7407,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4121,7 +4121,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7370,
+          7407,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4472,7 +4472,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -4480,7 +4480,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -4488,7 +4488,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -4496,7 +4496,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -4504,7 +4504,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -4512,7 +4512,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -4522,7 +4522,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -4536,7 +4536,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -4544,7 +4544,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -4585,7 +4585,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6071,
+          6108,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4595,7 +4595,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6071,
+          6108,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4730,7 +4730,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7328,
+          7365,
           14,
           "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
         ]
@@ -4740,7 +4740,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7328,
+          7365,
           14,
           "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
         ]
@@ -23465,7 +23465,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -24327,7 +24327,7 @@
           "shared/contracts/ssr.ts",
           "TypeAliasDeclaration",
           "PublicSsrFarePayload",
-          345,
+          346,
           1,
           "dd706b6a35a135128a806a134164a8aec5431f98963735d1357558ae1ffab857"
         ]
@@ -24337,7 +24337,7 @@
           "shared/contracts/ssr.ts",
           "TypeAliasDeclaration",
           "PublicSsrFarePayload",
-          345,
+          346,
           1,
           "dd706b6a35a135128a806a134164a8aec5431f98963735d1357558ae1ffab857"
         ]
@@ -25265,7 +25265,7 @@
           "shared/contracts/ssr.ts",
           "InterfaceDeclaration",
           "PublicSsrMetadata",
-          324,
+          325,
           1,
           "f9a7d301f4b82cb281bcf6672e3cf8d20c55cc29d8b347924183c343aaba1af6"
         ]
@@ -25275,7 +25275,7 @@
           "shared/contracts/ssr.ts",
           "InterfaceDeclaration",
           "PublicSsrMetadata",
-          324,
+          325,
           1,
           "f9a7d301f4b82cb281bcf6672e3cf8d20c55cc29d8b347924183c343aaba1af6"
         ]
@@ -26130,7 +26130,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ]
@@ -26169,7 +26169,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -26177,7 +26177,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -26185,7 +26185,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -26193,7 +26193,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -26201,7 +26201,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -26211,7 +26211,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -26225,7 +26225,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -26233,7 +26233,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -26286,7 +26286,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ]
       ],
       "constructFlags": [],
@@ -26354,7 +26354,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ]
@@ -26623,7 +26623,7 @@
           "PublicSsrRouteSourceMap",
           267,
           1,
-          "6b8e85e07c0487804377d78e4645e8144f7ee2e77a7ae7e40482c8afc2d5e594"
+          "c01238bcebdecd179273575817df56496013595b4ae7959af3c0814b94a97414"
         ]
       ],
       "canonicalDeclarations": [
@@ -26633,7 +26633,7 @@
           "PublicSsrRouteSourceMap",
           267,
           1,
-          "6b8e85e07c0487804377d78e4645e8144f7ee2e77a7ae7e40482c8afc2d5e594"
+          "c01238bcebdecd179273575817df56496013595b4ae7959af3c0814b94a97414"
         ]
       ],
       "constructFlags": [
@@ -26694,7 +26694,7 @@
           "shared/contracts/ssr.ts",
           "TypeAliasDeclaration",
           "PublicSsrSnapshot",
-          330,
+          331,
           1,
           "83745339251a871e1bae9ea613bbaa49af14c5e83158f77e8818186128ad854b"
         ]
@@ -26704,7 +26704,7 @@
           "shared/contracts/ssr.ts",
           "TypeAliasDeclaration",
           "PublicSsrSnapshot",
-          330,
+          331,
           1,
           "83745339251a871e1bae9ea613bbaa49af14c5e83158f77e8818186128ad854b"
         ]
@@ -27153,7 +27153,7 @@
           "shared/contracts/ssr.ts",
           "InterfaceDeclaration",
           "PublicSsrMetadata",
-          324,
+          325,
           1,
           "f9a7d301f4b82cb281bcf6672e3cf8d20c55cc29d8b347924183c343aaba1af6"
         ],
@@ -27235,7 +27235,7 @@
           "PublicSsrRouteSourceMap",
           267,
           1,
-          "6b8e85e07c0487804377d78e4645e8144f7ee2e77a7ae7e40482c8afc2d5e594"
+          "c01238bcebdecd179273575817df56496013595b4ae7959af3c0814b94a97414"
         ],
         [
           "shared/contracts/ssr.ts",
@@ -27291,13 +27291,13 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -27305,7 +27305,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -27441,7 +27441,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ]
@@ -28059,7 +28059,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -28710,7 +28710,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -30429,7 +30429,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ]
@@ -30439,7 +30439,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ]
@@ -30498,7 +30498,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ]
@@ -30508,7 +30508,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ]
@@ -30567,7 +30567,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ]
@@ -30577,7 +30577,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ]
@@ -30636,7 +30636,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ]
@@ -30646,7 +30646,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ]
@@ -30705,7 +30705,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ]
@@ -30715,7 +30715,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ]
@@ -30774,7 +30774,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ]
@@ -30784,7 +30784,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ]
@@ -30822,7 +30822,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -30830,7 +30830,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -30838,7 +30838,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -30846,7 +30846,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -30854,7 +30854,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -30864,7 +30864,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -30878,7 +30878,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -30886,7 +30886,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -30929,7 +30929,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ]
       ],
       "canonicalDeclarations": [
@@ -30939,7 +30939,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ]
       ],
       "constructFlags": [],
@@ -31065,7 +31065,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ]
@@ -31075,7 +31075,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ]
@@ -31139,7 +31139,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ]
@@ -31149,7 +31149,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ]
@@ -31210,7 +31210,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -31220,7 +31220,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -33901,8 +33901,8 @@
         "browserClient": [
           "client/lib/nearbyTickets.ts#ReservationAccount",
           "client/views/Tickets/BarcodeOverlay.tsx#ReservationAccount",
-          "client/views/Tickets/deletion.ts#ReservationAccount",
           "client/views/Tickets/index.tsx#ReservationAccount",
+          "client/views/Tickets/navigation.ts#ReservationAccount",
           "client/views/Tickets/storage.ts#ReservationAccount",
           "client/views/Tickets/Ticket.tsx#ReservationAccount"
         ],
@@ -34126,6 +34126,7 @@
       "usageEvidence": {
         "browserClient": [
           "client/views/Tickets/BarcodeOverlay.tsx#TicketCodeFormat",
+          "client/views/Tickets/imageScan.ts#TicketCodeFormat",
           "client/views/Tickets/index.tsx#TicketCodeFormat"
         ],
         "nodeRenderer": [],
@@ -34324,6 +34325,88 @@
         [
           "shared/contracts/tickets.ts",
           "InterfaceDeclaration",
+          "TicketPdfResult",
+          71,
+          1,
+          "f53e2ead0d909c410509a5f1a5da9ef81e6a8784fdbd02d96832b65e7e1e93fd"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/tickets.ts",
+          "InterfaceDeclaration",
+          "TicketPdfResult",
+          71,
+          1,
+          "f53e2ead0d909c410509a5f1a5da9ef81e6a8784fdbd02d96832b65e7e1e93fd"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "TicketPdfResult",
+      "exportPath": [
+        "TicketPdfResult"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/tickets.ts#TicketPdfResult",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/tickets.ts#TicketPdfResult"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Compiler-discovered ordinary data/type declaration is owned by P4 Rust generation.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/api.ts#TicketPdfResult",
+          "client/views/Tickets/index.tsx#TicketPdfResult"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/tickets.ts",
+          "InterfaceDeclaration",
           "TicketStorage",
           16,
           1,
@@ -34396,7 +34479,8 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/client/ticket-placeholder.test.tsx#TicketStorage",
-          "tests/client/ticket-removal-transaction.test.ts#TicketStorage"
+          "tests/client/ticket-removal-transaction.test.ts#TicketStorage",
+          "tests/client/ticket-viewer-order.test.ts#TicketStorage"
         ]
       },
       "signatureCounts": {
@@ -34408,8 +34492,8 @@
         "browserClient": [
           "client/lib/nearbyTickets.ts#TicketStorage",
           "client/views/Tickets/BarcodeOverlay.tsx#TicketStorage",
-          "client/views/Tickets/deletion.ts#TicketStorage",
           "client/views/Tickets/index.tsx#TicketStorage",
+          "client/views/Tickets/navigation.ts#TicketStorage",
           "client/views/Tickets/storage.ts#TicketStorage",
           "client/views/Tickets/Ticket.tsx#TicketStorage"
         ],
@@ -34417,8 +34501,83 @@
         "server": [],
         "tests": [
           "tests/client/ticket-placeholder.test.tsx#TicketStorage",
-          "tests/client/ticket-removal-transaction.test.ts#TicketStorage"
+          "tests/client/ticket-removal-transaction.test.ts#TicketStorage",
+          "tests/client/ticket-viewer-order.test.ts#TicketStorage"
         ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/tickets.ts",
+          "InterfaceDeclaration",
+          "TicketWalletCommand",
+          64,
+          1,
+          "2c224878f7769391e460cd85a80b49c3051b7cdea9e1dfa332285718a5f54012"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/tickets.ts",
+          "InterfaceDeclaration",
+          "TicketWalletCommand",
+          64,
+          1,
+          "2c224878f7769391e460cd85a80b49c3051b7cdea9e1dfa332285718a5f54012"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "TicketWalletCommand",
+      "exportPath": [
+        "TicketWalletCommand"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/tickets.ts#TicketWalletCommand",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/tickets.ts#TicketWalletCommand"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Compiler-discovered ordinary data/type declaration is owned by P4 Rust generation.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/api.ts#TicketWalletCommand",
+          "client/views/Tickets/index.tsx#TicketWalletCommand"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/ticketWallet.ts#TicketWalletCommand"
+        ],
+        "tests": []
       }
     },
     {
@@ -34427,7 +34586,7 @@
           "shared/contracts/user.ts",
           "VariableDeclaration",
           "ACCOUNT_DELETION_CONFIRMATION",
-          51,
+          53,
           14,
           "c6a04f706428abc4b695e536f7935f9e6482845fdfd374790ef774bff399e973"
         ]
@@ -34437,7 +34596,7 @@
           "shared/contracts/user.ts",
           "VariableDeclaration",
           "ACCOUNT_DELETION_CONFIRMATION",
-          51,
+          53,
           14,
           "c6a04f706428abc4b695e536f7935f9e6482845fdfd374790ef774bff399e973"
         ]
@@ -34500,7 +34659,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "AccountDeletionPayload",
-          53,
+          55,
           1,
           "f10abacccb5b8c7642f0863a0471d755650610bb40ccfe466efb988404b98521"
         ]
@@ -34510,7 +34669,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "AccountDeletionPayload",
-          53,
+          55,
           1,
           "f10abacccb5b8c7642f0863a0471d755650610bb40ccfe466efb988404b98521"
         ]
@@ -34573,7 +34732,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "AccountDeletionResult",
-          58,
+          60,
           1,
           "4237fd42c963bce3f4e82ea1c24ec9b84c56b3e3e8aeb88d7fd31e7d5866a049"
         ]
@@ -34583,7 +34742,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "AccountDeletionResult",
-          58,
+          60,
           1,
           "4237fd42c963bce3f4e82ea1c24ec9b84c56b3e3e8aeb88d7fd31e7d5866a049"
         ]
@@ -34911,7 +35070,7 @@
           "AppMetadata",
           26,
           1,
-          "d90f5cea6ca6a79c1cfe71015756ade58e76dad60a8778cae92ae5c40ad50512"
+          "96c6cbae976415266fa66ae7b80789f261860d3419d2d934416655a7b1f9841e"
         ]
       ],
       "canonicalDeclarations": [
@@ -34921,7 +35080,7 @@
           "AppMetadata",
           26,
           1,
-          "d90f5cea6ca6a79c1cfe71015756ade58e76dad60a8778cae92ae5c40ad50512"
+          "96c6cbae976415266fa66ae7b80789f261860d3419d2d934416655a7b1f9841e"
         ]
       ],
       "constructFlags": [
@@ -35022,7 +35181,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "CurrentUser",
-          36,
+          38,
           1,
           "9600bd746b6e810cf70d4e7b5eb5c1a28ffc857a236fb2920ff8b426385cac49"
         ]
@@ -35032,7 +35191,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "CurrentUser",
-          36,
+          38,
           1,
           "9600bd746b6e810cf70d4e7b5eb5c1a28ffc857a236fb2920ff8b426385cac49"
         ]
@@ -35123,7 +35282,7 @@
           "AppMetadata",
           26,
           1,
-          "d90f5cea6ca6a79c1cfe71015756ade58e76dad60a8778cae92ae5c40ad50512"
+          "96c6cbae976415266fa66ae7b80789f261860d3419d2d934416655a7b1f9841e"
         ],
         [
           "shared/contracts/user.ts",
@@ -35145,7 +35304,7 @@
           "shared/contracts/user.ts",
           "TypeAliasDeclaration",
           "UserMetadata",
-          34,
+          36,
           1,
           "a1161668b803ee0ea1a75ba5e6c406140ad924adda4ea470ffe74cced852c5a8"
         ]
@@ -35191,7 +35350,7 @@
           "shared/contracts/user.ts",
           "TypeAliasDeclaration",
           "UserMetadata",
-          34,
+          36,
           1,
           "a1161668b803ee0ea1a75ba5e6c406140ad924adda4ea470ffe74cced852c5a8"
         ]
@@ -35201,7 +35360,7 @@
           "shared/contracts/user.ts",
           "TypeAliasDeclaration",
           "UserMetadata",
-          34,
+          36,
           1,
           "a1161668b803ee0ea1a75ba5e6c406140ad924adda4ea470ffe74cced852c5a8"
         ]
@@ -35297,7 +35456,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "UserUpdatePayload",
-          46,
+          48,
           1,
           "445f528ea078ec30ac6ca5a01a1db0da9a7ae48416a050f4d66a28a89371745d"
         ]
@@ -35307,7 +35466,7 @@
           "shared/contracts/user.ts",
           "InterfaceDeclaration",
           "UserUpdatePayload",
-          46,
+          48,
           1,
           "445f528ea078ec30ac6ca5a01a1db0da9a7ae48416a050f4d66a28a89371745d"
         ]
@@ -35358,7 +35517,7 @@
           "AppMetadata",
           26,
           1,
-          "d90f5cea6ca6a79c1cfe71015756ade58e76dad60a8778cae92ae5c40ad50512"
+          "96c6cbae976415266fa66ae7b80789f261860d3419d2d934416655a7b1f9841e"
         ],
         [
           "shared/contracts/user.ts",
@@ -47158,6 +47317,7 @@
             "server/lib/openaiCameraTrialArchive.ts#isObject",
             "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
             "server/lib/revenueCat.ts#isObject",
+            "server/lib/ticketWallet.ts#isObject",
             "server/lib/wsf/ticketSettings.ts#isObject",
             "server/models/CacheableModel.ts#isObject",
             "server/scripts/migrateAuth0UserSettings.ts#isObject",
@@ -47191,6 +47351,7 @@
               "server/lib/openaiCameraTrialArchive.ts#isObject",
               "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
               "server/lib/revenueCat.ts#isObject",
+              "server/lib/ticketWallet.ts#isObject",
               "server/lib/wsf/ticketSettings.ts#isObject",
               "server/models/CacheableModel.ts#isObject",
               "server/scripts/migrateAuth0UserSettings.ts#isObject",
@@ -47272,6 +47433,7 @@
           "server/lib/openaiCameraTrialArchive.ts#isObject",
           "server/lib/openaiCameraTrialPreparedDisplay.ts#isObject",
           "server/lib/revenueCat.ts#isObject",
+          "server/lib/ticketWallet.ts#isObject",
           "server/lib/wsf/ticketSettings.ts#isObject",
           "server/models/CacheableModel.ts#isObject",
           "server/scripts/migrateAuth0UserSettings.ts#isObject",
@@ -51704,7 +51866,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "auditIndexableSeoDescriptions",
-          472,
+          476,
           14,
           "2953e5ce13a08f61007b22d371cb407ae0597f967407e19457d4aed4384146c1"
         ]
@@ -51714,7 +51876,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "auditIndexableSeoDescriptions",
-          472,
+          476,
           14,
           "2953e5ce13a08f61007b22d371cb407ae0597f967407e19457d4aed4384146c1"
         ]
@@ -51761,7 +51923,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditEntry",
-          449,
+          453,
           1,
           "9726087fc8d943adf654740bfbdff5ae5114ff0ba3c71191de107aa9030d4614"
         ],
@@ -51769,7 +51931,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditResult",
-          454,
+          458,
           1,
           "7d637c0fd13c510c60bb33b872c75e6f53244a980507f0ce157211399b1f258f"
         ],
@@ -51777,7 +51939,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditReviews",
-          460,
+          464,
           1,
           "2f99ddebd8d88f52bf07bce6f7d60cfbb309c7e55a6b6e794212df583e280c22"
         ]
@@ -51838,7 +52000,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getDatedSeoTitle",
-          387,
+          391,
           14,
           "e4a0f77b315e26fe7b3a8ae3c3c8867ffa7af3e62ed615643cb3ee4722fdb637"
         ]
@@ -51848,7 +52010,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getDatedSeoTitle",
-          387,
+          391,
           14,
           "e4a0f77b315e26fe7b3a8ae3c3c8867ffa7af3e62ed615643cb3ee4722fdb637"
         ]
@@ -51972,7 +52134,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getHowManyBoatsSeoMetadata",
-          287,
+          291,
           14,
           "acb57e462afedc49a9f6067d525fcae2ee824346af04db113333a1032a80e8ba"
         ]
@@ -51982,7 +52144,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getHowManyBoatsSeoMetadata",
-          287,
+          291,
           14,
           "acb57e462afedc49a9f6067d525fcae2ee824346af04db113333a1032a80e8ba"
         ]
@@ -52100,7 +52262,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getLeaderboardsSeoMetadata",
-          435,
+          439,
           14,
           "fe7125b0c8c6aef1e9d1b52c774033a0b6163bf9f2ca2038856c8e29a3539587"
         ]
@@ -52110,7 +52272,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getLeaderboardsSeoMetadata",
-          435,
+          439,
           14,
           "fe7125b0c8c6aef1e9d1b52c774033a0b6163bf9f2ca2038856c8e29a3539587"
         ]
@@ -52243,7 +52405,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getNotFoundSeoMetadata",
-          260,
+          264,
           14,
           "d6a89e7788eed9cf106da458892abc5f5de8d4bb9a391c13269bf797fbc44181"
         ]
@@ -52253,7 +52415,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getNotFoundSeoMetadata",
-          260,
+          264,
           14,
           "d6a89e7788eed9cf106da458892abc5f5de8d4bb9a391c13269bf797fbc44181"
         ]
@@ -52380,7 +52542,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getRouteSeoMetadata",
-          313,
+          317,
           14,
           "0584b4ac0b78c052746ad26e907376eb39658f5165e1a7206f93019972de2529"
         ]
@@ -52390,7 +52552,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getRouteSeoMetadata",
-          313,
+          317,
           14,
           "0584b4ac0b78c052746ad26e907376eb39658f5165e1a7206f93019972de2529"
         ]
@@ -52592,7 +52754,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoMetadata",
-          242,
+          246,
           14,
           "209dc85ce6e806af4a89e8aad6b29a30ae46ece5b13eb3adaf4470a870c855d6"
         ]
@@ -52602,7 +52764,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoMetadata",
-          242,
+          246,
           14,
           "209dc85ce6e806af4a89e8aad6b29a30ae46ece5b13eb3adaf4470a870c855d6"
         ]
@@ -52790,7 +52952,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoProfile",
-          301,
+          305,
           14,
           "1bdb3e2399460316d09f5661eb776d7ec021fd2db8b1e3100216ddf8b090e712"
         ]
@@ -52800,7 +52962,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoProfile",
-          301,
+          305,
           14,
           "1bdb3e2399460316d09f5661eb776d7ec021fd2db8b1e3100216ddf8b090e712"
         ]
@@ -52939,7 +53101,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoSchema",
-          204,
+          208,
           14,
           "7c912860404d3b59f295c5a78b3fcc6c095905b9d9cb246bf4717abb53f42de3"
         ]
@@ -52949,7 +53111,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoSchema",
-          204,
+          208,
           14,
           "7c912860404d3b59f295c5a78b3fcc6c095905b9d9cb246bf4717abb53f42de3"
         ]
@@ -53079,7 +53241,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoUrl",
-          398,
+          402,
           14,
           "d8a2f791b5e82c4a634e8b460d72ec71d26f9c8b9b03cee71523de1f55c5e0c1"
         ]
@@ -53089,7 +53251,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getSeoUrl",
-          398,
+          402,
           14,
           "d8a2f791b5e82c4a634e8b460d72ec71d26f9c8b9b03cee71523de1f55c5e0c1"
         ]
@@ -53173,7 +53335,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getTerminalLeaderboardSeoMetadata",
-          403,
+          407,
           14,
           "1b03ecba7db62fb3b1ea1d69a92609f98a25ccb058febbd1b562d940d6f582b7"
         ]
@@ -53183,7 +53345,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getTerminalLeaderboardSeoMetadata",
-          403,
+          407,
           14,
           "1b03ecba7db62fb3b1ea1d69a92609f98a25ccb058febbd1b562d940d6f582b7"
         ]
@@ -53318,7 +53480,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getTerminalSeoMetadata",
-          274,
+          278,
           14,
           "05844e85e169ebfc8356758a1c19fc88435b891bca371c808d427eb6a0b254ca"
         ]
@@ -53328,7 +53490,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getTerminalSeoMetadata",
-          274,
+          278,
           14,
           "05844e85e169ebfc8356758a1c19fc88435b891bca371c808d427eb6a0b254ca"
         ]
@@ -53475,7 +53637,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getVesselLeaderboardSeoMetadata",
-          419,
+          423,
           14,
           "73c37b7d0687ec8510e462f8f4b8fc9d1b036e48dd3df09ca6f8f5d742e3b5f3"
         ]
@@ -53485,7 +53647,7 @@
           "shared/lib/seo.ts",
           "VariableDeclaration",
           "getVesselLeaderboardSeoMetadata",
-          419,
+          423,
           14,
           "73c37b7d0687ec8510e462f8f4b8fc9d1b036e48dd3df09ca6f8f5d742e3b5f3"
         ]
@@ -54757,7 +54919,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditEntry",
-          449,
+          453,
           1,
           "9726087fc8d943adf654740bfbdff5ae5114ff0ba3c71191de107aa9030d4614"
         ]
@@ -54767,7 +54929,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditEntry",
-          449,
+          453,
           1,
           "9726087fc8d943adf654740bfbdff5ae5114ff0ba3c71191de107aa9030d4614"
         ]
@@ -54828,7 +54990,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditResult",
-          454,
+          458,
           1,
           "7d637c0fd13c510c60bb33b872c75e6f53244a980507f0ce157211399b1f258f"
         ]
@@ -54838,7 +55000,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditResult",
-          454,
+          458,
           1,
           "7d637c0fd13c510c60bb33b872c75e6f53244a980507f0ce157211399b1f258f"
         ]
@@ -54905,7 +55067,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditReviews",
-          460,
+          464,
           1,
           "2f99ddebd8d88f52bf07bce6f7d60cfbb309c7e55a6b6e794212df583e280c22"
         ]
@@ -54915,7 +55077,7 @@
           "shared/lib/seo.ts",
           "InterfaceDeclaration",
           "SeoDescriptionAuditReviews",
-          460,
+          464,
           1,
           "2f99ddebd8d88f52bf07bce6f7d60cfbb309c7e55a6b6e794212df583e280c22"
         ]
@@ -55511,7 +55673,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -55519,7 +55681,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -55527,7 +55689,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -55535,7 +55697,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -55543,7 +55705,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -55551,7 +55713,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -55561,7 +55723,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -55575,7 +55737,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -55583,7 +55745,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -55591,7 +55753,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ],
@@ -55730,7 +55892,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/lib/ssrAdPlacement.ts",
@@ -55819,7 +55981,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ]
       ],
       "review": {
@@ -55974,7 +56136,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/lib/ssrAdPlacement.ts",
@@ -56073,7 +56235,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/lib/ssrAdPlacement.ts",
@@ -56858,7 +57020,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -56866,7 +57028,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -56874,7 +57036,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -56882,7 +57044,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -56890,7 +57052,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -56898,7 +57060,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -56908,7 +57070,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -56922,7 +57084,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -56930,7 +57092,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ],
@@ -57515,13 +57677,13 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -58080,7 +58242,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -58088,7 +58250,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -58096,7 +58258,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -58104,7 +58266,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -58112,7 +58274,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -58120,7 +58282,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -58130,7 +58292,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -58144,7 +58306,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -58152,7 +58314,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -58160,7 +58322,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ],
@@ -58401,7 +58563,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -58409,7 +58571,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -58417,7 +58579,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -58425,7 +58587,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -58433,7 +58595,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -58441,7 +58603,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -58451,7 +58613,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -58465,7 +58627,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -58473,7 +58635,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -58481,7 +58643,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ],
@@ -58621,7 +58783,7 @@
           "shared/lib/ssrRoutes.ts",
           "VariableDeclaration",
           "getPublicSsrRouteDefinition",
-          366,
+          379,
           14,
           "dbf030e33d0cb246268dddf7691bf8876ecae22acf6f5099711a07a99f153545"
         ]
@@ -58631,7 +58793,7 @@
           "shared/lib/ssrRoutes.ts",
           "VariableDeclaration",
           "getPublicSsrRouteDefinition",
-          366,
+          379,
           14,
           "dbf030e33d0cb246268dddf7691bf8876ecae22acf6f5099711a07a99f153545"
         ]
@@ -58669,7 +58831,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -58677,7 +58839,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -58685,7 +58847,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -58693,7 +58855,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -58701,7 +58863,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -58709,7 +58871,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -58719,7 +58881,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -58733,7 +58895,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -58741,7 +58903,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -58792,7 +58954,7 @@
           "PUBLIC_SSR_ROUTE_MANIFEST",
           167,
           14,
-          "235b484b1725208af1d8d31c1a020ca99ba37dbc7640e3bf49e5e0bea7ad604b"
+          "1e8689857acdecd1a22de69fe7a36b6bf847e141ce8f4bdf4d49ef311def433e"
         ]
       ],
       "canonicalDeclarations": [
@@ -58802,7 +58964,7 @@
           "PUBLIC_SSR_ROUTE_MANIFEST",
           167,
           14,
-          "235b484b1725208af1d8d31c1a020ca99ba37dbc7640e3bf49e5e0bea7ad604b"
+          "1e8689857acdecd1a22de69fe7a36b6bf847e141ce8f4bdf4d49ef311def433e"
         ]
       ],
       "constructFlags": [
@@ -58838,7 +59000,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -58846,7 +59008,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -58854,7 +59016,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -58862,7 +59024,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -58870,7 +59032,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -58878,7 +59040,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -58888,7 +59050,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -58902,7 +59064,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -58910,7 +59072,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ]
@@ -58975,7 +59137,7 @@
           "shared/lib/ssrRoutes.ts",
           "VariableDeclaration",
           "resolvePublicSsrIndexability",
-          375,
+          388,
           14,
           "cbfd0b94ded9c15b8334b7b3711679691ac2f34adfa83c1729b350bf95332a71"
         ]
@@ -58985,7 +59147,7 @@
           "shared/lib/ssrRoutes.ts",
           "VariableDeclaration",
           "resolvePublicSsrIndexability",
-          375,
+          388,
           14,
           "cbfd0b94ded9c15b8334b7b3711679691ac2f34adfa83c1729b350bf95332a71"
         ]
@@ -59056,7 +59218,7 @@
           "shared/contracts/ssrRouting.ts",
           "InterfaceDeclaration",
           "PublicSsrRouteDefinition",
-          100,
+          101,
           1,
           "e127de7051f293b0f2ce5082fa169f644a53defd6caeeafbae511f9e2ea2c256"
         ],
@@ -59064,7 +59226,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrIndexabilityPolicy",
-          74,
+          75,
           1,
           "cb5578e02bc34cef968563d0db82267e2799bf2ba01bd1062e05c044de81b12f"
         ],
@@ -59072,7 +59234,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrLoader",
-          76,
+          77,
           1,
           "93abb606d970a20e43835e6eaa3ce264aed0cf60687d5cb173f537bc289e6c98"
         ],
@@ -59080,7 +59242,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrPlaceholder",
-          84,
+          85,
           1,
           "f99db9665b9edfa8af0a0823993dd53167b187fcd15ae85d6d833bfabcf40b44"
         ],
@@ -59088,7 +59250,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrQueryName",
-          47,
+          48,
           1,
           "1ee0041d5cb6ed990161ce1917296c1082c723e13e4e69d2a5b8791bcdf1e5bf"
         ],
@@ -59096,7 +59258,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRefresh",
-          85,
+          86,
           1,
           "314aec59dc423fc42658b6a7dda380805ef04e10e31ea4ab4123cdaefd21dde6"
         ],
@@ -59106,7 +59268,7 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
@@ -59120,7 +59282,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -59128,7 +59290,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrView",
-          87,
+          88,
           1,
           "ecd48adbba3e02356b0f7f3c70d92d11762c77d45b5e01b3a21fe7312bd7dec8"
         ],
@@ -60193,7 +60355,7 @@
           "shared/contracts/ssr.ts",
           "InterfaceDeclaration",
           "PublicSsrMetadata",
-          324,
+          325,
           1,
           "f9a7d301f4b82cb281bcf6672e3cf8d20c55cc29d8b347924183c343aaba1af6"
         ],
@@ -60275,13 +60437,13 @@
           "PublicSsrRouteSourceMap",
           267,
           1,
-          "6b8e85e07c0487804377d78e4645e8144f7ee2e77a7ae7e40482c8afc2d5e594"
+          "c01238bcebdecd179273575817df56496013595b4ae7959af3c0814b94a97414"
         ],
         [
           "shared/contracts/ssr.ts",
           "TypeAliasDeclaration",
           "PublicSsrSnapshot",
-          330,
+          331,
           1,
           "83745339251a871e1bae9ea613bbaa49af14c5e83158f77e8818186128ad854b"
         ],
@@ -60339,13 +60501,13 @@
           "PublicSsrRouteId",
           4,
           1,
-          "79940def34b03fb937c19ef86b925368b78d8bc294a0e0566205b6d963df4b8f"
+          "28f91cfbff7c483ec68157f85ea84752e4f8a75795f195f16adf33a3245e81e2"
         ],
         [
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrRouteParams",
-          96,
+          97,
           1,
           "83b600ba5a77efdf4a111541ac7d235d35ee6475b0602e848e23f83c5a5ce2ab"
         ],
@@ -60353,7 +60515,7 @@
           "shared/contracts/ssrRouting.ts",
           "TypeAliasDeclaration",
           "PublicSsrSourceKey",
-          56,
+          57,
           1,
           "b45a54982f9f6f3852ed2004c5d6966156f6e01dc47b016e9e78cf4ec6fac459"
         ],
@@ -61215,6 +61377,259 @@
     {
       "bindingDeclarations": [
         [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "needsPrivateTicketFrameHeaders",
+          23,
+          14,
+          "fe1524e128508f09fe5e9a616244b2f3f09a50c4fd0273f1cbfc2ff2149a9661"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "needsPrivateTicketFrameHeaders",
+          23,
+          14,
+          "fe1524e128508f09fe5e9a616244b2f3f09a50c4fd0273f1cbfc2ff2149a9661"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": true,
+      "exportName": "needsPrivateTicketFrameHeaders",
+      "exportPath": [
+        "needsPrivateTicketFrameHeaders"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketFrameHeaders",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-multiple-scopes",
+          "evidence": [
+            "client/ticketDocumentSecurity.ts#needsPrivateTicketFrameHeaders",
+            "docs/rust-backend-adr.md#D1",
+            "server/lib/httpSecurity.ts#needsPrivateTicketFrameHeaders",
+            "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketFrameHeaders"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/ticketDocumentSecurity.ts#needsPrivateTicketFrameHeaders"
+            ],
+            "scope": "browser-client"
+          },
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/lib/httpSecurity.ts#needsPrivateTicketFrameHeaders"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/ticketDocumentSecurity.ts#needsPrivateTicketFrameHeaders"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/httpSecurity.ts#needsPrivateTicketFrameHeaders"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "needsPrivateTicketNoindex",
+          31,
+          14,
+          "45e26526e840047381ed7d42397b14d32fdda67425b418c1a7bc644b487f42d6"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "needsPrivateTicketNoindex",
+          31,
+          14,
+          "45e26526e840047381ed7d42397b14d32fdda67425b418c1a7bc644b487f42d6"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": true,
+      "exportName": "needsPrivateTicketNoindex",
+      "exportPath": [
+        "needsPrivateTicketNoindex"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketNoindex",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-multiple-scopes",
+          "evidence": [
+            "client/ticketDocumentSecurity.ts#needsPrivateTicketNoindex",
+            "docs/rust-backend-adr.md#D1",
+            "server/lib/httpSecurity.ts#needsPrivateTicketNoindex",
+            "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketNoindex"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/ticketDocumentSecurity.ts#needsPrivateTicketNoindex"
+            ],
+            "scope": "browser-client"
+          },
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/lib/httpSecurity.ts#needsPrivateTicketNoindex"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/ticketDocumentSecurity.ts#needsPrivateTicketNoindex"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/httpSecurity.ts#needsPrivateTicketNoindex"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "PRIVATE_TICKET_FRAME_HEADERS",
+          17,
+          14,
+          "f5ebbf0f80db66056b65bedf16d90e9b0b718fee007b4ec57845dd297aaa814a"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/ticketDocumentPolicy.ts",
+          "VariableDeclaration",
+          "PRIVATE_TICKET_FRAME_HEADERS",
+          17,
+          14,
+          "f5ebbf0f80db66056b65bedf16d90e9b0b718fee007b4ec57845dd297aaa814a"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "PRIVATE_TICKET_FRAME_HEADERS",
+      "exportPath": [
+        "PRIVATE_TICKET_FRAME_HEADERS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/ticketDocumentPolicy.ts#PRIVATE_TICKET_FRAME_HEADERS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/lib/ticketDocumentPolicy.ts#PRIVATE_TICKET_FRAME_HEADERS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Compiler-discovered ordinary data/type declaration is owned by P4 Rust generation.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/ticketDocumentSecurity.ts#PRIVATE_TICKET_FRAME_HEADERS"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/httpSecurity.ts#PRIVATE_TICKET_FRAME_HEADERS"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
           "shared/lib/tickets.ts",
           "InterfaceDeclaration",
           "DisplayTicketInfo",
@@ -61500,6 +61915,7 @@
           "evidence": [
             "docs/rust-backend-adr.md#D1",
             "server/controllers/api/user.ts#getSavedTicketLookupId",
+            "server/lib/ticketWallet.ts#getSavedTicketLookupId",
             "shared/lib/tickets.ts#getSavedTicketLookupId"
           ]
         },
@@ -61509,7 +61925,8 @@
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
-              "server/controllers/api/user.ts#getSavedTicketLookupId"
+              "server/controllers/api/user.ts#getSavedTicketLookupId",
+              "server/lib/ticketWallet.ts#getSavedTicketLookupId"
             ],
             "scope": "rust-manual-port"
           }
@@ -61528,7 +61945,8 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/controllers/api/user.ts#getSavedTicketLookupId"
+          "server/controllers/api/user.ts#getSavedTicketLookupId",
+          "server/lib/ticketWallet.ts#getSavedTicketLookupId"
         ],
         "tests": [
           "tests/shared/tickets.test.ts#getSavedTicketLookupId"
@@ -62003,7 +62421,6 @@
         "implementation": {
           "action": "retain-browser-client",
           "evidence": [
-            "client/views/Tickets/deletion.ts#parseSavedTicketCode",
             "client/views/Tickets/index.tsx#parseSavedTicketCode",
             "shared/lib/tickets.ts#parseSavedTicketCode"
           ]
@@ -62013,7 +62430,6 @@
         "retainedScopes": [
           {
             "evidence": [
-              "client/views/Tickets/deletion.ts#parseSavedTicketCode",
               "client/views/Tickets/index.tsx#parseSavedTicketCode"
             ],
             "scope": "browser-client"
@@ -62031,7 +62447,6 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
-          "client/views/Tickets/deletion.ts#parseSavedTicketCode",
           "client/views/Tickets/index.tsx#parseSavedTicketCode"
         ],
         "nodeRenderer": [],
@@ -63345,8 +63760,8 @@
       }
     },
     {
-      "bytes": 455722,
-      "contentHash": "05bd8fe4c2145bb8e3b358cd504e2f1b3b97944e23d42bd842d1151a581737b5",
+      "bytes": 458036,
+      "contentHash": "61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -63371,7 +63786,7 @@
         "shared/contracts/backendOperations.ts#backendRuntimeSemantics"
       ],
       "id": "shared/contracts/backendOperations.ts",
-      "lines": 12103,
+      "lines": 12168,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -63848,8 +64263,8 @@
       }
     },
     {
-      "bytes": 10707,
-      "contentHash": "bcf81bf4dc6f2d134559a120a967f14ae953d53e40660ea54e58c59c12324825",
+      "bytes": 10738,
+      "contentHash": "3bc7fccfbb9268a721240f442c045870e4e087b10d13406ab127ce7220f599b9",
       "exportedBindingIds": [
         "shared/contracts/ssr.ts#PUBLIC_SSR_EMPTY_DATA",
         "shared/contracts/ssr.ts#PUBLIC_SSR_FORBIDDEN_KEYS",
@@ -63888,7 +64303,7 @@
         "shared/contracts/ssr.ts#PublicSsrVessel"
       ],
       "id": "shared/contracts/ssr.ts",
-      "lines": 349,
+      "lines": 350,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -63949,8 +64364,8 @@
       }
     },
     {
-      "bytes": 2567,
-      "contentHash": "ec359ce2277bcb31d7c7b3d0b1b2271b3607d4e595bbbcaee7b48abd00250a76",
+      "bytes": 2592,
+      "contentHash": "f5c924d0e530c05d8272b4dce89e729cdb1fab8f721abac957097fbb466dd294",
       "exportedBindingIds": [
         "shared/contracts/ssrRouting.ts#PublicSsrIndexabilityPolicy",
         "shared/contracts/ssrRouting.ts#PublicSsrLoader",
@@ -63965,7 +64380,7 @@
         "shared/contracts/ssrRouting.ts#PublicSsrView"
       ],
       "id": "shared/contracts/ssrRouting.ts",
-      "lines": 115,
+      "lines": 116,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64063,8 +64478,8 @@
       }
     },
     {
-      "bytes": 1517,
-      "contentHash": "f246df2341cead39534589f1b9e44572c069d414bfcd5b5fc059753a0617b563",
+      "bytes": 1965,
+      "contentHash": "893c545cf3e2c41b50b2c543a10873d2eb6e2e8919a1bd4caf9ff95dfae2ca59",
       "exportedBindingIds": [
         "shared/contracts/tickets.ts#ReservationAccount",
         "shared/contracts/tickets.ts#Ticket",
@@ -64072,10 +64487,12 @@
         "shared/contracts/tickets.ts#TicketCodeFormat",
         "shared/contracts/tickets.ts#TicketLookupAdminSettings",
         "shared/contracts/tickets.ts#TicketLookupUserAgentProfileId",
-        "shared/contracts/tickets.ts#TicketStorage"
+        "shared/contracts/tickets.ts#TicketPdfResult",
+        "shared/contracts/tickets.ts#TicketStorage",
+        "shared/contracts/tickets.ts#TicketWalletCommand"
       ],
       "id": "shared/contracts/tickets.ts",
-      "lines": 62,
+      "lines": 80,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64089,8 +64506,8 @@
       }
     },
     {
-      "bytes": 1403,
-      "contentHash": "cc97070ee0ec110c0c178a996eadf98b29625a069d4168572aeca36d1913b45c",
+      "bytes": 1511,
+      "contentHash": "5ebf84fdbd987406904b7ace0e36e3fa9648eaee55919605494c88f9e417f173",
       "exportedBindingIds": [
         "shared/contracts/user.ts#ACCOUNT_DELETION_CONFIRMATION",
         "shared/contracts/user.ts#AccountDeletionPayload",
@@ -64104,7 +64521,7 @@
         "shared/contracts/user.ts#UserUpdatePayload"
       ],
       "id": "shared/contracts/user.ts",
-      "lines": 61,
+      "lines": 63,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64655,8 +65072,8 @@
       }
     },
     {
-      "bytes": 18927,
-      "contentHash": "d2f351afc2da80252faff615edeb5f42a3da2f91a925ac6796162f190d9194cd",
+      "bytes": 19091,
+      "contentHash": "f2fcfae38f95e313354a129ff33ef55e4c95d2ab92d81d9fdf7aca2a07ee3035",
       "exportedBindingIds": [
         "shared/lib/seo.ts#auditIndexableSeoDescriptions",
         "shared/lib/seo.ts#getDatedSeoTitle",
@@ -64696,7 +65113,7 @@
         "shared/lib/seo.ts#SeoView"
       ],
       "id": "shared/lib/seo.ts",
-      "lines": 543,
+      "lines": 547,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64852,15 +65269,15 @@
       }
     },
     {
-      "bytes": 10434,
-      "contentHash": "0012e42a6ed9a0bb3ce79ad9a20254496ed30e63547956497940be89e66d4e4f",
+      "bytes": 10820,
+      "contentHash": "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8",
       "exportedBindingIds": [
         "shared/lib/ssrRoutes.ts#getPublicSsrRouteDefinition",
         "shared/lib/ssrRoutes.ts#PUBLIC_SSR_ROUTE_MANIFEST",
         "shared/lib/ssrRoutes.ts#resolvePublicSsrIndexability"
       ],
       "id": "shared/lib/ssrRoutes.ts",
-      "lines": 386,
+      "lines": 399,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64980,6 +65397,28 @@
       }
     },
     {
+      "bytes": 1223,
+      "contentHash": "83798f054a7be2ca7395edef87da3424fff2f15326aba05b83671cc01aec997f",
+      "exportedBindingIds": [
+        "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketFrameHeaders",
+        "shared/lib/ticketDocumentPolicy.ts#needsPrivateTicketNoindex",
+        "shared/lib/ticketDocumentPolicy.ts#PRIVATE_TICKET_FRAME_HEADERS"
+      ],
+      "id": "shared/lib/ticketDocumentPolicy.ts",
+      "lines": 37,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "rust-backend-contracts",
+        "reason": "Filesystem-discovered shared TypeScript source is reviewed independently of its effective exports.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      }
+    },
+    {
       "bytes": 12377,
       "contentHash": "cd5c74f180d92e5b0acfbf66cab06b7bd0b90a32cfed11d75975880ef6ad8310",
       "exportedBindingIds": [
@@ -65056,20 +65495,20 @@
     }
   ],
   "counts": {
-    "bindings": 583,
+    "bindings": 588,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
-        "InterfaceDeclaration": 227,
+        "InterfaceDeclaration": 229,
         "TypeAliasDeclaration": 102,
-        "VariableDeclaration": 246
+        "VariableDeclaration": 249
       },
-      "total": 577
+      "total": 582
     },
     "classification": {
-      "executable-nondata": 158,
+      "executable-nondata": 160,
       "explicit-semantic-library-mapping": 6,
-      "generated-data": 414,
+      "generated-data": 417,
       "node-only-callable": 5
     },
     "rawJson": 9,
@@ -65079,15 +65518,15 @@
       "fixture": 2
     },
     "sourceClassification": {
-      "typescript-source": 66
+      "typescript-source": 67
     },
-    "sourceFiles": 66,
-    "typeBindings": 335,
+    "sourceFiles": 67,
+    "typeBindings": 337,
     "valueBindings": {
-      "callable": 160,
-      "noncallable": 88,
-      "total": 248
+      "callable": 162,
+      "noncallable": 89,
+      "total": 251
     }
   },
-  "contentHash": "ba98498009407c95226eca85d0caf772b69ad7ceb59b0e85fab9e4888d84a1a5"
+  "contentHash": "d90aa647d2295eb1822ed57039e1f9c9577a3ca9b366e65aed9838708ec094f7"
 }

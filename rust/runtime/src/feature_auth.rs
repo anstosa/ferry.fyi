@@ -67,6 +67,7 @@ const FIXTURE_MANAGEMENT_CLIENT_SECRET: &str = "fixture-management-secret";
 const FIXTURE_MANAGEMENT_TOKEN: &str = "fixture-management-token";
 
 /// Retain only fixed issuer, clock mode, and revocation-key capabilities between requests.
+#[derive(Clone)]
 pub(super) struct FeatureAuth {
     issuer: Issuer,
     management: ManagementIssuer,
@@ -176,6 +177,23 @@ impl FeatureAuth {
         input: AuthInput<'request>,
     ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
         let target = self.browser_target(CURRENT_USER_TARGET, "https://dev.ferry.fyi/api/user");
+        self.authorize_target(database, input, target, AuthMode::Required)
+            .await
+    }
+
+    /// Authorize only the exact installed wallet and mailbox proof targets.
+    pub(super) async fn authorize_ticket_wallet<'request>(
+        &self,
+        database: &ReadinessDatabase,
+        input: AuthInput<'request>,
+    ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
+        let Some(target) = approved_ticket_wallet_target(
+            self.development_host,
+            input.method,
+            input.request_url,
+        ) else {
+            return Err(AuthFailure::Validation(FeatureAuthFailure::internal()));
+        };
         self.authorize_target(database, input, target, AuthMode::Required)
             .await
     }
@@ -574,6 +592,98 @@ impl FeatureAuth {
         }))
     }
 
+    /// resolve exactly one current verified subject for the receipt mailbox
+    pub(super) async fn ticket_email_verified_subject(
+        &self,
+        address: &str,
+    ) -> Result<Option<String>, FeatureAuthFailure> {
+        let effects = self.ios_migration_effects();
+        let target: hyper::Uri = format!(
+            "/api/v2/users-by-email?email={}",
+            encode_query_component(address)
+        )
+        .parse()
+        .map_err(|_| FeatureAuthFailure::internal())?;
+        let (status, body) = effects.management_get(target).await?;
+        // unavailable identity transport never implies no account
+        if status != StatusCode::OK {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let values: Vec<serde_json::Value> =
+            serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
+        let mut subjects = std::collections::BTreeSet::new();
+        // ambiguity includes matching subjects which are not verified
+        for value in &values {
+            let email = value
+                .get("email")
+                .and_then(serde_json::Value::as_str)
+                .and_then(super::ticket_email::canonical_address);
+            // never collapse aliases or case-fold the stored local part
+            if email.as_deref() == Some(address) {
+                let subject = value
+                    .get("user_id")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|value| !value.is_empty() && value.len() <= 4096)
+                    .ok_or_else(FeatureAuthFailure::internal)?;
+                subjects.insert(subject);
+            }
+        }
+        // only one exact provider subject may reach the fresh profile projection
+        if subjects.len() != 1 {
+            return Ok(None);
+        }
+        let subject = *subjects.first().ok_or_else(FeatureAuthFailure::internal)?;
+        Ok(self
+            .ticket_email_verified_profile(subject, address)
+            .await?
+            .then(|| subject.to_owned()))
+    }
+
+    /// read the current verified mailbox without exposing another profile field
+    pub(super) async fn ticket_email_subject_address(
+        &self,
+        subject: &str,
+    ) -> Result<Option<String>, FeatureAuthFailure> {
+        let target: hyper::Uri = format!(
+            "/api/v2/users/{}?fields=user_id%2Cemail%2Cemail_verified%2Cidentities&include_fields=true",
+            encode_uri_component(subject)
+        ).parse().map_err(|_|FeatureAuthFailure::internal())?;
+        let (status, body) = self.ios_migration_effects().management_get(target).await?;
+        // owner cleanup may target a local account whose provider is already gone
+        if status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        // failed provider calls do not prove there is no retained mailbox
+        if status != StatusCode::OK {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let dto: serde_json::Value =
+            serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
+        let profile =
+            project_migration_profile(&dto, subject).ok_or_else(FeatureAuthFailure::internal)?;
+        Ok(profile
+            .email
+            .filter(|_| profile.email_verified)
+            .as_deref()
+            .and_then(super::ticket_email::canonical_address))
+    }
+
+    /// recheck the provider's current email verification for the locked subject
+    pub(super) async fn ticket_email_verified_profile(
+        &self,
+        subject: &str,
+        address: &str,
+    ) -> Result<bool, FeatureAuthFailure> {
+        let profile = self.ios_migration_effects().read_profile(subject).await?;
+        Ok(profile.email_verified
+            && profile
+                .email
+                .as_deref()
+                .and_then(super::ticket_email::canonical_address)
+                .as_deref()
+                == Some(address))
+    }
+
     /// Clone only the fixed Auth0 management capability needed by account deletion.
     pub(super) fn account_deletion_identity(&self) -> AccountDeletionIdentityCapability {
         AccountDeletionIdentityCapability {
@@ -730,6 +840,7 @@ fn approved_admin_target(target: &str, origin: &str) -> bool {
             | "/api/admin/openai-cameras"
             | "/api/admin/tickets"
             | "/api/admin/tickets/settings"
+            | super::ticket_email::RECONCILE_PATH
             | "/api/admin/terminal-locations"
             | "/api/admin/users"
             | "/api/admin/users/lookup"
@@ -780,6 +891,29 @@ fn approved_admin_target(target: &str, origin: &str) -> bool {
         .is_some_and(|id| {
             !id.is_empty() && id.len() <= 20 && id.bytes().all(|byte| byte.is_ascii_digit())
         })
+}
+
+/// Map only sealed wallet routes to their literal DPoP htu.
+fn approved_ticket_wallet_target<'a>(development: bool, method: &str, target: &'a str) -> Option<&'a str> {
+    let approved = matches!(
+        (development, method, target),
+        (
+            true,
+            "POST",
+            "https://dev.ferry.fyi/api/user/tickets"
+                | "https://dev.ferry.fyi/api/tickets/import-pdf-v1"
+                | "https://dev.ferry.fyi/api/user/tickets/email/enable"
+                | "https://dev.ferry.fyi/api/user/tickets/email/erase"
+        ) | (
+            false,
+            "POST",
+            "https://ferry.fyi/api/user/tickets"
+                | "https://ferry.fyi/api/tickets/import-pdf-v1"
+                | "https://ferry.fyi/api/user/tickets/email/enable"
+                | "https://ferry.fyi/api/user/tickets/email/erase"
+        )
+    );
+    approved.then_some(target)
 }
 
 /// remove query text from the DPoP htu target after route approval
@@ -1891,6 +2025,28 @@ fn project_oauth_failure(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    /// Erasure proofs bind to their own route and the configured origin.
+    fn wallet_proofs_are_route_and_origin_bound() {
+        let dev_erase = "https://dev.ferry.fyi/api/user/tickets/email/erase";
+        assert_eq!(approved_ticket_wallet_target(true, "POST", dev_erase), Some(dev_erase));
+        assert_eq!(approved_ticket_wallet_target(false, "POST", dev_erase), None);
+        assert_eq!(approved_ticket_wallet_target(true, "GET", dev_erase), None);
+        assert_eq!(approved_ticket_wallet_target(
+            true, "POST", "https://outside.example/api/user/tickets/email/erase",
+        ), None);
+        assert_eq!(approved_ticket_wallet_target(
+            true, "POST", "https://dev.ferry.fyi/api/user/tickets/email/erase?any=1",
+        ), None);
+        let import = "https://ferry.fyi/api/tickets/import-pdf-v1";
+        assert_eq!(approved_ticket_wallet_target(false, "POST", import), Some(import));
+        assert_eq!(approved_ticket_wallet_target(false, "GET", import), None);
+        assert_eq!(approved_ticket_wallet_target(true, "POST", import), None);
+        assert_eq!(approved_ticket_wallet_target(
+            false, "POST", "https://ferry.fyi/api/tickets/render-pdf-v1",
+        ), None);
+    }
 
     /// keep dynamic owner targets inside the installed exact route set
     #[test]

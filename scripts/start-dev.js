@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 
+// check quarantine and dependency versions before loading local credentials
+require("./assert-dev-node-safe.cjs").gateDevNode();
+
 const { spawn, execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 
@@ -26,8 +29,13 @@ function loadEnvrc() {
   }
   const envOutput = execFileSync(
     "bash",
-    ["-lc", "set -a; [ ! -f .envrc ] || . ./.envrc; set +a; env -0"],
-    { encoding: "buffer" }
+    [
+      "--noprofile",
+      "--norc",
+      "-c",
+      "set -a; [ ! -f .envrc ] || . ./.envrc; set +a; env -0",
+    ],
+    { encoding: "buffer", env: { ...process.env, BASH_ENV: "" } }
   );
   const loadedEnv = {};
   // parse env output
@@ -63,7 +71,9 @@ function configureDetectorEnv() {
 function printUrls() {
   console.log("[dev] app: http://localhost:4040");
   console.log(`[dev] API: http://localhost:${env.PORT ?? "4040"}/api`);
-  console.log(`[dev] database: ${env.DATABASE_URL}`);
+  console.log(
+    `[dev] database: ${env.DATABASE_URL ? "configured" : "local default"}`
+  );
   console.log(`[dev] detector: ${detectorUrl}`);
   // camera tool URL
   if (shouldStartCameraTools) {
@@ -91,7 +101,11 @@ function startDetector() {
     console.log(`[dev] detector env: DETECTOR_PORT=${detectorPort}`);
     return;
   }
-  execFileSync("docker", command, { env, stdio: "inherit" });
+  // authorize config interpolation only for this detector-only invocation
+  execFileSync("docker", command, {
+    env: { ...env, FERRY_DEV_NODE_BOUNDARY: "2" },
+    stdio: "inherit",
+  });
 }
 
 // signal process group

@@ -412,6 +412,7 @@ function buildSchema({ jsonPath, supporterPath, userPath }) {
     {
       alertRules: { optional: true, type: "AlertRule[]" },
       alertSubscriptions: { optional: true, type: "AlertSubscriptions" },
+      emailImportedTickets: { optional: true, type: "string[]" },
       fcmToken: { optional: true, type: "string | null" },
       subscribedTerminals: { optional: true, type: "string[]" },
       tickets: { optional: true, type: "string[]" },
@@ -523,6 +524,7 @@ pub struct AppMetadata {
     pub alert_rules: Option<Vec<AlertRule>>,
     pub alert_subscriptions: Option<AlertSubscriptions>,
     pub tickets: Option<Vec<String>>,
+    pub email_imported_tickets: Option<Vec<String>>,
     pub subscribed_terminals: Option<Vec<String>>,
     pub fcm_token: Option<Option<String>>,
 }

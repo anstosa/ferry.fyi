@@ -11,6 +11,13 @@ import {
   userRouter,
 } from "../../server/controllers/api/user";
 
+const walletDatabase = vi.hoisted(() => ({
+  query: vi.fn(),
+  transaction: vi.fn(),
+  fixtureTransaction: { id: "wallet-transaction" },
+}));
+vi.mock("~/lib/db", () => ({ db: walletDatabase }));
+
 const userSettings = vi.hoisted(() => ({
   findOrCreate: vi.fn(),
 }));
@@ -19,6 +26,7 @@ const ticketCache = vi.hoisted(() => ({
 }));
 const revocation = vi.hoisted(() => ({
   isApplicationTokenRevoked: vi.fn(),
+  lockSubjectAuthorization: vi.fn(),
 }));
 const accountDeletion = vi.hoisted(() => ({
   deleteFerryUserAccount: vi.fn(),
@@ -70,6 +78,7 @@ vi.mock("express-oauth2-jwt-bearer", () => ({
 const makeSettings = (appMetadata = {}, favoriteRouteIds: string[] = []) => {
   const settings = {
     appMetadata,
+    changed: vi.fn(),
     favoriteRouteIds,
     subject: "auth0|123",
     // update settings fixture
@@ -101,10 +110,18 @@ const createApp = (): express.Express => {
 describe("user API", () => {
   beforeEach(() => {
     userSettings.findOrCreate.mockReset();
+    walletDatabase.query.mockReset().mockResolvedValue([[], {}]);
+    // emulate transaction-local command execution
+    walletDatabase.transaction
+      .mockReset()
+      .mockImplementation((write) => write(walletDatabase.fixtureTransaction));
     ticketCache.deleteUnsavedUserTickets
       .mockReset()
       .mockResolvedValue(undefined);
     revocation.isApplicationTokenRevoked.mockReset().mockResolvedValue(false);
+    revocation.lockSubjectAuthorization
+      .mockReset()
+      .mockResolvedValue(undefined);
     accountDeletion.deleteFerryUserAccount
       .mockReset()
       .mockResolvedValue({ status: "complete" });
@@ -154,6 +171,7 @@ describe("user API", () => {
         subject: "auth0|123",
       },
       where: { subject: "auth0|123" },
+      transaction: walletDatabase.fixtureTransaction,
     });
     expect(response.body).toEqual({
       app_metadata: { tickets: ["abc"] },
@@ -184,37 +202,40 @@ describe("user API", () => {
       .set("Authorization", "Bearer valid")
       .expect(200);
 
-    expect(settings.update).toHaveBeenCalledWith({
-      appMetadata: {
-        alertRules: [
-          {
-            channels: ["delays"],
-            daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
-            endTime: "24:00",
-            id: "route-alert:14:5",
-            routeKey: "14:5",
-            startTime: "00:00",
-            terminalIds: ["5", "14"],
-          },
-          {
-            channels: [
-              "delays",
-              "cancellations",
-              "sailing-updates",
-              "wait-times",
-              "service-alerts",
-            ],
-            daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
-            endTime: "24:00",
-            id: "terminal-alert:14:14:5",
-            routeKey: "14:5",
-            startTime: "00:00",
-            terminalIds: ["14"],
-          },
-        ],
-        tickets: ["abc"],
+    expect(settings.update).toHaveBeenCalledWith(
+      {
+        appMetadata: {
+          alertRules: [
+            {
+              channels: ["delays"],
+              daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+              endTime: "24:00",
+              id: "route-alert:14:5",
+              routeKey: "14:5",
+              startTime: "00:00",
+              terminalIds: ["5", "14"],
+            },
+            {
+              channels: [
+                "delays",
+                "cancellations",
+                "sailing-updates",
+                "wait-times",
+                "service-alerts",
+              ],
+              daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+              endTime: "24:00",
+              id: "terminal-alert:14:14:5",
+              routeKey: "14:5",
+              startTime: "00:00",
+              terminalIds: ["14"],
+            },
+          ],
+          tickets: ["abc"],
+        },
       },
-    });
+      { transaction: walletDatabase.fixtureTransaction }
+    );
     expect(response.body).toEqual({
       app_metadata: settings.update.mock.calls[0][0].appMetadata,
       favoriteRouteIds: [],
@@ -269,34 +290,40 @@ describe("user API", () => {
       })
       .expect(200);
 
-    expect(settings.update).toHaveBeenCalledWith({
-      appMetadata: {
-        alertRules: [
-          {
-            channels: ["delays"],
-            date: "2026-07-06",
-            daysOfWeek: [1, 5],
-            endTime: "07:30",
-            id: "morning",
-            routeKey: "14:5",
-            startTime: "06:00",
-            terminalIds: ["14"],
-          },
-          {
-            channels: ["delays", "cancellations"],
-            daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
-            endTime: "24:00",
-            id: "route-alert:14:5",
-            routeKey: "14:5",
-            startTime: "00:00",
-            terminalIds: ["5", "14"],
-          },
-        ],
-        fcmToken: "token",
-        tickets: ["abc"],
+    expect(settings.update).toHaveBeenCalledWith(
+      {
+        appMetadata: {
+          alertRules: [
+            {
+              channels: ["delays"],
+              date: "2026-07-06",
+              daysOfWeek: [1, 5],
+              endTime: "07:30",
+              id: "morning",
+              routeKey: "14:5",
+              startTime: "06:00",
+              terminalIds: ["14"],
+            },
+            {
+              channels: ["delays", "cancellations"],
+              daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+              endTime: "24:00",
+              id: "route-alert:14:5",
+              routeKey: "14:5",
+              startTime: "00:00",
+              terminalIds: ["5", "14"],
+            },
+          ],
+          fcmToken: "token",
+          tickets: ["abc"],
+        },
+        favoriteRouteIds: ["3", "9"],
       },
-      favoriteRouteIds: ["3", "9"],
-    });
+      {
+        fields: ["appMetadata", "favoriteRouteIds"],
+        transaction: walletDatabase.fixtureTransaction,
+      }
+    );
     expect(response.body).toEqual({
       app_metadata: {
         alertRules: [
@@ -335,8 +362,93 @@ describe("user API", () => {
     });
     expect(ticketCache.deleteUnsavedUserTickets).toHaveBeenCalledWith(
       "auth0|123",
-      ["abc"]
+      ["abc"],
+      walletDatabase.fixtureTransaction
     );
+  });
+
+  // enforce the wallet command owner
+  it("uses the token subject for one idempotent ticket command", async () => {
+    await request(createApp())
+      .post("/api/user/tickets")
+      .set("Authorization", "Bearer valid")
+      .send({ action: "add", code: "fixture-code", operationId: "fixture:1" })
+      .expect(204);
+    expect(walletDatabase.query).toHaveBeenCalledWith(
+      expect.stringContaining("ferry_mutate_ticket_wallet"),
+      expect.objectContaining({
+        replacements: {
+          action: "add",
+          code: "fixture-code",
+          operationId: "manual:fixture:1",
+          removeLookupId: null,
+          subject: "auth0|123",
+        },
+      })
+    );
+  });
+
+  // recheck authorization after middleware and before SQL
+  it("does not recreate a wallet when account deletion wins", async () => {
+    revocation.isApplicationTokenRevoked
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    await request(createApp())
+      .post("/api/user/tickets")
+      .set("Authorization", "Bearer valid")
+      .send({ action: "add", code: "fixture", operationId: "fixture:deleted" })
+      .expect(401, { error: "unauthorized" });
+    expect(revocation.lockSubjectAuthorization).toHaveBeenCalledWith(
+      "auth0|123",
+      walletDatabase.fixtureTransaction
+    );
+    expect(walletDatabase.query).not.toHaveBeenCalled();
+    expect(userSettings.findOrCreate).not.toHaveBeenCalled();
+  });
+
+  // prevent implicit read-side creation after revocation
+  it("does not recreate settings when deletion wins a user read", async () => {
+    revocation.isApplicationTokenRevoked
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    await request(createApp())
+      .get("/api/user")
+      .set("Authorization", "Bearer valid")
+      .expect(401, { error: "unauthorized" });
+    expect(userSettings.findOrCreate).not.toHaveBeenCalled();
+  });
+
+  // reject private actions and ownership injection
+  it("rejects imports and client-supplied subjects", async () => {
+    await request(createApp())
+      .post("/api/user/tickets")
+      .set("Authorization", "Bearer valid")
+      .send({ action: "import", code: "fixture", operationId: "fixture:2" })
+      .expect(400);
+    await request(createApp())
+      .post("/api/user/tickets")
+      .set("Authorization", "Bearer valid")
+      .send({
+        action: "add",
+        code: "fixture",
+        operationId: "fixture:3",
+        subject: "other",
+      })
+      .expect(400);
+    expect(walletDatabase.query).not.toHaveBeenCalled();
+  });
+
+  // return the actionable stale-wallet response
+  it("maps protected legacy replacements to a conflict without cache deletion", async () => {
+    const settings = makeSettings({ tickets: ["imported"] });
+    settings.update.mockRejectedValueOnce({ original: { code: "PT409" } });
+    userSettings.findOrCreate.mockResolvedValueOnce([settings, false]);
+    await request(createApp())
+      .post("/api/user")
+      .set("Authorization", "Bearer valid")
+      .send({ app_metadata: { tickets: [] } })
+      .expect(409, { error: "ticket_wallet_changed" });
+    expect(ticketCache.deleteUnsavedUserTickets).not.toHaveBeenCalled();
   });
 
   it("permanently deletes only the authenticated account after confirmation", async () => {
@@ -373,6 +485,9 @@ describe("optional API authentication", () => {
   // reset revocation behavior
   beforeEach(() => {
     revocation.isApplicationTokenRevoked.mockReset().mockResolvedValue(false);
+    revocation.lockSubjectAuthorization
+      .mockReset()
+      .mockResolvedValue(undefined);
   });
 
   // create optional auth harness

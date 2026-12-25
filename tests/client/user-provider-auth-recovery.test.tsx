@@ -47,12 +47,17 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 let subjectSequence = 0;
+let userActions: ReturnType<typeof useUser>[1] | undefined;
 
 // expose provider state
 const UserProbe = (): ReactElement => {
-  const [state] = useUser();
+  const [state, actions] = useUser();
+  userActions = actions;
   return (
-    <output data-error={state.userError?.message ?? ""}>
+    <output
+      data-error={state.userError?.message ?? ""}
+      data-tickets={state.tickets?.join(",") ?? ""}
+    >
       {state.user?.user_id ?? (state.isUserLoading ? "loading" : "empty")}
     </output>
   );
@@ -94,6 +99,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
+  userActions = undefined;
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -188,4 +194,73 @@ describe("UserProvider auth recovery", () => {
       openUrl: expect.any(Function),
     });
   });
+});
+
+// keep previous authenticated snapshots out of a newly signed-in account
+it("hides the prior wallet while a switched account loads", async () => {
+  const firstSubject = auth.user.sub;
+  auth.getAccessTokenSilently.mockResolvedValueOnce("first-token");
+  api.get.mockResolvedValueOnce({ user_id: firstSubject });
+  const container = await renderProvider();
+  await vi.waitFor(() => expect(container.textContent).toBe(firstSubject));
+
+  const nextSubject = "auth0|switched-fixture";
+  auth.user = { sub: nextSubject };
+  auth.getAccessTokenSilently.mockResolvedValueOnce("next-token");
+  let finishNext: ((value: { user_id: string }) => void) | undefined;
+  api.get.mockImplementationOnce(
+    () =>
+      new Promise<{ user_id: string }>((resolve) => {
+        finishNext = resolve;
+      })
+  );
+  await act(async () => {
+    root?.render(
+      <MemoryRouter initialEntries={["/account"]}>
+        <UserProvider>
+          <UserProbe />
+        </UserProvider>
+      </MemoryRouter>
+    );
+  });
+  expect(container.textContent).not.toBe(firstSubject);
+  await act(async () => finishNext?.({ user_id: nextSubject }));
+  expect(container.textContent).toBe(nextSubject);
+});
+
+// an old cached wallet read must not undo a newer profile refresh
+it("does not restore a deleted ticket when a superseded cached profile resolves last", async () => {
+  const subject = auth.user.sub;
+  auth.getAccessTokenSilently.mockResolvedValue("current-token");
+  let releaseOld: () => void = () => undefined;
+  api.get
+    // hold the initial wallet read so a second read can join its cache
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseOld = () =>
+            resolve({
+              user_id: subject,
+              app_metadata: { tickets: ["removed-ticket"] },
+            });
+        })
+    )
+    .mockResolvedValueOnce({ user_id: subject, app_metadata: { tickets: [] } });
+  const container = await renderProvider();
+  let cachedRead: Promise<string | undefined> | undefined;
+  await act(async () => {
+    cachedRead = userActions?.getAccessToken();
+  });
+  expect(auth.getAccessTokenSilently).toHaveBeenCalledTimes(2);
+  expect(api.get).toHaveBeenCalledTimes(1);
+
+  await act(async () => userActions?.refreshUser("after-deletion-token"));
+  expect(api.get).toHaveBeenNthCalledWith(2, "/user", "after-deletion-token");
+  expect(container.querySelector("output")?.dataset.tickets).toBe("");
+
+  await act(async () => {
+    releaseOld();
+    await cachedRead;
+  });
+  expect(container.querySelector("output")?.dataset.tickets).toBe("");
 });

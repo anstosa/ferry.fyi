@@ -5,9 +5,11 @@ import clsx from "clsx";
 import JsBarcode from "jsbarcode";
 import { DateTime } from "luxon";
 import React, {
+  type CSSProperties,
   ReactElement,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -28,6 +30,8 @@ import { FreshnessPill } from "~/components/FreshnessPill";
 import { toAddedDateString } from "~/lib/date";
 import logo from "~/static/images/icon_monochrome.png";
 import CheckIcon from "~/static/images/icons/solid/check.svg";
+import PreviousIcon from "~/static/images/icons/solid/chevron-left.svg";
+import NextIcon from "~/static/images/icons/solid/chevron-right.svg";
 import CopyIcon from "~/static/images/icons/solid/copy.svg";
 import ExternalLinkIcon from "~/static/images/icons/solid/external-link-alt.svg";
 import ShareIcon from "~/static/images/icons/solid/share-alt.svg";
@@ -36,11 +40,19 @@ import StopIcon from "~/static/images/icons/solid/times.svg";
 import RemoveIcon from "~/static/images/icons/solid/trash.svg";
 import WSDOTIcon from "~/static/images/icons/wsdot.svg";
 
+import { useTicketSwipe } from "./useTicketSwipe";
+
 interface Props {
   ticket: TicketStorage | ReservationAccount;
   onDelete: (ticket: TicketStorage | ReservationAccount) => Promise<void>;
   onRefresh?: () => Promise<void>;
   onClose: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  initialNavigationFocus?: "previous" | "next";
+  arrivalDirection?: "previous" | "next";
+  position?: number;
+  total?: number;
 }
 
 interface ConfirmationState {
@@ -332,7 +344,10 @@ const trimQrSvgPadding = (svg: SVGSVGElement): void => {
 const renderQrCode = (container: HTMLDivElement, code: string): void => {
   const writer = new BrowserQRCodeSvgWriter();
   const svg = writer.write(code, QR_CODE_SIZE, QR_CODE_SIZE, QR_CODE_HINTS);
-  svg.setAttribute("class", "h-56 w-56 max-w-full");
+  svg.setAttribute("class", "h-auto max-w-full");
+  // snap module edges to screen pixels so adjacent black squares have no antialiasing seams
+  svg.setAttribute("shape-rendering", "crispEdges");
+  svg.style.width = "min(224px, var(--ticket-code-max-size, 224px))";
   trimQrSvgPadding(svg);
   container.replaceChildren(svg);
 };
@@ -364,7 +379,8 @@ const renderBarcode = (
       textMargin: 12,
       width: 2,
     });
-    svg.setAttribute("class", "max-w-full");
+    svg.setAttribute("class", "h-auto max-w-full");
+    svg.style.maxHeight = "var(--ticket-code-max-size, none)";
     container.replaceChildren(svg);
   } catch {
     renderQrCode(container, code);
@@ -455,16 +471,16 @@ const ManualTicketLookup = ({
   return (
     <section
       aria-labelledby="ticket-lookup-error-title"
-      className="mb-4 rounded-2xl border-2 border-blue-medium bg-blue-lightest p-4 text-left"
+      className="mt-5 rounded-2xl border-2 border-blue-medium bg-blue-lightest p-4 text-left"
     >
       <h3
         className="text-lg font-black text-blue-dark"
         id="ticket-lookup-error-title"
       >
-        Automatic ticket lookup failed
+        Automatic lookup failed
       </h3>
       <p className="mt-1 text-sm font-semibold leading-relaxed text-gray-darkest">
-        Check your current ticket details manually in two steps:
+        Manually check ticket status:
       </p>
       <ol className="mt-3 space-y-3">
         <li className="grid grid-cols-[1.75rem_1fr] items-center gap-2">
@@ -600,17 +616,28 @@ const ConfirmationDialog = ({
   );
 };
 
+// render one scannable ticket with non-destructive navigation controls
 export const BarcodeOverlay = ({
   ticket,
   onClose,
   onDelete,
   onRefresh,
+  onPrevious,
+  onNext,
+  initialNavigationFocus,
+  arrivalDirection,
+  position = 1,
+  total = 1,
 }: Props): ReactElement | null => {
   const codeContainerRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const previousButtonRef = useRef<HTMLButtonElement>(null);
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wideCloseButtonRef = useRef<HTMLButtonElement>(null);
   const ticketTitle = getTicketTitle(ticket);
   const ticketSubtitle = getTicketSubtitle(ticket);
   const ticketRouteName = getTicketRouteName(ticket);
-  const ticketCodeLabel = getTicketCodeLabel(ticket);
   const addedLabel =
     ticket.type === "ticket" && typeof ticket.addedAt === "number"
       ? `Added ${toAddedDateString(DateTime.fromMillis(ticket.addedAt))}`
@@ -627,6 +654,33 @@ export const BarcodeOverlay = ({
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setDeleting] = useState(false);
+  const hasNeighbors = total > 1 && Boolean(onPrevious || onNext);
+  const swipeTouchAction = hasNeighbors && "touch-pan-y touch-pinch-zoom";
+  const swipe = useTicketSwipe({
+    enabled: hasNeighbors && !confirmation && !isDeleting,
+    onPrevious,
+    onNext,
+    arrivalDirection,
+  });
+  // preserve focus on navigation after replacing the previously opened ticket
+  useEffect(() => {
+    // ordinary wallet opens must not steal focus for the swipe hint
+    if (!initialNavigationFocus) {
+      return;
+    }
+    const navigation =
+      initialNavigationFocus === "next"
+        ? [nextButtonRef.current, previousButtonRef.current]
+        : [previousButtonRef.current, nextButtonRef.current];
+    const close = [closeButtonRef.current, wideCloseButtonRef.current].find(
+      (button) => Boolean(button?.getClientRects().length)
+    );
+    const target =
+      navigation.find((button) => button && !button.disabled) ??
+      close ??
+      closeButtonRef.current;
+    target?.focus({ preventScroll: true });
+  }, [initialNavigationFocus]);
   const { isRefreshing, refresh, refreshError } = useTicketRefresh(
     ticket,
     onRefresh
@@ -662,6 +716,36 @@ export const BarcodeOverlay = ({
       renderBarcode(codeContainer, ticket.id, ticket.codeFormat ?? "barcode");
     }
   }, [ticket?.codeFormat, ticket?.id]);
+
+  // fit the whole code and its quiet area within short or resized scrollports
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    const code = codeContainerRef.current;
+    // detached viewers have no layout to measure
+    if (!content || !code) {
+      return;
+    }
+    // reserve the surrounding white padding and border without scaling ordinary tickets
+    const fitCode = (): void => {
+      // hidden layouts should retain the normal code size until measurable
+      if (content.clientHeight > 0) {
+        code.style.setProperty(
+          "--ticket-code-max-size",
+          `${Math.max(1, content.clientHeight - 34)}px`
+        );
+      }
+    };
+    fitCode();
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(fitCode) : null;
+    observer?.observe(content);
+    window.addEventListener("resize", fitCode);
+    // release layout subscriptions with the keyed ticket viewer
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", fitCode);
+    };
+  }, []);
 
   // track whether we have native sharing available
   const [canShare, setShare] = useState<boolean>(false);
@@ -786,198 +870,240 @@ export const BarcodeOverlay = ({
   return (
     <div
       className={clsx(
-        "fixed inset-0 z-20 flex h-full w-full items-center justify-center",
-        "bg-[rgba(0,20,26,0.86)] px-4 py-8 backdrop-blur-md"
+        "fixed inset-0 z-20 flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden",
+        "gap-3 bg-[rgba(0,20,26,0.86)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur-md",
+        swipeTouchAction
       )}
       onClick={() => onClose()}
+      {...swipe.handlers}
     >
       {/* wide close control */}
       <button
-        className="button button-glass button-icon-only absolute right-5 top-5 hidden text-2xl sm:flex"
-        onClick={() => onClose()}
+        aria-label="Close ticket"
+        className="button button-glass button-icon-only focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#00202a] absolute right-5 top-5 hidden text-2xl sm:flex"
+        onClick={(event) => {
+          // avoid a second close from the backdrop
+          event.stopPropagation();
+          onClose();
+        }}
+        ref={wideCloseButtonRef}
         type="button"
       >
         <StopIcon className="text-xl" />
       </button>
-      <div
-        className="relative flex w-full max-w-lg flex-col items-center"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="relative flex min-h-0 w-full max-w-lg flex-1 flex-col items-center justify-center">
+        {/* clip slides at the card edge plus a small shadow gutter rather than the viewport */}
         <div
-          className={clsx(
-            "relative flex max-h-[calc(100dvh-4rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl",
-            "border border-white/15 bg-white text-gray-darkest"
-          )}
-          onClick={(event) => event.stopPropagation()}
+          className="relative grid min-h-0 max-h-full w-full max-w-lg grid-rows-[minmax(0,1fr)] justify-items-center"
+          style={{ clipPath: "inset(-24px)" }}
         >
-          {/* tight close control */}
-          <button
-            className="button button-glass button-icon-only absolute right-4 top-4 z-10 text-2xl sm:hidden"
-            onClick={() => onClose()}
-            type="button"
-          >
-            <StopIcon className="text-xl" />
-          </button>
+          {/* reveal only a decorative neighbor edge and never a second ticket code */}
+          {swipe.reveal ? (
+            <div
+              aria-hidden="true"
+              className={clsx(
+                "pointer-events-none col-start-1 row-start-1 my-3 flex w-full items-center rounded-3xl bg-green-dark px-2 text-white shadow-xl sm:px-3",
+                swipe.reveal === "next" ? "justify-end" : "justify-start"
+              )}
+            >
+              {swipe.reveal === "next" ? <NextIcon /> : <PreviousIcon />}
+            </div>
+          ) : null}
           <div
-            className={clsx("relative shrink-0 overflow-hidden px-5 py-5", {
-              // single-ride overlay theme
-              "bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.46)_0%,rgba(255,255,255,0.18)_22%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#016f52_0%,#006f52_52%,#004d61_100%)] text-white":
-                !isMultiRideProduct && !isReservationAccount,
-              // multi-ride overlay theme
-              "bg-[radial-gradient(circle_at_78%_14%,rgba(255,255,255,0.58)_0%,rgba(255,255,255,0.24)_22%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#f2b705_0%,#c98a00_58%,#7a5400_100%)] text-white":
-                isMultiRideProduct,
-              // reservation overlay theme
-              "bg-[radial-gradient(circle_at_58%_15%,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.12)_23%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#00364a_0%,#00798b_100%)] text-white":
-                isReservationAccount,
-            })}
+            className={clsx(
+              "relative col-start-1 row-start-1 flex min-h-0 max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl",
+              "border border-white/15 bg-white text-gray-darkest",
+              "motion-safe:[transform:translateX(var(--ticket-swipe-offset))]",
+              swipeTouchAction,
+              !swipe.dragging &&
+                "motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+            )}
+            onClick={(event) => event.stopPropagation()}
+            ref={swipe.cardRef}
+            style={
+              {
+                "--ticket-swipe-offset": `${swipe.offset}px`,
+              } as CSSProperties
+            }
           >
-            <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-white/10" />
-            <div className="absolute -bottom-16 left-12 h-32 w-32 rounded-full bg-yellow-medium/20 blur-sm" />
-            <div className="relative grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-2">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/12">
-                <img
-                  alt=""
-                  src={logo}
-                  className="h-11 w-11 rounded-xl object-contain"
-                />
-              </div>
-              <p
-                className={clsx(
-                  "text-sm font-extrabold uppercase tracking-[0.2em]",
-                  {
-                    // multi-ride brand text
-                    "text-white": isMultiRideProduct,
-                    // reservation brand text
-                    "text-[#b8e4f0]": isReservationAccount,
-                    // default brand text
-                    "text-yellow-lightest":
-                      !isMultiRideProduct && !isReservationAccount,
-                  }
-                )}
-              >
-                Ferry FYI
-              </p>
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-white">
-                <WSDOTIcon className="h-9 w-9" aria-label="WSF" />
-              </span>
-              <div className="min-w-0">
-                {/* route chip */}
-                {ticketRouteName ? (
-                  <p
-                    className={clsx(
-                      "mb-1 inline-flex max-w-full rounded-full px-2.5 py-1 text-2xs font-black uppercase tracking-[0.14em]",
-                      {
-                        // multi-ride route chip
-                        "bg-white/20 text-white": isMultiRideProduct,
-                        // default route chip
-                        "bg-white/15 text-yellow-lightest":
-                          !isMultiRideProduct && !isReservationAccount,
-                      }
-                    )}
-                  >
-                    <span className="truncate">{ticketRouteName}</span>
-                  </p>
-                ) : null}
-                <h2
+            {/* tight close control */}
+            <button
+              aria-label="Close ticket"
+              className="button button-glass button-icon-only focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#00202a] absolute right-4 top-4 z-10 text-2xl sm:hidden"
+              onClick={() => onClose()}
+              ref={closeButtonRef}
+              type="button"
+            >
+              <StopIcon className="text-xl" />
+            </button>
+            <div
+              className={clsx(
+                "relative shrink-0 overflow-hidden px-5 py-5",
+                swipeTouchAction,
+                {
+                  // single-ride overlay theme
+                  "bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.46)_0%,rgba(255,255,255,0.18)_22%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#016f52_0%,#006f52_52%,#004d61_100%)] text-white":
+                    !isMultiRideProduct && !isReservationAccount,
+                  // multi-ride overlay theme
+                  "bg-[radial-gradient(circle_at_78%_14%,rgba(255,255,255,0.58)_0%,rgba(255,255,255,0.24)_22%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#f2b705_0%,#c98a00_58%,#7a5400_100%)] text-white":
+                    isMultiRideProduct,
+                  // reservation overlay theme
+                  "bg-[radial-gradient(circle_at_58%_15%,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.12)_23%,rgba(255,255,255,0)_42%),linear-gradient(135deg,#00364a_0%,#00798b_100%)] text-white":
+                    isReservationAccount,
+                }
+              )}
+            >
+              <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-white/10" />
+              <div className="absolute -bottom-16 left-12 h-32 w-32 rounded-full bg-yellow-medium/20 blur-sm" />
+              <div className="relative grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-2">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/12">
+                  <img
+                    alt=""
+                    src={logo}
+                    className="h-11 w-11 rounded-xl object-contain"
+                  />
+                </div>
+                <p
                   className={clsx(
-                    "min-w-0 text-xl font-black leading-tight tracking-tight",
+                    "text-sm font-extrabold uppercase tracking-[0.2em]",
                     {
-                      // reservation title theme
+                      // multi-ride brand text
+                      "text-white": isMultiRideProduct,
+                      // reservation brand text
                       "text-[#b8e4f0]": isReservationAccount,
+                      // default brand text
+                      "text-yellow-lightest":
+                        !isMultiRideProduct && !isReservationAccount,
                     }
                   )}
                 >
-                  {ticketTitle}
-                </h2>
-                {addedLabel ? (
-                  <p className="mt-1 text-xs font-bold text-white/75">
-                    {addedLabel}
+                  Ferry FYI
+                </p>
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-white">
+                  <WSDOTIcon className="h-9 w-9" aria-label="WSF" />
+                </span>
+                <div className="min-w-0">
+                  {/* route chip */}
+                  {ticketRouteName ? (
+                    <p
+                      className={clsx(
+                        "mb-1 inline-flex max-w-full rounded-full px-2.5 py-1 text-2xs font-black uppercase tracking-[0.14em]",
+                        {
+                          // multi-ride route chip
+                          "bg-white/20 text-white": isMultiRideProduct,
+                          // default route chip
+                          "bg-white/15 text-yellow-lightest":
+                            !isMultiRideProduct && !isReservationAccount,
+                        }
+                      )}
+                    >
+                      <span className="truncate">{ticketRouteName}</span>
+                    </p>
+                  ) : null}
+                  <h2
+                    className={clsx(
+                      "min-w-0 text-xl font-black leading-tight tracking-tight",
+                      {
+                        // reservation title theme
+                        "text-[#b8e4f0]": isReservationAccount,
+                      }
+                    )}
+                  >
+                    {ticketTitle}
+                  </h2>
+                  {addedLabel ? (
+                    <p className="mt-1 text-xs font-bold text-white/75">
+                      {addedLabel}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            <div
+              ref={contentRef}
+              className={clsx(
+                "min-h-0 overflow-y-auto overscroll-contain px-5 py-5",
+                swipeTouchAction
+              )}
+            >
+              {/* barcode subtitle */}
+              {isQrCode ? null : (
+                <p className="mx-auto mb-4 max-w-xs break-all text-center text-sm font-bold text-gray-dark">
+                  {ticketSubtitle}
+                </p>
+              )}
+
+              {/* pass details */}
+              {!automaticLookupFailed && passDetails.length > 0 ? (
+                <div className="mb-3 flex flex-wrap justify-center gap-2">
+                  {passDetails.map((detail) => (
+                    <span
+                      className={clsx(
+                        "rounded-full px-3 py-1 text-sm font-bold",
+                        PASS_DETAIL_CLASSES[detail.tone]
+                      )}
+                      key={detail.label}
+                    >
+                      {detail.label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="rounded-3xl border border-[rgba(0,0,0,0.08)] bg-white p-4 shadow-inner">
+                <div className="flex min-h-40 items-center justify-center rounded-2xl bg-white">
+                  <div
+                    ref={codeContainerRef}
+                    className="flex w-full items-center justify-center"
+                  />
+                </div>
+                {/* QR value */}
+                {isQrCode ? (
+                  <p className="mx-auto mt-3 max-w-xs break-all text-center font-mono text-sm font-bold tracking-wide text-gray-dark">
+                    {ticketSubtitle}
                   </p>
                 ) : null}
               </div>
-            </div>
-          </div>
 
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5">
-            {/* barcode subtitle */}
-            {isQrCode ? null : (
-              <p className="mx-auto mb-4 max-w-xs break-all text-center text-sm font-bold text-gray-dark">
-                {ticketSubtitle}
-              </p>
-            )}
-
-            {isRefreshing ? (
-              <div
-                aria-live="polite"
-                className="mb-4 flex items-center justify-center gap-2 rounded-2xl border border-blue-medium bg-blue-lightest px-4 py-3 text-sm font-black text-blue-dark"
-                role="status"
-              >
-                <SpinnerIcon className="animate-spin text-base" />
-                Refreshing ticket details…
-              </div>
-            ) : null}
-
-            <ManualTicketLookup
-              ticketId={ticket.type === "ticket" ? ticket.id : undefined}
-              visible={automaticLookupFailed}
-            />
-
-            {/* pass details */}
-            {!automaticLookupFailed && passDetails.length > 0 ? (
-              <div className="mb-3 flex flex-wrap justify-center gap-2">
-                {passDetails.map((detail) => (
-                  <span
-                    className={clsx(
-                      "rounded-full px-3 py-1 text-sm font-bold",
-                      PASS_DETAIL_CLASSES[detail.tone]
-                    )}
-                    key={detail.label}
-                  >
-                    {detail.label}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="rounded-3xl border border-[rgba(0,0,0,0.08)] bg-white p-4 shadow-inner">
-              <div className="flex min-h-40 items-center justify-center rounded-2xl bg-white">
+              {/* put optional lookup guidance after the scannable ticket content */}
+              {isRefreshing ? (
                 <div
-                  ref={codeContainerRef}
-                  className="flex w-full items-center justify-center"
-                />
-              </div>
-              {/* QR value */}
-              {isQrCode ? (
-                <p className="mx-auto mt-3 max-w-xs break-all text-center font-mono text-sm font-bold tracking-wide text-gray-dark">
-                  {ticketSubtitle}
-                </p>
+                  aria-live="polite"
+                  className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-blue-medium bg-blue-lightest px-4 py-3 text-sm font-black text-blue-dark"
+                  role="status"
+                >
+                  <SpinnerIcon className="animate-spin text-base" />
+                  Refreshing ticket details…
+                </div>
               ) : null}
+
+              <ManualTicketLookup
+                ticketId={ticket.type === "ticket" ? ticket.id : undefined}
+                visible={automaticLookupFailed}
+              />
             </div>
 
-            <p className="mt-4 text-center text-sm font-semibold text-gray-dark">
-              Keep brightness up and show this {ticketCodeLabel} at the booth.
-            </p>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            {/* keep removal available while the ticket details scroll */}
+            <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-black/10 bg-white px-5 py-4">
               <button
                 aria-label="Remove saved item"
                 className={clsx(
-                  "button border-red-dark bg-transparent text-red-dark",
-                  "hover:border-red-dark hover:bg-red-lightest hover:text-red-dark",
-                  "dark:border-red-dark dark:bg-transparent dark:text-red-dark",
-                  "dark:hover:border-red-dark dark:hover:bg-red-lightest dark:hover:text-red-dark",
+                  "button button-danger-text focus-visible:ring-2 focus-visible:ring-red-dark focus-visible:ring-offset-2",
                   { "col-span-2": !canShare }
                 )}
                 onClick={deleteTicket}
+                disabled={swipe.navigating || isDeleting}
                 type="button"
               >
-                <RemoveIcon />
+                <RemoveIcon aria-hidden="true" />
                 Remove
               </button>
               {canShare && (
                 <button
                   className="button button-primary"
                   onClick={shareTicket}
+                  disabled={swipe.navigating || isDeleting}
                   type="button"
                 >
                   <ShareIcon />
@@ -987,8 +1113,54 @@ export const BarcodeOverlay = ({
             </div>
           </div>
         </div>
-        {refreshControl}
+        {/* keep refresh interaction local without swallowing empty backdrop taps */}
+        {refreshControl ? (
+          <div
+            className="shrink-0"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {refreshControl}
+          </div>
+        ) : null}
       </div>
+      {/* navigation stays on the backdrop while the ticket card slides independently */}
+      {/* provide the same navigation without requiring a swipe or animation */}
+      {hasNeighbors ? (
+        <nav
+          aria-label="Ticket navigation"
+          className="flex w-full max-w-lg shrink-0 items-center justify-between gap-3 text-white"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            aria-label="Previous ticket"
+            aria-disabled={swipe.navigating || undefined}
+            className="button button-glass button-icon-only focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#00202a]"
+            disabled={!onPrevious || Boolean(confirmation) || isDeleting}
+            onClick={() => swipe.navigate("previous")}
+            ref={previousButtonRef}
+            type="button"
+          >
+            <PreviousIcon aria-hidden="true" />
+          </button>
+          <div className="text-center text-xs font-semibold text-white/80">
+            <p className="font-black text-white">
+              Ticket {position} of {total}
+            </p>
+            <p>Swipe or click to switch tickets</p>
+          </div>
+          <button
+            aria-label="Next ticket"
+            aria-disabled={swipe.navigating || undefined}
+            className="button button-glass button-icon-only focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#00202a]"
+            disabled={!onNext || Boolean(confirmation) || isDeleting}
+            onClick={() => swipe.navigate("next")}
+            ref={nextButtonRef}
+            type="button"
+          >
+            <NextIcon aria-hidden="true" />
+          </button>
+        </nav>
+      ) : null}
       <ConfirmationDialog
         confirmation={confirmation}
         errorMessage={deleteError}

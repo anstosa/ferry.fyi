@@ -1,7 +1,7 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { Browser } from "@capacitor/browser";
 import React, { type ReactElement, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { AUTH0_DATABASE_CONNECTION } from "shared/contracts/iosMigration";
 import { getSeoMetadata } from "shared/lib/seo";
 
@@ -10,26 +10,32 @@ import { SeoHelmet } from "~/components/SeoHelmet";
 import { getConfiguredAuth0RedirectUri, loginWithAppFlow } from "~/lib/auth";
 import { useAppRenderContext } from "~/lib/renderContext";
 
-/** Presents the password-only login supported by the iOS Auth0 client. */
+/** Starts the existing provider flow for account or Tickets sign-in. */
 export const Login = (): ReactElement => {
   const { isAuthenticated, isLoading, loginWithPopup, loginWithRedirect } =
     useAuth0();
   const { platform } = useAppRenderContext();
+  const location = useLocation();
+  const tickets =
+    new URLSearchParams(location.search).get("returnTo") === "tickets";
+  // retain the default account login and the iOS database connection
+  const passwordOnly = platform === "ios" || !tickets;
+  const returnPath = tickets ? "/tickets" : "/account";
   const [error, setError] = useState<string>();
 
-  // password login action
+  // launch native or browser sign-in with a fixed in-app return target
   const logIn = async (): Promise<void> => {
     setError(undefined);
     try {
       const options = {
-        appState: { redirectPath: "/account" },
+        appState: { redirectPath: returnPath },
         authorizationParams: {
-          connection: AUTH0_DATABASE_CONNECTION,
+          ...(passwordOnly ? { connection: AUTH0_DATABASE_CONNECTION } : {}),
           redirect_uri: getConfiguredAuth0RedirectUri(platform),
         },
       };
       // native auth browser
-      if (platform === "ios") {
+      if (platform === "ios" || (tickets && platform === "android")) {
         await loginWithRedirect({
           ...options,
           // browser launcher
@@ -51,7 +57,7 @@ export const Login = (): ReactElement => {
 
   // authenticated route guard
   if (!isLoading && isAuthenticated) {
-    return <Navigate replace to="/account" />;
+    return <Navigate replace to={returnPath} />;
   }
 
   return (
@@ -72,20 +78,22 @@ export const Login = (): ReactElement => {
           onClick={logIn}
           type="button"
         >
-          Continue with password
+          {passwordOnly ? "Continue with password" : "Continue to sign in"}
         </button>
-        <div className="mt-5 rounded-2xl bg-blue-50 p-4 text-sm font-semibold leading-relaxed text-blue-darkest dark:bg-white/10 dark:text-gray-light">
-          <p>
-            If you previously signed in with Google,{" "}
-            <Link
-              className="font-black text-green-dark underline decoration-2 underline-offset-2 hover:text-green-light dark:text-green-light"
-              to="/ios"
-            >
-              add a password to your account on the website first
-            </Link>
-            .
-          </p>
-        </div>
+        {passwordOnly ? (
+          <div className="mt-5 rounded-2xl bg-blue-50 p-4 text-sm font-semibold leading-relaxed text-blue-darkest dark:bg-white/10 dark:text-gray-light">
+            <p>
+              If you previously signed in with Google,{" "}
+              <Link
+                className="font-black text-green-dark underline decoration-2 underline-offset-2 hover:text-green-light dark:text-green-light"
+                to="/ios"
+              >
+                add a password to your account on the website first
+              </Link>
+              .
+            </p>
+          </div>
+        ) : null}
       </AuthPageShell>
     </>
   );

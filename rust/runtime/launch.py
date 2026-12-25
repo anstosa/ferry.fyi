@@ -343,6 +343,7 @@ def main() -> None:
                     str(DIRECTORY / "revenuecat_inbox_smoke.py")
                 )
                 webhook_inbox["check"](binary)
+                runpy.run_path(str(DIRECTORY / "ticket_email_smoke.py"))["check"](binary)
                 webhook_http = runpy.run_path(
                     str(DIRECTORY / "revenuecat_http_smoke.py")
                 )
@@ -504,6 +505,7 @@ def main() -> None:
                 "FERRY_LOCAL_ENABLE_ADMIN_FIXTURE",
                 "FERRY_LOCAL_ENABLE_ADMIN",
                 "FERRY_LOCAL_ENABLE_INTEGRATIONS",
+                "FERRY_LOCAL_ENABLE_TICKET_EMAIL",
                 "FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT",
                 "FERRY_LOCAL_FIREBASE_FIXTURE_CA",
                 "FERRY_LOCAL_ENABLE_NATIVE_FIXTURE",
@@ -553,6 +555,7 @@ def main() -> None:
                     "FERRY_LOCAL_ENABLE_CAMERA_OWNER",
                     "FERRY_LOCAL_ENABLE_ADMIN",
                     "FERRY_LOCAL_ENABLE_INTEGRATIONS",
+                    "FERRY_LOCAL_ENABLE_TICKET_EMAIL",
                 )
             ):
                 for name in (
@@ -565,6 +568,24 @@ def main() -> None:
                     if name in os.environ:
                         runtime_env[name] = os.environ[name]
             # camera keys belong only to the explicitly enabled camera tooling
+            # forward mail authority only to its explicit development owner
+            if runtime_env.get("FERRY_LOCAL_ENABLE_TICKET_EMAIL") == "1":
+                for name in (
+                    "TICKET_EMAIL_RECEIVE_ENABLED",
+                    "TICKET_EMAIL_PROCESS_ENABLED",
+                    "TICKET_EMAIL_SCHEDULER_ACK",
+                    "TICKET_EMAIL_INGRESS_SECRET",
+                    "TICKET_EMAIL_REPLAY_SECRET",
+                    "TICKET_EMAIL_CLASSIFIER",
+                    "TICKET_EMAIL_PDF_URL",
+                ):
+                    if name in os.environ:
+                        runtime_env[name] = os.environ[name]
+            # standalone uploads share the same fixed private parser
+            if runtime_env.get("FERRY_LOCAL_ENABLE_DEVELOPMENT_HOST") == "1":
+                for name in ("TICKET_EMAIL_PDF_URL", "TICKET_PDF_UPLOAD_ENABLED", "TICKET_PDF_UPLOAD_URL"):
+                    if name in os.environ:
+                        runtime_env[name] = os.environ[name]
             if runtime_env.get("FERRY_LOCAL_ENABLE_CAMERA_OWNER") == "1":
                 for name in (
                     "OPENAI_CAMERA_ENABLED",

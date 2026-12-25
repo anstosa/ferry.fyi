@@ -1,6 +1,7 @@
 import React, { type ReactElement } from "react";
 
 import { stripSailingTripAddress } from "~/lib/sailingTrip";
+import { stripTicketEmailCapability } from "~/lib/ticketEmailErase";
 
 interface Props {
   error?: Error | null;
@@ -13,7 +14,7 @@ interface Props {
 const getDeveloperContactHref = (error?: Error | null): string => {
   const details = [
     "A page failed to load in Ferry FYI.",
-    `URL: ${stripSailingTripAddress(window.location.href)}`,
+    `URL: ${stripTicketEmailCapability(stripSailingTripAddress(window.location.href))}`,
     error?.message ? `Error: ${error.message}` : null,
   ].filter(Boolean);
   return `mailto:dev@ferry.fyi?subject=${encodeURIComponent(

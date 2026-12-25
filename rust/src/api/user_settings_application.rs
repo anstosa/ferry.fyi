@@ -24,7 +24,7 @@ use crate::persistence::{
     user_settings_sql::{
         UserSettingsSqlError, UserSettingsSqlRow, UserSettingsSqlTransport,
         find_or_create_user_settings, normalize_user_update_metadata, project_user_settings_read,
-        project_user_settings_update, save_user_read_metadata, save_user_update_settings,
+        project_user_settings_update, save_user_read_metadata, save_user_update_with_ticket_intent,
     },
     user_ticket_cache_sql::{
         UserTicketCacheSqlError, UserTicketCacheSqlTransport, delete_unsaved_user_tickets,
@@ -356,6 +356,7 @@ impl<O: UserSettingsApplicationOwner> UserSettingsApplication<O> {
         subject: &str,
         metadata: &UserUpdateNormalizedMetadata,
         favorite_route_ids: Option<&[String]>,
+        legacy_ticket_write: bool,
     ) -> UserSettingsReceipt<Result<(), ApplicationError<O>>> {
         let subject = subject.to_owned();
         let metadata = metadata.clone();
@@ -384,11 +385,12 @@ impl<O: UserSettingsApplicationOwner> UserSettingsApplication<O> {
                     UserSettingsSessionError::SubjectMismatch,
                 ));
             }
-            let result = save_user_update_settings(
+            let result = save_user_update_with_ticket_intent(
                 &mut loaded.transport,
                 &mut loaded.row,
                 &metadata,
                 favorite_route_ids.as_deref(),
+                legacy_ticket_write,
             )
             .await
             .map(|_| ())
@@ -502,7 +504,29 @@ impl<O: UserSettingsApplicationOwner> UserUpdateEffects for UserSettingsApplicat
         app_metadata: &'effect UserUpdateNormalizedMetadata,
         favorite_route_ids: Option<&'effect [String]>,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'effect {
-        self.save_update(subject, app_metadata, favorite_route_ids)
+        self.save_update(subject, app_metadata, favorite_route_ids, false)
+    }
+
+    /// label legacy replacement for the owning persistence guard
+    fn update_settings_with_ticket_intent<'effect>(
+        &'effect self,
+        subject: &'effect str,
+        app_metadata: &'effect UserUpdateNormalizedMetadata,
+        favorite_route_ids: Option<&'effect [String]>,
+        legacy_ticket_write: bool,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'effect {
+        self.save_update(
+            subject,
+            app_metadata,
+            favorite_route_ids,
+            legacy_ticket_write,
+        )
+    }
+
+    /// preserve the typed wallet conflict across driver abstraction
+    fn is_ticket_wallet_conflict(&self, error: &Self::Error) -> bool {
+        matches!(error, UserSettingsApplicationError::Settings(UserSettingsSqlError::Update(inner))
+            if O::SettingsTransport::is_ticket_wallet_conflict(inner))
     }
 
     /// prune only the verified account through the accepted typed SQL owner.

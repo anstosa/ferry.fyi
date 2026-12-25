@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 import type { Ticket } from "shared/contracts/tickets";
 
 import { UserTicket } from "~/models/UserTicket";
@@ -57,9 +57,11 @@ export const deleteUserTicket = async (
 /** unsaved account cache pruning */
 export const deleteUnsavedUserTickets = async (
   subject: string,
-  savedTicketIds: string[]
+  savedTicketIds: string[],
+  transaction?: Transaction
 ): Promise<void> => {
   await UserTicket.destroy({
+    ...(transaction ? { transaction } : {}),
     where: {
       subject,
       ...(savedTicketIds.length > 0

@@ -19,7 +19,7 @@ describe("ticket removal transaction", () => {
     let finishUpdate: (() => void) | undefined;
     let tickets = [deletedTicket, remainingTicket];
     let expanded: TicketStorage | null = deletedTicket;
-    const updateUser = vi.fn(
+    const removeSaved = vi.fn(
       () =>
         new Promise<void>((resolve) => {
           finishUpdate = resolve;
@@ -37,16 +37,12 @@ describe("ticket removal transaction", () => {
 
     const removal = commitTicketRemoval({
       closeOverlay,
-      deleted: deletedTicket,
       removeLocal,
-      savedTickets: ["ticket-1", "ticket-2"],
-      updateUser,
+      removeSaved,
     });
     await Promise.resolve();
 
-    expect(updateUser).toHaveBeenCalledWith({
-      app_metadata: { tickets: ["ticket-2"] },
-    });
+    expect(removeSaved).toHaveBeenCalledOnce();
     expect(tickets).toEqual([deletedTicket, remainingTicket]);
     expect(expanded).toBe(deletedTicket);
     expect(removeLocal).not.toHaveBeenCalled();
@@ -68,10 +64,8 @@ describe("ticket removal transaction", () => {
     await expect(
       commitTicketRemoval({
         closeOverlay,
-        deleted: deletedTicket,
         removeLocal,
-        savedTickets: ["ticket-1"],
-        updateUser: vi.fn(() => Promise.reject(failure)),
+        removeSaved: vi.fn(() => Promise.reject(failure)),
       })
     ).rejects.toBe(failure);
 

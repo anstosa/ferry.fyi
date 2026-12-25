@@ -412,6 +412,7 @@ export const backendEffectInventory = {
         "http.api-supporter.post.api-supporter-reconcile",
         "http.api-supporter.put.api-supporter-preferences",
         "http.api-tickets.delete.api-tickets-ticketid",
+        "http.api-user.post.api-user-tickets",
         "http.browser.get.index-html.shadowed",
         "http.browser.get.ssr-logical-routes",
         "http.browser.get.wildcard",
@@ -713,6 +714,7 @@ export const backendEffectInventory = {
         "http.api-supporter.post.api-supporter-reconcile",
         "http.api-supporter.put.api-supporter-preferences",
         "http.api-tickets.delete.api-tickets-ticketid",
+        "http.api-user.post.api-user-tickets",
         "http.revenuecat-webhook.post.api-supporter-revenuecat-webhook-production",
         "http.revenuecat-webhook.post.api-supporter-revenuecat-webhook-sandbox",
         "job.ad-exposure-cleanup",
@@ -760,7 +762,7 @@ export const backendEffectInventory = {
           symbols: [
             "getNormalizedAppMetadata",
             "getUserSettings",
-            "post callback",
+            "withTicketWalletSettingsWrite callback",
           ],
         },
         {
@@ -908,6 +910,19 @@ export const backendEffectInventory = {
           kinds: ["db-write"],
           path: "server/lib/terminalLocations.ts",
           symbols: ["save"],
+        },
+        {
+          kinds: ["db-transaction"],
+          path: "server/lib/ticketWallet.ts",
+          symbols: ["withTicketWalletSettingsWrite"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/lib/ticketWallet.ts",
+          symbols: [
+            "mutateTicketWallet > withTicketWalletSettingsWrite callback",
+            "withTicketWalletSettingsWrite > transaction callback",
+          ],
         },
         {
           kinds: ["db-write"],

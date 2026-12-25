@@ -57,7 +57,8 @@ resource "aws_iam_role_policy" "github_deploy" {
         ]
         Resource = [
           aws_ecr_repository.app.arn,
-          aws_ecr_repository.detector.arn
+          aws_ecr_repository.detector.arn,
+          aws_ecr_repository.ticket_pdf.arn
         ]
       },
       {

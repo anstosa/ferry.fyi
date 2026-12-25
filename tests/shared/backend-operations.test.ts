@@ -28,9 +28,9 @@ describe("backend operations metadata", () => {
     expect(backendPublicApiOperations).toBe(publicApiOperations);
     expect(backendPublicSsrRouteManifest).toBe(PUBLIC_SSR_ROUTE_MANIFEST);
     expect(backendPublicApiOperations).toHaveLength(22);
-    expect(backendPublicSsrRouteManifest).toHaveLength(41);
+    expect(backendPublicSsrRouteManifest).toHaveLength(42);
     expect(backendOperationsDiscovery.publicApiAuthority.count).toBe(22);
-    expect(backendOperationsDiscovery.ssrAuthority.count).toBe(41);
+    expect(backendOperationsDiscovery.ssrAuthority.count).toBe(42);
     expect(backendPublicApiEffectReferences).toHaveLength(22);
     expect(
       backendPublicApiEffectReferences.map(({ operationId }) => operationId)

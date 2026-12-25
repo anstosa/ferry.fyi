@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import type { WSFStatus } from "shared/contracts/api";
+import type {
+  TicketPdfResult,
+  TicketWalletCommand,
+} from "shared/contracts/tickets";
 import { isEqual } from "shared/lib/objects";
 
 import { captureReportedException } from "~/lib/errorReporting";
@@ -232,6 +236,137 @@ export const post = async <T = Record<string, unknown>>(
     data,
   });
   return await processResponse(response);
+};
+
+// submit one authenticated wallet edit without a stale array snapshot
+export const postTicketWalletCommand = async (
+  accessToken: string,
+  command: TicketWalletCommand
+): Promise<void> => {
+  await post<void>("/user/tickets", { ...command }, accessToken);
+};
+
+const TICKET_PDF_PATH = "/tickets/import-pdf-v1";
+const TICKET_PDF_TIMEOUT = 55_000;
+const TICKET_PDF_MAX_BYTES = 20 * 1024 * 1024;
+
+// preserve binary bytes across the native http bridge
+const encodeNativeTicketPdf = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    // drop the data url prefix before passing the bytes to the bridge
+    reader.onload = () => {
+      const data = String(reader.result).split(",", 2)[1];
+      // reject an unreadable file without leaking its name or contents
+      if (!data) {
+        reject(new Error("Unable to read the ticket PDF"));
+        return;
+      }
+      resolve(data);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+// upload one authenticated pdf and accept only the committed wallet import
+export const postTicketPdf = async (
+  file: File,
+  accessToken: string,
+  dpopProof?: string
+): Promise<TicketPdfResult> => {
+  // reject empty and oversized uploads before reading bytes
+  if (file.size === 0 || file.size > TICKET_PDF_MAX_BYTES) {
+    throw new ApiError(file.size === 0 ? 400 : 413, undefined);
+  }
+  // never send a signed-out request
+  if (!accessToken) {
+    throw new ApiError(401, undefined);
+  }
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  // bound the native bridge result as well as the cancellable web request
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new ApiError(503, undefined));
+    }, TICKET_PDF_TIMEOUT);
+  });
+
+  // keep authorization and raw pdf bytes on the exact upload route
+  const upload = async (): Promise<TicketPdfResult> => {
+    const { Capacitor, CapacitorHttp } = await import("@capacitor/core");
+    const headers = {
+      "Content-Type": "application/pdf",
+      Authorization: `${dpopProof ? "DPoP" : "Bearer"} ${accessToken}`,
+      ...(dpopProof ? { DPoP: dpopProof } : {}),
+    };
+    const path = `${getApiBaseUrl()}${TICKET_PDF_PATH}`;
+    let response: HttpResponse;
+    // use the configured API origin for native binary transport
+    if (Capacitor.isNativePlatform()) {
+      const data = await encodeNativeTicketPdf(file);
+      // do not start native transport if encoding consumed the wall budget
+      if (controller.signal.aborted) {
+        throw new ApiError(503, undefined);
+      }
+      response = await CapacitorHttp.request({
+        method: "POST",
+        url: `${process.env.BASE_URL}${path}`,
+        headers,
+        dataType: "file",
+        data,
+        disableRedirects: true,
+        connectTimeout: 8000,
+        readTimeout: 50000,
+      });
+    } else {
+      const result = await fetch(path, {
+        method: "POST",
+        body: file,
+        headers,
+        credentials: "omit",
+        redirect: "error",
+        signal: controller.signal,
+      });
+      response = { status: result.status, data: await result.text() };
+    }
+    // only a committed import may report tickets
+    if (response.status !== 200) {
+      throw new ApiError(response.status, undefined);
+    }
+    const payload = getResponseData(response.data) as
+      { body?: Partial<TicketPdfResult> } | undefined;
+    const parsed = payload?.body;
+    const { added, pageCount, partial, tickets } = parsed ?? {};
+    // reject legacy storage responses and out-of-contract imports
+    if (
+      !parsed ||
+      !Array.isArray(tickets) ||
+      tickets.length > 50 ||
+      tickets.some(
+        (code) => typeof code !== "string" || !code || code.length > 2048
+      ) ||
+      typeof added !== "number" ||
+      !Number.isInteger(added) ||
+      added < 0 ||
+      added > tickets.length ||
+      typeof pageCount !== "number" ||
+      !Number.isInteger(pageCount) ||
+      pageCount < 1 ||
+      pageCount > 12 ||
+      typeof partial !== "boolean" ||
+      Object.keys(parsed).length !== 4
+    ) {
+      throw new Error("Invalid ticket PDF response");
+    }
+    return { added, pageCount, partial, tickets };
+  };
+  try {
+    return await Promise.race([upload(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 /** Posts a small best-effort payload that may outlive a page transition. */

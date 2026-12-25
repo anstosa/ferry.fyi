@@ -34,6 +34,8 @@ ARG REVENUECAT_ANDROID_PUBLIC_API_KEY
 ARG REVENUECAT_IOS_PUBLIC_API_KEY
 ARG REVENUECAT_WEB_PUBLIC_API_KEY
 ARG SENTRY_DSN
+ARG TICKET_EMAIL_SETUP_ENABLED=0
+ARG TICKET_PDF_UPLOAD_ENABLED=0
 ENV AUTH0_CLIENT_AUDIENCE=${AUTH0_CLIENT_AUDIENCE} \
     AUTH0_CLIENT_ID=${AUTH0_CLIENT_ID} \
     AUTH0_CLIENT_REDIRECT=${AUTH0_CLIENT_REDIRECT} \
@@ -54,7 +56,9 @@ ENV AUTH0_CLIENT_AUDIENCE=${AUTH0_CLIENT_AUDIENCE} \
     REVENUECAT_ANDROID_PUBLIC_API_KEY=${REVENUECAT_ANDROID_PUBLIC_API_KEY} \
     REVENUECAT_IOS_PUBLIC_API_KEY=${REVENUECAT_IOS_PUBLIC_API_KEY} \
     REVENUECAT_WEB_PUBLIC_API_KEY=${REVENUECAT_WEB_PUBLIC_API_KEY} \
-    SENTRY_DSN=${SENTRY_DSN}
+    SENTRY_DSN=${SENTRY_DSN} \
+    TICKET_EMAIL_SETUP_ENABLED=${TICKET_EMAIL_SETUP_ENABLED} \
+    TICKET_PDF_UPLOAD_ENABLED=${TICKET_PDF_UPLOAD_ENABLED}
 RUN yarn build
 
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS production-dependencies
@@ -67,14 +71,28 @@ COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --production=true --ignore-platform --network-timeout 600000 \
     && yarn cache clean
 
-FROM node:24-bookworm-slim AS development
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS development
 
 WORKDIR /app
+ARG BASE_URL=http://localhost:4040
 
-RUN corepack enable && corepack prepare yarn@1.22.22 --activate
-
+# install from the lock without running package lifecycle code
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --network-timeout 600000
+RUN yarn install --frozen-lockfile --ignore-scripts --non-interactive --network-timeout 600000 \
+    && yarn cache clean
+
+# bake only the files needed by the local services
+COPY .sequelizerc sequelize.config.json tsconfig.json postcss.config.js tailwind.config.js ./
+COPY client ./client
+COPY server ./server
+COPY shared ./shared
+COPY scripts ./scripts
+# build matching artifacts for the eager compatibility router before readonly startup
+RUN yarn build \
+    && chmod -R a+rX /app
+ENV HOME=/tmp FERRY_DEV_IMMUTABLE=1 NODE_OPTIONS="" ENV="" BASH_ENV=""
+LABEL fyi.ferry.dev-node-boundary=2
+USER node
 
 # build the candidate against the same glibc family as the renderer image
 FROM rust:1.97.1-bookworm AS rust-native
@@ -116,8 +134,14 @@ FROM node:24-bookworm-slim AS rust-runtime
 WORKDIR /app
 ARG RELEASE_VERSION=UNKNOWN
 ARG RDS_CA_BUNDLE_SHA256
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
+# install only the bounded mime classifier in the web image
+COPY ticket-email-runtime/mime-requirements.txt ticket-email-runtime/classify.py ticket-email-runtime/classify /app/ticket-email-runtime/
+RUN python3 -m venv /app/ticket-email-runtime/venv \
+    && /app/ticket-email-runtime/venv/bin/pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r /app/ticket-email-runtime/mime-requirements.txt \
+    && chmod 0444 /app/ticket-email-runtime/classify.py \
+    && chmod 0555 /app/ticket-email-runtime/classify
 # include the public digest in the cache key so trust rotation cannot reuse stale roots
 RUN --mount=type=secret,id=rds_ca_bundle,required=true \
     set -eu; \

@@ -1,0 +1,12 @@
+# not attached to any http route or public worker preview
+name = "ferry-fyi-ticket-email"
+main = "ticket-email-worker.mjs"
+compatibility_date = "2026-12-20"
+workers_dev = false
+preview_urls = false
+
+# set this only for a qualified native origin before binding the email rule
+# [vars]
+# TICKET_EMAIL_INGRESS_URL = "https://<qualified-ferry-fyi-origin>/api/integrations/ticket-email"
+
+# supply ticket_email_ingress_secret as a worker secret binding, never in vars

@@ -1,4 +1,9 @@
 import type { RequestHandler } from "express";
+import {
+  needsPrivateTicketFrameHeaders,
+  needsPrivateTicketNoindex,
+  PRIVATE_TICKET_FRAME_HEADERS,
+} from "shared/lib/ticketDocumentPolicy";
 
 const asReportUri = (value: string | undefined): string | undefined => {
   if (!value) {
@@ -65,12 +70,16 @@ export const createHttpSecurityMiddleware = ({
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "X-Content-Type-Options": "nosniff",
     });
-    // production framing guard
-    if (isProduction) {
-      response.set({
-        "Content-Security-Policy": "frame-ancestors 'none'",
-        "X-Frame-Options": "DENY",
-      });
+    // retain production policy and explicitly protect these private dev documents
+    if (
+      isProduction ||
+      needsPrivateTicketFrameHeaders(request.method, request.path)
+    ) {
+      response.set(PRIVATE_TICKET_FRAME_HEADERS);
+    }
+    // erasure document indexing must be denied even before client hydration
+    if (needsPrivateTicketNoindex(request.method, request.path)) {
+      response.set("X-Robots-Tag", "noindex, nofollow");
     }
     // report-only policy guard
     if (activateReportOnly) {

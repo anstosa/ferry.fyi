@@ -32,3 +32,34 @@ response while the service is at zero.
 3. At the approved reopen boundary remove only the route ID added in step 1.
    Verify the previous routes are unchanged and public semantic smoke passes.
    Use the same admission control if rollback is needed.
+
+## Wave2Go ticket email Worker
+
+The [email-only Worker](ticket-email-worker.mjs) streams a bounded original
+MIME message from the genuine Cloudflare email event to the native Ferry FYI
+inbox. It uses the exact `tickets@ferry.fyi` recipient and does not serve an
+HTTP route. Run `node --test infra/cloudflare/ticket-email-worker.test.mjs`
+before using the [isolated Worker definition](ticket-email.wrangler.toml).
+
+Use the Worker name `ferry-fyi-ticket-email` and leave HTTP routes, `workers.dev`
+and preview URLs disabled. In the Worker settings configure:
+
+- Text variable `TICKET_EMAIL_INGRESS_URL`: HTTPS on the qualified native Ferry
+  FYI origin, with the exact path `/api/integrations/ticket-email`. The Worker
+  accepts only `ferry.fyi` or `dev.ferry.fyi`; the ordinary Node/Vite dev tunnel
+  refuses email and is not a substitute for a qualified native endpoint.
+- Secret binding `TICKET_EMAIL_INGRESS_SECRET`: same dedicated generated secret
+  as the native runtime. Enter it through [Workers Variables and Secrets](https://developers.cloudflare.com/workers/configuration/secrets/),
+  not as a text variable, CLI argument, or checked-in config.
+
+After the native receiver and custody scheduler are qualified and ready, set
+exactly one [Email Routing rule](https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/)
+with local part `tickets`, domain `ferry.fyi`, action **Send to a Worker**, and
+this Worker as the destination. Keep the existing MX, other routes and catch-all
+behavior unchanged. Confirm first ordered Cloudflare authentication results,
+acknowledgment after durable acceptance, and temporary SMTP retries. Cloudflare
+only receives here; Forward Email delivers original receipts separately and its
+credentials do not belong in the Worker.
+
+See the [parser runtime runbook](../../ticket-email-runtime/README.md) for the
+supported input, local test commands and remaining launch gates.

@@ -186,6 +186,30 @@ impl AdminHttp {
         }
     }
 
+    /// reuse the canonical owner authorizer for delivery reconciliation
+    pub(super) async fn authorize_ticket_email(
+        &self,
+        auth: &super::feature_auth::FeatureAuth,
+        user: &AuthorizedUser<'_>,
+    ) -> bool {
+        use ferry_application::http::application_owner::{OwnerRouteDecision, authorize_owner};
+        let effects = Effects {
+            auth,
+            ads: &self.ads,
+            operations: &self.operations,
+            settings: &self.settings,
+            leaderboards: &self.leaderboards,
+            openai_cameras: &self.openai_cameras,
+            notifications: &self.notifications,
+            push: self.push.get().map(Arc::as_ref),
+            operation_requests: self.operation_requests.get(),
+        };
+        matches!(
+            authorize_owner(&self.authorizer, user, &effects).await,
+            OwnerRouteDecision::Continue
+        )
+    }
+
     /// Install the sole live scheduler request ingress after scheduler launch.
     pub(super) fn install_operation_requests(&self, requests: OperationRequests) -> bool {
         self.operation_requests.set(requests).is_ok()

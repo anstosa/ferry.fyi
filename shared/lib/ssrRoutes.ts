@@ -253,6 +253,19 @@ export const PUBLIC_SSR_ROUTE_MANIFEST = [
     "editorial",
     "ticketGuidance",
   ]),
+  // the bootstrap owns confirmation and never loads auth for this capability
+  define({
+    allowedQuery: [],
+    boundaryLabel: "Delete retained email tickets",
+    id: "ticket-email-erase",
+    indexabilityPolicy: "noindex",
+    kind: "private",
+    loader: "none",
+    path: "/ticket-email-erase",
+    placeholder: "client-only",
+    refresh: "none",
+    requiredSources: [],
+  }),
   staticRoute("about", "/about", "About"),
   define({
     allowedQuery: [],

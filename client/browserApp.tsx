@@ -15,6 +15,7 @@ import { AppRenderProvider } from "~/lib/renderContext";
 import { stripSailingTripAddress } from "~/lib/sailingTrip";
 import { SupporterProvider } from "~/lib/supporterProvider";
 import { initializeTheme } from "~/lib/theme";
+import { stripTicketEmailCapability } from "~/lib/ticketEmailErase";
 import { UserProvider } from "~/lib/user";
 import { initializeServiceWorker } from "~/lib/worker";
 
@@ -42,7 +43,9 @@ const BrowserRenderContext = ({
         clock: () => Date.now(),
         hasInjectedRequest: true,
         platform: Capacitor.getPlatform() as "android" | "ios" | "web",
-        requestUrl: stripSailingTripAddress(window.location.href),
+        requestUrl: stripTicketEmailCapability(
+          stripSailingTripAddress(window.location.href)
+        ),
         runtime: "browser",
         seoBaseUrl: window.location.origin,
         seoHost: hostProfile,

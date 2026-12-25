@@ -16,6 +16,11 @@ import {
   SEO_DEFAULT_TITLE,
 } from "../shared/lib/seo";
 import tailwindConfig from "../tailwind.config.js";
+import { protectTicketDocuments } from "./ticketDocumentSecurity";
+import {
+  rejectLegacyTicketPdf,
+  ticketImportDevProxy,
+} from "./ticketImportDevProxy";
 import { clientBuildEnvDefines, clientViteAliases } from "./vite.shared";
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
@@ -151,6 +156,25 @@ const cameraDetectionDebuggerPlugin = (): Plugin => {
         fileName: cameraDetectionIconRoute.slice(1),
         source: renderCameraDetectionIconSprite(),
       });
+      const html = fs.readFileSync(cameraDetectionDebuggerHtml, "utf8");
+      // keep local camera tools reachable without the development module server
+      for (const route of cameraDetectionDebuggerRoutes) {
+        // emit each directory once despite the accepted trailing slash aliases
+        if (route.endsWith("/")) {
+          continue;
+        }
+        this.emitFile({
+          type: "asset",
+          fileName: `${route.slice(1)}/index.html`,
+          source: html,
+        });
+        // vite resolves extensionless page urls before directory index fallbacks
+        this.emitFile({
+          type: "asset",
+          fileName: `${route.slice(1)}.html`,
+          source: html,
+        });
+      }
     },
     // mount debugger routes
     configureServer(server) {
@@ -272,6 +296,9 @@ const shouldUploadSentryRelease = (): boolean => {
 export default defineConfig(() => ({
   root: configDir,
   publicDir: false,
+  // keep generated optimizer files out of the immutable development image
+  cacheDir:
+    process.env.FERRY_DEV_IMMUTABLE === "1" ? "/tmp/ferry-vite" : undefined,
   define: clientBuildEnvDefines(),
   resolve: {
     alias: clientViteAliases,
@@ -282,7 +309,20 @@ export default defineConfig(() => ({
     host: "0.0.0.0",
     port: Number(process.env.DEV_CLIENT_PORT ?? "4040"),
     strictPort: true,
+    // never serve local credentials or private keys from the mounted workspace
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "**/.envrc",
+        "**/*.key",
+        "*.{crt,pem}",
+        "**/.git/**",
+      ],
+    },
     proxy: {
+      // route mail and its account fences together before the compatibility api
+      ...ticketImportDevProxy(),
       "/api":
         process.env.VITE_API_PROXY_TARGET ??
         `http://localhost:${process.env.PORT ?? "4040"}`,
@@ -334,6 +374,28 @@ export default defineConfig(() => ({
     },
   },
   plugins: [
+    {
+      name: "retire-legacy-ticket-pdf",
+      // stop legacy uploads before vite proxies the request body
+      configureServer(server) {
+        server.middlewares.use(rejectLegacyTicketPdf);
+      },
+      // preserve the retired upload fence when serving built development assets
+      configurePreviewServer(server) {
+        server.middlewares.use(rejectLegacyTicketPdf);
+      },
+    },
+    {
+      name: "ferry-private-ticket-documents",
+      // set document headers before development history fallback rewrites the url
+      configureServer(server) {
+        server.middlewares.use(protectTicketDocuments);
+      },
+      // protect the same document routes in local production previews
+      configurePreviewServer(server) {
+        server.middlewares.use(protectTicketDocuments);
+      },
+    },
     cameraDetectionDebuggerPlugin(),
     react(),
     svgr({

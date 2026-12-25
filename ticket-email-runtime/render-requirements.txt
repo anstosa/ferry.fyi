@@ -1,0 +1,8 @@
+# standard Linux wheels without V8 or XFA
+pypdfium2==5.16.0 \
+  --hash=sha256:0e3db86fab2a61f32fee081bad893fd7935bf2ff48f1dadd4d38d53d27058e75 \
+  --hash=sha256:eed3dcd8ca89a4333ba55900ff3ffa69489a09baf36a508828754b1f913134a9
+# abi3 Linux wheels, used only to read barcodes from the rendered bitmap
+zxing-cpp==3.2.1 \
+  --hash=sha256:5ce08166ac0ef921e2815ebe0b72bb6ecfb29c7ee1d8f8d31add9e05ec347027 \
+  --hash=sha256:551fe99ee7ee02b9be68335d0071b506733773fc63a53170faecd8be5ade4cc9

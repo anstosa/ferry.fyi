@@ -199,11 +199,29 @@ impl Database {
         }))
     }
 
+    /// include unclaimed receipt custody in the existing account deletion transaction
+    pub(super) fn install_ticket_email_deletion(
+        &self,
+        runtime: Arc<super::ticket_email::Runtime>,
+        auth: super::feature_auth::FeatureAuth,
+    ) -> bool {
+        self.account.install_ticket_email_deletion(runtime, auth)
+    }
+
     /// Create one request-local current-user application with retained SQL custody.
     pub(super) fn user_effects(
         self: &Arc<Self>,
     ) -> UserSettingsApplication<account_sql::AccountOwner> {
         UserSettingsApplication::new(self.account.user_owner())
+    }
+
+    /// execute the closed wallet command for the verified caller
+    pub(super) async fn mutate_ticket_wallet(
+        &self,
+        user: &ferry_application::http::application_auth::AuthorizedUser<'_>,
+        value: &serde_json::Value,
+    ) -> Result<(), super::ticket_wallet::CommandError> {
+        self.account.mutate_ticket_wallet(user, value).await
     }
 
     /// Expose only a scoped cache deletion effect, never a ticket lookup provider.

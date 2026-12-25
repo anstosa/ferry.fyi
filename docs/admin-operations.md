@@ -462,3 +462,48 @@ See `docs/google-routes-operations.md` for external readiness evidence.
 The server-only `GOOGLE_ROUTES_ENABLED=false` switch disables paid routing without
 hiding the schedule card or stopping observation capture. Public schedules never
 include raw observations, exporter credentials or rider origins.
+
+## Ticket email import
+
+Ticket mail has separate receive, process, send and public-setup gates, all off
+until qualified. The native owner is the only mail processor; Node compatibility
+has no mail route. It must not become a general relay or reuse
+Auth0 email credentials. Account attribution uses a unique current verified
+email; direct Wave2Go mail uses the receipt's customer address, customer-forwarded
+mail uses the outer author. Original delivery and ticket import have independent
+states. Cloudflare receives mail and Forward Email sends customer receipts
+using dedicated alias credentials; Auth0 SES remains separate. The native job
+polls outbound provider state. Uncertain sends still need evidence-bound owner
+reconciliation when the provider cannot prove their disposition, not blind
+retries. The new PDF path stores page images, never ticket codes; protected PDFs remain
+fail-closed. Render pause is independent of verified claims, existing delivery,
+mailbox erasure and retention. No public image retrieval or scheduled purge is
+introduced, and prior pending ticket-code claims remain supported.
+
+Owner resolution uses `POST /api/admin/ticket-email/resolve`, with an opaque
+attempt and evidence reference, outcome `delivered`, `failed` or `resend`, and
+explicit fixed confirmation. Resend requires `RESEND MAY DUPLICATE RECEIPT`;
+other resolutions require `RESOLVE TICKET EMAIL`. The native owner check and
+audited state transition are mandatory; the request cannot choose a recipient
+or arbitrary message body.
+
+See [email ticket import](email-ticket-import.md) for setup qualification,
+privacy/admission limits, rollout, rollback, erased-receipt replay suppression and
+native-versus-development verification. Do not publish shared-delivery setup
+until a real authorized receipt proves a separate customer/billing email remains.
+Do not activate a live address, IAM configuration or provider routing as a side
+effect of local testing.
+
+
+### Ticket import development custody
+
+When the native development mail overlay is active, account and owner-admin
+user routes must stay on the native owner (including mixed-case aliases).
+Shared-tenant Auth0 account deletion and iOS identity writes are unavailable in
+this mode. Use the signed-in **Erase retained development email tickets**
+control to erase that verified mailbox's retained mail and pending tickets;
+existing saved wallet tickets and the Auth0 account remain unchanged. The
+restartable custody containers must not be removed or replaced by the Node
+fallback while private mail remains. See [ticket import operations](email-ticket-import.md)
+for native readiness, separate upload capacity and the default-hidden SMTP
+activation gate.

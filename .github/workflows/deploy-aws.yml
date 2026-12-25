@@ -40,6 +40,8 @@ env:
   REVENUECAT_IOS_PUBLIC_API_KEY: ${{ vars.REVENUECAT_IOS_PUBLIC_API_KEY }}
   REVENUECAT_WEB_PUBLIC_API_KEY: ${{ vars.REVENUECAT_WEB_PUBLIC_API_KEY }}
   SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+  TICKET_EMAIL_SETUP_ENABLED: ${{ vars.TICKET_EMAIL_SETUP_ENABLED || '0' }}
+  TICKET_PDF_UPLOAD_ENABLED: ${{ vars.TICKET_PDF_UPLOAD_ENABLED || '0' }}
   TZ: America/Los_Angeles
   WEB_SERVICE: ${{ vars.ECS_WEB_SERVICE }}
   WEB_TASK_DEFINITION_FAMILY: ${{ vars.ECS_WEB_TASK_DEFINITION_FAMILY }}
@@ -177,6 +179,16 @@ jobs:
             "${RUNNER_TEMP}/us-west-2-bundle.pem" \
             | sha256sum --check --strict
 
+      - name: Validate ticket email setup publication
+        run: |
+          # publish setup and the pdf picker only through explicit nonsecret release values
+          for gate in TICKET_EMAIL_SETUP_ENABLED TICKET_PDF_UPLOAD_ENABLED; do
+            case "${!gate}" in
+              0|1) ;;
+              *) echo "$gate must be 0 or 1" >&2; exit 1 ;;
+            esac
+          done
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -225,6 +237,8 @@ jobs:
             --build-arg REVENUECAT_IOS_PUBLIC_API_KEY="${REVENUECAT_IOS_PUBLIC_API_KEY}" \
             --build-arg REVENUECAT_WEB_PUBLIC_API_KEY="${REVENUECAT_WEB_PUBLIC_API_KEY}" \
             --build-arg SENTRY_DSN="${SENTRY_DSN}" \
+            --build-arg TICKET_EMAIL_SETUP_ENABLED="${TICKET_EMAIL_SETUP_ENABLED}" \
+            --build-arg TICKET_PDF_UPLOAD_ENABLED="${TICKET_PDF_UPLOAD_ENABLED}" \
             --build-arg SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
             --secret id=rds_ca_bundle,src="${RUNNER_TEMP}/us-west-2-bundle.pem" \
             --metadata-file "${RUNNER_TEMP}/web-image.json" --push -t "${ECR_REPOSITORY_URL}:${WEB_TAG}" \

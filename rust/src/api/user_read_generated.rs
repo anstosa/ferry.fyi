@@ -9,9 +9,9 @@ pub use crate::contract::generated_seo::{JsonObject, JsonValue};
 pub use crate::contract::generated_supporter::{SupporterLifecycleState, SupporterSummary};
 
 pub const USER_READ_SCHEMA_SHA256: &str =
-    "d6d06bd3abfa2495a60e4f3dfe54df6808aa0fc93481f6650d7d60b553e9bffe";
+    "13cacc195f48734b96f461bb5d43d0ee24e99a433c622883f323496dc14ef63c";
 pub const USER_READ_SOURCE_SHA256: &str =
-    "cdb280364ec6d40dc94eb7c9fe7f19a0a2451387cb04820f07d05ce7a1c39afd";
+    "656d1d6d35e5f6ee8a55c39eab36baae91ea378bf6b143fcc644b2816567b731";
 
 pub type AlertSubscriptions = BTreeMap<String, Vec<AlertSubscriptionChannel>>;
 
@@ -34,6 +34,7 @@ pub struct AppMetadata {
     pub alert_rules: Option<Vec<AlertRule>>,
     pub alert_subscriptions: Option<AlertSubscriptions>,
     pub tickets: Option<Vec<String>>,
+    pub email_imported_tickets: Option<Vec<String>>,
     pub subscribed_terminals: Option<Vec<String>>,
     pub fcm_token: Option<Option<String>>,
 }
