@@ -27,10 +27,13 @@ describe("AWS scheduler ownership", () => {
     expect(deployWorkflow).not.toContain("container-name: scheduler");
   });
 
-  // leave the candidate passive by default and require an independent alarm before activation
+  // default to the live acknowledged scheduler and keep the independent alarm as its gate
   it("gates Rust scheduling and supports a cold stop at zero", () => {
     expect(variables).toMatch(
-      /variable "rust_scheduler_quarantine_acknowledged" \{[^}]*default\s*=\s*false/
+      /variable "rust_scheduler_quarantine_acknowledged" \{[^}]*default\s*=\s*true/
+    );
+    expect(variables).toMatch(
+      /variable "rust_scheduler_alarm_topic_arn" \{[^}]*default\s*=\s*"arn:aws:sns:[^"]+"/
     );
     expect(variables).toContain("contains([0, 1], var.web_desired_count)");
     expect(terraform).toContain("--serve-production-environment-scheduler");
