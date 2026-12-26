@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+  "operationProjectionSha256": "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",

@@ -8844,7 +8844,7 @@
       },
       {
         "path": "server/scripts/publishedAppVersion.ts",
-        "sha256": "abad800005890bedf38ab9b21d32c094750f4882de512f4c0cac4d06eddfb934"
+        "sha256": "d27502ff56f313f2e1f4afcdbb81c1841f02fe5747ba5000053c145f9100ed02"
       },
       {
         "path": "server/scripts/updateMajorSportsEvents.ts",
@@ -12355,7 +12355,7 @@
     "sourceSha256": "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8"
   },
   "nodeCaseReviewReceipt": {
-    "operationProjectionSha256": "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+    "operationProjectionSha256": "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
     "operationCount": 205,
     "referenceCount": 236,
     "status": "source-reviewed-not-execution"
@@ -12365,12 +12365,12 @@
     "sha256": "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
     "source": "docs/backend-inventory/operation-coverage.json"
   },
-  "semanticHash": "91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772",
-  "manifestVersion": "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772",
+  "semanticHash": "69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
+  "manifestVersion": "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
   "operationCoverage": {
     "coverageHash": "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
     "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-    "manifestVersion": "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772",
+    "manifestVersion": "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
     "operations": {
       "suggestStartingAddress": {
         "currentImplementation": {

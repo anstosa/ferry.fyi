@@ -3115,7 +3115,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "4292272f40a05841e2c566e0b192622500b03ec13a3cc78744f11b189f3c8adc"
+          "1efe51db6a102dc3caf9bb1790674d2ba9c846235b599724cc4c6339d630fff7"
         ]
       ],
       "canonicalDeclarations": [
@@ -3125,7 +3125,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "4292272f40a05841e2c566e0b192622500b03ec13a3cc78744f11b189f3c8adc"
+          "1efe51db6a102dc3caf9bb1790674d2ba9c846235b599724cc4c6339d630fff7"
         ]
       ],
       "constructFlags": [],
@@ -3190,7 +3190,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "86c743d1118cdb095a76c5e622c467e25c2bbf955128d543453626f83342de1f"
+          "076a260ef30533e46a3a156aef061e5764fc8eb07e01f8c61095493c7e3f9f2b"
         ]
       ],
       "canonicalDeclarations": [
@@ -3200,7 +3200,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "86c743d1118cdb095a76c5e622c467e25c2bbf955128d543453626f83342de1f"
+          "076a260ef30533e46a3a156aef061e5764fc8eb07e01f8c61095493c7e3f9f2b"
         ]
       ],
       "constructFlags": [],
@@ -4040,7 +4040,7 @@
           "backendOperationsDiscovery",
           7429,
           14,
-          "415b1f2a31cb56e26a30ac6fa8178f3f0d1318b890e4911988a93b6b31671155"
+          "21726daa32fc88fc09ae0a8175ce165548e3aa884c94969b5803a624662353f0"
         ]
       ],
       "canonicalDeclarations": [
@@ -4050,7 +4050,7 @@
           "backendOperationsDiscovery",
           7429,
           14,
-          "415b1f2a31cb56e26a30ac6fa8178f3f0d1318b890e4911988a93b6b31671155"
+          "21726daa32fc88fc09ae0a8175ce165548e3aa884c94969b5803a624662353f0"
         ]
       ],
       "constructFlags": [
@@ -63761,7 +63761,7 @@
     },
     {
       "bytes": 458036,
-      "contentHash": "61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb",
+      "contentHash": "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -65528,5 +65528,5 @@
       "total": 251
     }
   },
-  "contentHash": "a561bfeaf50476c1ddf7dbafe60e7faf24d7795c69c22c7ab261470b2b628306"
+  "contentHash": "205c5f35b17aaa79e0de2f1aba76883861be8e86ed449026f5f3706679724a26"
 }

@@ -229,6 +229,10 @@ const findSuccessfulPublishes = async (
     if (!Array.isArray(job.steps)) {
       throw new Error("GitHub returned malformed publish job");
     }
+    // GitHub drops step history from old runs; they cannot prove a publication either way
+    if (job.steps.length === 0) {
+      continue;
+    }
     const [platform, target] = targetEntry as [
       Platform,
       (typeof PUBLISH_TARGETS)[Platform],

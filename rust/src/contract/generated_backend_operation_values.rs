@@ -7,7 +7,7 @@ use super::generated_ssr_routing::{
 };
 
 pub const BACKEND_OPERATION_VALUES_SOURCE_SHA256: &str =
-    "61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb";
+    "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5";
 pub const BACKEND_OPERATION_VALUES_PUBLIC_API_SOURCE_SHA256: &str =
     "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915";
 pub const BACKEND_OPERATION_VALUES_SSR_ROUTES_SOURCE_SHA256: &str =
@@ -258,7 +258,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
     },
     node_case_review_receipt: BackendDiscoveryNodeCaseReviewReceipt {
         operation_projection_sha256:
-            "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+            "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
         operation_count: 205,
         reference_count: 236,
         status: "source-reviewed-not-execution",
@@ -1438,7 +1438,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/scripts/publishedAppVersion.ts",
-                sha256: "abad800005890bedf38ab9b21d32c094750f4882de512f4c0cac4d06eddfb934",
+                sha256: "d27502ff56f313f2e1f4afcdbb81c1841f02fe5747ba5000053c145f9100ed02",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/scripts/updateMajorSportsEvents.ts",

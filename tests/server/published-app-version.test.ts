@@ -106,6 +106,29 @@ describe("published app version", () => {
     ).resolves.toBe("3.6");
   });
 
+  // old runs whose step history GitHub has expired neither prove nor block a publication
+  it("skips publish jobs whose step history has expired", async () => {
+    // pruning moves an old run's update time past newer publications
+    const fetchImpl = githubFetch(
+      [
+        run(1, "3.6", "2026-12-18T00:00:00Z"),
+        run(2, "4.0", "2026-10-02T00:00:00Z"),
+      ],
+      {
+        1: [{ ...job(11, "android", "2026-08-01T00:00:00Z"), steps: [] }],
+        2: [job(12, "android", "2026-10-02T00:00:00Z")],
+      }
+    );
+
+    await expect(
+      getPublishedAppVersion({
+        fetchImpl,
+        repository: REPOSITORY,
+        token: TOKEN,
+      })
+    ).resolves.toBe("4.0");
+  });
+
   // fail closed when a known reusable publish job is renamed
   it("rejects a renamed publish job instead of using an older release", async () => {
     const renamedJob = {

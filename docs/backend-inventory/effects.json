@@ -1,5 +1,5 @@
 {
-  "contentHash": "228aa8f4e69c8b1e7dc51872d0302ad5451f9cd8b544fff1c81a5630401a3390",
+  "contentHash": "11b3604c815c8ffabaa15d4f0a7555a715a6730045c8bc54e30de66a2e7b200c",
   "effects": [
     {
       "cancellation": "process stop drops cache",
@@ -4518,7 +4518,7 @@
   "operationJoin": {
     "authority": "shared/contracts/backendOperations.ts",
     "cardinality": "many-to-many",
-    "manifestVersion": "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772",
+    "manifestVersion": "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
     "missingEffectIds": [],
     "operationCount": 205,
     "reverseJoinMismatches": [],
@@ -5454,7 +5454,7 @@
       "path": "server/scripts/prepareOtaRelease.ts"
     },
     {
-      "hash": "abad800005890bedf38ab9b21d32c094750f4882de512f4c0cac4d06eddfb934",
+      "hash": "d27502ff56f313f2e1f4afcdbb81c1841f02fe5747ba5000053c145f9100ed02",
       "path": "server/scripts/publishedAppVersion.ts"
     },
     {
@@ -5626,7 +5626,7 @@
       "path": "shared/contracts/api.ts"
     },
     {
-      "hash": "61b919ddcb970998716c194602b23428031818f9eed5c34817118c626247f5bb",
+      "hash": "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5",
       "path": "shared/contracts/backendOperations.ts"
     },
     {

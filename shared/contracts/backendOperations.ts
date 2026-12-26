@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772";
+  "69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-91cd52daf7aa519235e8e1dac0a80f181656ffd18f6e4dfc54ed77c093984772";
+  "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -7441,7 +7441,7 @@ export const backendOperationsDiscovery = {
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "5531026b49aec45d3443f3c69ceabeaecec7c7f917d971b2012b43ce9c2a9b30",
+      "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
     operationCount: 205,
     referenceCount: 236,
     status: "source-reviewed-not-execution",
@@ -8854,7 +8854,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/scripts/publishedAppVersion.ts",
         sha256:
-          "abad800005890bedf38ab9b21d32c094750f4882de512f4c0cac4d06eddfb934",
+          "d27502ff56f313f2e1f4afcdbb81c1841f02fe5747ba5000053c145f9100ed02",
       },
       {
         path: "server/scripts/updateMajorSportsEvents.ts",
