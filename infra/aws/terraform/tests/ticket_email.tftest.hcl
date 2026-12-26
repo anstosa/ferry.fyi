@@ -8,6 +8,24 @@ mock_provider "aws" {
 
 mock_provider "random" {}
 
+# start each contract from the disabled baseline rather than the production defaults
+variables {
+  enable_rust_candidate_readiness        = false
+  rust_scheduler_quarantine_acknowledged = false
+  rust_scheduler_alarm_topic_arn         = null
+  google_routes_operations_enabled       = false
+  google_monitoring_project_id           = ""
+  google_workload_identity_provider      = ""
+  image_tag                              = "latest"
+  ticket_email_parser_image              = null
+  ticket_email_custody_enabled           = false
+  ticket_email_receive_enabled           = false
+  ticket_email_process_enabled           = false
+  ticket_email_send_enabled              = false
+  ticket_email_forward_email_configured  = false
+  ticket_pdf_upload_enabled              = false
+}
+
 run "ticket_email_disabled_by_default" {
   command = plan
 
@@ -49,7 +67,7 @@ run "ticket_email_isolated_and_separate" {
   assert {
     condition = alltrue([
       for container in jsondecode(aws_ecs_task_definition.ticket_pdf[0].container_definitions) :
-      container.readonlyRootFilesystem && container.user == "65532:65532" && contains(container.linuxParameters.capabilities.drop, "ALL") && !can(container.secrets) && !can(container.mountPoints)
+      container.readonlyRootFilesystem && container.user == "65532:65532" && contains(container.linuxParameters.capabilities.drop, "ALL") && length(container.linuxParameters.capabilities.add) == 0 && !can(container.secrets) && length(container.mountPoints) == 0 && length(container.volumesFrom) == 0
     ])
     error_message = "The isolated PDF parser must run nonroot with a read-only root, no secrets, no mounts and no Linux capabilities."
   }
@@ -85,11 +103,8 @@ run "ticket_email_isolated_and_separate" {
 
   # unrelated auth0 credentials must keep their existing identity policy
   assert {
-    condition = (
-      jsondecode(aws_iam_user_policy.auth0_ses.policy).Statement[0].Condition.StringEquals["ses:FromAddress"] == var.ses_default_from_address &&
-      jsondecode(aws_iam_user_policy.auth0_ses_dev.policy).Statement[0].Condition.StringEquals["ses:FromAddress"] == var.ses_default_from_address
-    )
-    error_message = "Ticket email must not broaden either Auth0 SES sender policy."
+    condition     = jsondecode(aws_iam_user_policy.auth0_ses.policy).Statement[0].Condition.StringEquals["ses:FromAddress"] == var.ses_default_from_address
+    error_message = "Ticket email must not broaden the Auth0 SES sender policy."
   }
 }
 

@@ -19,40 +19,10 @@ resource "aws_iam_user" "auth0_ses" {
   tags = local.tags
 }
 
-# Keep development tenant credentials isolated from production delivery.
-resource "aws_iam_user" "auth0_ses_dev" {
-  name = "${local.name_prefix}-auth0-ses-dev"
-  path = "/service-accounts/"
-  tags = local.tags
-}
-
 # Limit Auth0 to sending from the verified Ferry FYI identity.
 resource "aws_iam_user_policy" "auth0_ses" {
   name = "${local.name_prefix}-auth0-ses"
   user = aws_iam_user.auth0_ses.name
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid      = "SendAuth0Email"
-        Effect   = "Allow"
-        Action   = local.auth0_ses_actions
-        Resource = aws_sesv2_email_identity.auth0.arn
-        Condition = {
-          StringEquals = {
-            "ses:FromAddress" = var.ses_default_from_address
-          }
-        }
-      }
-    ]
-  })
-}
-
-# Apply the same sender boundary to the isolated development tenant user.
-resource "aws_iam_user_policy" "auth0_ses_dev" {
-  name = "${local.name_prefix}-auth0-ses-dev"
-  user = aws_iam_user.auth0_ses_dev.name
 
   policy = jsonencode({
     Version = "2012-10-17"

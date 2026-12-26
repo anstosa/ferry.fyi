@@ -72,19 +72,19 @@ variable "container_port" {
 variable "enable_rust_candidate_readiness" {
   description = "Use the native readiness probe only for a separately approved Rust candidate image that contains /app/bin/ferry-server. This does not authorize a deployment."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "rust_scheduler_quarantine_acknowledged" {
   description = "Select the Rust active command only after the approved cold cutover has stopped the legacy owner and reconciled prior effects. Default keeps the candidate passive."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "rust_scheduler_alarm_topic_arn" {
   description = "Existing on-call SNS topic for scheduler loss or terminal failure, required to request Rust scheduler activation."
   type        = string
-  default     = null
+  default     = "arn:aws:sns:us-west-2:333401878534:ferry-fyi-prod-rust-scheduler-fault"
 
   validation {
     condition     = var.rust_scheduler_alarm_topic_arn == null || can(regex("^arn:[^:]+:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+$", var.rust_scheduler_alarm_topic_arn))
@@ -188,7 +188,8 @@ variable "detector_container_port" {
 variable "image_tag" {
   description = "Docker image tag in the managed ECR repository."
   type        = string
-  default     = "latest"
+  # the deploy workflow pins each release by digest; this only names the terraform seed revision
+  default = "rust-b057a15ec55b216fd18c8199c144ee6fa04220cf-51868357303-1"
 }
 
 variable "detector_image_tag" {
@@ -200,7 +201,7 @@ variable "detector_image_tag" {
 variable "google_routes_operations_enabled" {
   description = "Inject Google Monitoring WIF identifiers after all external launch gates pass."
   type        = bool
-  default     = false
+  default     = true
 
   validation {
     # reject incomplete federation whenever export is explicitly enabled
@@ -214,7 +215,7 @@ variable "google_routes_operations_enabled" {
 variable "google_monitoring_project_id" {
   description = "Google Cloud project receiving the three app-estimated Routes and Places usage gauges."
   type        = string
-  default     = ""
+  default     = "ferry-fyi-340423"
 
   validation {
     condition     = var.google_monitoring_project_id == "" || can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.google_monitoring_project_id))
@@ -225,7 +226,7 @@ variable "google_monitoring_project_id" {
 variable "google_workload_identity_provider" {
   description = "Full Google AWS workload identity provider resource bound to the dedicated web task role."
   type        = string
-  default     = ""
+  default     = "//iam.googleapis.com/projects/715166225769/locations/global/workloadIdentityPools/ferry-fyi-prod/providers/aws-web"
 
   validation {
     condition     = var.google_workload_identity_provider == "" || can(regex("^//iam\\.googleapis\\.com/projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/[a-z0-9-]+$", var.google_workload_identity_provider))
@@ -356,6 +357,7 @@ variable "app_secret_keys" {
     "GOOGLE_ROUTES_ENABLED",
     "GTM_CONTAINER_ID",
     "MAPBOX_ACCESS_TOKEN",
+    "REPORT_BASE_URL",
     "REVENUECAT_PROJECT_ID",
     "REVENUECAT_PRODUCTION_WEBHOOK_AUTHORIZATION",
     "REVENUECAT_PRODUCTION_WEBHOOK_HMAC_SECRET",

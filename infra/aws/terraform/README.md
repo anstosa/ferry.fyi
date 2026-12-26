@@ -269,10 +269,10 @@ when `AUTH0_DOMAIN` uses the branded custom domain.
 
 ## Auth0 email through Amazon SES
 
-Terraform creates the `ferry.fyi` SES identity and separate development and
-production IAM users with only `ses:SendEmail` and `ses:SendRawEmail` access from
-`noreply@ferry.fyi`. It intentionally does not create an IAM access key because
-Terraform would retain the secret in state.
+Terraform creates the `ferry.fyi` SES identity and a production IAM user with
+only `ses:SendEmail` and `ses:SendRawEmail` access from `noreply@ferry.fyi`; the
+development Auth0 tenant does not send through SES. Terraform intentionally does
+not create an IAM access key because it would retain the secret in state.
 
 After reviewing and applying the Terraform plan:
 
@@ -280,18 +280,15 @@ After reviewing and applying the Terraform plan:
    Cloudflare as a DNS-only CNAME.
 2. Wait for `aws sesv2 get-email-identity --region us-west-2 --email-identity ferry.fyi`
    to report `VERIFIED` DKIM and sending status.
-3. Grant the Management API clients in both `ferryfyidev.us.auth0.com` and
-   `ferryfyi.us.auth0.com` the `read:email_provider` and
-   `update:email_provider` scopes.
-4. Create separate access keys for the IAM users named by
-   `auth0_ses_iam_user_name` and `auth0_ses_dev_iam_user_name`. Store each key
-   only in its matching Auth0 tenant's SES provider configuration and the
-   approved credential vault; never add either key to Terraform, Secrets
-   Manager for the app, GitHub, or this repository.
-5. Update each Auth0 tenant's email provider to `ses` with region `us-west-2`,
-   From address `noreply@ferry.fyi`, and its tenant-specific access key, then
-   send a test verification email from **Branding → Email Provider** in each
-   tenant.
+3. Grant the `ferryfyi.us.auth0.com` Management API client the
+   `read:email_provider` and `update:email_provider` scopes.
+4. Create an access key for the IAM user named by `auth0_ses_iam_user_name`.
+   Store it only in the Auth0 SES provider configuration and the approved
+   credential vault; never add it to Terraform, Secrets Manager for the app,
+   GitHub, or this repository.
+5. Update the Auth0 email provider to `ses` with region `us-west-2`, From
+   address `noreply@ferry.fyi`, and that access key, then send a test
+   verification email from **Branding → Email Provider**.
 6. After the SES test succeeds, revoke the old SendGrid API key.
 
 Auth0 requires AWS API credentials for its native SES integration. Do not enter

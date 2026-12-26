@@ -1,8 +1,9 @@
-# do not provision mail infrastructure until explicitly qualified
+# the qualified production decoder; null keeps the parser resources off
 variable "ticket_email_parser_image" {
   description = "Immutable private ECR image for the isolated Wave2Go PDF parser. Null keeps the parser resources off."
   type        = string
-  default     = null
+  # decoder published from b057a15e by run 51890053725
+  default = "333401878534.dkr.ecr.us-west-2.amazonaws.com/ferry-fyi-prod-ticket-pdf@sha256:ea433a82737a490477888a7247be0ccec223cea10b95d305336ab99762abf021"
 
   validation {
     condition     = var.ticket_email_parser_image == null || can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[a-z0-9][a-z0-9._/-]*@sha256:[0-9a-f]{64}$", var.ticket_email_parser_image))
@@ -14,39 +15,39 @@ variable "ticket_email_parser_image" {
 variable "ticket_email_custody_enabled" {
   description = "Confirm ticket email qualification and enable native retention, erasure and reconciliation. Keep enabled while accepted receipts or replay markers remain."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "ticket_email_receive_enabled" {
   description = "Enable the Cloudflare ticket email receiver on the qualified native web task."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "ticket_email_process_enabled" {
   description = "Enable PDF parsing and verified account claims on the qualified native web task."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "ticket_email_send_enabled" {
   description = "Enable new customer receipt submissions to Forward Email. Disabling this does not stop custody or status reconciliation."
   type        = bool
-  default     = false
+  default     = true
 }
 
 # keep read-only provider polling independently configurable
 variable "ticket_email_forward_email_configured" {
   description = "Inject the dedicated Forward Email alias password from Secrets Manager for the native worker. Keep enabled during send pause to reconcile outstanding sends."
   type        = bool
-  default     = false
+  default     = true
 }
 
 # serve signed-in pdf uploads from decoder capacity that mail cannot consume
 variable "ticket_pdf_upload_enabled" {
   description = "Run a separate decoder service for signed-in PDF uploads and enable the native upload route. Requires the qualified parser image."
   type        = bool
-  default     = false
+  default     = true
 }
 
 locals {
@@ -230,11 +231,17 @@ resource "aws_ecs_task_definition" "ticket_pdf" {
     essential              = true
     user                   = "65532:65532"
     readonlyRootFilesystem = true
+    # spell out the empty fields ecs echoes back so plans stay quiet
+    environment    = []
+    mountPoints    = []
+    systemControls = []
+    volumesFrom    = []
     linuxParameters = {
-      capabilities = { drop = ["ALL"] }
+      capabilities = { add = [], drop = ["ALL"] }
     }
     portMappings = [{
       containerPort = local.ticket_parser_port
+      hostPort      = local.ticket_parser_port
       protocol      = "tcp"
     }]
     healthCheck = {

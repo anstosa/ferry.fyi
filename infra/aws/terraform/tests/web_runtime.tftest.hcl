@@ -14,6 +14,24 @@ mock_provider "aws" {
 
 mock_provider "random" {}
 
+# start each contract from the disabled baseline rather than the production defaults
+variables {
+  enable_rust_candidate_readiness        = false
+  rust_scheduler_quarantine_acknowledged = false
+  rust_scheduler_alarm_topic_arn         = null
+  google_routes_operations_enabled       = false
+  google_monitoring_project_id           = ""
+  google_workload_identity_provider      = ""
+  image_tag                              = "latest"
+  ticket_email_parser_image              = null
+  ticket_email_custody_enabled           = false
+  ticket_email_receive_enabled           = false
+  ticket_email_process_enabled           = false
+  ticket_email_send_enabled              = false
+  ticket_email_forward_email_configured  = false
+  ticket_pdf_upload_enabled              = false
+}
+
 run "web_runtime_contract" {
   command = plan
 
@@ -122,18 +140,8 @@ run "web_runtime_contract" {
   }
 
   assert {
-    condition     = aws_iam_user.auth0_ses_dev.name == "ferry-fyi-prod-auth0-ses-dev"
-    error_message = "Development Auth0 SES delivery must use a separate IAM user."
-  }
-
-  assert {
     condition     = toset(local.auth0_ses_actions) == toset(["ses:SendEmail", "ses:SendRawEmail"])
     error_message = "Auth0's IAM policy must include both SES send actions."
-  }
-
-  assert {
-    condition     = aws_iam_user_policy.auth0_ses.user != aws_iam_user_policy.auth0_ses_dev.user
-    error_message = "Development and production Auth0 tenants must not share SES credentials."
   }
 }
 

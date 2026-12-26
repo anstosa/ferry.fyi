@@ -31,11 +31,6 @@ output "auth0_ses_iam_user_name" {
   value       = aws_iam_user.auth0_ses.name
 }
 
-output "auth0_ses_dev_iam_user_name" {
-  description = "Development Auth0 IAM user whose access key is stored only in Auth0."
-  value       = aws_iam_user.auth0_ses_dev.name
-}
-
 output "ecr_repository_url" {
   description = "Docker image repository URL for CI builds."
   value       = aws_ecr_repository.app.repository_url
