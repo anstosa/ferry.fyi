@@ -42,7 +42,7 @@ export const TicketEmailInstructions = ({
               set separately.
             </li>
             <li>
-              We add the ticket barcodes from eligible attached PDFs to your
+              We add the ticket codes from eligible attached PDFs to your
               account and forward the original receipt to its customer email. If
               you have not signed up yet, we keep the ticket codes and add them
               after you sign up and verify that email address.
@@ -56,12 +56,12 @@ export const TicketEmailInstructions = ({
           account.
         </p>
         <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
-          Email import reads ticket barcodes from eligible Wave2Go ticket PDFs,
-          including multiple pages and attachments, and does not keep the PDFs.
-          Only numeric ticket barcodes are imported from email; QR codes are
-          not. Screenshots, photos and other ticket providers are not supported
-          by email import. Password-protected PDFs and PDFs that do not allow
-          printing are not imported.
+          Email import reads ticket barcodes and QR codes from eligible Wave2Go
+          ticket PDFs, including multiple pages and attachments, and does not
+          keep the PDFs. Only numeric ticket numbers are imported from email; QR
+          links are not. Screenshots, photos and other ticket providers are not
+          supported by email import. Password-protected PDFs and PDFs that do
+          not allow printing are not imported.
         </p>
       </details>
     ) : (
