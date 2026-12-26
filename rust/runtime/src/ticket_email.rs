@@ -770,13 +770,11 @@ impl Runtime {
                 return Ok(());
             };
             // scope the optional lookup to the verified authenticated subject
-            if auth
-                .ticket_email_verified_subject(&address)
+            let subjects = auth
+                .ticket_email_verified_subjects(&address)
                 .await
-                .map_err(|_| Failure::Temporary)?
-                .as_deref()
-                != Some(subject)
-            {
+                .map_err(|_| Failure::Temporary)?;
+            if !subjects.iter().any(|verified| verified == subject) {
                 return Ok(());
             }
             let key = self.mailbox_key(&address);
@@ -787,7 +785,7 @@ impl Runtime {
             "#,&[&key]).await?;
             // an empty selected mailbox does not create storage
             if let Some(row) = rows.first() {
-                self.claim(auth, subject, &key, row.get(0), &address)
+                self.claim(auth, &subjects, &key, row.get(0), &address)
                     .await?;
             }
             Ok::<(), Failure>(())
@@ -1268,48 +1266,57 @@ impl Runtime {
         let key: String = row.get(0);
         let address: String = row.get(1);
         let generation: i64 = row.get(2);
-        let Some(subject) = auth
-            .ticket_email_verified_subject(&address)
+        let subjects = auth
+            .ticket_email_verified_subjects(&address)
             .await
-            .map_err(|_| Failure::Temporary)?
-        else {
-            return Ok(());
-        };
-        self.claim(auth, &subject, &key, generation, &address).await
+            .map_err(|_| Failure::Temporary)?;
+        self.claim(auth, &subjects, &key, generation, &address)
+            .await
     }
 
     /// commit a verified generation claim inside the account deletion fence
     async fn claim(
         &self,
         auth: &FeatureAuth,
-        subject: &str,
+        subjects: &[String],
         key: &str,
         generation: i64,
         address: &str,
     ) -> Result<(), Failure> {
         use ferry_application::http::application_revocation::subject_authorization_lock_keys;
-        let digest = hmac::sign(
-            &hmac::Key::new(hmac::HMAC_SHA256, auth.revocation_secret()),
-            subject.as_bytes(),
-        );
-        let digest = digest.as_ref().try_into().map_err(|_| Failure::Temporary)?;
-        let (first, second) = subject_authorization_lock_keys(digest);
+        let Some(owner) = subjects.first() else {
+            return Ok(());
+        };
+        let mut locks = Vec::with_capacity(subjects.len());
+        for subject in subjects {
+            let digest = hmac::sign(
+                &hmac::Key::new(hmac::HMAC_SHA256, auth.revocation_secret()),
+                subject.as_bytes(),
+            );
+            let digest = digest.as_ref().try_into().map_err(|_| Failure::Temporary)?;
+            locks.push(subject_authorization_lock_keys(digest));
+        }
+        // take every account fence in one global order so concurrent claims cannot deadlock
+        locks.sort_unstable();
+        locks.dedup();
         let lease = self.begin().await?;
-        self.statement(
-            &lease,
-            "SELECT pg_advisory_xact_lock($1,$2)",
-            &[&first, &second],
-        )
-        .await?;
+        for (first, second) in &locks {
+            self.statement(
+                &lease,
+                "SELECT pg_advisory_xact_lock($1,$2)",
+                &[first, second],
+            )
+            .await?;
+        }
         let current = self
             .statement(
                 &lease,
                 r#"
             SELECT 1 FROM ticket_email_mailboxes
             WHERE key=$1 AND generation=$2 AND address=$3 AND NOT suppressed
-                AND (subject IS NULL OR subject=$4) FOR UPDATE
+                AND (subject IS NULL OR subject=ANY($4)) FOR UPDATE
         "#,
-                &[&key, &generation, &address, &subject],
+                &[&key, &generation, &address, &subjects],
             )
             .await?;
         // do not overwrite a previous ownership projection
@@ -1321,15 +1328,15 @@ impl Runtime {
         if !eligible[0].get::<_, bool>(0) {
             return Ok(());
         }
-        let unique = timeout(
+        let verified = timeout(
             Duration::from_secs(5),
-            auth.ticket_email_verified_subject(address),
+            auth.ticket_email_verified_subjects(address),
         )
         .await
         .map_err(|_| Failure::Temporary)?
         .map_err(|_| Failure::Temporary)?;
-        // directory uniqueness is distinct from the selected account profile check
-        if unique.as_deref() != Some(subject) {
+        // the locked accounts must still be exactly the verified owners of this mailbox
+        if verified != subjects {
             return Ok(());
         }
         // the canonical lookup already includes fresh profile verification
@@ -1354,13 +1361,21 @@ impl Runtime {
         // execute bounded receipt groups under each receipt's own replay identifier
         for (source, codes) in groups {
             let op = format!("email-{source}");
-            lease
-                .bounded(
-                    Instant::now() + SQL_TIME,
-                    super::ticket_wallet::append_email_wallet(lease.client(), subject, &op, &codes),
-                )
-                .await
-                .map_err(|_| Failure::Temporary)?;
+            // every verified login for this address receives the same tickets
+            for subject in subjects {
+                lease
+                    .bounded(
+                        Instant::now() + SQL_TIME,
+                        super::ticket_wallet::append_email_wallet(
+                            lease.client(),
+                            subject,
+                            &op,
+                            &codes,
+                        ),
+                    )
+                    .await
+                    .map_err(|_| Failure::Temporary)?;
+            }
         }
         self.statement(
             &lease,
@@ -1370,8 +1385,9 @@ impl Runtime {
         .await?;
         self.statement(
             &lease,
-            "UPDATE ticket_email_mailboxes SET subject=$2,claim_after=CASE WHEN EXISTS(SELECT 1 FROM ticket_email_pending p WHERE p.mailbox=$1) THEN LEAST(claim_after,clock_timestamp()+$3::double precision*interval '1 second') ELSE claim_after END WHERE key=$1",
-            &[&key, &subject, &self.claim_spacing.as_secs_f64()],
+            // keep an existing owner among the verified logins, otherwise bind the first
+            "UPDATE ticket_email_mailboxes SET subject=CASE WHEN subject=ANY($4) THEN subject ELSE $2 END,claim_after=CASE WHEN EXISTS(SELECT 1 FROM ticket_email_pending p WHERE p.mailbox=$1) THEN LEAST(claim_after,clock_timestamp()+$3::double precision*interval '1 second') ELSE claim_after END WHERE key=$1",
+            &[&key, owner, &self.claim_spacing.as_secs_f64(), &subjects],
         )
         .await?;
         // a provider observation must still be fresh when commit is submitted

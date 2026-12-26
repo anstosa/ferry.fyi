@@ -340,6 +340,7 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
         issuer_folder, "DNS:fixture-auth0.invalid"
     )
     forwarded_subject = "auth0|fixture-ticket-owner"
+    second_subject = "auth0|second-fixture-login"
     customer_subject = "auth0|fixture-direct-customer"
     pending_address = "Forwarder@example.test"
     customer_address = "Customer@example.test"
@@ -393,13 +394,13 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                     else customer_subject
                 )
                 records = [profile(subject)]
-                # an additional exact match must prevent claiming even when verified
+                # a second verified login for the same mailbox receives the same tickets
                 if address == pending_address and ambiguous[0]:
-                    records.append(profile("auth0|ambiguous-fixture-owner"))
+                    records.append(profile(second_subject))
                 self.send_json(records)
                 return
             subject = urllib.parse.unquote(target.path.removeprefix("/api/v2/users/"))
-            assert subject in (forwarded_subject, customer_subject)
+            assert subject in (forwarded_subject, second_subject, customer_subject)
             self.send_json(profile(subject))
 
     with http.server.HTTPServer(("127.0.0.1", 0), Identity) as issuer:
@@ -463,13 +464,15 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
             verified[0] = True
             ambiguous[0] = True
             claim(pending_address)
-            assert sql(container, forwarded_pending) == "1"
-            ambiguous[0] = False
-            claim(pending_address)
-            claim(pending_address)
-            # only the decoded barcode is imported, never the text-only codes
+            # every verified login receives the decoded barcode, never the text-only codes
             assert owned(forwarded_subject) == imported
+            assert owned(second_subject) == imported
             assert sql(container, "SELECT count(*) FROM ticket_email_pending") == "0"
+            # a repeated sweep does not duplicate either wallet
+            claim(pending_address)
+            assert owned(forwarded_subject) == imported
+            assert owned(second_subject) == imported
+            ambiguous[0] = False
 
             # erase separately pending rows with the mailbox
             sql(

@@ -51,6 +51,8 @@ const SUPPORTER_STATUS_TARGET: &str = "https://ferry.fyi/api/supporter";
 const TICKET_ORIGIN: &str = "https://ferry.fyi/api/tickets/";
 const DEVELOPMENT_TICKET_ORIGIN: &str = "https://dev.ferry.fyi/api/tickets/";
 const ADS_ORIGIN: &str = "https://ferry.fyi/api/ads/";
+// one mailbox may belong to a few login methods, never an unbounded directory page
+const MAX_TICKET_EMAIL_SUBJECTS: usize = 8;
 const DEVELOPMENT_ADS_ORIGIN: &str = "https://dev.ferry.fyi/api/ads/";
 const LEADERBOARD_ORIGIN: &str = "https://ferry.fyi/api/leaderboards/";
 const DEVELOPMENT_LEADERBOARD_ORIGIN: &str = "https://dev.ferry.fyi/api/leaderboards/";
@@ -637,6 +639,58 @@ impl FeatureAuth {
             .ticket_email_verified_profile(subject, address)
             .await?
             .then(|| subject.to_owned()))
+    }
+
+    /// Resolve every verified account that owns exactly this mailbox for receipt imports.
+    pub(super) async fn ticket_email_verified_subjects(
+        &self,
+        address: &str,
+    ) -> Result<Vec<String>, FeatureAuthFailure> {
+        let effects = self.ios_migration_effects();
+        let target: hyper::Uri = format!(
+            "/api/v2/users-by-email?email={}",
+            encode_query_component(address)
+        )
+        .parse()
+        .map_err(|_| FeatureAuthFailure::internal())?;
+        let (status, body) = effects.management_get(target).await?;
+        // unavailable identity transport never implies no account
+        if status != StatusCode::OK {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let values: Vec<serde_json::Value> =
+            serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
+        let mut subjects = std::collections::BTreeSet::new();
+        for value in &values {
+            let email = value
+                .get("email")
+                .and_then(serde_json::Value::as_str)
+                .and_then(super::ticket_email::canonical_address);
+            // never collapse aliases or case-fold the stored local part
+            if email.as_deref() == Some(address) {
+                let subject = value
+                    .get("user_id")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|value| !value.is_empty() && value.len() <= 4096)
+                    .ok_or_else(FeatureAuthFailure::internal)?;
+                subjects.insert(subject.to_owned());
+            }
+        }
+        // bound the per-claim profile reads for an unusually crowded mailbox
+        if subjects.len() > MAX_TICKET_EMAIL_SUBJECTS {
+            return Ok(Vec::new());
+        }
+        let mut verified = Vec::with_capacity(subjects.len());
+        // each account must independently prove this verified address
+        for subject in subjects {
+            if self
+                .ticket_email_verified_profile(&subject, address)
+                .await?
+            {
+                verified.push(subject);
+            }
+        }
+        Ok(verified)
     }
 
     /// read the current verified mailbox without exposing another profile field

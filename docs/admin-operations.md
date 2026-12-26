@@ -468,8 +468,8 @@ include raw observations, exporter credentials or rider origins.
 Ticket mail has separate receive, process, send and public-setup gates, all off
 until qualified. The native owner is the only mail processor; Node compatibility
 has no mail route. It must not become a general relay or reuse
-Auth0 email credentials. Account attribution uses a unique current verified
-email; direct Wave2Go mail uses the receipt's customer address, customer-forwarded
+Auth0 email credentials. Account attribution uses a current verified email and
+imports into every verified account with that exact address; direct Wave2Go mail uses the receipt's customer address, customer-forwarded
 mail uses the outer author. Original delivery and ticket import have independent
 states. Cloudflare receives mail and Forward Email sends customer receipts
 using dedicated alias credentials; Auth0 SES remains separate. The native job

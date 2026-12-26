@@ -17,9 +17,10 @@ PDF text or run OCR, and it stores neither the PDF nor any page image.
   new. The wallet shows them immediately and reports the count.
 - Mail receipts are decoded in the background. Their numeric barcodes wait as
   pending receipt codes and are imported into the wallet when the mailbox is
-  claimed by its verified account. QR links in mailed PDFs are not imported,
-  because protected receipt imports admit only numeric ticket codes; the receipt
-  is marked partial instead.
+  claimed by its verified account. Protected receipt imports admit only numeric
+  ticket codes: a QR code holding a ticket number imports as that number, shown
+  as a barcode in the wallet. QR links are not imported and mark the receipt
+  partial.
 
 Unprotected documents and owner-password-only protected documents whose
 permissions allow printing are qualified; the bounded raster is treated as a low
@@ -32,7 +33,7 @@ addresses, payment fragments or real ticket codes.
 
 Account deletion and existing mailbox-erasure actions also remove pending
 codes. Pending codes keep their mailbox/generation provenance. Forwarded codes
-import only after the **outer sender's** mailbox has a unique verified account;
+import only after the **outer sender's** mailbox has a verified account;
 a forwarded receipt's inner customer does not own them. Original direct-mail
 customer attribution and original-message delivery remain independent of
 decoding outcomes.
@@ -60,8 +61,11 @@ Alternatively, forward the Wave2Go receipt and its original PDF attachments from
 an email matching the customer's verified Ferry FYI account. Forwarded tickets
 belong to the **outer forwarding sender**, not the customer named in the inner
 receipt. Email authentication proves domain alignment, not independent control
-of each local-part inside a sender's domain. Duplicate/ambiguous account matches
-must not be arbitrarily attached or linked.
+of each local-part inside a sender's domain. When several verified Ferry FYI
+accounts share the exact address, for example a Google login and a password
+login, every one of them receives the tickets; the accounts are never linked.
+Unverified matches receive nothing. Mailbox erasure still requires a single
+verified account for the address.
 
 After erasing retained mail, automatic import remains suppressed for that
 mailbox until the signed-in, verified customer explicitly chooses **Re-enable
@@ -89,7 +93,8 @@ known erased receipts stay suppressed even when forwarded again.
 - Membership is stored in `UserSettings.appMetadata.tickets`; `UserTickets`
   remains the upstream lookup cache. Typed add/remove commands and database
   protection preserve imports against stale whole-list settings updates.
-- Account attribution requires a current unique verified Auth0 match. A fair,
+- Account attribution requires a current verified Auth0 match, and imports go
+  to every verified account with the exact address (at most eight). A fair,
   rate-limited reconciliation sweep recovers later signup/verification without
   requiring an app visit. Scheduler cadence is not an unconditional claim SLA.
 - Original-receipt delivery is independent of import/lookup success. The native
