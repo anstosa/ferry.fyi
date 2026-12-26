@@ -761,7 +761,8 @@ resource "aws_iam_role" "ecs_task" {
 
 # isolate the web runtime before binding its arn in Google WIF
 resource "aws_iam_role" "web_task" {
-  name = "${local.name_prefix}-web-task"
+  name        = "${local.name_prefix}-web-task"
+  description = "Dedicated Ferry FYI web runtime for Google cost-monitoring federation"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

@@ -29,8 +29,7 @@ run "ticket_email_isolated_and_separate" {
   command = plan
 
   variables {
-    ticket_email_parser_image                       = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
-    ticket_email_startup_endpoint_security_group_id = "sg-123abc"
+    ticket_email_parser_image = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
   }
 
   # make the existing sender identity policy testable before apply
@@ -55,14 +54,14 @@ run "ticket_email_isolated_and_separate" {
     error_message = "The isolated PDF parser must run nonroot with a read-only root, no secrets, no mounts and no Linux capabilities."
   }
 
-  # preserve private reachability and do not grant browser or public access
+  # admit only web requests and keep startup egress to https
   assert {
-    condition     = !aws_ecs_service.ticket_pdf[0].network_configuration[0].assign_public_ip && !aws_ecs_service.ticket_pdf[0].enable_execute_command
-    error_message = "The PDF task must not have public IP addressing or ECS Exec."
+    condition     = !aws_ecs_service.ticket_pdf[0].enable_execute_command && aws_vpc_security_group_ingress_rule.ticket_pdf_from_web[0].from_port == 8080 && aws_vpc_security_group_ingress_rule.ticket_pdf_from_web[0].to_port == 8080
+    error_message = "The PDF task must accept only the web task on its private port and must not allow ECS Exec."
   }
   assert {
-    condition     = aws_vpc_security_group_egress_rule.ticket_pdf_startup_endpoints[0].from_port == 443 && aws_vpc_security_group_egress_rule.ticket_pdf_startup_layers[0].from_port == 443
-    error_message = "Parser admission must not add a general outbound rule."
+    condition     = aws_vpc_security_group_egress_rule.ticket_pdf_startup_https[0].ip_protocol == "tcp" && aws_vpc_security_group_egress_rule.ticket_pdf_startup_https[0].from_port == 443 && aws_vpc_security_group_egress_rule.ticket_pdf_startup_https[0].to_port == 443
+    error_message = "Parser startup egress must be limited to HTTPS."
   }
 
   # keep provider credentials and activation outside the parser wiring
@@ -160,16 +159,15 @@ run "ticket_email_active_native_contract" {
   command = plan
 
   variables {
-    enable_rust_candidate_readiness                 = true
-    rust_scheduler_quarantine_acknowledged          = true
-    rust_scheduler_alarm_topic_arn                  = "arn:aws:sns:us-west-2:000000000000:ferry-test-oncall"
-    ticket_email_parser_image                       = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
-    ticket_email_startup_endpoint_security_group_id = "sg-123abc"
-    ticket_email_custody_enabled                    = true
-    ticket_email_receive_enabled                    = true
-    ticket_email_process_enabled                    = true
-    ticket_email_forward_email_configured           = true
-    ticket_email_send_enabled                       = true
+    enable_rust_candidate_readiness        = true
+    rust_scheduler_quarantine_acknowledged = true
+    rust_scheduler_alarm_topic_arn         = "arn:aws:sns:us-west-2:000000000000:ferry-test-oncall"
+    ticket_email_parser_image              = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ticket_email_custody_enabled           = true
+    ticket_email_receive_enabled           = true
+    ticket_email_process_enabled           = true
+    ticket_email_forward_email_configured  = true
+    ticket_email_send_enabled              = true
   }
 
   # verify references without creating or exposing any secret values
@@ -266,9 +264,8 @@ run "ticket_pdf_upload_uses_separate_decoder" {
   command = plan
 
   variables {
-    ticket_email_parser_image                       = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
-    ticket_email_startup_endpoint_security_group_id = "sg-123abc"
-    ticket_pdf_upload_enabled                       = true
+    ticket_email_parser_image = "333401878534.dkr.ecr.us-west-2.amazonaws.com/example-ticket-pdf@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ticket_pdf_upload_enabled = true
   }
 
   assert {

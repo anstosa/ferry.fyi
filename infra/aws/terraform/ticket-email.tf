@@ -10,18 +10,6 @@ variable "ticket_email_parser_image" {
   }
 }
 
-# use reviewed existing endpoints rather than changing private dns for the whole vpc
-variable "ticket_email_startup_endpoint_security_group_id" {
-  description = "Existing security group attached only to the private ECR API, ECR Docker and CloudWatch Logs interface endpoints required by Fargate startup."
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.ticket_email_startup_endpoint_security_group_id == null || can(regex("^sg-[0-9a-f]+$", var.ticket_email_startup_endpoint_security_group_id))
-    error_message = "Use an existing startup endpoint security group ID."
-  }
-}
-
 # require an explicit qualified custody owner before admitting mail
 variable "ticket_email_custody_enabled" {
   description = "Confirm ticket email qualification and enable native retention, erasure and reconciliation. Keep enabled while accepted receipts or replay markers remain."
@@ -125,14 +113,10 @@ resource "aws_security_group" "ticket_pdf" {
   count = local.ticket_email_configured ? 1 : 0
 
   name        = local.ticket_parser_name
-  description = "Private Wave2Go PDF extraction; no general egress."
+  description = "Wave2Go PDF extraction; HTTPS egress for startup only."
   vpc_id      = aws_vpc.main.id
 
   lifecycle {
-    precondition {
-      condition     = var.ticket_email_startup_endpoint_security_group_id != null
-      error_message = "Qualify private ECR API, Docker and Logs interface endpoints before enabling the PDF parser task."
-    }
     precondition {
       condition     = startswith(var.ticket_email_parser_image, "${var.aws_account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/")
       error_message = "Use an immutable image in the configured account and region."
@@ -150,33 +134,12 @@ resource "aws_vpc_security_group_ingress_rule" "ticket_pdf_from_web" {
   to_port                      = local.ticket_parser_port
 }
 
-# allow task image startup and sanitized log delivery via private interface endpoints
-resource "aws_vpc_security_group_egress_rule" "ticket_pdf_startup_endpoints" {
-  count = local.ticket_email_configured && var.ticket_email_startup_endpoint_security_group_id != null ? 1 : 0
-
-  security_group_id            = aws_security_group.ticket_pdf[0].id
-  referenced_security_group_id = var.ticket_email_startup_endpoint_security_group_id
-  ip_protocol                  = "tcp"
-  from_port                    = 443
-  to_port                      = 443
-}
-
-resource "aws_vpc_security_group_ingress_rule" "ticket_pdf_startup_endpoints" {
-  count = local.ticket_email_configured && var.ticket_email_startup_endpoint_security_group_id != null ? 1 : 0
-
-  security_group_id            = var.ticket_email_startup_endpoint_security_group_id
-  referenced_security_group_id = aws_security_group.ticket_pdf[0].id
-  ip_protocol                  = "tcp"
-  from_port                    = 443
-  to_port                      = 443
-}
-
-# ecr image layers use the existing private s3 gateway
-resource "aws_vpc_security_group_egress_rule" "ticket_pdf_startup_layers" {
+# image pulls and log delivery use public aws endpoints; the renderer child stays network-denied by seccomp
+resource "aws_vpc_security_group_egress_rule" "ticket_pdf_startup_https" {
   count = local.ticket_email_configured ? 1 : 0
 
   security_group_id = aws_security_group.ticket_pdf[0].id
-  prefix_list_id    = aws_vpc_endpoint.s3.prefix_list_id
+  cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
@@ -303,10 +266,11 @@ resource "aws_ecs_service" "ticket_pdf" {
   platform_version       = "1.4.0"
   enable_execute_command = false
 
+  # a public address costs less than private ecr and logs interface endpoints
   network_configuration {
-    assign_public_ip = false
+    assign_public_ip = true
     security_groups  = [aws_security_group.ticket_pdf[0].id]
-    subnets          = aws_subnet.private_app[*].id
+    subnets          = aws_subnet.public[*].id
   }
   service_registries {
     registry_arn = aws_service_discovery_service.ticket_pdf[0].arn
@@ -314,9 +278,7 @@ resource "aws_ecs_service" "ticket_pdf" {
 
   depends_on = [
     aws_iam_role_policy.ticket_pdf_execution,
-    aws_vpc_security_group_ingress_rule.ticket_pdf_startup_endpoints,
-    aws_vpc_security_group_egress_rule.ticket_pdf_startup_endpoints,
-    aws_vpc_security_group_egress_rule.ticket_pdf_startup_layers,
+    aws_vpc_security_group_egress_rule.ticket_pdf_startup_https,
   ]
 }
 
@@ -346,10 +308,11 @@ resource "aws_ecs_service" "ticket_pdf_upload" {
   platform_version       = "1.4.0"
   enable_execute_command = false
 
+  # a public address costs less than private ecr and logs interface endpoints
   network_configuration {
-    assign_public_ip = false
+    assign_public_ip = true
     security_groups  = [aws_security_group.ticket_pdf[0].id]
-    subnets          = aws_subnet.private_app[*].id
+    subnets          = aws_subnet.public[*].id
   }
   service_registries {
     registry_arn = aws_service_discovery_service.ticket_pdf_upload[0].arn
@@ -357,9 +320,7 @@ resource "aws_ecs_service" "ticket_pdf_upload" {
 
   depends_on = [
     aws_iam_role_policy.ticket_pdf_execution,
-    aws_vpc_security_group_ingress_rule.ticket_pdf_startup_endpoints,
-    aws_vpc_security_group_egress_rule.ticket_pdf_startup_endpoints,
-    aws_vpc_security_group_egress_rule.ticket_pdf_startup_layers,
+    aws_vpc_security_group_egress_rule.ticket_pdf_startup_https,
   ]
 }
 

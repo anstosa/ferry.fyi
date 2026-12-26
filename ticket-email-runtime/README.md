@@ -110,11 +110,10 @@ local only. It does not publish or activate a task.
 ## Activation gates
 
 The Terraform configuration is off by default. Use a qualified ARM64 image
-digest in private ECR and reviewed existing startup-only private ECR API,
-ECR Docker and Logs interface endpoints. The task uses the private-app
-subnets and existing S3 gateway for image layers; no new default Internet
-route is added. Endpoint access is not process isolation: validate both
-successful Fargate startup and denied parser subprocess networking. The SG
+digest in private ECR. To avoid paid interface endpoints, the task runs in
+the public subnets with a public IP and outbound HTTPS only, for image pulls
+and logs. That egress is not process isolation: validate both successful
+Fargate startup and denied parser subprocess networking. The SG
 does not block AmazonProvidedDNS. Prove on actual Fargate that no task-role
 credentials are available, the process limits apply, and temporary
 descriptors are destroyed. A successful local Docker build is not that proof.

@@ -268,11 +268,8 @@ lookup; no new Auth0 mail credentials are needed.
 | `TICKET_EMAIL_REPLAY_SECRET` | Separate stable secret in the same 32–512 printable non-space ASCII format, native task only. Preserve it across restarts and rollback. |
 | `TICKET_EMAIL_FORWARD_EMAIL_PASSWORD` | Forward Email generated password for `tickets@ferry.fyi`, native task only |
 
-Nonsecret Terraform variables `ticket_email_parser_image` (qualified private
-ARM64 ECR image pinned by digest) and
-`ticket_email_startup_endpoint_security_group_id` (the approved private ECR and
-Logs endpoint security group) provision the parser; its image variable defaults
-to `null`. Publish the image with the manual **Publish ticket PDF decoder**
+The nonsecret Terraform variable `ticket_email_parser_image` (qualified private
+ARM64 ECR image pinned by digest) provisions the parser; it defaults to `null`. Publish the image with the manual **Publish ticket PDF decoder**
 workflow, which runs the decoder and seccomp tests on native ARM64, pushes an
 immutable tag to the dedicated `-ticket-pdf` ECR repository and prints the digest
 reference. Use the `ticket_email_runtime_wiring` Terraform output for the two
@@ -347,9 +344,12 @@ The Node compatibility runtime has no mail route. Its wallet API supports the
 same command contract, but it is not an alternate email processor. A Vite/Node tunnel test does not qualify production Rust behavior.
 
 The parser task has no application task role, secrets, shared web filesystem or
-PID namespace. Permit only the web security group on its fixed private port,
-and only startup-required ECR/S3/log endpoint paths. Security groups alone do not
-block AmazonProvidedDNS. Qualify the network-denied child launcher, closed
+PID namespace. Permit only the web security group on its fixed private port.
+To avoid paid interface endpoints, decoder tasks run in the public subnets with
+a public IP and outbound HTTPS only, which they use to pull the image and send
+logs. The decoder's server process is therefore not network-isolated; the
+renderer child that touches PDF content is network-denied by its seccomp
+launcher. Security groups alone do not block AmazonProvidedDNS. Qualify the network-denied child launcher, closed
 inherited file descriptors, non-dumpable parent, resource limits and credential
 absence on the actual ARM64/Fargate platform; a local process is not that proof.
 
