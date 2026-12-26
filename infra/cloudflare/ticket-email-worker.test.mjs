@@ -32,7 +32,7 @@ function message(overrides = {}) {
 test("passes unmodified bytes and genuine envelope metadata", async (t) => {
   t.mock.method(globalThis, "fetch", async (actualUrl, request) => {
     assert.equal(actualUrl, url);
-    assert.equal(request.redirect, "error");
+    assert.equal(request.redirect, "manual");
     assert.equal(request.method, "POST");
     assert.equal(request.headers["content-type"], "message/rfc822");
     assert.equal(
@@ -80,8 +80,8 @@ test("permanent errors reject privately while transient errors retry", async (t)
   const rejected = message();
   await worker.email(rejected, env);
   assert.deepEqual(rejected.rejected, ["Unsupported Wave2Go ticket email"]);
-  // do not permanently reject service authorization or capacity failures
-  for (const retryStatus of [200, 401, 403, 404, 429, 500, 503]) {
+  // do not permanently reject authorization, capacity or unfollowed redirect failures
+  for (const retryStatus of [200, 302, 307, 401, 403, 404, 429, 500, 503]) {
     status = retryStatus;
     const retry = message();
     await assert.rejects(worker.email(retry, env), /temporarily unavailable/);

@@ -1427,9 +1427,10 @@ export const Tickets = (): ReactElement => {
                 <input
                   type="file"
                   aria-label="Upload Ticket(s)"
+                  // android pickers take the first type, and image first opens a photos-only picker
                   accept={
                     pdfUploadEnabled
-                      ? "image/*,application/pdf,.pdf"
+                      ? "application/pdf,image/*,.pdf"
                       : "image/*"
                   }
                   disabled={isUploading}

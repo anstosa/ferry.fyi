@@ -72,6 +72,13 @@ fn importable(code: &str) -> bool {
     (12..=64).contains(&code.len()) && code.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// Project a decoded wallet reference to the plain number a receipt import may append.
+fn import_code(saved: &str) -> Option<&str> {
+    // wave2go prints ticket numbers as qr codes; their bare digits are the same ticket
+    let code = saved.strip_prefix("qr:").unwrap_or(saved);
+    importable(code).then_some(code)
+}
+
 #[derive(Deserialize)]
 struct Classified {
     kind: Kind,
@@ -1228,11 +1235,13 @@ impl Runtime {
                     pages += decoded.pages;
                     result.partial |= decoded.partial;
                     // qr links and other formats cannot become protected receipt imports
-                    for code in decoded.codes {
-                        if !importable(&code) {
-                            result.partial = true;
-                        } else if !result.codes.contains(&code) {
-                            result.codes.push(code);
+                    for saved in decoded.codes {
+                        match import_code(&saved) {
+                            None => result.partial = true,
+                            Some(code) if !result.codes.iter().any(|known| known == code) => {
+                                result.codes.push(code.to_owned());
+                            }
+                            Some(_) => {}
                         }
                     }
                 }
@@ -2052,6 +2061,26 @@ mod tests {
         assert!(!Profile::Production { scheduler: false }.allows(true, true, true, true, true));
         assert!(!Profile::Production { scheduler: true }.allows(true, true, true, true, false));
         assert!(Profile::Production { scheduler: true }.allows(true, true, true, true, true));
+    }
+
+    #[test]
+    /// Numeric qr tickets import as their plain number while qr links stay excluded.
+    fn receipt_imports_numeric_qr_as_its_number() {
+        assert_eq!(
+            import_code("1110002223334445556667"),
+            Some("1110002223334445556667")
+        );
+        assert_eq!(
+            import_code("qr:1110002223334445556667"),
+            Some("1110002223334445556667")
+        );
+        assert_eq!(
+            import_code("qr:https%3A%2F%2Fexample.test%2Ft%3FVisualID%3D42"),
+            None
+        );
+        assert_eq!(import_code("qr:12345"), None);
+        assert_eq!(import_code("qr:"), None);
+        assert_eq!(import_code("QR:1110002223334445556667"), None);
     }
 
     /// generate only synthetic provider routing evidence

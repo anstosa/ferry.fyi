@@ -180,7 +180,7 @@ const chooseFile = async (
   }
   expect(input.accept).toBe(
     process.env.TICKET_PDF_UPLOAD_ENABLED === "1"
-      ? "image/*,application/pdf,.pdf"
+      ? "application/pdf,image/*,.pdf"
       : "image/*"
   );
   Object.defineProperty(input, "files", {
@@ -793,6 +793,19 @@ describe("ticket wallet upload", () => {
     expect(container.textContent).toContain("eligible PDF");
     expect(container.querySelectorAll("[data-code]")).toHaveLength(0);
     expect(mock.save).not.toHaveBeenCalled();
+  });
+
+  // android pickers use the first type, so a leading image type hides pdf files
+  it("lists PDFs before photos in the upload picker", async () => {
+    const container = await renderWallet();
+    const input = container.querySelector<HTMLInputElement>(
+      '[aria-label="Upload Ticket(s)"]'
+    );
+    expect(input?.accept.split(",")).toEqual([
+      "application/pdf",
+      "image/*",
+      ".pdf",
+    ]);
   });
 
   // preserve the image-only picker when the release has no pdf capability

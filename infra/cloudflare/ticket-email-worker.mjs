@@ -90,7 +90,8 @@ export default {
         method: "POST",
         body,
         duplex: "half",
-        redirect: "error",
+        // workers reject "error"; a 3xx falls through to the retryable failure below
+        redirect: "manual",
         signal: AbortSignal.timeout(25_000),
         headers: {
           "content-type": "message/rfc822",
@@ -100,7 +101,13 @@ export default {
           "x-ferry-ticket-email-version": "1",
         },
       });
-    } catch {
+    } catch (error) {
+      // log only the runtime error so retries can be diagnosed without mail data
+      console.error(
+        "ticket_email_ingress_unreachable",
+        String(error?.name ?? "unknown"),
+        String(error?.message ?? "").slice(0, 200)
+      );
       throw new Error(TEMPORARY);
     }
     // never expose the private backend response
@@ -114,6 +121,7 @@ export default {
       message.setReject(REJECTED);
       return;
     }
+    console.error("ticket_email_ingress_status", response.status);
     throw new Error(TEMPORARY);
   },
 };
