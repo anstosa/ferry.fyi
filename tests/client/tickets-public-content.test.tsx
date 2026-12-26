@@ -34,7 +34,8 @@ describe("ticket wallet introduction", () => {
 
   // remove only outer presentation and guidance rather than usable wallet tools
   it("renders an unboxed introduction without the wallet guidance card", () => {
-    const page = render();
+    // pin the image-only wording rather than inheriting the release build flag
+    const page = render({ pdfUploadAvailable: false });
     const intro = page.querySelector("section");
 
     expect(page.textContent).toContain("Ferry tickets, ready to scan");
