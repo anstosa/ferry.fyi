@@ -180,14 +180,7 @@ jobs:
             | sha256sum --check --strict
 
       - name: Validate ticket email setup publication
-        run: |
-          # publish setup and the pdf picker only through explicit nonsecret release values
-          for gate in TICKET_EMAIL_SETUP_ENABLED TICKET_PDF_UPLOAD_ENABLED; do
-            case "${!gate}" in
-              0|1) ;;
-              *) echo "$gate must be 0 or 1" >&2; exit 1 ;;
-            esac
-          done
+        run: bash scripts/validate-ticket-publication.sh
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6

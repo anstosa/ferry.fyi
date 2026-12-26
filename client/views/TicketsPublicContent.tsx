@@ -38,12 +38,8 @@ export const TicketsPublicContent = ({
           Ferry tickets, ready to scan
         </h2>
         <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-gray-600 dark:text-gray-300">
-          Keep Washington State Ferries tickets handy by scanning a barcode or
-          QR code, uploading a clear ticket image
-          {/* advertise pdfs only on a release with a configured parser */}
-          {pdfUploadAvailable ? " or eligible PDF" : ""}, or entering its code
-          manually. One photo or screenshot can contain multiple ticket barcodes
-          or QR codes.
+          Save Washington State Ferries tickets by scanning, uploading, or
+          entering a code.
         </p>
       </div>
 

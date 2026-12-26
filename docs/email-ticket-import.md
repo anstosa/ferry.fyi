@@ -68,9 +68,9 @@ Unverified matches receive nothing. Mailbox erasure still requires a single
 verified account for the address.
 
 After erasing retained mail, automatic import remains suppressed for that
-mailbox until the signed-in, verified customer explicitly chooses **Re-enable
-email imports after deletion** in the wallet. That permits genuinely new mail;
-known erased receipts stay suppressed even when forwarded again.
+mailbox. The wallet does not expose a re-enable section or automatically undo
+erasure. The existing authenticated backend re-enable action is unchanged;
+known erased receipts remain suppressed even after a new mailbox generation.
 
 ## Processing boundaries
 
@@ -506,3 +506,19 @@ host-wide or credential-security clearance. The migration inventory production
 compatibility gate was not rebaselined. Protected/encrypted PDF rendering,
 ARM64/Fargate and live outbound provider mutation qualification remain outside
 this verification.
+
+## Customer bundle publication parity — 2026-12-26
+
+Production web, mobile OTA, Android and iOS builds read the same non-secret
+repository variables `TICKET_EMAIL_SETUP_ENABLED` and `TICKET_PDF_UPLOAD_ENABLED`
+(default `0`). Each publication workflow runs
+`scripts/validate-ticket-publication.sh` before building and rejects values other
+than `0` or `1`. These build-time values do not activate backend custody,
+receiving, processing or delivery, and changing them requires a new bundle.
+
+The mobile OTA workflow previously omitted both variables, so its independently
+built bundle could report email import inactive even while the web build and
+native backend were enabled. The regression tests in
+`tests/server/ticket-email-deploy.test.ts` cover all four publication workflows.
+Native store publishing remains separate and requires confirmed platform/version;
+fixing OTA does not require a new App Store or Play Store release.

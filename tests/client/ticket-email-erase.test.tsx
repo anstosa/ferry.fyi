@@ -9,7 +9,6 @@ import {
   installTicketEmailErase,
   stripTicketEmailCapability,
 } from "../../client/lib/ticketEmailErase";
-import { TicketEmailResume } from "../../client/components/TicketEmailResume";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -104,32 +103,6 @@ describe("retained email ticket erasure", () => {
     expect(document.activeElement?.textContent).not.toContain("aaaa");
     expect(stripTicketEmailCapability(path)).toBe("/tickets");
     expect(stripTicketEmailCapability("/tickets#other")).toBe("/tickets#other");
-  });
-});
-
-// keep mailbox re-enablement explicit and account scoped
-describe("email import re-enablement", () => {
-  // reopening a ticket page must not undo a prior erasure
-  it("calls the authorized action only after confirmation", async () => {
-    const onResume = vi.fn().mockResolvedValue(undefined);
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    root = createRoot(container);
-    // settle rendering without an automatic mutation
-    await act(async () => {
-      root?.render(<TicketEmailResume onResume={onResume} />);
-      await Promise.resolve();
-    });
-    expect(onResume).not.toHaveBeenCalled();
-    // require a deliberate click for the new generation
-    await act(async () => {
-      container.querySelector("button")?.click();
-      await Promise.resolve();
-    });
-    expect(onResume).toHaveBeenCalledOnce();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain(
-      "Future imports are enabled"
-    );
   });
 });
 

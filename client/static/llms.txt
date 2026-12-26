@@ -113,7 +113,7 @@ Account operations require the owner's Auth0 bearer token. Never request, log, r
 - `POST /api/supporter/reconcile` — Recheck the owner's subscription following their own purchase or restore.
 - `POST /api/supporter/management` — Short-lived, single-use billing-management destination. Never request, follow, retain, or expose it for a user.
 - `POST /api/user/tickets` — Bearer-authenticated wallet edit: one add/remove command with an operation ID, never a client-selected subject. No upstream status freshness guarantee.
-- The [ticket wallet](https://ferry.fyi/tickets) decodes multiple CODE128 and QR codes from one photo locally. Never share images or codes without the holder's request.
+- [Ticket wallet](https://ferry.fyi/tickets): “Upload Image or PDF”; decodes multiple CODE128/QR codes per photo locally. Never share images or codes without the holder's request.
 - `POST /api/tickets/import-pdf-v1` — When configured, a bearer-authenticated holder submits a raw PDF (up to 20 MiB, 12 pages); the server adds its CODE128/QR codes to that wallet and returns `tickets`, `added`, `pageCount` and `partial`. PDFs are not stored and no status freshness is implied. Never upload a document without the holder's explicit request.
 - `GET /api/tickets/:ticketId` — Holder-authorized sensitive lookup. A valid bearer token permits account-scoped recent-result caching; anonymous lookups are not persisted. Never guess identifiers or expose barcodes.
 

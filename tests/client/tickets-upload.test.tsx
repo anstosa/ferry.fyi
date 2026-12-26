@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({
   parsePdf: vi.fn(),
+  post: vi.fn(),
   query: {} as Record<string, string>,
   refreshUser: vi.fn().mockResolvedValue(undefined),
   getAccessToken: vi.fn().mockResolvedValue("account-token"),
@@ -25,6 +26,7 @@ const mock = vi.hoisted(() => ({
 vi.mock("~/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../client/lib/api")>()),
   get: mock.lookup,
+  post: mock.post,
   postTicketPdf: mock.parsePdf,
   postTicketWalletCommand: mock.save,
 }));
@@ -172,7 +174,7 @@ const chooseFile = async (
   file = new File(["test bytes"], "tickets.PDF")
 ): Promise<void> => {
   const input = container.querySelector<HTMLInputElement>(
-    '[aria-label="Upload Ticket(s)"]'
+    '[aria-label="Upload Image or PDF"]'
   );
   // require the accessible upload tool and selectable image and pdf types
   if (!input) {
@@ -285,17 +287,30 @@ describe("ticket wallet upload", () => {
     vi.useRealTimers();
   });
 
-  // expose complete image and pdf icons alongside the plural upload label
+  // name both supported formats alongside the image and pdf icons
   it("labels the upload tool and displays two unclipped file-type icons", async () => {
     const container = await renderWallet();
     const label = container
-      .querySelector('[aria-label="Upload Ticket(s)"]')
+      .querySelector('[aria-label="Upload Image or PDF"]')
       ?.closest("label");
-    expect(label?.textContent).toContain("Ticket(s)");
+    expect(label?.textContent).toContain("Image or PDF");
     const icons = label?.querySelector('[aria-hidden="true"]');
     expect(icons?.classList.contains("inline-flex")).toBe(true);
     expect(icons?.querySelectorAll("svg")).toHaveLength(2);
     expect(icons?.querySelector('[style*="clip-path"]')).toBeNull();
+  });
+
+  // removing recovery controls must not undo prior mailbox erasure
+  it("omits email re-enablement even for a signed-in enabled wallet", async () => {
+    vi.stubEnv("TICKET_EMAIL_SETUP_ENABLED", "1");
+    mock.account.isAuthenticated = true;
+    mock.account.user = { user_id: "auth0|mail-owner" };
+    const container = await renderWallet();
+    expect(container.textContent).not.toContain(
+      "Re-enable email imports after deletion"
+    );
+    expect(container.textContent).not.toContain("Enable future email imports");
+    expect(mock.post).not.toHaveBeenCalled();
   });
 
   // the server reads and saves the codes, and the wallet shows the reported result
@@ -799,7 +814,7 @@ describe("ticket wallet upload", () => {
   it("lists PDFs before photos in the upload picker", async () => {
     const container = await renderWallet();
     const input = container.querySelector<HTMLInputElement>(
-      '[aria-label="Upload Ticket(s)"]'
+      '[aria-label="Upload Image or PDF"]'
     );
     expect(input?.accept.split(",")).toEqual([
       "application/pdf",

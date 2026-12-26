@@ -22,6 +22,17 @@ const render = (
 };
 
 describe("ticket wallet introduction", () => {
+  // retain the search phrase without repeating the tools or multi-code guidance
+  it.each([false, true])(
+    "keeps the introduction concise with pdf support %s",
+    (pdfUploadAvailable) => {
+      const page = render({ pdfUploadAvailable });
+      expect(page.querySelector("h2 + p")?.textContent).toBe(
+        "Save Washington State Ferries tickets by scanning, uploading, or entering a code."
+      );
+    }
+  );
+
   // keep pdf guidance behind the qualified parser capability
   it("advertises pdf upload only when configured", () => {
     expect(render({ pdfUploadAvailable: true }).textContent).toContain(

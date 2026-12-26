@@ -49,6 +49,8 @@ jobs:
       REVENUECAT_IOS_PUBLIC_API_KEY: ${{ vars.REVENUECAT_IOS_PUBLIC_API_KEY }}
       REVENUECAT_WEB_PUBLIC_API_KEY: ${{ vars.REVENUECAT_WEB_PUBLIC_API_KEY }}
       SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      TICKET_EMAIL_SETUP_ENABLED: ${{ vars.TICKET_EMAIL_SETUP_ENABLED || '0' }}
+      TICKET_PDF_UPLOAD_ENABLED: ${{ vars.TICKET_PDF_UPLOAD_ENABLED || '0' }}
       OTA_CHANNEL: ${{ inputs.channel }}
       VITE_OTA_CHANNEL: ${{ inputs.channel }}
 
@@ -60,6 +62,9 @@ jobs:
           fetch-depth: 0
           # do not retain the checkout token after source retrieval
           persist-credentials: false
+
+      - name: Validate ticket publication
+        run: bash scripts/validate-ticket-publication.sh
 
       - name: Use Node.js
         uses: actions/setup-node@v6

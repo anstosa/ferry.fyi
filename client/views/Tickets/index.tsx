@@ -37,7 +37,6 @@ import { Page } from "~/components/Page";
 import { SeoHelmet } from "~/components/SeoHelmet";
 import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import { TicketEmailDevErase } from "~/components/TicketEmailDevErase";
-import { TicketEmailResume } from "~/components/TicketEmailResume";
 import {
   ApiError,
   get,
@@ -495,16 +494,6 @@ export const Tickets = (): ReactElement => {
     });
     // a committed edit remains successful if the refresh cannot finish
     await refreshUser(token).catch(() => undefined);
-  };
-
-  // reopen only the authenticated current verified email after explicit consent
-  const resumeEmailImports = async (): Promise<void> => {
-    const token = await getAccessToken();
-    // require current account authorization for the native action
-    if (!token) {
-      throw new Error("Sign in before enabling email imports.");
-    }
-    await post<void>("/user/tickets/email/enable", {}, token);
   };
 
   // erase only retained mail belonging to the account that requested this action
@@ -1421,12 +1410,12 @@ export const Tickets = (): ReactElement => {
                 <span>
                   <span className="block text-sm font-black">Upload</span>
                   <span className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    Ticket(s)
+                    Image or PDF
                   </span>
                 </span>
                 <input
                   type="file"
-                  aria-label="Upload Ticket(s)"
+                  aria-label="Upload Image or PDF"
                   // android pickers take the first type, and image first opens a photos-only picker
                   accept={
                     pdfUploadEnabled
@@ -1521,11 +1510,6 @@ export const Tickets = (): ReactElement => {
           </>
         }
       />
-
-      {/* require a deliberate verified action after mailbox erasure */}
-      {process.env.TICKET_EMAIL_SETUP_ENABLED === "1" && accountSubject ? (
-        <TicketEmailResume key={accountSubject} onResume={resumeEmailImports} />
-      ) : null}
 
       {/* development cannot issue delivery links so provide an explicit signed erasure action */}
       {process.env.TICKET_EMAIL_SETUP_ENABLED === "1" &&
