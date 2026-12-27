@@ -1551,13 +1551,13 @@ impl SupporterStatusRead for SupporterTransport {
         })
     }
 
-    /// Read the latest verification timestamps without authority filtering.
+    /// read the newest verification across provider scopes
     async fn last_entitlement<'a>(
         &'a mut self,
         _sql: &'static str,
         customer_id: &'a str,
     ) -> Result<Option<LatestEntitlement>, Self::Error> {
-        const SQL: &str = r#"SELECT "lastReconciledAt", "lastVerifiedAt" FROM "SupporterEntitlements" WHERE "customerId" = $1 ORDER BY "lastVerifiedAt" DESC;"#;
+        const SQL: &str = r#"SELECT "lastReconciledAt", "lastVerifiedAt" FROM "SupporterEntitlements" WHERE "customerId" = $1 ORDER BY "lastVerifiedAt" DESC LIMIT 1;"#;
         let customer_id = PgUuid::parse(customer_id)?;
         let row = query_opt(&self.0, SQL, &[&customer_id]).await?;
         row.map(|row| {

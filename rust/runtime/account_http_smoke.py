@@ -608,6 +608,15 @@ def check(binary: Path) -> None:
                       ('{customer_id}','revenuecat-primary','production',
                        'ferry_fyi_supporter','active','active','2030-01-01T00:00:00Z',
                        '2026-11-29T20:00:00Z','2026-11-29T19:59:00Z',1,1,NOW(),NOW());
+                    INSERT INTO "SupporterEntitlements"
+                      ("customerId","providerProjectKey","environment",
+                       "entitlementIdentifier","accessState","lifecycleState",
+                       "activeUntil","lastVerifiedAt","lastReconciledAt","sourceCount",
+                       "reconcileGeneration","createdAt","updatedAt")
+                    VALUES
+                      ('{customer_id}','revenuecat-primary','sandbox',
+                       'ferry_fyi_supporter','inactive','expired','2026-11-30T00:00:00Z',
+                       '2026-12-01T20:00:00Z','2026-12-01T19:59:00Z',1,2,NOW(),NOW());
                     INSERT INTO "SupporterSubscriptions"
                       ("providerProjectKey","providerSubscriptionId","customerId","store",
                        "productIdentifier","planInterval","environment","lifecycleState",
@@ -630,6 +639,9 @@ def check(binary: Path) -> None:
                 )
                 assert active[0] == 200, active[:2]
                 active_body = json.loads(active[1])["body"]
+                # newest verification can belong to another provider scope
+                assert active_body["lastVerifiedAt"] == "2026-12-01T20:00:00.000Z"
+                assert active_body["lastReconciledAt"] == "2026-12-01T19:59:00.000Z"
                 assert active_body["active"] is True
                 assert active_body["activeUntil"] == "2030-01-01T00:00:00.000Z"
                 assert active_body["supporterBadgeVisible"] is True
