@@ -25,6 +25,10 @@ import { HomeTerminalDirectory } from "~/components/HomeTerminalDirectory";
 import { PublicScheduleDetails } from "~/components/PublicScheduleDetails";
 import { RoutePageIntro } from "~/components/RoutePageIntro";
 import { RoutePlanningLinks } from "~/components/RoutePlanningLinks";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { ScheduleOverview } from "~/components/ScheduleOverview";
 import { SeoHelmet } from "~/components/SeoHelmet";
 import { SsrPage } from "~/components/SsrPage";
@@ -390,6 +394,7 @@ export const PublicAlertGuidance = (): ReactElement => {
       />
       <PublicNotices />
       <PublicRouteNavigation />
+      <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
       <p>{guidanceBody}</p>
       <p className="mt-3 text-sm">
         Alert subscriptions are personal and load only after sign-in. Choose a
@@ -430,6 +435,10 @@ export const PublicRouteMap = (): ReactElement => {
       />
       <PublicNotices />
       <PublicRouteNavigation />
+      <RouteQuickLinks
+        ariaLabel="Map planning links"
+        links={[TICKETS_QUICK_LINK]}
+      />
       <p>
         {route
           ? `Vessel positions reported for ${route.terminal.name} and ${route.mate.name}.`

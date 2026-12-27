@@ -525,9 +525,12 @@ describe("Schedule initial scroll", () => {
       const older = container.querySelector<HTMLDetailsElement>(
         "details[data-older-sailings]"
       )!;
-      expect(older.querySelector("summary")?.textContent?.trim()).toBe(
-        "Earlier sailings (2)"
-      );
+      expect(
+        older.querySelector("summary > span:first-child")?.textContent
+      ).toBe("Open 2 previous sailings");
+      expect(
+        older.querySelector("summary > span:last-child")?.textContent
+      ).toBe("Hide previous sailings");
       expect(older.querySelectorAll("[data-slot-time]")).toHaveLength(2);
       expect(older.open).toBe(linkedOlder);
       const ad = container.querySelector('[data-testid="schedule-ad"]')!;

@@ -5,7 +5,10 @@ import {
   getStaticPublicSsrTerminalSlug,
 } from "shared/lib/ssrRouteMatch";
 
-import { RouteQuickLinks } from "~/components/RouteQuickLinks";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { useAppRenderContext } from "~/lib/renderContext";
 import { ROUTE_VIEW_ORDER, type RouteView } from "~/lib/routeViews";
 import AlertsIcon from "~/static/images/icons/solid/bell-exclamation.svg";
@@ -92,17 +95,22 @@ export const RoutePlanningLinks = ({
       routePath && view !== currentView
         ? [{ Icon, label, path: planningPath(view) }]
         : [];
-    // keep the solid custom calculator action in the fares position
-    return view === "fare" && includeCustomFare
+    // keep fares and tickets together without forwarding route parameters to the wallet
+    return view === "fare"
       ? [
           ...routeLinks,
-          {
-            Icon: CalculatorIcon,
-            inPage: true,
-            label: "Calculate a custom fare",
-            path: "#custom-fare-calculator",
-            solid: true,
-          },
+          ...(includeCustomFare
+            ? [
+                {
+                  Icon: CalculatorIcon,
+                  inPage: true,
+                  label: "Calculate a custom fare",
+                  path: "#custom-fare-calculator",
+                  solid: true,
+                },
+              ]
+            : []),
+          ...(routePath ? [TICKETS_QUICK_LINK] : []),
         ]
       : routeLinks;
   });

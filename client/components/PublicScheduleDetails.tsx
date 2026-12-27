@@ -4,6 +4,7 @@ import type { Schedule, Slot } from "shared/contracts/schedules";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
 
 import { CompactSailingSummary } from "~/components/CompactSailingSummary";
+import { PreviousSailingsSummary } from "~/components/PreviousSailingsSummary";
 import { isDuringDaylight } from "~/lib/daylight";
 import { getVesselVehicleCapacity } from "~/views/Schedule/capacityFullness";
 import { formatForecast } from "~/views/Schedule/forecastRiskPresentation";
@@ -242,10 +243,8 @@ export const PublicScheduleDetails = ({
           className="border-y border-black/10 dark:border-white/10"
         >
           {olderSlots.length > 0 && (
-            <details data-older-sailings>
-              <summary className="h-7 cursor-pointer px-3 py-1 text-xs font-semibold">
-                Earlier sailings ({olderSlots.length})
-              </summary>
+            <details className="group/older-sailings" data-older-sailings>
+              <PreviousSailingsSummary count={olderSlots.length} />
               <ul>
                 {olderSlots.map((slot) => (
                   <PastSailing

@@ -163,11 +163,13 @@ describe("FareRatesOverview", () => {
       );
       expect(container.querySelector("h1")?.previousElementSibling).toBeNull();
       expect(container.textContent).not.toContain("Common ferry fares");
-      expect(links).toHaveLength(7);
+      expect(links).toHaveLength(8);
       expect(links[5]?.textContent).toBe("Calculate a custom fare");
       expect(links[5]?.classList).toContain("bg-green-dark");
       expect(links[5]?.getAttribute("href")).toBe("#custom-fare-calculator");
       expect(links[5]?.closest('[aria-busy="true"]')).toBeNull();
+      expect(links[6]?.getAttribute("href")).toBe("/tickets");
+      expect(links[6]?.textContent).toBe("Tickets");
       // show both standard rate sections before the planning buttons
       const navigation = links[0]?.closest("nav");
       const passenger = container.querySelector(

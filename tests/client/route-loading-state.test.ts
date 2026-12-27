@@ -143,6 +143,7 @@ describe("RouteLoadingState", () => {
           ...(view === "schedule" ? ["Schedule from Bainbridge"] : []),
           "Route Map",
           "How much does it cost?",
+          "Tickets",
           "WSF Alerts",
         ]
           .filter((label) => view === "fare" || label !== currentLabel)
@@ -151,6 +152,9 @@ describe("RouteLoadingState", () => {
               ? "Calculate a custom fare"
               : label
           )
+      );
+      expect(planning?.querySelector('a[href="/tickets"]')?.textContent).toBe(
+        "Tickets"
       );
       expect(page.querySelector("header .skeleton")).toBeNull();
       // the reshaped loading regions contain only unknown values or images
@@ -202,7 +206,7 @@ describe("RouteLoadingState", () => {
       if (view === "alerts") {
         expect(
           page.querySelectorAll('nav[aria-label="Alert planning links"] a')
-        ).toHaveLength(6);
+        ).toHaveLength(7);
         expect(page.querySelectorAll("[data-loading-alert]")).toHaveLength(2);
         expect(page.querySelectorAll(".skeleton")).toHaveLength(8);
         expect(page.textContent).not.toMatch(/All clear|No active alerts/);
@@ -266,6 +270,9 @@ describe("RouteLoadingState", () => {
         page.querySelector(".skeleton, input, [aria-busy=true]")
       ).toBeNull();
       expect(page.querySelector("a")?.getAttribute("href")).toBe(path);
+      expect(page.querySelector('a[href="/tickets"]')?.textContent).toBe(
+        "Tickets"
+      );
     }
   );
 
@@ -323,6 +330,12 @@ describe("RouteLoadingState", () => {
     const status = container.querySelector('[role="status"]');
     expect(status).not.toBeNull();
     expect(status?.getAttribute("aria-label")).toContain("Loading");
+    // map and subscription loading layouts keep the tickets shortcut reachable
+    if (view === "map" || view === "subscribe") {
+      expect(
+        container.querySelector('nav a[href="/tickets"]')?.textContent
+      ).toBe("Tickets");
+    }
     // each unresolved page keeps an accessible loading region
     expect(
       container.querySelectorAll(".skeleton").length

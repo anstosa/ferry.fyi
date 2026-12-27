@@ -379,10 +379,8 @@ export const Menu = ({
             "w-full max-w-xs",
             hasTopBanner ? "h-[calc(100vh-80px)]" : "h-screen",
             "fixed top-0 z-30 -left-full",
-            "pt-safe-top pl-safe-left",
-            // Keep the bottom menu links above the mobile tab bar and the
-            // device safe area. Desktop menus retain their existing inset.
-            "pb-[calc(4rem+var(--safe-area-inset-bottom))] sm:pb-safe-bottom"
+            // keep device safe insets without reserving space for the covered tab bar
+            "pt-safe-top pl-safe-left pb-safe-bottom"
           )}
           style={{
             // align with the banner-adjusted page header

@@ -22,6 +22,7 @@ import { AdSlot } from "~/components/AdSlot";
 import { ErrorBoundary } from "~/components/ErrorBoundary";
 import { FreshnessPill } from "~/components/FreshnessPill";
 import { PageLoadError } from "~/components/PageLoadError";
+import { PreviousSailingsSummary } from "~/components/PreviousSailingsSummary";
 import { Prompt } from "~/components/Prompt";
 import { ScheduleLoadingRows } from "~/components/ScheduleLoadingRows";
 import { ScheduleOverview } from "~/components/ScheduleOverview";
@@ -364,6 +365,7 @@ export const Schedule = ({
             {/* retain older history and automatically reveal deep-linked rows */}
             {olderCount > 0 ? (
               <details
+                className="group/older-sailings"
                 data-older-sailings
                 open={
                   linkedSlot && slots.indexOf(linkedSlot) < olderCount
@@ -371,9 +373,7 @@ export const Schedule = ({
                     : undefined
                 }
               >
-                <summary className="min-h-7 cursor-pointer px-4 py-1 text-xs font-semibold sm:px-6">
-                  Earlier sailings ({olderCount})
-                </summary>
+                <PreviousSailingsSummary count={olderCount} />
                 <ul>{sailings.slice(0, olderCount)}</ul>
               </details>
             ) : null}

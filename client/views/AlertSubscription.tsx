@@ -34,6 +34,10 @@ import { without } from "shared/lib/arrays";
 import { AppTeaser } from "~/components/AppTeaser";
 import { HeaderDropdown } from "~/components/HeaderDropdown";
 import { NotificationPermissionWarning } from "~/components/NotificationPermissionWarning";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import { ToggleSwitch } from "~/components/ToggleSwitch";
 import { trackUsefulEvent } from "~/lib/analytics";
@@ -110,6 +114,9 @@ export const AlertSubscriptionLoadingState = (): ReactElement => (
       <span className="text-center flex-1">Alerts</span>
     </Header>
     <main className="flex-grow overflow-y-scroll scrolling-touch bg-day-normal-light text-gray-dark dark:bg-night-normal-dark dark:text-[#e0f0f4]">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
+      </div>
       <SkeletonGroup
         className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 pb-24 sm:px-6"
         label="Loading alert subscription"
@@ -1165,6 +1172,9 @@ export const AlertSubscription = ({
         <span className="text-center flex-1">Alerts</span>
       </Header>
       <main className="flex-grow overflow-y-scroll scrolling-touch bg-day-normal-light px-4 py-8 text-gray-dark dark:bg-night-normal-dark dark:text-[#e0f0f4]">
+        <div className="mx-auto mb-4 w-full max-w-6xl">
+          <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
+        </div>
         <section className="mx-auto w-full max-w-6xl rounded-2xl border border-[rgba(0,0,0,0.08)] bg-white p-5 shadow-sm dark:border-[rgba(255,255,255,0.08)] dark:bg-[#00202a]">
           <h1 className="text-2xl font-bold text-gray-darkest dark:text-white">
             {title}
@@ -1255,6 +1265,7 @@ export const AlertSubscription = ({
       </Header>
       <main className="flex-grow overflow-y-scroll scrolling-touch bg-day-normal-light text-gray-dark dark:bg-night-normal-dark dark:text-[#e0f0f4]">
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 pb-24 sm:px-6">
+          <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
           <div className="rounded-2xl border border-[rgba(0,0,0,0.08)] bg-white p-5 shadow-sm dark:border-[rgba(255,255,255,0.08)] dark:bg-[#00202a]">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-green-dark text-white dark:bg-green-light dark:text-blue-darkest">

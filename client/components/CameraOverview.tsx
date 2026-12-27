@@ -8,7 +8,10 @@ import {
 } from "shared/lib/ssrRouteMatch";
 
 import { RoutePageIntro } from "~/components/RoutePageIntro";
-import { RouteQuickLinks } from "~/components/RouteQuickLinks";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import AlertsIcon from "~/static/images/icons/solid/bell-exclamation.svg";
 import ScheduleIcon from "~/static/images/icons/solid/calendar-week.svg";
 import FaresIcon from "~/static/images/icons/solid/dollar-sign.svg";
@@ -71,6 +74,7 @@ export const CameraOverview = ({
             label: "How much does it cost?",
             path: `${routePath}/fare`,
           },
+          TICKETS_QUICK_LINK,
           {
             Icon: AlertsIcon,
             label: "WSF Alerts",

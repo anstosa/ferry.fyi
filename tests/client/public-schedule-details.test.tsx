@@ -118,8 +118,11 @@ describe("public compact sailing history", () => {
     expect(recentSummaries[0]?.textContent).toContain("7:00 AM");
     expect(recentSummaries[3]?.textContent).toContain("10:00 AM");
     expect(older.open).toBe(false);
-    expect(older.querySelector(":scope > summary")?.textContent).toBe(
-      "Earlier sailings (2)"
+    expect(older.querySelector("summary > span:first-child")?.textContent).toBe(
+      "Open 2 previous sailings"
+    );
+    expect(older.querySelector("summary > span:last-child")?.textContent).toBe(
+      "Hide previous sailings"
     );
     expect(
       older.querySelectorAll(":scope > ul > li > details > summary")

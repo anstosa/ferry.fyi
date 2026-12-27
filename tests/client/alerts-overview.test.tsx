@@ -44,7 +44,7 @@ describe("route alerts overview", () => {
   });
 
   // replace the current page button with a useful schedule destination
-  it("shows six natural-width icon planning buttons", () => {
+  it("shows seven natural-width icon planning buttons", () => {
     const links = [...renderOverview().querySelectorAll("nav a")];
 
     expect(links.map((link) => link.textContent?.trim())).toEqual([
@@ -54,6 +54,7 @@ describe("route alerts overview", () => {
       "Terminal info",
       "Route Map",
       "How much does it cost?",
+      "Tickets",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/seattle/bainbridge",
@@ -62,6 +63,7 @@ describe("route alerts overview", () => {
       "/seattle/terminal",
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
+      "/tickets",
     ]);
     links.forEach((link) => {
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -85,7 +87,7 @@ describe("route alerts overview", () => {
       "Seattle to Bainbridge Island WSF alerts"
     );
     expect(page.querySelector("h2")?.textContent).toBe("Service alerts");
-    expect(page.querySelectorAll("nav a")).toHaveLength(6);
+    expect(page.querySelectorAll("nav a")).toHaveLength(7);
     expect(busy?.getAttribute("aria-label")).toBe("Loading route alerts");
     expect(busy?.querySelectorAll(".skeleton")).toHaveLength(8);
     expect(page.querySelector("h1")?.closest('[role="status"]')).toBeNull();

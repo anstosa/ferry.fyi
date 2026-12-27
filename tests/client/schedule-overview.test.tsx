@@ -53,6 +53,26 @@ const getSchedule = (date = "2026-10-07"): Schedule => ({
   validRange: null,
 });
 
+// attach a gps delay to this sailing rather than an unrelated vessel leg
+const getDelayedSchedule = (delayMins = 15): Schedule => {
+  const schedule = getSchedule();
+  const slot = schedule.slots[0];
+  slot.vessel.gpsDelay = {
+    confidence: "high",
+    delaySeconds: delayMins * 60,
+    explanation: "GPS fixture",
+    signals: {
+      dockDelaySeconds: delayMins * 60,
+      etaDelaySeconds: null,
+      progress: 0,
+      scheduledArrivalTime: slot.time + 1800,
+      scheduledDepartureTime: slot.time,
+    },
+    source: "gps",
+  };
+  return schedule;
+};
+
 // represent source prose without reducing it to an invented queue number
 const getAlert = (overrides: Partial<Bulletin> = {}): Bulletin => ({
   bodyHTML: "",
@@ -84,6 +104,113 @@ const render = (overrides: Partial<OverviewProps> = {}): HTMLElement => {
 };
 
 describe("wait-first schedule overview", () => {
+  // every positive projected delay updates both the clock and its status color
+  it.each([1, 3, 15])(
+    "reflects a %i minute delay in the next sailing card",
+    (delayMins) => {
+      const page = render({ schedule: getDelayedSchedule(delayMins) });
+      const next = page.querySelector(
+        '[aria-labelledby="schedule-next-heading"]'
+      )!;
+      const departure = next.querySelector("time")!;
+      const expected = time.plus({ minutes: 30 + delayMins });
+
+      expect(departure.textContent).toBe(expected.toFormat("h:mm a"));
+      expect(departure.getAttribute("datetime")).toBe(expected.toISO());
+      expect(departure.classList).toContain("text-late-light");
+      expect(departure.classList).toContain("dark:text-late-dark");
+      expect(next.textContent).toContain(`${delayMins} min late`);
+      expect(next.textContent).toContain("Scheduled 12:30 PM");
+    }
+  );
+
+  // an overdue scheduled time remains next while its projected departure is ahead
+  it("keeps a delayed sailing next after its published departure time", () => {
+    const page = render({
+      schedule: getDelayedSchedule(),
+      time: time.plus({ minutes: 40 }),
+    });
+    const next = page.querySelector(
+      '[aria-labelledby="schedule-next-heading"]'
+    )!;
+    expect(next.querySelector("time")?.textContent).toBe("12:45 PM");
+    expect(next.textContent).toContain("15 min late");
+    expect(next.textContent).not.toContain("No remaining sailings listed");
+  });
+
+  // on-time departures keep their scheduled time without a delay claim
+  it("keeps an on-time next departure uncolored", () => {
+    const page = render({ schedule: getDelayedSchedule(0) });
+    const next = page.querySelector(
+      '[aria-labelledby="schedule-next-heading"]'
+    )!;
+    expect(next.querySelector("time")?.textContent).toBe("12:30 PM");
+    expect(next.querySelector("time")?.classList).not.toContain(
+      "text-late-light"
+    );
+    expect(next.textContent).not.toContain("min late");
+    expect(next.textContent).not.toContain("Scheduled 12:30 PM");
+  });
+
+  // another sailing's gps leg cannot shift this departure
+  it("ignores gps delay belonging to another sailing", () => {
+    const schedule = getDelayedSchedule();
+    schedule.slots[0].vessel.gpsDelay!.signals.scheduledDepartureTime -= 3600;
+    const page = render({ schedule });
+    const next = page.querySelector(
+      '[aria-labelledby="schedule-next-heading"]'
+    )!;
+    expect(next.querySelector("time")?.textContent).toBe("12:30 PM");
+    expect(next.textContent).not.toContain("min late");
+  });
+
+  // live delay must not leak into another selected service date
+  it("keeps a dated first sailing on its published time", () => {
+    const schedule = getDelayedSchedule();
+    schedule.date = "2026-10-08";
+    const page = render({ schedule, selectedDate: schedule.date });
+    const next = page.querySelector(
+      '[aria-labelledby="schedule-next-heading"]'
+    )!;
+    expect(next.textContent).toContain("First listed sailing");
+    expect(next.querySelector("time")?.textContent).toBe("12:30 PM");
+    expect(next.querySelector("time")?.classList).not.toContain(
+      "text-late-light"
+    );
+    expect(next.textContent).not.toContain("min late");
+  });
+
+  // cancellation takes priority over any carried delay
+  it.each(["tidal", "crossing"])(
+    "keeps a %s cancellation on its scheduled time",
+    (reason) => {
+      const schedule = getDelayedSchedule();
+      // exercise both cancellation sources exposed by the schedule contract
+      if (reason === "tidal") {
+        schedule.slots[0].cancellationReason = "tidal";
+      } else {
+        schedule.slots[0].crossing = {
+          ...createForecastSlot({
+            fullRisk: "low",
+            spacesLeft: 50,
+            withLiveCapacity: true,
+          }).crossing!,
+          isCancelled: true,
+        };
+      }
+      const page = render({ schedule });
+      const next = page.querySelector(
+        '[aria-labelledby="schedule-next-heading"]'
+      )!;
+      expect(next.textContent).toContain("Cancelled");
+      expect(next.querySelector("time")?.textContent).toBe("12:30 PM");
+      expect(next.querySelector("time")?.classList).not.toContain(
+        "text-late-light"
+      );
+      expect(next.textContent).not.toContain("min late");
+    }
+  );
+
   // retain known route answers while reports and departures remain unresolved
   it("skeletonizes only the loading wait report and departure values", () => {
     const page = render({
@@ -188,6 +315,7 @@ describe("wait-first schedule overview", () => {
       "Schedule from Bainbridge",
       "Route Map",
       "How much does it cost?",
+      "Tickets",
       "WSF Alerts",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -197,6 +325,7 @@ describe("wait-first schedule overview", () => {
       "/bainbridge",
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
+      "/tickets",
       "/seattle/bainbridge/alerts",
     ]);
     // all planning buttons participate in the same flex wrapping container
@@ -323,6 +452,7 @@ describe("wait-first schedule overview", () => {
       "/bainbridge?date=2026-10-08",
       "/seattle/bainbridge/map?date=2026-10-08",
       "/seattle/bainbridge/fare?date=2026-10-08",
+      "/tickets",
       "/seattle/bainbridge/alerts?date=2026-10-08",
     ]);
   });

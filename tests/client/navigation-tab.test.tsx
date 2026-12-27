@@ -214,6 +214,7 @@ describe("navigation trip tab", () => {
         "Terminal info",
         "Route Map",
         "How much does it cost?",
+        "Tickets",
         "WSF Alerts",
       ]);
       expect(links[0]?.getAttribute("href")).toBe(PATH);

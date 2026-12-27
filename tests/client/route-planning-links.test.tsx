@@ -64,13 +64,12 @@ describe("shared route planning buttons", () => {
     expect(page.querySelector('a[href*="date="]')).toBeNull();
   });
 
-  // every page keeps six compact icon links and omits its own destination
+  // every page includes tickets and omits its own destination
   it.each(["navigation", "fare", "alerts"] as const)(
     "renders the %s button set",
     (currentView) => {
       const page = render({ currentView });
       const tools = [...page.querySelectorAll('nav a:not([href^="#"])')];
-      expect(tools).toHaveLength(6);
       // keep the bottom-bar order after omitting the current page
       const currentLabel = {
         navigation: "What boat will I make?",
@@ -85,6 +84,7 @@ describe("shared route planning buttons", () => {
           "Terminal info",
           "Route Map",
           "How much does it cost?",
+          "Tickets",
           "WSF Alerts",
         ].filter((label) => label !== currentLabel)
       );
@@ -110,6 +110,9 @@ describe("shared route planning buttons", () => {
         page.querySelector('a[href="/seattle/bainbridge"]')
       ).not.toBeNull();
       expect(page.querySelector('a[href="/seattle/terminal"]')).not.toBeNull();
+      expect(page.querySelector('nav a[href="/tickets"]')?.textContent).toBe(
+        "Tickets"
+      );
     }
   );
 
@@ -117,7 +120,6 @@ describe("shared route planning buttons", () => {
   it("renders one solid custom fare button between map and alerts", () => {
     const page = render({ currentView: "fare" });
     const links = [...page.querySelectorAll("nav a")];
-    expect(links).toHaveLength(7);
     expect(links.map((link) => link.textContent)).toEqual([
       "Schedule & wait",
       "What boat will I make?",
@@ -125,6 +127,7 @@ describe("shared route planning buttons", () => {
       "Terminal info",
       "Route Map",
       "Calculate a custom fare",
+      "Tickets",
       "WSF Alerts",
     ]);
     expect(links[5]?.getAttribute("href")).toBe("#custom-fare-calculator");
@@ -168,6 +171,9 @@ describe("shared route planning buttons", () => {
     expect(
       page.querySelector('a[href="/seattle/bainbridge/map"]')
     ).not.toBeNull();
+    expect(page.querySelector('nav a[href="/tickets"]')?.textContent).toBe(
+      "Tickets"
+    );
   });
 
   // malformed or unknown terminal pairs never create broken planning paths

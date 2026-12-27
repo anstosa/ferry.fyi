@@ -28,6 +28,10 @@ import { Footer } from "~/components/Footer";
 import { Page } from "~/components/Page";
 import { PageLoadError } from "~/components/PageLoadError";
 import { RouteLoadingState } from "~/components/RouteLoadingState";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { RouteSelector } from "~/components/RouteSelector";
 import { SeoHelmet } from "~/components/SeoHelmet";
 import { useQuery } from "~/lib/browser";
@@ -51,7 +55,6 @@ import { getSlug, getTerminal } from "~/lib/terminals";
 import { getVesselAssignmentSet } from "~/lib/vesselAssignments";
 import StarIcon from "~/static/images/icons/regular/star.svg";
 import StarFilledIcon from "~/static/images/icons/solid/star.svg";
-import WSDOTIcon from "~/static/images/icons/wsdot.svg";
 import { Header } from "~/views/Header";
 
 import {
@@ -152,7 +155,7 @@ const TodayOnlyContent = ({
   view,
   goToToday,
 }: TodayOnlyContentProps): ReactElement => (
-  <main className="flex-grow flex items-center justify-center bg-white px-8 text-center text-black dark:bg-black dark:text-white">
+  <main className="flex-grow flex flex-col items-center justify-center bg-white px-8 text-center text-black dark:bg-black dark:text-white">
     <p className="text-lg">
       <button
         type="button"
@@ -163,6 +166,7 @@ const TodayOnlyContent = ({
       </button>{" "}
       to view {TODAY_ONLY_VIEW_LABELS[view]}
     </p>
+    <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
   </main>
 );
 
@@ -731,18 +735,6 @@ export const Route = ({
                 isToday ? "" : ` for ${toShortDateString(date)}`
               }`,
             }}
-            items={[
-              ...(terminal.terminalUrl
-                ? [
-                    {
-                      Icon: WSDOTIcon,
-                      label: "WSF Schedule Page",
-                      url: terminal.terminalUrl,
-                      isBottom: true,
-                    },
-                  ]
-                : []),
-            ]}
           >
             <div className="flex-grow" />
             {terminal ? (

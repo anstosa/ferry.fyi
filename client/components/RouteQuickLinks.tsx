@@ -2,6 +2,8 @@ import clsx from "clsx";
 import React, { type ReactElement } from "react";
 import { Link } from "react-router-dom";
 
+import TicketsIcon from "~/static/images/icons/solid/barcode-alt.svg";
+
 interface QuickLink {
   Icon: React.FunctionComponent<React.SVGAttributes<SVGElement>>;
   label: string;
@@ -12,6 +14,13 @@ interface QuickLink {
 
 const LINK_CLASS =
   "inline-flex w-fit min-h-9 shrink-0 items-center justify-start gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-left text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+
+// keep wallet navigation independent of the selected route and service date
+export const TICKETS_QUICK_LINK: QuickLink = {
+  Icon: TicketsIcon,
+  label: "Tickets",
+  path: "/tickets",
+};
 
 // share natural-width planning buttons across route pages
 export const RouteQuickLinks = ({

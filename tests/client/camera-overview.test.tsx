@@ -71,7 +71,7 @@ describe("departure-terminal camera overview", () => {
   });
 
   // dated camera visits still link to current planning tools
-  it("uses six natural-width icon buttons for current route planning", () => {
+  it("uses seven natural-width icon buttons for current route planning", () => {
     const links = [...render().querySelectorAll("nav a")];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       "Schedule & wait",
@@ -79,6 +79,7 @@ describe("departure-terminal camera overview", () => {
       "Terminal info",
       "Route Map",
       "How much does it cost?",
+      "Tickets",
       "WSF Alerts",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -87,6 +88,7 @@ describe("departure-terminal camera overview", () => {
       "/seattle/terminal",
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
+      "/tickets",
       "/seattle/bainbridge/alerts",
     ]);
     // decorative icons accompany descriptive text
@@ -105,7 +107,7 @@ describe("departure-terminal camera overview", () => {
       "No camera views are listed for the Seattle ferry terminal"
     );
     expect(page.textContent).not.toContain("View traffic camera images");
-    expect(page.querySelectorAll("nav a")).toHaveLength(6);
+    expect(page.querySelectorAll("nav a")).toHaveLength(7);
   });
 
   // single-destination canonicals omit a redundant mate slug

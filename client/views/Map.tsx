@@ -30,6 +30,10 @@ import { isNull } from "shared/lib/identity";
 import { ExternalPillLink } from "~/components/ExternalPillLink";
 import { FreshnessPill } from "~/components/FreshnessPill";
 import { ReloadButton } from "~/components/ReloadButton";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { Toast } from "~/components/Toast";
 import { useGeo } from "~/lib/geo";
 import { knotsToMph } from "~/lib/speed";
@@ -1642,6 +1646,13 @@ export const Map = ({
           }}
         />
       </Header>
+      {/* keep the wallet shortcut outside the map interaction surface */}
+      <div className="bg-day-normal-light px-4 pb-2 dark:bg-night-normal-dark">
+        <RouteQuickLinks
+          ariaLabel="Map planning links"
+          links={[TICKETS_QUICK_LINK]}
+        />
+      </div>
       <main
         ref={mapRef}
         className="map-container flex-grow bg-day-normal-light dark:bg-night-normal-dark"

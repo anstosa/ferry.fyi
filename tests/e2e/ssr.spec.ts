@@ -712,6 +712,7 @@ test("keeps terminal travel answers visible before and after hydration", async (
     "Ferry line cameras",
     "Route Map",
     "How much does it cost?",
+    "Tickets",
     "WSF Alerts",
   ]);
   // canonical topology stays authoritative when fixture mates are incomplete
@@ -922,13 +923,14 @@ test("keeps camera SEO content stable through built-artifact hydration", async (
   await expect(
     planning.getByRole("link", { name: "WSF Alerts" })
   ).toHaveAttribute("href", "/seattle/bainbridge/alerts");
-  // share the schedule's six natural-width buttons without the camera self-link
+  // share schedule planning and ticket buttons while omitting the current tab
   await expect(planning.locator("a")).toHaveText([
     "Schedule & wait",
     "What boat will I make?",
     "Terminal info",
     "Route Map",
     "How much does it cost?",
+    "Tickets",
     "WSF Alerts",
   ]);
   await expect(page.locator("main")).not.toContainText(
@@ -1290,8 +1292,7 @@ for (const javaScriptEnabled of [false, true]) {
       expect(waitBox!.y).toBe(sailingBox!.y);
       expect(waitBox!.x + waitBox!.width).toBeLessThan(sailingBox!.x);
       const links = page.getByRole("navigation", { name: "Route quick links" });
-      await expect(links.locator("a")).toHaveCount(7);
-      await expect(links.locator('a svg[aria-hidden="true"]')).toHaveCount(7);
+      await expect(links.locator('a svg[aria-hidden="true"]')).toHaveCount(8);
       await expect(page.locator("main")).not.toContainText(
         "Plan your crossing"
       );
@@ -1303,6 +1304,7 @@ for (const javaScriptEnabled of [false, true]) {
         "Schedule from Bainbridge",
         "Route Map",
         "How much does it cost?",
+        "Tickets",
         "WSF Alerts",
       ]);
       // the reverse schedule shares the same wrapping row as the other tools
@@ -1315,7 +1317,9 @@ for (const javaScriptEnabled of [false, true]) {
       const history = page.locator("div[data-past-sailings]");
       const older = history.locator("details[data-older-sailings]");
       const summary = older.locator(":scope > summary");
-      await expect(summary).toHaveText("Earlier sailings (2)");
+      await expect(summary.locator("span:visible")).toHaveText(
+        "Open 2 previous sailings"
+      );
       expect(await older.getAttribute("open")).toBeNull();
       const recent = history.locator("ul[data-recent-sailings]");
       const rows = javaScriptEnabled
@@ -1380,6 +1384,9 @@ for (const javaScriptEnabled of [false, true]) {
       await summary.focus();
       await page.keyboard.press("Enter");
       await expect(older).toHaveAttribute("open", "");
+      await expect(summary.locator("span:visible")).toHaveText(
+        "Hide previous sailings"
+      );
       const olderRows = javaScriptEnabled
         ? older.locator('section[role="button"]')
         : older.locator("li > details > summary");

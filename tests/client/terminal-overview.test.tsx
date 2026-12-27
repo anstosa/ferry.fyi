@@ -202,7 +202,7 @@ describe("search-focused terminal overview", () => {
   });
 
   // route buttons match the schedule page with its terminal button replaced
-  it("uses six natural-width icon buttons for the selected direction", () => {
+  it("uses seven natural-width icon buttons for the selected direction", () => {
     const links = [
       ...render().querySelectorAll(
         'nav[aria-label="Terminal planning links"] a'
@@ -214,6 +214,7 @@ describe("search-focused terminal overview", () => {
       "Ferry line cameras",
       "Route Map",
       "How much does it cost?",
+      "Tickets",
       "WSF Alerts",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -222,6 +223,7 @@ describe("search-focused terminal overview", () => {
       "/seattle/bainbridge/cameras",
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
+      "/tickets",
       "/seattle/bainbridge/alerts",
     ]);
     // decorative icons and single-line left alignment match the shared buttons

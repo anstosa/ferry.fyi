@@ -568,7 +568,7 @@ describe("bulletin hydration seed", () => {
     const setupLink = container.querySelector<HTMLAnchorElement>(
       'a[href="/clinton/subscribe"]'
     );
-    expect(planningLinks?.querySelectorAll("a")).toHaveLength(6);
+    expect(planningLinks?.querySelectorAll("a")).toHaveLength(7);
     expect(setupLink?.classList).toContain("button-primary");
     expect(planningLinks?.compareDocumentPosition(setupLink as Node) ?? 0).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING

@@ -563,6 +563,11 @@ describe("AppRoot server rendering", () => {
           routeSnapshot
         );
         expect(markup).toContain(expectation.text);
+        // tickets stay reachable before the browser takes over each tab
+        expect(
+          JSDOM.fragment(markup).querySelector('main nav a[href="/tickets"]')
+            ?.textContent
+        ).toBe("Tickets");
         // route titles keep one inset before hydration rather than nested padding
         if (!path.endsWith("/map") && !path.endsWith("/subscribe")) {
           const title = JSDOM.fragment(markup).querySelector("h1");
@@ -680,6 +685,7 @@ describe("AppRoot server rendering", () => {
             "Ferry line cameras",
             "Route Map",
             "How much does it cost?",
+            "Tickets",
             "WSF Alerts",
           ]);
           expect(
@@ -712,7 +718,7 @@ describe("AppRoot server rendering", () => {
           const planning = page.querySelector(
             'nav[aria-label="Fare planning links"]'
           );
-          expect(planning?.querySelectorAll("a")).toHaveLength(7);
+          expect(planning?.querySelectorAll("a")).toHaveLength(8);
           const customFare = planning?.querySelector(
             'a[href="#custom-fare-calculator"]'
           );
@@ -742,7 +748,7 @@ describe("AppRoot server rendering", () => {
           const planning = page.querySelector(
             'nav[aria-label="Alert planning links"]'
           );
-          expect(planning?.querySelectorAll("a")).toHaveLength(6);
+          expect(planning?.querySelectorAll("a")).toHaveLength(7);
           expect(
             planning?.querySelector('a[href="/clinton"]')?.textContent
           ).toBe("Schedule & wait");

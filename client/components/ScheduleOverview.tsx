@@ -12,7 +12,10 @@ import {
 } from "shared/lib/ssrRouteMatch";
 
 import { RoutePageIntro } from "~/components/RoutePageIntro";
-import { RouteQuickLinks } from "~/components/RouteQuickLinks";
+import {
+  RouteQuickLinks,
+  TICKETS_QUICK_LINK,
+} from "~/components/RouteQuickLinks";
 import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import AlertsIcon from "~/static/images/icons/solid/bell-exclamation.svg";
 import CamerasIcon from "~/static/images/icons/solid/cctv.svg";
@@ -22,6 +25,8 @@ import TerminalIcon from "~/static/images/icons/solid/garage-car.svg";
 import NavigationIcon from "~/static/images/icons/solid/location-arrow.svg";
 import MapIcon from "~/static/images/icons/solid/map.svg";
 import { getCurrentSlot } from "~/views/Schedule/nowDivider";
+import { getProjectedTiming } from "~/views/Schedule/projectedTiming";
+import { getLateTextClassName } from "~/views/Schedule/scheduleColors";
 
 type OverviewTerminal = Pick<
   PublicSsrTerminal,
@@ -107,9 +112,19 @@ export const ScheduleOverview = ({
   const isCancelled = Boolean(
     nextSlot?.crossing?.isCancelled || nextSlot?.cancellationReason
   );
-  const departure = nextSlot
+  const scheduledDeparture = nextSlot
     ? DateTime.fromSeconds(nextSlot.time, { zone: "America/Los_Angeles" })
     : null;
+  // match sailing-row projections only for the current service date
+  const nextTiming =
+    isCurrentDay && schedule && nextSlot
+      ? getProjectedTiming({ schedule: schedule.slots, slot: nextSlot })
+      : null;
+  const delayMins = isCancelled ? 0 : Math.max(0, nextTiming?.delayMins ?? 0);
+  const departure =
+    nextTiming && !isCancelled
+      ? nextTiming.departureTime.setZone("America/Los_Angeles")
+      : scheduledDeparture;
 
   // match the bottom navigation's directional paths and selected-date context
   const toolPath = (view: string): string => {
@@ -166,6 +181,7 @@ export const ScheduleOverview = ({
             label: "How much does it cost?",
             path: toolPath("fare"),
           },
+          TICKETS_QUICK_LINK,
           { Icon: AlertsIcon, label: "WSF Alerts", path: toolPath("alerts") },
         ]
       : reverseTools;
@@ -257,10 +273,29 @@ export const ScheduleOverview = ({
           {!scheduleLoading && departure && nextSlot ? (
             <>
               <p className="mt-1 text-xl font-bold tabular-nums leading-tight sm:text-2xl">
-                <time dateTime={departure.toISO() ?? undefined}>
+                <time
+                  className={delayMins > 0 ? getLateTextClassName() : undefined}
+                  dateTime={departure.toISO() ?? undefined}
+                >
                   {departure.toFormat("h:mm a")}
                 </time>
               </p>
+              {/* distinguish the projected departure from its published time */}
+              {delayMins > 0 && scheduledDeparture && (
+                <>
+                  <p
+                    className={clsx(
+                      "mt-1 text-xs font-semibold",
+                      getLateTextClassName()
+                    )}
+                  >
+                    {delayMins} min late
+                  </p>
+                  <p className="mt-1 text-xs text-gray-300">
+                    Scheduled {scheduledDeparture.toFormat("h:mm a")}
+                  </p>
+                </>
+              )}
               {isCancelled && (
                 <p className="mt-1 text-xs font-semibold text-red-200">
                   Cancelled

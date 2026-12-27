@@ -15,6 +15,7 @@ import { FareLoadingContent } from "./FareLoadingContent";
 import { NavigationFormSkeleton } from "./NavigationFormSkeleton";
 import { RoutePageIntro } from "./RoutePageIntro";
 import { RoutePlanningLinks } from "./RoutePlanningLinks";
+import { RouteQuickLinks, TICKETS_QUICK_LINK } from "./RouteQuickLinks";
 import { ScheduleLoadingRows } from "./ScheduleLoadingRows";
 import { ScheduleOverview } from "./ScheduleOverview";
 import { Skeleton, SkeletonGroup } from "./Skeleton";
@@ -238,9 +239,17 @@ const NavigationLoadingState = ({
 // announce only the unresolved map surface
 const MapLoadingState = ({ context, hasRouteFooter }: Props): ReactElement => (
   <PageShell context={context} hasRouteFooter={hasRouteFooter}>
-    <SkeletonGroup className="h-full" label="Loading route map">
-      <Skeleton className="h-full w-full rounded-none" />
-    </SkeletonGroup>
+    <div className="flex h-full flex-col">
+      <div className="px-4 pb-2">
+        <RouteQuickLinks
+          ariaLabel="Map planning links"
+          links={[TICKETS_QUICK_LINK]}
+        />
+      </div>
+      <SkeletonGroup className="min-h-0 flex-grow" label="Loading route map">
+        <Skeleton className="h-full w-full rounded-none" />
+      </SkeletonGroup>
+    </div>
   </PageShell>
 );
 
@@ -267,35 +276,40 @@ const SubscribeLoadingState = ({
   hasRouteFooter,
 }: Props): ReactElement => (
   <PageShell context={context} hasRouteFooter={hasRouteFooter}>
-    <SkeletonGroup
-      label="Loading route subscriptions"
-      className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 pb-24 sm:px-6"
-    >
-      <section className={`${skeletonCardClasses} p-5`}>
-        <div className="flex items-start gap-3">
-          <Skeleton className="h-11 w-11 shrink-0" variant="circle" />
-          <div className="flex-1 space-y-3">
-            <Skeleton className="h-3 w-24" variant="text" />
-            <Skeleton className="h-8 w-3/5" variant="text" />
-            <Skeleton className="h-4 w-full" variant="text" />
+    <>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
+      </div>
+      <SkeletonGroup
+        label="Loading route subscriptions"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 pb-24 sm:px-6"
+      >
+        <section className={`${skeletonCardClasses} p-5`}>
+          <div className="flex items-start gap-3">
+            <Skeleton className="h-11 w-11 shrink-0" variant="circle" />
+            <div className="flex-1 space-y-3">
+              <Skeleton className="h-3 w-24" variant="text" />
+              <Skeleton className="h-8 w-3/5" variant="text" />
+              <Skeleton className="h-4 w-full" variant="text" />
+            </div>
           </div>
-        </div>
-      </section>
-      <section className={`${skeletonCardClasses} p-4`}>
-        <Skeleton className="h-6 w-32" variant="text" />
-        <div className="mt-4 space-y-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      </section>
-      <section className={`${skeletonCardClasses} p-4`}>
-        <Skeleton className="h-6 w-36" variant="text" />
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      </section>
-    </SkeletonGroup>
+        </section>
+        <section className={`${skeletonCardClasses} p-4`}>
+          <Skeleton className="h-6 w-32" variant="text" />
+          <div className="mt-4 space-y-3">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        </section>
+        <section className={`${skeletonCardClasses} p-4`}>
+          <Skeleton className="h-6 w-36" variant="text" />
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        </section>
+      </SkeletonGroup>
+    </>
   </PageShell>
 );
 
@@ -321,7 +335,7 @@ const TodayOnlyLoadingState = ({
   query.delete("date");
   return (
     <PageShell context={context} hasRouteFooter={hasRouteFooter}>
-      <div className="flex h-full items-center justify-center px-8 text-center">
+      <div className="flex h-full flex-col items-center justify-center px-8 text-center">
         <p className="text-lg">
           <Link
             className="link text-green-dark dark:text-green-light"
@@ -335,6 +349,7 @@ const TodayOnlyLoadingState = ({
           </Link>{" "}
           to view {view === "navigation" ? "leave-now estimates" : view}
         </p>
+        <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
       </div>
     </PageShell>
   );
