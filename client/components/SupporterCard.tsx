@@ -7,6 +7,7 @@ import React, {
   type ReactElement,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -145,7 +146,7 @@ export const SupporterCard = ({
   onPurchaseStateChange,
   showPublicOverview = true,
 }: Props): ReactElement => {
-  const { loginWithPopup, loginWithRedirect } = useAuth0();
+  const { loginWithPopup, loginWithRedirect, user: authUser } = useAuth0();
   const [userState] = useUser();
   const supporter = useSupporter();
   const [notice, setNotice] = useState<string | null>(null);
@@ -166,9 +167,15 @@ export const SupporterCard = ({
     supporter.status?.activeUntil ?? null
   );
 
-  // load billing identity only on this surface
+  const subject = userState.isAuthenticated ? authUser?.sub : undefined;
+  const activeSubject = useRef(subject);
+  activeSubject.current = subject;
+  // clear completed account feedback before the next owner is shown
+  useLayoutEffect(() => {
+    setNotice(null);
+  }, [subject]);
+  // load billing identity independently of the account profile
   useEffect(() => {
-    const subject = userState.user?.user_id ?? null;
     // signed-out reset guard
     if (!subject) {
       loadedSubject.current = null;
@@ -180,7 +187,7 @@ export const SupporterCard = ({
     }
     loadedSubject.current = subject;
     supporter.refresh().catch(() => undefined);
-  }, [supporter.refresh, userState.user?.user_id]);
+  }, [subject, supporter.refresh]);
 
   // start the normal auth0 login
   const signIn = async (): Promise<void> => {
@@ -210,10 +217,15 @@ export const SupporterCard = ({
 
   // start one selected purchase
   const purchase = async (interval: "month" | "year"): Promise<void> => {
+    const requestSubject = subject;
     setNotice(null);
     // isolate purchase status copy
     try {
       const result = await supporter.purchase(interval);
+      // keep purchase feedback with the initiating account
+      if (activeSubject.current !== requestSubject) {
+        return;
+      }
       // cancelled purchase guard
       if (result?.outcome === "cancelled") {
         return;
@@ -239,11 +251,17 @@ export const SupporterCard = ({
 
   // restore current native purchases
   const restore = async (): Promise<void> => {
+    const requestSubject = subject;
     setNotice(null);
     // isolate restore status copy
     try {
-      await supporter.restore();
-      setNotice("Purchases restored and verified for this Ferry FYI account.");
+      const verified = await supporter.restore();
+      // only acknowledge verification for the current account
+      if (verified && activeSubject.current === requestSubject) {
+        setNotice(
+          "Purchases restored and verified for this Ferry FYI account."
+        );
+      }
     } catch {
       // provider owns actionable error copy
     }

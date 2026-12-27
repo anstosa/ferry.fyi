@@ -15,7 +15,7 @@ export interface SupporterContextValue {
     interval: "month" | "year"
   ) => Promise<SupporterPurchaseResult | null>;
   refresh: () => Promise<void>;
-  restore: () => Promise<void>;
+  restore: () => Promise<boolean>;
   setAdsEnabled: (enabled: boolean) => Promise<void>;
   status: SupporterStatus | null;
 }
@@ -28,7 +28,7 @@ const anonymousSupporter: SupporterContextValue = {
   products: [],
   purchase: () => Promise.resolve(null),
   refresh: () => Promise.resolve(),
-  restore: () => Promise.resolve(),
+  restore: () => Promise.resolve(false),
   setAdsEnabled: () => Promise.resolve(),
   status: null,
 };

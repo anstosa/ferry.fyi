@@ -103,6 +103,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 describe("UserProvider auth recovery", () => {
@@ -152,6 +153,39 @@ describe("UserProvider auth recovery", () => {
     expect(consoleError).toHaveBeenCalledOnce();
   });
 
+  // do not return a rejected token to callers that joined the first read
+  it("renews the token for callers sharing a rejected profile read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const subject = auth.user.sub;
+    let rejectProfile: (() => void) | undefined;
+    auth.getAccessTokenSilently
+      .mockResolvedValueOnce("stale-token")
+      .mockResolvedValueOnce("stale-token")
+      .mockResolvedValue("fresh-token");
+    api.get
+      // hold the response while the second caller joins
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectProfile = () => reject(new ApiError(401, {}));
+          })
+      )
+      .mockResolvedValueOnce({ user_id: subject });
+    const container = await renderProvider();
+    let waitingForToken: Promise<string | undefined> | undefined;
+    await act(async () => {
+      waitingForToken = userActions?.getAccessToken();
+    });
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      rejectProfile?.();
+      await expect(waitingForToken).resolves.toBe("fresh-token");
+    });
+    expect(container.textContent).toBe(subject);
+    expect(api.get).toHaveBeenNthCalledWith(2, "/user", "fresh-token");
+  });
+
   // recover one rejected refreshed token
   it("starts interactive sign-in when a fresh token still receives 401", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -193,6 +227,59 @@ describe("UserProvider auth recovery", () => {
       },
       openUrl: expect.any(Function),
     });
+  });
+
+  // let independent api calls proceed while the shared profile read is stalled
+  it("returns a token during a profile stall and lets the account retry", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const subject = auth.user.sub;
+    auth.getAccessTokenSilently.mockResolvedValue("access-token");
+    let finishStalledRead: (() => void) | undefined;
+    api.get
+      // leave the first read open beyond the client deadline
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            // deliver the stale snapshot after the replacement settles
+            finishStalledRead = () =>
+              resolve({
+                user_id: subject,
+                app_metadata: { tickets: ["stale-ticket"] },
+              });
+          })
+      )
+      .mockResolvedValueOnce({ user_id: subject });
+    const container = await renderProvider();
+    let token: string | undefined;
+    await act(async () => {
+      token = await userActions?.getAccessToken({ skipUserRefresh: true });
+    });
+    expect(token).toBe("access-token");
+    expect(container.textContent).toBe("loading");
+    let waitingForProfile: Promise<string | undefined> | undefined;
+    await act(async () => {
+      waitingForProfile = userActions?.getAccessToken();
+    });
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+      await waitingForProfile;
+    });
+    expect(container.textContent).toBe("empty");
+    expect(container.querySelector("output")?.dataset.error).toBe(
+      "Account details took too long to load. Try again."
+    );
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    await act(async () => userActions?.refreshUser());
+    expect(container.textContent).toBe(subject);
+    expect(container.querySelector("output")?.dataset.error).toBe("");
+    expect(api.get).toHaveBeenCalledTimes(2);
+
+    await act(async () => finishStalledRead?.());
+    expect(container.querySelector("output")?.dataset.tickets).toBe("");
   });
 });
 

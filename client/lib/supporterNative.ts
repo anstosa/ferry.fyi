@@ -9,7 +9,16 @@ import { createNonThenableCapacitorPlugin } from "~/lib/capacitorPlugin";
 
 let purchases: PurchasesPlugin | null = null;
 let identityTransition: Promise<void> = Promise.resolve();
-let packages: Record<"month" | "year", PurchasesPackage> | null = null;
+type NativePackages = Record<"month" | "year", PurchasesPackage>;
+let packages: { appUserId: string; values: NativePackages } | null = null;
+
+// stop sdk work after its auth session changes
+const requireCurrent = (isCurrent?: () => boolean): void => {
+  // allow callers that own the sdk directly
+  if (isCurrent?.() === false) {
+    throw new Error("The signed-in account changed");
+  }
+};
 
 // resolve the platform public sdk key
 const getNativeApiKey = (): string => {
@@ -29,69 +38,95 @@ const getNativeApiKey = (): string => {
 export const hasNativeSupporterCapability = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Purchases");
 
-// bind the native sdk directly to the server uuid
-const bindNativePurchases = async (
-  appUserId: string
-): Promise<PurchasesPlugin> => {
+// serialize binding through the start of each sdk operation
+const withNativePurchases = async <T>(
+  appUserId: string,
+  isCurrent: (() => boolean) | undefined,
+  operation: (instance: PurchasesPlugin) => T | Promise<T>
+): Promise<T> => {
+  requireCurrent(isCurrent);
   // native capability guard
   if (!hasNativeSupporterCapability()) {
     throw new Error("Update Ferry FYI to subscribe or restore purchases");
   }
   const { ENTITLEMENT_VERIFICATION_MODE, Purchases } =
     await import("@revenuecat/purchases-capacitor");
-  // recover prior transition before retry
-  identityTransition = identityTransition
-    .catch(() => undefined)
-    .then(async () => {
-      // singleton configuration guard
-      if (!purchases) {
-        purchases = createNonThenableCapacitorPlugin(Purchases);
-        await purchases.configure({
-          apiKey: getNativeApiKey(),
-          appUserID: appUserId,
-          automaticDeviceIdentifierCollectionEnabled: false,
-          entitlementVerificationMode:
-            ENTITLEMENT_VERIFICATION_MODE.INFORMATIONAL,
-        });
-        return;
-      }
+  requireCurrent(isCurrent);
+  // verify ownership again when the queued binding starts
+  const result = identityTransition.then(async () => {
+    requireCurrent(isCurrent);
+    // switch only after verifying the current sdk identity
+    if (purchases) {
       const current = await purchases.getAppUserID();
+      requireCurrent(isCurrent);
       // account switch guard
       if (current.appUserID !== appUserId) {
-        await purchases.logIn({ appUserID: appUserId });
         packages = null;
+        await purchases.logIn({ appUserID: appUserId });
       }
-    });
-  await identityTransition;
-  // configured instance guard
-  if (!purchases) {
-    throw new Error("Native subscriptions could not be initialized");
-  }
-  return purchases;
+    } else {
+      const instance = createNonThenableCapacitorPlugin(Purchases);
+      await instance.configure({
+        apiKey: getNativeApiKey(),
+        appUserID: appUserId,
+        automaticDeviceIdentifierCollectionEnabled: false,
+        entitlementVerificationMode:
+          ENTITLEMENT_VERIFICATION_MODE.INFORMATIONAL,
+      });
+      // the binding queue still owns the singleton after configure
+      // eslint-disable-next-line require-atomic-updates
+      purchases = instance;
+    }
+    requireCurrent(isCurrent);
+    return await operation(purchases);
+  });
+  // release the next caller even if this operation fails
+  identityTransition = result.then(
+    () => undefined,
+    () => undefined
+  );
+  return await result;
 };
 
-/** Loads the current monthly and annual native offering. */
-export const loadNativeSupporterProducts = async (
-  appUserId: string
-): Promise<SupporterProductOption[]> => {
-  const instance = await bindNativePurchases(appUserId);
-  packages = null;
-  const offering = (await instance.getOfferings()).current;
+// read plan packages without holding the binding queue over the network
+const fetchNativePackages = async (
+  appUserId: string,
+  isCurrent?: () => boolean
+): Promise<NativePackages> => {
+  const { pending } = await withNativePurchases(
+    appUserId,
+    isCurrent,
+    // launch the read under the selected sdk identity
+    (instance) => ({ pending: instance.getOfferings() })
+  );
+  const offering = (await pending).current;
+  requireCurrent(isCurrent);
   // exact package guard
   if (!offering?.monthly || !offering.annual) {
     throw new Error("The Supporter offering is incomplete");
   }
-  packages = { month: offering.monthly, year: offering.annual };
+  const values = { month: offering.monthly, year: offering.annual };
+  packages = { appUserId, values };
+  return values;
+};
+
+/** Loads the current monthly and annual native offering. */
+export const loadNativeSupporterProducts = async (
+  appUserId: string,
+  isCurrent?: () => boolean
+): Promise<SupporterProductOption[]> => {
+  const { month, year } = await fetchNativePackages(appUserId, isCurrent);
+  requireCurrent(isCurrent);
   return [
     {
-      identifier: offering.monthly.product.identifier,
+      identifier: month.product.identifier,
       interval: "month",
-      price: offering.monthly.product.priceString,
+      price: month.product.priceString,
     },
     {
-      identifier: offering.annual.product.identifier,
+      identifier: year.product.identifier,
       interval: "year",
-      price: offering.annual.product.priceString,
+      price: year.product.priceString,
     },
   ];
 };
@@ -107,55 +142,64 @@ const assertTrustedEntitlements = (verification: string): void => {
 /** Purchases one current native offering package. */
 export const purchaseNativeSupporter = async (
   appUserId: string,
-  interval: "month" | "year"
+  interval: "month" | "year",
+  isCurrent?: () => boolean
 ): Promise<"cancelled" | "purchased"> => {
-  const instance = await bindNativePurchases(appUserId);
-  // loaded offering guard
-  if (!packages) {
-    await loadNativeSupporterProducts(appUserId);
-  }
-  const selectedPackage = packages?.[interval];
-  // package availability guard
-  if (!selectedPackage) {
-    throw new Error("That Supporter plan is unavailable");
-  }
-  // isolate neutral cancellation
-  try {
-    const result = await instance.purchasePackage({
-      aPackage: selectedPackage,
-    });
-    assertTrustedEntitlements(result.customerInfo.entitlements.verification);
-    return "purchased";
-  } catch (error) {
-    // cancellation guard
-    if (
-      error &&
-      typeof error === "object" &&
-      "userCancelled" in error &&
-      error.userCancelled === true
-    ) {
-      return "cancelled";
+  const available =
+    packages?.appUserId === appUserId
+      ? packages.values
+      : await fetchNativePackages(appUserId, isCurrent);
+  // keep the sdk identity bound until checkout settles
+  return await withNativePurchases(appUserId, isCurrent, async (instance) => {
+    try {
+      const result = await instance.purchasePackage({
+        aPackage: available[interval],
+      });
+      requireCurrent(isCurrent);
+      assertTrustedEntitlements(result.customerInfo.entitlements.verification);
+      return "purchased";
+    } catch (error) {
+      requireCurrent(isCurrent);
+      // cancellation guard
+      if (
+        error &&
+        typeof error === "object" &&
+        "userCancelled" in error &&
+        error.userCancelled === true
+      ) {
+        return "cancelled";
+      }
+      throw error;
     }
-    throw error;
-  }
+  });
 };
 
 /** Restores native purchases for the already-bound account. */
 export const restoreNativeSupporter = async (
-  appUserId: string
+  appUserId: string,
+  isCurrent?: () => boolean
 ): Promise<void> => {
-  const instance = await bindNativePurchases(appUserId);
-  const result = await instance.restorePurchases();
-  assertTrustedEntitlements(result.customerInfo.entitlements.verification);
+  // restore can write provider state, so keep its sdk identity until it settles
+  await withNativePurchases(appUserId, isCurrent, async (instance) => {
+    const result = await instance.restorePurchases();
+    requireCurrent(isCurrent);
+    assertTrustedEntitlements(result.customerInfo.entitlements.verification);
+  });
 };
 
 /** Resolves the current native store management URL. */
 export const getNativeSupporterManagementUrl = async (
-  appUserId: string
+  appUserId: string,
+  isCurrent?: () => boolean
 ): Promise<string> => {
-  const instance = await bindNativePurchases(appUserId);
-  const result = await instance.getCustomerInfo();
-  const url = result.customerInfo.managementURL;
+  const { pending } = await withNativePurchases(
+    appUserId,
+    isCurrent,
+    // release the binding queue during the portal lookup
+    (instance) => ({ pending: instance.getCustomerInfo() })
+  );
+  const url = (await pending).customerInfo.managementURL;
+  requireCurrent(isCurrent);
   // management destination guard
   if (!url) {
     throw new Error("Subscription management is unavailable");

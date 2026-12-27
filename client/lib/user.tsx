@@ -23,6 +23,7 @@ import {
 export { useUser } from "~/lib/userContext";
 
 const USER_AUTH_SCOPE = "openid profile email read:current_user offline_access";
+const USER_LOAD_TIMEOUT_MS = 12_000;
 
 let userPromise: Promise<CurrentUser> | null = null;
 let userPromiseSubject: string | null = null;
@@ -111,6 +112,34 @@ const isCurrentUser = (input: unknown): input is CurrentUser => {
   return typeof input === "object" && input !== null;
 };
 
+// bound the shared profile read across web and native
+const fetchUser = async (
+  subject: string,
+  token: string
+): Promise<CurrentUser> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // expire the read before installing any profile
+  const deadline = new Promise<never>((_resolve, reject) => {
+    // report a retryable account error
+    timer = setTimeout(() => {
+      reject(new Error("Account details took too long to load. Try again."));
+    }, USER_LOAD_TIMEOUT_MS);
+  });
+  try {
+    const response: unknown = await Promise.race([
+      get("/user", token),
+      deadline,
+    ]);
+    // verify the profile belongs to the requesting account
+    if (!isCurrentUser(response) || response.user_id !== subject) {
+      throw new Error("User profile response was empty or invalid");
+    }
+    return response;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 // synchronize account state
 const _useUser = (): Response => {
   const location = useLocation();
@@ -148,31 +177,11 @@ const _useUser = (): Response => {
     setHasRequestedUser(true);
     setUserLoading(true);
     setUserError(null);
-    const cachedUserPromise = userPromise;
-    // cached user guard
-    if (cachedUserPromise && userPromiseSubject === subject) {
-      try {
-        const cached = await cachedUserPromise;
-        // ignore cached profiles superseded by a newer refresh or another account
-        if (
-          userPromise === cachedUserPromise &&
-          activeSubjectRef.current === subject &&
-          cached.user_id === subject
-        ) {
-          setUser(cached);
-        }
-        return;
-      } catch {
-        clearUserPromise(cachedUserPromise);
-      }
-    }
-    const nextUserPromise = get("/user", token).then((response) => {
-      // response shape guard
-      if (!isCurrentUser(response) || response.user_id !== subject) {
-        throw new Error("User profile response was empty or invalid");
-      }
-      return response;
-    });
+    // share one deadline for concurrent reads of the same profile
+    const nextUserPromise =
+      userPromiseSubject === subject && userPromise
+        ? userPromise
+        : fetchUser(subject, token);
     userPromise = nextUserPromise;
     userPromiseSubject = subject;
     try {
@@ -185,20 +194,27 @@ const _useUser = (): Response => {
         setUser(loaded);
       }
     } catch (error) {
+      const ownsRead = userPromise === nextUserPromise;
       clearUserPromise(nextUserPromise);
       // stale auth failures must not launch login for the next account
       if (activeSubjectRef.current !== subject) {
         return;
       }
-      setUserError(getUserError(error));
-      console.error(error);
-      // authorization recovery guard
-      if (isApiUnauthorized(error)) {
+      // publish a shared read failure once
+      if (ownsRead) {
+        setUserError(getUserError(error));
+        console.error(error);
+      }
+      // let shared callers renew a rejected token
+      if (userPromise === null && isApiUnauthorized(error)) {
         throw error;
       }
     } finally {
-      // do not settle loading on a different account
-      if (activeSubjectRef.current === subject) {
+      // only settle the current profile read
+      if (
+        activeSubjectRef.current === subject &&
+        (userPromise === nextUserPromise || userPromise === null)
+      ) {
         setUserLoading(false);
       }
     }
@@ -237,7 +253,7 @@ const _useUser = (): Response => {
   // sync access token
   const getAccessToken = async (options: GetAccessTokenOptions = {}) => {
     // auth0 subject guard
-    if (!subject) {
+    if (!subject || activeSubjectRef.current !== subject) {
       return undefined;
     }
     try {
@@ -253,8 +269,11 @@ const _useUser = (): Response => {
         return undefined;
       }
       setTokenState({ subject, token: nextAccessToken });
-      await loadUser(nextAccessToken);
-      return nextAccessToken;
+      // independent api calls only need the token
+      if (!options.skipUserRefresh) {
+        await loadUser(nextAccessToken);
+      }
+      return activeSubjectRef.current === subject ? nextAccessToken : undefined;
     } catch (error) {
       // a departed account cannot request recovery on the current screen
       if (activeSubjectRef.current !== subject) {

@@ -736,6 +736,16 @@ impl Runtime {
         if !self.process {
             return;
         }
+        // include pool checkout and pending-mail preflight in the optional budget
+        let _ = timeout(
+            Duration::from_millis(500),
+            self.bootstrap_pending(auth, subject)
+        )
+        .await;
+    }
+
+    /// accelerate pending mail only while the caller's optional budget remains
+    async fn bootstrap_pending(&self, auth: &FeatureAuth, subject: &str) {
         let Some(now) = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .ok()
@@ -790,8 +800,8 @@ impl Runtime {
             }
             Ok::<(), Failure>(())
         };
-        // a healthy background sweep remains authoritative if this fast path times out
-        let _ = timeout(Duration::from_millis(500), request).await;
+        // the durable sweep remains authoritative after an optional failure
+        let _ = request.await;
     }
 
     /// run bounded independent work inside an admitted scheduler pulse

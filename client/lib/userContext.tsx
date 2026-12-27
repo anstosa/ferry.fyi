@@ -14,10 +14,11 @@ export interface UserState extends AppMetadata {
   userError: Error | null;
 }
 
-/** controls token-cache and interactive recovery */
+/** controls token lookup and account synchronization */
 export interface AccessTokenOptions {
   bypassCache?: boolean;
   forceInteractive?: boolean;
+  skipUserRefresh?: boolean;
 }
 
 export interface UserActions {

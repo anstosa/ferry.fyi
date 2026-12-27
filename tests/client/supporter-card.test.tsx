@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth0 = vi.hoisted(() => ({
   loginWithPopup: vi.fn(),
   loginWithRedirect: vi.fn(),
+  user: { sub: "auth0|rider-a" },
 }));
 const browser = vi.hoisted(() => ({ open: vi.fn() }));
 const platform = vi.hoisted(() => ({ value: "web" }));
@@ -70,12 +71,14 @@ describe("SupporterCard", () => {
     platform.value = "web";
     supporter.error = null;
     supporter.refresh.mockReset().mockResolvedValue(undefined);
+    supporter.restore.mockReset().mockResolvedValue(true);
     supporter.setAdsEnabled.mockReset().mockResolvedValue(undefined);
     supporter.purchase.mockReset().mockResolvedValue({ outcome: "cancelled" });
     supporter.products = [];
     supporter.status = null;
     user.isAuthenticated = true;
     user.user = { user_id: "auth0|rider-a" };
+    auth0.user = { sub: "auth0|rider-a" };
   });
 
   afterEach(() => {
@@ -85,11 +88,13 @@ describe("SupporterCard", () => {
     container = undefined;
   });
 
-  // defer provider identity until the purchase surface opens
+  // start on sign-in and keep the same billing load when the profile arrives
   it("loads supporter state once per authenticated account", async () => {
+    user.user = undefined;
     await renderCard();
     expect(supporter.refresh).toHaveBeenCalledTimes(1);
 
+    user.user = { user_id: "auth0|rider-a" };
     await act(async () => {
       root?.render(
         <MemoryRouter>
@@ -100,7 +105,7 @@ describe("SupporterCard", () => {
     });
     expect(supporter.refresh).toHaveBeenCalledTimes(1);
 
-    user.user = { user_id: "auth0|rider-b" };
+    auth0.user = { sub: "auth0|rider-b" };
     await act(async () => {
       root?.render(
         <MemoryRouter>
@@ -481,4 +486,71 @@ describe("SupporterCard", () => {
       "existing subscribers can use Restore Purchases"
     );
   });
+  // only the current verified restore can acknowledge success
+  it.each([true, false])(
+    "shows restore feedback only for verified result %s",
+    async (verified) => {
+      platform.value = "android";
+      supporter.status = {
+        active: false,
+        activeUntil: null,
+        sources: [],
+        supporterBadgeVisible: false,
+      };
+      supporter.restore.mockResolvedValue(verified);
+      await renderCard();
+      const restore = [...(container?.querySelectorAll("button") ?? [])].find(
+        (button) => button.textContent === "Restore Purchases"
+      );
+      expect(restore).toBeDefined();
+      await act(async () => {
+        restore?.click();
+      });
+      expect(
+        container?.textContent?.includes("Purchases restored and verified")
+      ).toBe(verified);
+    }
+  );
+
+  // discard late verification and clear feedback that belongs to a departed account
+  it.each(["pending", "completed"] as const)(
+    "clears %s restore feedback when the account changes",
+    async (phase) => {
+      platform.value = "android";
+      supporter.status = {
+        active: false,
+        activeUntil: null,
+        sources: [],
+        supporterBadgeVisible: false,
+      };
+      const restored = Promise.withResolvers<boolean>();
+      supporter.restore.mockReturnValue(
+        phase === "pending" ? restored.promise : Promise.resolve(true)
+      );
+      await renderCard();
+      const restore = [...(container?.querySelectorAll("button") ?? [])].find(
+        (button) => button.textContent === "Restore Purchases"
+      );
+      await act(async () => {
+        restore?.click();
+      });
+      expect(
+        container?.textContent?.includes("Purchases restored and verified")
+      ).toBe(phase === "completed");
+      auth0.user = { sub: "auth0|rider-b" };
+      await act(async () => {
+        root?.render(
+          <MemoryRouter>
+            <SupporterCard />
+          </MemoryRouter>
+        );
+      });
+      await act(async () => {
+        restored.resolve(true);
+      });
+      expect(container?.textContent).not.toContain(
+        "Purchases restored and verified"
+      );
+    }
+  );
 });

@@ -10,6 +10,7 @@ import signal
 import ssl
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -184,6 +185,84 @@ def request(
         return response.status, response.read(), dict(response.getheaders())
     finally:
         connection.close()
+
+
+@contextlib.contextmanager
+def pending_mail_lock(feature: dict, container: str):
+    """hold optional mail preflight at a real database lock boundary"""
+    command = feature["docker_command"](
+        "exec", "-i", container, "psql", "-X", "-q", "-At",
+        "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "fixture"
+    )
+    with subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, bufsize=1
+    ) as blocker:
+        try:
+            assert blocker.stdin is not None and blocker.stdout is not None
+            blocker.stdin.write(
+                "BEGIN; LOCK TABLE ticket_email_pending IN ACCESS EXCLUSIVE MODE; "
+                "SELECT 'locked';\n"
+            )
+            blocker.stdin.flush()
+            assert select.select([blocker.stdout], [], [], 4)[0]
+            assert blocker.stdout.readline().strip() == "locked"
+            yield
+        finally:
+            # release only this disposable fixture session
+            if blocker.poll() is None:
+                assert blocker.stdin is not None
+                blocker.stdin.write("ROLLBACK;\n\\q\n")
+                blocker.stdin.flush()
+                assert blocker.wait(timeout=4) == 0
+
+
+def check_bootstrap_deadline(binary: Path) -> None:
+    """keep optional mail contention from delaying authenticated account reads"""
+    feature = runpy.run_path(str(HERE / "feature_smoke.py"))
+    schema = runpy.run_path(str(HERE / "schema_smoke.py"))
+    auth = runpy.run_path(str(HERE / "feature_auth_http_smoke.py"))
+    generated = generate_fixture(shutil.which("node"))
+    with (
+        feature["database"](
+            image_tag="postgres:16-bookworm", prepare=schema["migrate"]
+        ) as (container, dsn),
+        tempfile.TemporaryDirectory(dir="/dev/shm", prefix="ferry-account-budget-") as scratch
+    ):
+        root = Path(scratch)
+        issuer_folder = root / "issuer"
+        application_folder = root / "application"
+        issuer_folder.mkdir()
+        application_folder.mkdir()
+        runpy.run_path(str(HERE / "pg_tls_smoke.py"))["certificates"](application_folder)
+        with auth["issuer"](generated, issuer_folder) as (issuer_port, _observed):
+            # optional mail contention must fit the account bootstrap budget
+            with application(
+                binary, dsn, issuer_port, issuer_folder, application_folder,
+                extra_environment={
+                    "FERRY_LOCAL_ENABLE_TICKET_EMAIL_FIXTURE": "1",
+                    "TICKET_EMAIL_PROCESS_ENABLED": "1",
+                    "TICKET_EMAIL_RENDER_PAUSED": "1",
+                    "TICKET_EMAIL_SCHEDULER_ACK": "1",
+                    "TICKET_EMAIL_REPLAY_SECRET": "disposable-ticket-replay-k3y-" * 2
+                }
+            ) as mail_port:
+                with pending_mail_lock(feature, container):
+                    started = time.monotonic()
+                    result = request(
+                        mail_port, application_folder / "ca.crt", "GET", "/api/user",
+                        token=generated["token"], proof=generated["proofs"]["/api/user"]["GET"]
+                    )
+                    elapsed = time.monotonic() - started
+                    assert result[0] == 200, result[:2]
+                    assert elapsed < 2, f"optional mail preflight delayed account {elapsed:.2f}s"
+                recovered = request(
+                    mail_port, application_folder / "ca.crt", "GET", "/api/user",
+                    token=generated["token"], proof=generated["proofs"]["/api/user"]["GET"]
+                )
+                assert recovered[0] == 200, recovered[:2]
+
+                print(f"Account read under optional mail lock: {elapsed:.2f}s")
 
 
 def check(binary: Path) -> None:
@@ -775,6 +854,7 @@ def check(binary: Path) -> None:
                 auth["JWKS_PATH"]
             )
             assert observed.count(auth["DISCOVERY_PATH"]) >= 1
+    check_bootstrap_deadline(binary)
     print(
         "Authenticated account HTTP: private normalization, typed update and ticket prune, "
         "no-allocation user summary, revocation-checked supporter allocation, preference commit, "
