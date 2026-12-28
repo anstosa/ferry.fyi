@@ -169,7 +169,7 @@ describe("RouteLoadingState", () => {
       // waiting for source data is not proof of an empty terminal or timetable
       if (view === "schedule") {
         expect(page.textContent).toContain("Vehicle wait");
-        expect(page.textContent).toContain("Next scheduled");
+        expect(page.textContent).toContain("Next sailing");
         expect(page.textContent).not.toMatch(
           /No WSF wait report available|Departure data unavailable/
         );

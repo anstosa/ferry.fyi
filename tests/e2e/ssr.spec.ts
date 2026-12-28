@@ -1278,7 +1278,7 @@ for (const javaScriptEnabled of [false, true]) {
       );
       // preserve the concise header in source html and browser takeover
       await expect(page.locator("main")).not.toContainText("Pacific time");
-      await expect(sailingCard.locator("h2")).toHaveText("Next scheduled");
+      await expect(sailingCard.locator("h2")).toHaveText("Next sailing");
       await expect(sailingCard).not.toContainText("Source:");
       await expect(sailingCard).not.toContainText("Fixture Ferry");
       await expect(page.locator("main")).not.toContainText(

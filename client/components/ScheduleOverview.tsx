@@ -257,13 +257,10 @@ export const ScheduleOverview = ({
             id="schedule-next-heading"
             className="text-xs font-semibold text-gray-300"
           >
-            {isCurrentDay ? "Next scheduled" : "First listed sailing"}
+            {isCurrentDay ? "Next sailing" : "First listed sailing"}
           </h2>
           {scheduleLoading ? (
-            <SkeletonGroup
-              label="Loading next scheduled sailing"
-              className="mt-2"
-            >
+            <SkeletonGroup label="Loading next sailing" className="mt-2">
               <Skeleton
                 className="h-7 w-28 max-w-full bg-white/20"
                 variant="text"
@@ -282,19 +279,9 @@ export const ScheduleOverview = ({
               </p>
               {/* distinguish the projected departure from its published time */}
               {delayMins > 0 && scheduledDeparture && (
-                <>
-                  <p
-                    className={clsx(
-                      "mt-1 text-xs font-semibold",
-                      getLateTextClassName()
-                    )}
-                  >
-                    {delayMins} min late
-                  </p>
-                  <p className="mt-1 text-xs text-gray-300">
-                    Scheduled {scheduledDeparture.toFormat("h:mm a")}
-                  </p>
-                </>
+                <p className="mt-1 text-xs text-gray-300">
+                  Scheduled {scheduledDeparture.toFormat("h:mm a")}
+                </p>
               )}
               {isCancelled && (
                 <p className="mt-1 text-xs font-semibold text-red-200">

@@ -119,7 +119,7 @@ describe("wait-first schedule overview", () => {
       expect(departure.getAttribute("datetime")).toBe(expected.toISO());
       expect(departure.classList).toContain("text-late-light");
       expect(departure.classList).toContain("dark:text-late-dark");
-      expect(next.textContent).toContain(`${delayMins} min late`);
+      expect(next.textContent).not.toContain("min late");
       expect(next.textContent).toContain("Scheduled 12:30 PM");
     }
   );
@@ -134,7 +134,6 @@ describe("wait-first schedule overview", () => {
       '[aria-labelledby="schedule-next-heading"]'
     )!;
     expect(next.querySelector("time")?.textContent).toBe("12:45 PM");
-    expect(next.textContent).toContain("15 min late");
     expect(next.textContent).not.toContain("No remaining sailings listed");
   });
 
@@ -230,11 +229,11 @@ describe("wait-first schedule overview", () => {
       "Vehicle wait"
     );
     expect(page.querySelector("#schedule-next-heading")?.textContent).toBe(
-      "Next scheduled"
+      "Next sailing"
     );
     expect(
       busyRegions.map((region) => region.getAttribute("aria-label"))
-    ).toEqual(["Loading WSF wait reports", "Loading next scheduled sailing"]);
+    ).toEqual(["Loading WSF wait reports", "Loading next sailing"]);
     expect(page.querySelectorAll(".skeleton")).toHaveLength(2);
     expect(
       page.querySelector('nav[aria-label="Route quick links"]')
@@ -284,7 +283,7 @@ describe("wait-first schedule overview", () => {
   });
 
   // keep the date and departure answer without duplicate time-zone or source copy
-  it("uses a concise next-scheduled card while preserving the selected date", () => {
+  it("uses a concise next sailing card while preserving the selected date", () => {
     const page = render();
     const next = page.querySelector(
       '[aria-labelledby="schedule-next-heading"]'
@@ -294,7 +293,7 @@ describe("wait-first schedule overview", () => {
       "October 7, 2026"
     );
     expect(page.textContent).not.toContain("Pacific time");
-    expect(next?.querySelector("h2")?.textContent).toBe("Next scheduled");
+    expect(next?.querySelector("h2")?.textContent).toBe("Next sailing");
     expect(next?.querySelectorAll("time")).toHaveLength(1);
     expect(next?.textContent).toContain("12:30 PM");
     expect(next?.textContent).not.toContain("Test Vessel");
