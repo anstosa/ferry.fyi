@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { WSFStatus } from "shared/contracts/api";
 import type {
   TicketPdfResult,
@@ -49,6 +49,19 @@ const request = async (input: HttpRequest): Promise<HttpResponse> => {
 const defaultWsfStatus: WSFStatus = { offline: false };
 
 let wsfStatus: WSFStatus = defaultWsfStatus;
+const wsfStatusListeners = new Set<() => void>();
+
+// subscribe mounted consumers to upstream status changes
+const subscribeWsfStatus = (listener: () => void): (() => void) => {
+  wsfStatusListeners.add(listener);
+  return () => wsfStatusListeners.delete(listener);
+};
+
+// read the latest upstream status
+const getWsfStatus = (): WSFStatus => wsfStatus;
+
+// preserve the initial server snapshot during hydration
+const getServerWsfStatus = (): WSFStatus => defaultWsfStatus;
 
 // wsf status validator
 const isWSFStatus = (value: unknown): value is WSFStatus =>
@@ -59,13 +72,9 @@ const isWSFStatus = (value: unknown): value is WSFStatus =>
     typeof value.offline === "boolean"
   );
 
-export const useWSF = (): WSFStatus => {
-  const [status, setStatus] = useState<WSFStatus>(wsfStatus);
-  useEffect(() => {
-    setStatus(wsfStatus);
-  }, [wsfStatus]);
-  return status;
-};
+// observe upstream availability without waiting for a parent render
+export const useWSF = (): WSFStatus =>
+  useSyncExternalStore(subscribeWsfStatus, getWsfStatus, getServerWsfStatus);
 
 const inProgress: Record<string, Promise<any>> = {};
 // separate every authenticated read owner
@@ -179,6 +188,8 @@ export const processResponse = (response: HttpResponse): any => {
     // status envelope guard
     if (isWSFStatus(nextWsfStatus) && !isEqual(nextWsfStatus, wsfStatus)) {
       wsfStatus = nextWsfStatus;
+      // notify every mounted status consumer
+      wsfStatusListeners.forEach((listener) => listener());
     }
   }
   // legacy body guard

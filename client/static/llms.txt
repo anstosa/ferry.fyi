@@ -37,7 +37,7 @@ Canonical schedule pages are directional: the first terminal is the departure si
 
 ## AI API guide
 
-Base: `https://ferry.fyi/api`. JSON envelopes contain `body` (resource data) and `wsfStatus` (upstream availability). These are operational APIs, not a guaranteed stable third-party integration contract. The [OpenAPI contract](https://ferry.fyi/openapi.json) documents schemas, authentication, statuses, cache rules, freshness, and rate classes.
+JSON envelopes from `https://ferry.fyi/api` carry resource `body` and upstream `wsfStatus`. Successful `wsfStatus.offline=false` reports clear dismissible outage warnings on live schedules. Preserve freshness timestamps. Contracts may change. [OpenAPI](https://ferry.fyi/openapi.json) covers schemas, authentication, statuses, caching, freshness, and rate classes.
 
 Live, private, authenticated, ticket, and mutation responses are `no-store`. Public reads permit cross-origin browser access; sensitive, authenticated, and upstream-triggering operations restrict browser origins. CORS is not authentication. Native/server clients without an `Origin` header remain supported.
 
