@@ -1,4 +1,4 @@
-name: iOS package resolution probe
+name: iOS pinned package qualification
 
 on:
   workflow_dispatch:
@@ -7,13 +7,15 @@ permissions:
   contents: read
 
 jobs:
-  resolve-ios:
-    name: Resolve iOS packages without stale pins
+  ios-native:
+    name: iOS simulator tests and unsigned Release archive
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
-      # hold the xcode build constant on the intel image
+      # hold the xcode toolchain constant across qualification jobs
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      IOS_SWIFTPM_LOCK: ios/App/Ferry FYI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+      IOS_SWIFTPM_LOCK_SHA256: 99176a2511e9c09908a9dd8ffc2fb6a796a24ceea0f3962b721bcdbd3ce96d0c
       AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
       AUTH0_CLIENT_ID: checks-client
       AUTH0_CLIENT_REDIRECT: fyi.ferry://callback
@@ -21,80 +23,288 @@ jobs:
       BASE_URL: https://ferry.fyi
       SENTRY_AUTH_TOKEN: ""
     steps:
+      # run one bounded native verification step
       - name: Check out repository
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Record the default Xcode version
+      - name: Record and verify Intel Xcode environment
         shell: bash
         run: |
           set -euo pipefail
-          evidence="$RUNNER_TEMP/ios-resolution-probe"
+          evidence="$RUNNER_TEMP/ios-intel-qualification"
           mkdir -p "$evidence"
           uname -m | tee "$evidence/host-architecture.txt"
           xcodebuild -version | tee "$evidence/xcode-version.txt"
-          # keep the xcode version comparable to checks
-          if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
-            echo 'Expected the macOS runner default to be Xcode 26.6.' >&2
+          # compare the runner to the target architecture
+          if ! grep -Fxq 'x86_64' "$evidence/host-architecture.txt"; then
+            echo 'Expected an Intel macOS runner.' >&2
             exit 1
           fi
-
+          # require the same xcode version as the resolver probe
+          if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
+            echo 'Expected Xcode 26.6.' >&2
+            exit 1
+          fi
+          test -s "$IOS_SWIFTPM_LOCK"
+          cp "$IOS_SWIFTPM_LOCK" "$evidence/checked-in-Package.resolved"
+          printf '%s  %s\n' "$IOS_SWIFTPM_LOCK_SHA256" "$IOS_SWIFTPM_LOCK" | shasum -a 256 -c -
+      # run one bounded native verification step
       - name: Use Node.js
         uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: yarn
           cache-dependency-path: yarn.lock
-
+      # run one bounded native verification step
       - name: Install dependencies
         run: yarn install --frozen-lockfile
-
+      # run one bounded native verification step
       - name: Build production web assets for iOS
         run: yarn build:ios
-
-      - name: Resolve and verify iOS Swift packages
+      - name: Verify iOS sync preserved the SwiftPM lock
         shell: bash
         run: |
           set -euo pipefail
-          evidence="$RUNNER_TEMP/ios-resolution-probe"
-          project="ios/App/Ferry FYI.xcodeproj"
-          lockfile="$project/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-          # preserve the old pins outside the project for this probe
-          if [[ -f "$lockfile" ]]; then
-            mv -- "$lockfile" "$evidence/previous-Package.resolved"
-          fi
-
-          # retain generated pins even if xcodebuild or validation fails
-          collect_generated_lock() {
-            if [[ -f "$lockfile" ]]; then
-              cp -- "$lockfile" "$evidence/generated-Package.resolved"
-            fi
-          }
-          trap collect_generated_lock EXIT
-
-          xcodebuild -resolvePackageDependencies \
-            -project "$project" \
-            -scheme "Ferry FYI" 2>&1 | tee "$evidence/resolver.log"
-
-          test -s "$lockfile"
-          python3 - "$lockfile" <<'PY'
+          cmp "$RUNNER_TEMP/ios-intel-qualification/checked-in-Package.resolved" "$IOS_SWIFTPM_LOCK"
+      # run one bounded native verification step
+      - name: Resolve iOS Swift packages
+        run: >-
+          xcodebuild -resolvePackageDependencies
+          -project "ios/App/Ferry FYI.xcodeproj"
+          -scheme "Ferry FYI"
+      - name: Verify resolved SwiftPM pins and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$IOS_SWIFTPM_LOCK"
+          python3 - "$IOS_SWIFTPM_LOCK" "$IOS_SWIFTPM_LOCK_SHA256" <<'PY'
+          import hashlib
           import json
           import sys
           from pathlib import Path
 
-          pins = json.loads(Path(sys.argv[1]).read_text())["pins"]
-          firebase = [pin for pin in pins if pin["identity"] == "firebase-ios-sdk"]
-          if len(firebase) != 1 or firebase[0]["state"].get("version") != "12.17.0":
-              raise SystemExit("Expected exactly one firebase-ios-sdk 12.17.0 pin")
-          print("Verified firebase-ios-sdk 12.17.0")
-          PY
+          content = Path(sys.argv[1]).read_bytes()
+          # reject any rewrite of the resolver-generated lock
+          if hashlib.sha256(content).hexdigest() != sys.argv[2]:
+              raise SystemExit("SwiftPM lock checksum changed during resolution")
 
-      - name: Retain iOS package resolution evidence
+          pins = json.loads(content)["pins"]
+          versions = {pin["identity"]: pin["state"].get("version") for pin in pins}
+          # require the reviewed graph size and distinct package identities
+          if len(pins) != 19 or len(versions) != 19:
+              raise SystemExit("Expected 19 unique SwiftPM pin identities")
+          # require the firebase version selected by the review
+          if versions.get("firebase-ios-sdk") != "12.17.0":
+              raise SystemExit("Expected firebase-ios-sdk 12.17.0")
+          # require the capacitor version selected by checks
+          if versions.get("capacitor-swift-pm") != "8.5.3":
+              raise SystemExit("Expected capacitor-swift-pm 8.5.3")
+          print("Verified 19 unchanged SwiftPM pins, Firebase iOS SDK 12.17.0 and Capacitor 8.5.3")
+          PY
+      # run one bounded native verification step
+      - name: Select an available iPhone simulator
+        id: simulator
+        run: |
+          set -euo pipefail
+          SIMULATOR_UDID="$(
+            xcrun simctl list devices available --json \
+              | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid'
+          )"
+          # require a real simulator destination
+          if [[ -z "${SIMULATOR_UDID}" || "${SIMULATOR_UDID}" == "null" ]]; then
+            echo 'No available iPhone simulator was found' >&2
+            exit 1
+          fi
+          echo "udid=${SIMULATOR_UDID}" >> "${GITHUB_OUTPUT}"
+      # run one bounded native verification step
+      - name: Stress lock-order regression on the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "ios/App/Ferry FYI.xcodeproj" \
+            -scheme "Ferry FYI" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/AutomaticSecureRuntimeCoordinatorLockOrder.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "-only-testing:Ferry FYI Tests/AutomaticSecureRuntimeCoordinatorTests/testCandidateStopCannotInvertBackgroundAndMainLocks" \
+            -test-iterations 20 \
+            test
+      # retain the complete simulator regression gate
+      - name: Run Ferry FYI Tests on the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "ios/App/Ferry FYI.xcodeproj" \
+            -scheme "Ferry FYI" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/FerryFYITests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "-only-testing:Ferry FYI Tests" \
+            test
+      # run one bounded native verification step
+      - name: Run Automatic N1 integration tests on the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "ios/App/Ferry FYI.xcodeproj" \
+            -scheme "Ferry FYI Automatic N1" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/FerryFYIAutomaticN1Tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "-only-testing:Ferry FYI Tests" \
+            test
+      # run one bounded native verification step
+      - name: Build an unsigned Release archive
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "ios/App/Ferry FYI.xcodeproj" \
+            -scheme "Ferry FYI" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "${RUNNER_TEMP}/FerryFYI.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean archive
+      # run one bounded native verification step
+      - name: Inspect archived privacy declarations
+        run: |
+          set -euo pipefail
+          plutil -p \
+            "${RUNNER_TEMP}/FerryFYI.xcarchive/Products/Applications/Ferry FYI.app/PrivacyInfo.xcprivacy"
+          python3 scripts/assert-ios-native-archive.py \
+            --archive "${RUNNER_TEMP}/FerryFYI.xcarchive"
+      # retain partial evidence on failure
+      - name: Upload iOS native evidence
+        # retain evidence on every outcome
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-resolution-probe-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ios-resolution-probe/
+          name: ios-intel-native-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ios-intel-qualification/
+            ios/App/Ferry FYI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+            ${{ runner.temp }}/AutomaticSecureRuntimeCoordinatorLockOrder.xcresult
+            ${{ runner.temp }}/FerryFYITests.xcresult
+            ${{ runner.temp }}/FerryFYIAutomaticN1Tests.xcresult
+            ${{ runner.temp }}/FerryFYI.xcarchive/Products/Applications/Ferry FYI.app/Info.plist
+            ${{ runner.temp }}/FerryFYI.xcarchive/Products/Applications/Ferry FYI.app/PrivacyInfo.xcprivacy
+          if-no-files-found: warn
+          retention-days: 7
+
+  resolve-arm:
+    name: Resolve pinned Swift packages on ARM
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      # hold the xcode toolchain constant across qualification jobs
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      IOS_SWIFTPM_LOCK: ios/App/Ferry FYI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+      IOS_SWIFTPM_LOCK_SHA256: 99176a2511e9c09908a9dd8ffc2fb6a796a24ceea0f3962b721bcdbd3ce96d0c
+      AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
+      AUTH0_CLIENT_ID: checks-client
+      AUTH0_CLIENT_REDIRECT: fyi.ferry://callback
+      AUTH0_DOMAIN: tenant.example.test
+      BASE_URL: https://ferry.fyi
+      SENTRY_AUTH_TOKEN: ""
+    steps:
+      # run one bounded native verification step
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Record and verify ARM Xcode environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ios-arm-qualification"
+          mkdir -p "$evidence"
+          uname -m | tee "$evidence/host-architecture.txt"
+          xcodebuild -version | tee "$evidence/xcode-version.txt"
+          # compare the runner to the target architecture
+          if ! grep -Fxq 'arm64' "$evidence/host-architecture.txt"; then
+            echo 'Expected an ARM macOS runner.' >&2
+            exit 1
+          fi
+          # require the same xcode version as the resolver probe
+          if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
+            echo 'Expected Xcode 26.6.' >&2
+            exit 1
+          fi
+          test -s "$IOS_SWIFTPM_LOCK"
+          cp "$IOS_SWIFTPM_LOCK" "$evidence/checked-in-Package.resolved"
+          printf '%s  %s\n' "$IOS_SWIFTPM_LOCK_SHA256" "$IOS_SWIFTPM_LOCK" | shasum -a 256 -c -
+      # run one bounded native verification step
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+          cache-dependency-path: yarn.lock
+      # run one bounded native verification step
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      # run one bounded native verification step
+      - name: Build production web assets for iOS
+        run: yarn build:ios
+      - name: Verify iOS sync preserved the SwiftPM lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmp "$RUNNER_TEMP/ios-arm-qualification/checked-in-Package.resolved" "$IOS_SWIFTPM_LOCK"
+      # run one bounded native verification step
+      - name: Resolve iOS Swift packages
+        run: >-
+          xcodebuild -resolvePackageDependencies
+          -project "ios/App/Ferry FYI.xcodeproj"
+          -scheme "Ferry FYI"
+      - name: Verify resolved SwiftPM pins and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$IOS_SWIFTPM_LOCK"
+          python3 - "$IOS_SWIFTPM_LOCK" "$IOS_SWIFTPM_LOCK_SHA256" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          content = Path(sys.argv[1]).read_bytes()
+          # reject any rewrite of the resolver-generated lock
+          if hashlib.sha256(content).hexdigest() != sys.argv[2]:
+              raise SystemExit("SwiftPM lock checksum changed during resolution")
+
+          pins = json.loads(content)["pins"]
+          versions = {pin["identity"]: pin["state"].get("version") for pin in pins}
+          # require the reviewed graph size and distinct package identities
+          if len(pins) != 19 or len(versions) != 19:
+              raise SystemExit("Expected 19 unique SwiftPM pin identities")
+          # require the firebase version selected by the review
+          if versions.get("firebase-ios-sdk") != "12.17.0":
+              raise SystemExit("Expected firebase-ios-sdk 12.17.0")
+          # require the capacitor version selected by checks
+          if versions.get("capacitor-swift-pm") != "8.5.3":
+              raise SystemExit("Expected capacitor-swift-pm 8.5.3")
+          print("Verified 19 unchanged SwiftPM pins, Firebase iOS SDK 12.17.0 and Capacitor 8.5.3")
+          PY
+      # retain the runner and pin evidence on every outcome
+      - name: Upload ARM resolution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-arm-resolution-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ios-arm-qualification/
+            ios/App/Ferry FYI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           if-no-files-found: warn
           retention-days: 7
