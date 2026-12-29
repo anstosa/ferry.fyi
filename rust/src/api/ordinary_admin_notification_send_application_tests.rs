@@ -353,6 +353,7 @@ impl AdminNotificationSendEffects for Effects {
             accepted_count: 6.0,
             delivery: AdminNotificationDelivery::NotConfirmed,
             not_submitted_count: 1.0,
+            unknown_count: 0.0,
             recipient_count: 7.0,
         }))
     }
@@ -558,7 +559,7 @@ fn broadcast_send_executes_count_only_owner() {
     );
     assert_eq!(
         response.representation(),
-        br#"{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"acceptedCount":6,"delivery":"not-confirmed","notSubmittedCount":1,"recipientCount":7}}"#
+        br#"{"wsfStatus":{"coreReady":true,"offline":false,"warming":false},"body":{"acceptedCount":6,"delivery":"not-confirmed","notSubmittedCount":1,"recipientCount":7,"unknownCount":0}}"#
     );
 }
 

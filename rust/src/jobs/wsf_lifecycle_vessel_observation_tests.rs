@@ -58,6 +58,7 @@ fn null_and_zero_status(id: &str) -> WsfVesselStatusUpdate {
         mmsi: WsfOptionalNullable::Null,
         speed: 0.0,
         status_updated_at: 0,
+        raw_source_status: None,
         info: WsfVesselStatusInfo {
             ada: WsfOptionalNullable::Absent,
             crossing: WsfOptionalNullable::Absent,
@@ -103,6 +104,7 @@ fn current_status(id: &str) -> WsfVesselStatusUpdate {
         mmsi: WsfOptionalNullable::Value(366_000_001.0),
         speed: 18.0,
         status_updated_at: 1_800_000_200_000,
+        raw_source_status: None,
         info: WsfVesselStatusInfo {
             ada: WsfOptionalNullable::Absent,
             crossing: WsfOptionalNullable::Value("GPS".to_owned()),

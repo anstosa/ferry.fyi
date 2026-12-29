@@ -160,6 +160,7 @@ type NotificationSendResult = {
   delivery: "not-confirmed";
   notSubmittedCount: number;
   recipientCount: number;
+  unknownCount?: number;
 };
 type NotificationRequest = {
   action: AdminConfirmationAction;
@@ -1534,9 +1535,9 @@ export const Admin = (): ReactElement => {
                           Tickets saved: {userProfile.settings.ticketCount}
                         </li>
                         <li>
-                          Push token:{" "}
+                          Ready notification devices:{" "}
                           {userProfile.settings.hasPushToken
-                            ? "present (redacted)"
+                            ? "present"
                             : "none"}
                         </li>
                       </ul>
@@ -1935,10 +1936,12 @@ export const Admin = (): ReactElement => {
                 />
                 {notificationResult && (
                   <p className="mt-2 text-sm">
-                    Submitted to provider: {notificationResult.acceptedCount} of{" "}
-                    {notificationResult.recipientCount}; not submitted:{" "}
-                    {notificationResult.notSubmittedCount}. Delivery is{" "}
-                    {notificationResult.delivery}.
+                    Provider accepted {notificationResult.acceptedCount} of{" "}
+                    {notificationResult.recipientCount} requests.{" "}
+                    {notificationResult.notSubmittedCount} were not submitted.{" "}
+                    Provider response unknown for{" "}
+                    {notificationResult.unknownCount ?? 0}. Device receipt is
+                    unconfirmed.
                   </p>
                 )}
               </div>

@@ -373,7 +373,7 @@ fn events_mark_in_source_order_deduplicate_and_clear_after_inactivity() {
             WsfSailingLifecycleEventType::PrepareDisembark,
         ]
     );
-    assert!(duplicate.is_empty());
+    assert_eq!(&duplicate, &first[2..]);
     assert!(inactive.is_empty());
     assert_eq!(repeated.len(), 3);
     assert_eq!(state.active_key_count(), 1);
@@ -682,6 +682,7 @@ fn url_domain_rejects_ambiguous_base_and_slug_inputs() {
         terminal_id: "14".to_owned(),
         time: DEPARTURE,
         event_type: WsfSailingLifecycleEventType::Departed,
+        vessel_id: "68".to_owned(),
         vessel_name: "Tokitae".to_owned(),
     };
     let base = WsfSailingLifecycleBaseUrl::new("https://ferry.fyi").unwrap();
@@ -799,6 +800,7 @@ fn live_status(updated: bool) -> crate::jobs::wsf_vessel_status_projection::WsfV
         mmsi: Absent,
         speed: 0.0,
         status_updated_at: 0,
+        raw_source_status: None,
     }
 }
 

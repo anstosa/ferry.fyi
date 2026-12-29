@@ -9,7 +9,7 @@ use std::{
 
 use super::*;
 use crate::jobs::push_queue_submit::{
-    PushNotificationFinishedStatus, PushNotificationPolicy, PushProviderFailure,
+    AccountDevice, PushNotificationFinishedStatus, PushNotificationPolicy, PushProviderFailure,
 };
 use crate::jobs::{
     alert_metadata_normalization::{
@@ -623,6 +623,19 @@ impl WsfNotificationRecipientsPort for ScannerPort {
         Some(url.to_owned())
     }
 
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        _subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+    {
+        std::future::ready(Ok(vec![AccountDevice {
+            installation_id: "synthetic-token".into(),
+            token_revision: 1,
+            binding_revision: 1,
+        }]))
+    }
+
     /// The synthetic normalized row always carries a token.
     fn warn_missing_fcm_token(&mut self, _subject: &str) {
         panic!("scanner fixture unexpectedly lost its token")
@@ -763,11 +776,11 @@ impl AsyncPushQueueEffects for RealEffects {
     ) -> impl Future<Output = Result<(), PushProviderFailure>> + 'static {
         let kind = match message {
             WsfNotificationQueueMessage::Wsf(message) => {
-                assert_eq!(message.token(), "synthetic-token");
+                assert_eq!(message.destination().installation_id, "synthetic-token");
                 "wsf"
             }
             WsfNotificationQueueMessage::Bulletin(message) => {
-                assert_eq!(message.token(), "synthetic-token");
+                assert_eq!(message.destination().installation_id, "synthetic-token");
                 "bulletin"
             }
         };

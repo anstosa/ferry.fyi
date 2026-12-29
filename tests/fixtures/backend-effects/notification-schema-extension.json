@@ -1,0 +1,156 @@
+{
+  "historicalMigration": "20261223000100-create-ticket-pdf-images.js",
+  "migration": {
+    "path": "server/migrations/20261228000100-create-notification-devices-and-trips.js",
+    "sha256": "832c3bb53331a7a37c6cd281cc15ec0b81bb495bb62bb53dc0422c1332b0dba7"
+  },
+  "postgresMajor": 16,
+  "migrationCount": 62,
+  "relationCount": 243,
+  "schemaFingerprint": "adaca6e4a4b14ed82430111c89e794bd5f6094222b86bc3b58d48c0522572d06",
+  "addedTables": [
+    "NotificationCurrentTrips",
+    "NotificationDeliveryIntents",
+    "NotificationDeliveryOrigins",
+    "NotificationDuePhases",
+    "NotificationFollowRuleRevisions",
+    "NotificationInstallations",
+    "NotificationPhaseExpansions",
+    "NotificationRegistrationChallenges"
+  ],
+  "changedConstraint": {
+    "table": "\"ProviderActionWindows\"",
+    "name": "provider_action_count"
+  },
+  "retirement": {
+    "migration": {
+      "path": "server/migrations/20261228000200-retire-legacy-push-tokens.js",
+      "sha256": "8f1a870c4252476fb11cc76f9f73a70e3dd649ff276bfb593d2958e88126cd3d"
+    },
+    "migrationCount": 63,
+    "relationCount": 244,
+    "schemaFingerprint": "cb071a3e339c3d2c2f3768856a2a2169991834ede453aa23165e8d572ab89150",
+    "index": "CREATE INDEX notification_active_trip_source ON public.\"NotificationCurrentTrips\" USING btree (\"vesselId\", \"departedAt\", \"expiresAt\") WHERE ((state)::text = 'active'::text)"
+  },
+  "admission": {
+    "migration": {
+      "path": "server/migrations/20261228000300-fence-notification-admission.js",
+      "sha256": "0561b82687ccd1cc223adef4b3a607621da7df172c1160590927451b097e471a"
+    },
+    "migrationCount": 64,
+    "relationCount": 247,
+    "schemaFingerprint": "17fa3a440d49946e961e0ab05ba58a4e7c77c1dbc88a08a3f54b1b4dfa67e49a",
+    "changes": {
+      "columns": [
+        {
+          "table_name": "NotificationDuePhases",
+          "column_name": "publicUnderwayAt",
+          "ordinal_position": 19,
+          "data_type": "timestamp with time zone",
+          "udt_name": "timestamptz",
+          "is_nullable": "YES",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationRegistrationChallenges",
+          "column_name": "confirmedInstallationId",
+          "ordinal_position": 14,
+          "data_type": "uuid",
+          "udt_name": "uuid",
+          "is_nullable": "YES",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationRegistrationChallenges",
+          "column_name": "failure",
+          "ordinal_position": 15,
+          "data_type": "character varying",
+          "udt_name": "varchar",
+          "is_nullable": "YES",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "column_name": "kind",
+          "ordinal_position": 1,
+          "data_type": "character varying",
+          "udt_name": "varchar",
+          "is_nullable": "NO",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "column_name": "key",
+          "ordinal_position": 2,
+          "data_type": "character varying",
+          "udt_name": "varchar",
+          "is_nullable": "NO",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "column_name": "sourceAt",
+          "ordinal_position": 3,
+          "data_type": "timestamp with time zone",
+          "udt_name": "timestamptz",
+          "is_nullable": "NO",
+          "column_default": null
+        },
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "column_name": "expiresAt",
+          "ordinal_position": 4,
+          "data_type": "timestamp with time zone",
+          "udt_name": "timestamptz",
+          "is_nullable": "NO",
+          "column_default": null
+        }
+      ],
+      "constraints": [
+        {
+          "table_name": "\"NotificationDeliveryIntents\"",
+          "conname": "NotificationDeliveryIntents_state_check",
+          "contype": "c",
+          "definition": "CHECK (state::text = ANY (ARRAY['pending'::character varying, 'claimed'::character varying, 'admitted'::character varying, 'accepted'::character varying, 'failed'::character varying, 'paused'::character varying, 'unavailable'::character varying, 'expired'::character varying, 'cancelled'::character varying, 'unknown'::character varying, 'not_submitted'::character varying]::text[]))"
+        },
+        {
+          "table_name": "\"NotificationRegistrationChallenges\"",
+          "conname": "notification_challenge_disposition",
+          "contype": "c",
+          "definition": "CHECK ((failure IS NULL OR (failure::text = ANY (ARRAY['paused'::character varying, 'unavailable'::character varying]::text[])) AND \"consumedAt\" IS NULL) AND (\"confirmedInstallationId\" IS NULL OR \"consumedAt\" IS NOT NULL))"
+        },
+        {
+          "table_name": "\"NotificationTripSourceEvidence\"",
+          "conname": "NotificationTripSourceEvidence_check",
+          "contype": "c",
+          "definition": "CHECK (\"expiresAt\" > \"sourceAt\")"
+        },
+        {
+          "table_name": "\"NotificationTripSourceEvidence\"",
+          "conname": "NotificationTripSourceEvidence_kind_check",
+          "contype": "c",
+          "definition": "CHECK (kind::text = ANY (ARRAY['cancelled'::character varying, 'newer'::character varying, 'underway'::character varying]::text[]))"
+        },
+        {
+          "table_name": "\"NotificationTripSourceEvidence\"",
+          "conname": "NotificationTripSourceEvidence_pkey",
+          "contype": "p",
+          "definition": "PRIMARY KEY (kind, key)"
+        }
+      ],
+      "indexes": [
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "indexname": "NotificationTripSourceEvidence_pkey",
+          "indexdef": "CREATE UNIQUE INDEX \"NotificationTripSourceEvidence_pkey\" ON public.\"NotificationTripSourceEvidence\" USING btree (kind, key)"
+        },
+        {
+          "table_name": "NotificationTripSourceEvidence",
+          "indexname": "notification_trip_source_evidence_expiry",
+          "indexdef": "CREATE INDEX notification_trip_source_evidence_expiry ON public.\"NotificationTripSourceEvidence\" USING btree (\"expiresAt\", kind, key)"
+        }
+      ],
+      "triggers": []
+    }
+  }
+}

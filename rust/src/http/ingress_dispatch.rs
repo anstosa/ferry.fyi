@@ -262,6 +262,14 @@ fn select_mount(
             ApiErrorBoundary::Ordinary,
         );
     }
+    // the notification mount bounds token and proof requests before decoding
+    if mounted_path(pathname, "/api/notifications").is_some() {
+        return (
+            IngressMount::OrdinaryApi(api_policy::classify_api_path(request.method, pathname)),
+            IngressBody::Verified(BodyProfile::NotificationsJson),
+            ApiErrorBoundary::Ordinary,
+        );
+    }
     // every remaining api segment gets common json and the outer error boundary
     if mounted_path(pathname, "/api").is_some() {
         return (

@@ -39,6 +39,11 @@
 	<string>public.app-category.travel</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- map apns to fcm explicitly and wait for notification permission -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
 	<key>GateABackgroundLocationFeasibilityEnabled</key>
 	<false/>
 	<!-- keep the production capability disabled -->

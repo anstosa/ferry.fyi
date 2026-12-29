@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import { DateTime } from "luxon";
 import React, {
   FunctionComponent,
   ReactElement,
@@ -9,10 +8,12 @@ import React, {
 } from "react";
 
 import { vesselAssets } from "~/lib/generated/vesselAssets";
-import { useGeo } from "~/lib/geo";
+import { hasFreshForegroundLocation, useGeo } from "~/lib/geo";
+import { notificationTripKey } from "~/lib/notificationRuntime";
 import {
   getArrivedSailing,
   getEstimatedDepartureMinutes,
+  getNotificationTripHint,
   getOnboardSailing,
   getProjectedSailingProgress,
   getTrackedSailing,
@@ -20,8 +21,15 @@ import {
 } from "~/lib/onboardSailing";
 import { useSimulatedVesselId } from "~/lib/onboardSimulation";
 import { useTrackedVessel } from "~/lib/onboardTracking";
+import {
+  enableDeviceNotifications,
+  enrollCurrentSailingNotifications,
+  requestPushInitialization,
+  stopCurrentSailingNotifications,
+  useNotificationReadiness,
+} from "~/lib/push";
 import { useAppRenderContext } from "~/lib/renderContext";
-import { getSlug, useTerminals } from "~/lib/terminals";
+import { useTerminals } from "~/lib/terminals";
 import { useLiveVessels } from "~/lib/vessels";
 import MapMarkerIcon from "~/static/images/icons/solid/map-marker.svg";
 
@@ -38,6 +46,7 @@ interface ProgressTrackProps {
   isArrived?: boolean;
   isDocked?: boolean;
   isTracking?: boolean;
+  notificationControl?: ReactElement;
   progress: number;
   vesselId: string;
   vesselName: string;
@@ -57,16 +66,6 @@ interface TerminalPinProps {
   label: string;
 }
 
-interface SailingNotificationContent {
-  body: string;
-  key: string;
-  title: string;
-  url: string;
-}
-
-type SailingNotificationType =
-  "arrived" | "departed" | "prepare-board" | "prepare-disembark";
-
 type VisibleSailing = OnboardSailingMatch & {
   isArrived?: boolean;
   isDocked?: boolean;
@@ -75,10 +74,6 @@ type VisibleSailing = OnboardSailingMatch & {
 
 const VESSEL_REFRESH_MS = 60 * 1000;
 const PIN_CENTER_INSET_REM = 0.5625;
-const NOTABLE_DELAY_SECONDS = 3 * 60;
-const RECENT_DEPARTURE_SECONDS = 10 * 60;
-const DISEMBARK_NOTICE_MINUTES = 5;
-
 // bounded progress
 const getBoundedProgress = (progress: number): number =>
   Math.max(0, Math.min(progress, 1));
@@ -93,192 +88,6 @@ const getBoatLeftStyle = (progress: number, boatWidth: number): string => {
 };
 
 const CLOCK_REFRESH_MS = 1000;
-
-// timestamp normalizer
-const normalizeTimestampSeconds = (time?: number): number | null => {
-  // missing timestamp guard
-  if (!time) {
-    return null;
-  }
-  // millisecond timestamp guard
-  if (time > 100_000_000_000) {
-    return Math.round(time / 1000);
-  }
-  return time;
-};
-
-// scheduled sailing timestamp
-const getSailingDepartureTime = (sailing: VisibleSailing): number | null => {
-  return (
-    sailing.vessel.gpsDelay?.signals.scheduledDepartureTime ??
-    normalizeTimestampSeconds(sailing.vessel.departedTime)
-  );
-};
-
-// notification route url
-const getSailingNotificationUrl = (sailing: VisibleSailing): string => {
-  const departureTime = getSailingDepartureTime(sailing);
-  const url = new URL(
-    `/${getSlug(sailing.departureTerminal.id)}/${getSlug(
-      sailing.destinationTerminal.id
-    )}`,
-    window.location.origin
-  );
-  // sailing link guard
-  if (departureTime) {
-    url.searchParams.set(
-      "date",
-      DateTime.fromSeconds(departureTime).toISODate() ?? ""
-    );
-    url.searchParams.set("sailing", String(departureTime));
-    url.searchParams.set("tab", "sailing");
-  }
-  return url.toString();
-};
-
-// delay copy
-const getSailingDelayDescription = (delaySeconds: number | null): string => {
-  // notable delay guard
-  if (delaySeconds !== null && delaySeconds > NOTABLE_DELAY_SECONDS) {
-    return `${Math.round(delaySeconds / 60)} mins late`;
-  }
-  return "on time";
-};
-
-// boarding copy
-const getBoardingInstruction = (sailing: VisibleSailing): string => {
-  const walkOnTarget = sailing.departureTerminal.hasOverheadLoading
-    ? "the overhead passenger loading area"
-    : "the dock";
-  return `Return to your vehicle. Walk-on passengers should report to ${walkOnTarget}.`;
-};
-
-// disembark copy
-const getDisembarkInstruction = (sailing: VisibleSailing): string => {
-  const walkOnTarget = sailing.destinationTerminal.hasOverheadLoading
-    ? "the front of the passenger cabin"
-    : "the front of the car deck";
-  return `Return to your vehicle. Walk-on passengers should report to ${walkOnTarget}.`;
-};
-
-// local notification content
-const getSailingNotificationContent = (
-  sailing: VisibleSailing,
-  type: SailingNotificationType
-): SailingNotificationContent | null => {
-  const departureTime = getSailingDepartureTime(sailing);
-  const keyBase = [
-    sailing.departureTerminal.id,
-    sailing.destinationTerminal.id,
-    departureTime ?? sailing.vessel.id,
-    sailing.vessel.id,
-  ].join(":");
-  const url = getSailingNotificationUrl(sailing);
-  // boarding notification
-  if (type === "prepare-board") {
-    return {
-      body: `${sailing.vessel.name} has docked. ${getBoardingInstruction(
-        sailing
-      )}`,
-      key: `${keyBase}:prepare-board`,
-      title: "Prepare to board",
-      url,
-    };
-  }
-  // departure notification
-  if (type === "departed") {
-    const departedTime = normalizeTimestampSeconds(sailing.vessel.departedTime);
-    const delaySeconds =
-      departedTime && departureTime ? departedTime - departureTime : null;
-    return {
-      body: `${sailing.vessel.name} departed ${getSailingDelayDescription(
-        delaySeconds
-      )}.`,
-      key: `${keyBase}:departed`,
-      title: "Vessel has departed",
-      url,
-    };
-  }
-  // disembark notification
-  if (type === "prepare-disembark") {
-    return {
-      body: `${sailing.vessel.name} is about 5 mins from ${
-        sailing.destinationTerminal.name
-      }. ${getDisembarkInstruction(sailing)}`,
-      key: `${keyBase}:prepare-disembark`,
-      title: "Prepare to disembark",
-      url,
-    };
-  }
-  return {
-    body: `${sailing.vessel.name} has arrived at ${sailing.destinationTerminal.name}.`,
-    key: `${keyBase}:arrived`,
-    title: "Vessel has arrived",
-    url,
-  };
-};
-
-// local notification types
-const getSailingNotificationTypes = (
-  sailing: VisibleSailing,
-  now: number
-): SailingNotificationType[] => {
-  const types: SailingNotificationType[] = [];
-  const departedTime = normalizeTimestampSeconds(sailing.vessel.departedTime);
-  const isRecentDeparture =
-    departedTime !== null &&
-    now >= departedTime &&
-    now - departedTime <= RECENT_DEPARTURE_SECONDS;
-  // boarding guard
-  if (sailing.isTracking && sailing.isDocked) {
-    types.push("prepare-board");
-  }
-  // departure guard
-  if (!sailing.isDocked && !sailing.isArrived && isRecentDeparture) {
-    types.push("departed");
-  }
-  // disembark guard
-  if (
-    !sailing.isDocked &&
-    !sailing.isArrived &&
-    sailing.etaMinutes <= DISEMBARK_NOTICE_MINUTES
-  ) {
-    types.push("prepare-disembark");
-  }
-  // arrival guard
-  if (sailing.isArrived) {
-    types.push("arrived");
-  }
-  return types;
-};
-
-// show local notification
-export const showSailingNotification = ({
-  body,
-  title,
-  url,
-}: SailingNotificationContent): boolean => {
-  // notification support guard
-  if (!("Notification" in window)) {
-    return false;
-  }
-  // Timer-driven notifications cannot request permission: browsers require an
-  // explicit user gesture. Alert setup owns that prompt.
-  if (window.Notification.permission !== "granted") {
-    return false;
-  }
-  const notification = new window.Notification(title, {
-    badge: "/static/images/notification-badge.png",
-    body,
-    icon: "/static/images/icon-192x192.png",
-  });
-  notification.addEventListener("click", () => {
-    window.focus();
-    window.location.href = url;
-    notification.close();
-  });
-  return true;
-};
 
 // centered sailing status
 const SailingNotice = ({
@@ -395,6 +204,7 @@ const ProgressTrack = ({
   isArrived = false,
   isDocked = false,
   isTracking = false,
+  notificationControl,
   progress,
   vesselId,
   vesselName,
@@ -431,7 +241,7 @@ const ProgressTrack = ({
         ariaLabel={destinationLabel}
         label={destinationSlug}
       />
-      <div className="absolute bottom-[45px] left-1/2 z-30 max-w-[calc(100%-7rem)] -translate-x-1/2">
+      <div className="absolute top-0 left-1/2 z-30 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-col items-center">
         <SailingNotice
           etaMinutes={etaMinutes}
           isArrived={isArrived}
@@ -439,6 +249,7 @@ const ProgressTrack = ({
           isTracking={isTracking}
           vesselName={vesselName}
         />
+        {notificationControl}
       </div>
       <div
         className={clsx(
@@ -462,9 +273,10 @@ const SailingCard = ({
   isArrived,
   isDocked,
   isTracking,
+  notificationControl,
   progress,
   vessel,
-}: VisibleSailing): ReactElement => (
+}: VisibleSailing & { notificationControl?: ReactElement }): ReactElement => (
   <div
     className={clsx(
       "mx-auto flex h-full w-full max-w-6xl flex-col justify-center px-4",
@@ -480,6 +292,7 @@ const SailingCard = ({
       isArrived={isArrived}
       isDocked={isDocked}
       isTracking={isTracking}
+      notificationControl={notificationControl}
       progress={progress}
       vesselId={vessel.id}
       vesselName={vessel.name}
@@ -496,7 +309,9 @@ export const OnboardSailingBanner: FunctionComponent<Props> = ({
   const { terminals } = useTerminals();
   const [now, setNow] = useState<number>(() => clock() / 1000);
   const lastSailing = useRef<OnboardSailingMatch | null>(null);
-  const sentNotificationKeys = useRef<Set<string>>(new Set());
+  const notification = useNotificationReadiness();
+  const [noticeError, setNoticeError] = useState(false);
+  const lastEnrollment = useRef<{ key: string; at: number } | null>(null);
   const simulatedVesselId = useSimulatedVesselId();
   const [trackedVesselId] = useTrackedVessel();
   const isTrackingEnabled = Boolean(
@@ -565,32 +380,113 @@ export const OnboardSailingBanner: FunctionComponent<Props> = ({
     }
   }, [sailing]);
 
-  // local sailing notifications
+  const hint = getNotificationTripHint(
+    sailing,
+    !simulatedVesselId &&
+      !trackedVesselId &&
+      hasFreshForegroundLocation(location)
+  );
+  const hintKey = hint ? notificationTripKey(hint) : undefined;
+  const activeTrip =
+    notification.trip?.key === hintKey ? notification.trip : undefined;
+  const stopped =
+    notification.stoppedTripKey && notification.stoppedTripKey === hintKey;
+
+  // enroll only a real visible foreground match after device verification
   useEffect(() => {
-    // visible sailing guard
-    if (!visibleSailing) {
+    if (
+      !hint ||
+      !hintKey ||
+      activeTrip ||
+      stopped ||
+      notification.status !== "ready" ||
+      document.visibilityState !== "visible"
+    ) {
       return;
     }
-    const notificationTypes = getSailingNotificationTypes(visibleSailing, now);
-    notificationTypes.forEach((type) => {
-      const content = getSailingNotificationContent(visibleSailing, type);
-      // content guard
-      if (!content) {
-        return;
-      }
-      // duplicate guard
-      if (sentNotificationKeys.current.has(content.key)) {
-        return;
-      }
-      try {
-        if (showSailingNotification(content)) {
-          sentNotificationKeys.current.add(content.key);
+    const previous = lastEnrollment.current;
+    // retry temporary wsf failures without sending on each countdown render
+    if (previous?.key === hintKey && Date.now() - previous.at < 20_000) {
+      return;
+    }
+    const attempt = { key: hintKey, at: Date.now() };
+    lastEnrollment.current = attempt;
+    enrollCurrentSailingNotifications(hint)
+      .then((committed) => {
+        if (lastEnrollment.current === attempt) {
+          setNoticeError(!committed);
         }
-      } catch (error) {
-        console.warn("Failed to show sailing notification", error);
-      }
-    });
-  }, [now, visibleSailing]);
+      })
+      .catch(() => {
+        if (lastEnrollment.current === attempt) {
+          setNoticeError(true);
+        }
+      });
+  }, [hint, hintKey, activeTrip, stopped, notification.status, now]);
+
+  let notificationControl: ReactElement | undefined;
+  // show the genuine sailing enrollment state separately from the live ETA
+  if (hintKey) {
+    if (activeTrip) {
+      notificationControl = (
+        <span className="mt-0.5 flex items-center gap-2 rounded bg-blue-dark px-2 text-2xs">
+          {notification.status === "ready"
+            ? "Alerts continue on this device"
+            : "Alerts are paused while setup is verified"}
+          <button
+            className="pointer-events-auto underline"
+            type="button"
+            onClick={() => {
+              stopCurrentSailingNotifications(activeTrip.tripId).catch(() =>
+                setNoticeError(true)
+              );
+            }}
+          >
+            Stop
+          </button>
+        </span>
+      );
+    } else if (
+      !stopped &&
+      (notification.status === "prompt" ||
+        notification.status === "unavailable" ||
+        notification.status === "paused")
+    ) {
+      notificationControl = (
+        <button
+          className="pointer-events-auto mt-0.5 rounded bg-blue-dark px-2 text-2xs underline"
+          type="button"
+          onClick={() => {
+            enableDeviceNotifications().catch(() => setNoticeError(true));
+          }}
+        >
+          Enable current-sailing notifications
+        </button>
+      );
+    } else if (!stopped && notification.status === "pending") {
+      notificationControl = (
+        <button
+          type="button"
+          className="pointer-events-auto mt-0.5 rounded bg-blue-dark px-2 text-2xs underline"
+          onClick={requestPushInitialization}
+        >
+          Verifying setup · Check again
+        </button>
+      );
+    } else if (!stopped && notification.status === "denied") {
+      notificationControl = (
+        <span className="mt-0.5 rounded bg-blue-dark px-2 text-2xs">
+          Allow alerts in device settings
+        </span>
+      );
+    } else if (!stopped && noticeError && notification.status === "ready") {
+      notificationControl = (
+        <span className="mt-0.5 rounded bg-blue-dark px-2 text-2xs">
+          Waiting for live sailing confirmation
+        </span>
+      );
+    }
+  }
 
   // header offset sync
   useEffect(() => {
@@ -611,7 +507,10 @@ export const OnboardSailingBanner: FunctionComponent<Props> = ({
       )}
       aria-live="polite"
     >
-      <SailingCard {...visibleSailing} />
+      <SailingCard
+        {...visibleSailing}
+        notificationControl={notificationControl}
+      />
     </aside>
   );
 };

@@ -84,6 +84,7 @@ fn status(id: &str, heading: f64, speed: f64) -> WsfVesselStatusUpdate {
         mmsi: WsfOptionalNullable::Value(366_000_001.0),
         speed,
         status_updated_at: OBSERVED_MILLIS,
+        raw_source_status: None,
     }
 }
 

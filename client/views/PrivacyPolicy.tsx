@@ -70,6 +70,26 @@ export const PrivacyPolicy = (): ReactElement => (
       </a>
       .
     </p>
+    <h3 className="font-bold mt-4">Ferry notifications</h3>
+    <p className="mt-2">
+      When you allow notifications, Ferry FYI registers this device with
+      Firebase Cloud Messaging and sends a setup notice to verify that it can
+      receive messages. Route alerts and the sailings you follow are saved to
+      your account and sent to your verified, notification-enabled devices.
+      Signing out disconnects this device from account alerts.
+    </p>
+    <p className="mt-2">
+      After the app detects you aboard while you are using it, current-sailing
+      notifications can continue on this device even while it is locked,
+      including while signed out. Ferry FYI sends the public vessel, terminal
+      and departure identifiers for that crossing and uses public ferry status
+      for disembarkation and arrival. This feature does not send your
+      coordinates or request background location. Active continuation lasts up
+      to four hours from departure. Delivery state may be retained briefly
+      afterward to prevent duplicate notices. You can stop current-sailing
+      alerts in the banner or change notification permission in your device
+      settings.
+    </p>
     <h3 className="font-bold mt-4">Optional automatic check-ins</h3>
     <p className="mt-2">
       In an eligible Android or iOS app build, you may separately enable

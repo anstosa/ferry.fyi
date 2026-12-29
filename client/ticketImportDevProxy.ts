@@ -5,7 +5,7 @@ import tls from "node:tls";
 
 import type { ProxyOptions } from "vite";
 
-// keep native mail custody and account deletion on the same dev owner
+// keep native mail custody, account deletion and device notifications on the same dev owner
 export const ticketImportDevProxy = (
   env: NodeJS.ProcessEnv = process.env
 ): Record<string, ProxyOptions> => {
@@ -30,9 +30,9 @@ export const ticketImportDevProxy = (
   ) {
     throw new Error("invalid native ticket import development proxy");
   }
-  // catch express case aliases so none can escape the native deletion fence
+  // catch express case aliases before they reach the compatibility owner
   const pattern =
-    "^/api/(?:user(?:/|\\?|$)|integrations/ticket-email(?:/|\\?|$)|admin/users(?:/|\\?|$))".replace(
+    "^/api/(?:user(?:/|\\?|$)|integrations/ticket-email(?:/|\\?|$)|admin/users(?:/|\\?|$)|notifications(?:/|\\?|$))".replace(
       /[a-z]/gu,
       (letter) => `[${letter}${letter.toUpperCase()}]`
     );

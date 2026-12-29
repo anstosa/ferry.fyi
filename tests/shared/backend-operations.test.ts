@@ -202,7 +202,7 @@ describe("backend operations metadata", () => {
     );
     expect(boot).toHaveLength(29);
     expect(boot.filter((row) => row.kind === "scheduled")).toHaveLength(21);
-    expect(nonBoot).toHaveLength(30);
+    expect(nonBoot).toHaveLength(31);
     expect(
       nonBoot.every(
         (row) =>
@@ -368,7 +368,10 @@ describe("backend operations metadata", () => {
     expect(openai?.lease).toContain("no heartbeat");
     expect(openai?.lease).toContain("not generally fenced");
     expect(wsf?.lease).toContain("shared WSF registry lease");
-    expect(push?.retry).toContain("2/4/8/16 seconds");
+    expect(push?.retry).toContain("retry known temporary rejections");
+    expect(backendRuntimeSemantics.notificationBoundary.retry).toContain(
+      "durable intents commit admission before submission"
+    );
     expect(push?.notifications).toContain("provider acceptance only");
     expect(backendRuntimeSemantics.lifecycle.drainTimeoutMs).toBe(25_000);
     expect(backendRuntimeSemantics.lifecycle.honestGap).toContain(

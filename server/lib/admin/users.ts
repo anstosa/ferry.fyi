@@ -32,9 +32,18 @@ export interface ForceSignOutResult {
 export const forceSignOutFerryUser = async (
   subject: string
 ): Promise<ForceSignOutResult> => {
+  // revoke account notification bindings with the token watermark
   const applicationTokens = await db.transaction(async (transaction) => {
     await lockSubjectAuthorization(subject, transaction);
-    return await revokeApplicationTokens(subject, new Date(), transaction);
+    const revoked = await revokeApplicationTokens(
+      subject,
+      new Date(),
+      transaction
+    );
+    const { detachAccountNotificationInstallations } =
+      await import("~/services/notifications/installations");
+    await detachAccountNotificationInstallations(subject, transaction);
+    return revoked;
   });
   const auth0 = await revokeAuth0UserCredentials(subject);
   return {
@@ -111,26 +120,44 @@ export const lookupFerryUserSupportProfile = async (lookup: {
     { LeaderboardCheckin },
     { LeaderboardProfile },
     { LeaderboardTerminalPresence },
+    { NotificationInstallation },
+    { notificationProject, readyAccountInstallationWhere },
   ] = await Promise.all([
     import("~/models/LeaderboardCheckin"),
     import("~/models/LeaderboardProfile"),
     import("~/models/LeaderboardTerminalPresence"),
+    import("~/models/Notifications"),
+    import("~/services/notifications/installations"),
   ]);
-  const [settings, profile, total, terminal, vessel, terminalPresenceCount] =
-    await Promise.all([
-      UserSettings.findByPk(identity.subject),
-      LeaderboardProfile.findByPk(identity.subject),
-      LeaderboardCheckin.count({ where: { subject: identity.subject } }),
-      LeaderboardCheckin.count({
-        where: { kind: "terminal", subject: identity.subject },
+  const project = notificationProject();
+  const [
+    settings,
+    profile,
+    total,
+    terminal,
+    vessel,
+    terminalPresenceCount,
+    readyDevice,
+  ] = await Promise.all([
+    UserSettings.findByPk(identity.subject),
+    LeaderboardProfile.findByPk(identity.subject),
+    LeaderboardCheckin.count({ where: { subject: identity.subject } }),
+    LeaderboardCheckin.count({
+      where: { kind: "terminal", subject: identity.subject },
+    }),
+    LeaderboardCheckin.count({
+      where: { kind: "vessel", subject: identity.subject },
+    }),
+    LeaderboardTerminalPresence.count({
+      where: { subject: identity.subject },
+    }),
+    project &&
+      NotificationInstallation.findOne({
+        attributes: ["id"],
+        logging: false,
+        where: readyAccountInstallationWhere(identity.subject, project),
       }),
-      LeaderboardCheckin.count({
-        where: { kind: "vessel", subject: identity.subject },
-      }),
-      LeaderboardTerminalPresence.count({
-        where: { subject: identity.subject },
-      }),
-    ]);
+  ]);
   const appMetadata = settings?.appMetadata ?? {};
   return {
     email: identity.email,
@@ -155,7 +182,7 @@ export const lookupFerryUserSupportProfile = async (lookup: {
           alertRules: appMetadata.alertRules ?? [],
           alertSubscriptions: appMetadata.alertSubscriptions ?? {},
           favoriteRouteIds: settings.favoriteRouteIds ?? [],
-          hasPushToken: Boolean(appMetadata.fcmToken),
+          hasPushToken: Boolean(readyDevice),
           subscribedTerminalIds: appMetadata.subscribedTerminals ?? [],
           ticketCount: appMetadata.tickets?.length ?? 0,
         }

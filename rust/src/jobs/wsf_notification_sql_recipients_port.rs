@@ -10,10 +10,10 @@ use crate::persistence::notification_user_settings_sql::{
 use super::{
     alert_metadata_normalization::AlertMetadataJsonObject,
     alert_subscription_rules::{AlertRulePacificClock, AlertRuleSourceTime},
-    push_queue_submit::PushSendResult,
+    push_queue_submit::{AccountDevice, PushSendResult},
     wsf_bulletin_notifications::{WsfBulletinDetachedPushCustody, WsfBulletinNotificationPort},
     wsf_notification_recipients::{
-        NotificationRecipientPushMessage, WsfNotificationRecipientsPort,
+        NotificationRecipientPushMessage, SubscriptionScope, WsfNotificationRecipientsPort,
         WsfNotificationUserSettings, WsfRecipientPushMessage,
     },
 };
@@ -25,7 +25,7 @@ pub enum WsfNotificationQueueMessage {
 }
 
 impl WsfNotificationQueueMessage {
-    /// Borrow the internal subject needed only for permanent-token cleanup.
+    /// borrow the account scope required by final device custody
     pub fn user_id(&self) -> &str {
         match self {
             Self::Wsf(message) => &message.data().user_id,
@@ -33,11 +33,18 @@ impl WsfNotificationQueueMessage {
         }
     }
 
-    /// Borrow the opaque recipient token only at the final queue boundary.
-    pub fn token(&self) -> &str {
+    /// borrow an installation without exposing a provider destination
+    pub fn destination(&self) -> &AccountDevice {
         match self {
-            Self::Wsf(message) => message.token(),
-            Self::Bulletin(message) => message.token(),
+            Self::Wsf(message) => message.destination(),
+            Self::Bulletin(message) => message.destination(),
+        }
+    }
+    /// borrow the current account rule requirements
+    pub fn scope(&self) -> &SubscriptionScope {
+        match self {
+            Self::Wsf(message) => message.scope(),
+            Self::Bulletin(message) => message.scope(),
         }
     }
 }
@@ -77,6 +84,11 @@ pub trait WsfNotificationRecipientAuthorities {
 
     /// Warn about one subscribed subject without receiving its token or metadata.
     fn warn_missing_fcm_token(&mut self, subject: &str);
+    /// resolve the verified destinations of a matched account
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> impl Future<Output = Result<Vec<AccountDevice>, Self::Error>> + 'a;
 }
 
 /// Preserve the exact external boundary that failed without retaining message contents.
@@ -178,6 +190,17 @@ where
     /// Delegate the reviewed absolute-link policy without a fallback URL.
     fn project_web_link(&mut self, url: &str) -> Option<String> {
         self.authorities.project_web_link(url)
+    }
+
+    /// delegate ready-device selection to the concrete authority
+    async fn load_ready_devices(
+        &mut self,
+        subject: &str,
+    ) -> Result<Vec<AccountDevice>, Self::RuntimeError> {
+        self.authorities
+            .load_ready_devices(subject)
+            .await
+            .map_err(WsfNotificationSqlRecipientsPortError::Clock)
     }
 
     /// Delegate the sanitized warning without token or metadata access.

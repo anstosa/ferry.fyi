@@ -128,6 +128,23 @@ pub struct WsfTerminalRefreshAsyncError<P, D, C> {
     pub source: WsfTerminalRefreshAsyncSource<P, D, C>,
 }
 
+/// Retain the actor's tentative cursor until a scheduler confirms handoff.
+#[derive(Clone, Copy)]
+pub struct WsfTerminalRefreshCommit {
+    flush: f64,
+    source_updated_at: f64,
+}
+
+impl WsfTerminalRefreshCommit {
+    /// Promote the actor's suppression and freshness markers together.
+    pub fn commit(self, state: &mut WsfTerminalRefreshState) {
+        state.last_flush_date = Some(self.flush);
+        state
+            .last_bulletin_source_updated_at
+            .set(Some(self.source_updated_at));
+    }
+}
+
 /// Run the source terminal flow with awaited provider and bulletin persistence effects.
 pub async fn refresh_wsf_terminals_async<A, C>(
     state: &mut WsfTerminalRefreshState,
@@ -142,19 +159,41 @@ where
     C: WsfTerminalRefreshCacheEffects,
     A: WsfTerminalRefreshAsyncEffects<C::Bulletin>,
 {
+    let (result, commit) = stage_wsf_terminals_async(state, force_bulletins, effects, cache).await?;
+    // this caller owns both apply and acknowledgement
+    if let Some(commit) = commit {
+        commit.commit(state);
+    }
+    Ok(result)
+}
+
+/// Apply terminal data while keeping cursor advancement tentative.
+pub async fn stage_wsf_terminals_async<A, C>(
+    state: &WsfTerminalRefreshState,
+    force_bulletins: bool,
+    effects: &mut A,
+    cache: &mut C,
+) -> Result<
+    (WsfTerminalRefreshResult, Option<WsfTerminalRefreshCommit>),
+    WsfTerminalRefreshAsyncError<A::ProviderError, A::PersistenceError, C::Error>,
+>
+where
+    C: WsfTerminalRefreshCacheEffects,
+    A: WsfTerminalRefreshAsyncEffects<C::Bulletin>,
+{
     let cache_flush_date = effects.fetch_cache_flush().await.map_err(|source| {
         async_provider_error(WsfTerminalRefreshPhase::FetchCacheFlush, 0, 0, source)
     })?;
     // Rust f64 equality preserves JavaScript NaN inequality and signed-zero equality
     if state.last_flush_date == Some(cache_flush_date) && !force_bulletins {
-        return Ok(WsfTerminalRefreshResult::SkippedUnchanged);
+        return Ok((WsfTerminalRefreshResult::SkippedUnchanged, None));
     }
     // an absent response is the source's only falsey terminal collection
     let Some(terminals) = effects.fetch_verbose_terminals().await.map_err(|source| {
         async_provider_error(WsfTerminalRefreshPhase::FetchVerboseTerminals, 0, 0, source)
     })?
     else {
-        return Ok(WsfTerminalRefreshResult::SkippedNoTerminals);
+        return Ok((WsfTerminalRefreshResult::SkippedNoTerminals, None));
     };
     cache.purge_removed_terminal_data().map_err(|source| {
         async_cache_error(WsfTerminalRefreshPhase::PurgeRemovedData, 0, 0, source)
@@ -322,15 +361,13 @@ where
     }
     let source_updated_at = cache.now_ms() as f64 / 1_000.0;
     let cached_terminals = cache.cached_terminal_count();
-    // publish both markers only after every awaited and synchronous effect succeeds
-    state.last_flush_date = Some(cache_flush_date);
-    state
-        .last_bulletin_source_updated_at
-        .set(Some(source_updated_at));
-    Ok(WsfTerminalRefreshResult::Refreshed {
-        cached_terminals,
-        refreshed_terminals: refreshed_terminal_count,
-    })
+    Ok((
+        WsfTerminalRefreshResult::Refreshed {
+            cached_terminals,
+            refreshed_terminals: refreshed_terminal_count,
+        },
+        Some(WsfTerminalRefreshCommit { flush: cache_flush_date, source_updated_at }),
+    ))
 }
 
 /// Build one provider-tagged failure without response or entity details.

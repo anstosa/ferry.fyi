@@ -733,6 +733,7 @@ fn projection_identity_mismatch_panics_instead_of_being_swallowed() {
             mmsi: WsfOptionalNullable::Absent,
             speed: 0.0,
             status_updated_at: 10,
+            raw_source_status: None,
             info: WsfVesselStatusInfo {
                 ada: WsfOptionalNullable::Absent,
                 crossing: WsfOptionalNullable::Absent,

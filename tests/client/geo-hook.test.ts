@@ -205,10 +205,46 @@ describe("useGeo", () => {
     await vi.waitFor(() =>
       expect(geolocation.getCurrentPosition).toHaveBeenCalledWith({
         enableHighAccuracy: false,
-        maximumAge: 5 * 60 * 1000,
+        maximumAge: 60_000,
         timeout: 30 * 1000,
       })
     );
     expect(readerLocation).toEqual({ latitude: 47.7, longitude: -122.4 });
+  });
+
+  it("suspends the existing location poll while the page is hidden", async () => {
+    vi.useFakeTimers();
+    window.localStorage.setItem("noLocation", "false");
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    geolocation.getCurrentPosition.mockResolvedValue({
+      coords: { latitude: 47.7, longitude: -122.4 },
+      timestamp: Date.now()
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root?.render(React.createElement(HookProbe, { onLocation: vi.fn() }));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+      await act(async () => {
+        visibility.mockReturnValue("visible");
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(geolocation.getCurrentPosition).toHaveBeenCalledOnce();
+      await act(async () => {
+        visibility.mockReturnValue("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(geolocation.getCurrentPosition).toHaveBeenCalledOnce();
+    } finally {
+      visibility.mockRestore();
+    }
   });
 });

@@ -1,27 +1,20 @@
-//! Bind persistent WSF recipient matching to PostgreSQL and the shared final push queue.
+//! Page WSF recipient matching through PostgreSQL under the scheduler owner fence.
 
 use super::{
     postgres::{Pool, ReadinessDatabase},
     push_runtime,
+    wsf_notification_runner::{Candidate, Category},
 };
 use ferry_application::{
     jobs::{
         alert_metadata_normalization::{
             AlertMetadataJsonObject, AlertMetadataJsonValue, stringify_app_metadata,
         },
-        alert_subscription_rules::{AlertRulePacificClock, AlertRuleSourceTime},
-        wsf_bulletin_notification_task::WsfBulletinNotificationRecipientFactory,
-        wsf_bulletin_notifications::{
-            WsfBulletinDetachedPushCustody, WsfBulletinLevel, WsfBulletinNotification,
-            WsfBulletinNotificationPort, WsfBulletinNotificationReport, send_wsf_bulletin_pushes,
-        },
-        wsf_notification_dispatch::{
-            WsfNotificationData, WsfNotificationDispatchError, WsfNotificationDispatchRequest,
-            WsfNotificationRoute, dispatch_wsf_notification,
-        },
+        alert_subscription_rules::{AlertRuleCurrentTime, AlertRulePacificClock, AlertRuleSourceTime},
+        push_queue_submit::AccountDevice,
+        wsf_notification_dispatch::WsfNotificationDispatchPort,
         wsf_notification_recipients::{
-            NotificationRecipientPushMessage, WsfNotificationRecipients,
-            WsfNotificationRecipientsError, WsfNotificationRecipientsPort,
+            NotificationRecipientQuery, WsfNotificationRecipients, WsfNotificationRecipientsPort,
             WsfNotificationUserSettings, WsfRecipientPushMessage,
         },
         wsf_notification_sql_recipients_port::WsfNotificationQueueMessage,
@@ -37,13 +30,12 @@ use std::{
     fmt,
     future::Future,
     sync::{
-        Arc, Mutex, RwLock,
+        Arc,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tokio::{task::JoinHandle, time::Instant};
-use tokio_postgres::types::{IsNull, ToSql, Type, to_sql_checked};
+use tokio::time::Instant;
 
 const OPERATION_LIMIT: Duration = Duration::from_millis(2_500);
 const ROUTE_DATA: &str = include_str!("../../../shared/data/wsf-core.json");
@@ -57,183 +49,81 @@ pub(super) enum Error {
     Push,
 }
 
-/// Own recipient SQL, Pacific projection, detached tasks, and the shared final queue handle.
+/// Own a single account page and compare-and-swap metadata snapshot.
 pub(super) struct WsfNotificationPort {
-    detached: Arc<Mutex<Vec<JoinHandle<()>>>>,
-    fence: Arc<RwLock<Arc<AtomicBool>>>,
+    fence: Arc<AtomicBool>,
     pool: Arc<Pool>,
     push: Arc<push_runtime::Runtime>,
-    route_terminal_groups: Arc<Vec<Vec<String>>>,
-}
-
-impl Clone for WsfNotificationPort {
-    /// Fork one actor-local port while retaining shared SQL, queue, fence, and task custody.
-    fn clone(&self) -> Self {
-        Self {
-            detached: Arc::clone(&self.detached),
-            fence: Arc::clone(&self.fence),
-            pool: Arc::clone(&self.pool),
-            push: Arc::clone(&self.push),
-            route_terminal_groups: Arc::clone(&self.route_terminal_groups),
-        }
-    }
+    route_terminal_groups: Vec<Vec<String>>,
+    after: Option<String>,
+    current: Option<(String, Option<String>)>,
 }
 
 impl WsfNotificationPort {
-    /// Construct one persistent actor port in a fail-closed unowned state.
+    /// Construct a fail-closed recipient reader for the dedicated scheduler job.
     pub(super) fn new(database: &ReadinessDatabase, push: Arc<push_runtime::Runtime>) -> Self {
         Self {
-            detached: Arc::new(Mutex::new(Vec::new())),
-            fence: Arc::new(RwLock::new(Arc::new(AtomicBool::new(false)))),
-            pool: Arc::new(database.pool(2)),
+            fence: Arc::new(AtomicBool::new(false)),
+            pool: Arc::new(database.pool(1)),
             push,
-            route_terminal_groups: Arc::new(route_terminal_groups()),
+            route_terminal_groups: route_terminal_groups(),
+            after: None,
+            current: None,
         }
     }
 
-    /// Replace the current cooperative fence for every actor-local clone.
-    pub(super) fn set_fence(&self, fence: Arc<AtomicBool>) {
-        *self.fence.write().expect("notification fence poisoned") = fence;
-        self.detached
-            .lock()
-            .expect("notification task owner poisoned")
-            .retain(|task| !task.is_finished());
+    /// Capture the scheduler owner fence once for this runner's lifetime.
+    pub(super) fn set_fence(&mut self, fence: Arc<AtomicBool>) {
+        self.fence = fence;
     }
 
-    /// Drain captured bulletin tasks and then retire private recipient SQL capacity.
+    /// Retire private recipient SQL connections after runner drain.
     pub(super) async fn close(&self) {
-        let tasks = std::mem::take(
-            &mut *self
-                .detached
-                .lock()
-                .expect("notification task owner poisoned"),
-        );
-        // every captured task owns its final queue result until scheduler shutdown
-        for task in tasks {
-            let _ = task.await;
-        }
         self.pool.close().await;
     }
 
-    /// Snapshot the exact current fence for one SQL or queue effect.
-    fn fence(&self) -> Arc<AtomicBool> {
-        Arc::clone(&self.fence.read().expect("notification fence poisoned"))
+    /// Return no more than one account's verified destinations.
+    pub(super) async fn recipient_page(
+        recipients: &mut WsfNotificationRecipients<Self>,
+        candidate: &Candidate,
+        after: Option<&str>,
+    ) -> Result<(Vec<WsfNotificationQueueMessage>, Option<String>), Error> {
+        let port = recipients.port_mut();
+        port.require_owner()?;
+        port.after = after.map(str::to_owned);
+        port.current = None;
+        let results = match &candidate.category {
+            Category::Legacy(request) => recipients.query_recipients(request.recipient_query())
+                .await.map(|messages| messages.into_iter().map(WsfNotificationQueueMessage::Wsf).collect()),
+            Category::Bulletin { channel, data } => {
+                // carry the bulletin eligibility clock into final rule matching
+                let sampled = port.current_local_time()?;
+                let current_time = sampled.as_ref().map_or(
+                    AlertRuleCurrentTime::SuppliedInvalid, AlertRuleCurrentTime::SuppliedValid
+                );
+                let terminal_ids = [data.terminal_id.clone()];
+                recipients.query_notification_recipients(NotificationRecipientQuery {
+                    channel: Some(*channel),
+                    current_time,
+                    data,
+                    departure_terminal_id: None,
+                    departure_times: None,
+                    one_time_only: false,
+                    terminal_ids: &terminal_ids,
+                }).await.map(|messages| messages.into_iter().map(WsfNotificationQueueMessage::Bulletin).collect())
+            }
+        };
+        let port = recipients.port_mut();
+        let cursor = port.current.take().map(|(subject, _)| subject);
+        Ok((results.map_err(|_| Error::Database)?, cursor))
     }
 
-    /// Require the current physical-owner fence before starting an external effect.
+    /// Require the active physical owner before starting one more SQL or queue effect.
     fn require_owner(&self) -> Result<(), Error> {
-        self.fence()
+        self.fence
             .load(Ordering::Acquire)
             .then_some(())
             .ok_or(Error::Ownership)
-    }
-}
-
-/// Exercise both awaited WSF and detached bulletin messages through physical SQL and loopback FCM.
-pub(super) async fn verify_disposable(
-    database: &ReadinessDatabase,
-    push: Arc<push_runtime::Runtime>,
-) -> Result<(), Error> {
-    database
-        .verify_fixture()
-        .await
-        .map_err(|_| Error::Database)?;
-    let root = WsfNotificationPort::new(database, push);
-    let fence = Arc::new(AtomicBool::new(true));
-    root.set_fence(Arc::clone(&fence));
-    let mut recipients = WsfNotificationRecipients::new(root.clone());
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| Error::Projection)?
-        .as_secs_f64();
-    let cancellation = WsfNotificationDispatchRequest::Cancellation {
-        data: WsfNotificationData {
-            body: "Synthetic cancellation".to_owned(),
-            date: now.trunc().to_string(),
-            terminal_id: "7".to_owned(),
-            title: "Synthetic route alert".to_owned(),
-            url: "https://ferry.fyi/seattle/bainbridge/alerts".to_owned(),
-        },
-        route: WsfNotificationRoute {
-            departure_terminal_id: "7".to_owned(),
-            departure_times: vec![now + 3_600.0],
-            terminal_ids: vec!["7".to_owned(), "3".to_owned()],
-        },
-    };
-    let cancellation = dispatch_wsf_notification(&cancellation, &mut recipients)
-        .await
-        .map_err(|error| {
-            let phase = match error {
-                WsfNotificationDispatchError::Recipients(WsfNotificationRecipientsError::Load(
-                    _,
-                )) => "recipient-load",
-                WsfNotificationDispatchError::Recipients(
-                    WsfNotificationRecipientsError::Normalize(_),
-                ) => "recipient-normalize",
-                WsfNotificationDispatchError::Recipients(
-                    WsfNotificationRecipientsError::NormalizeComparison(_),
-                ) => "recipient-normalize-comparison",
-                WsfNotificationDispatchError::Recipients(
-                    WsfNotificationRecipientsError::NormalizeWrite(_),
-                ) => "recipient-normalize-write",
-                WsfNotificationDispatchError::Recipients(
-                    WsfNotificationRecipientsError::Match(_),
-                ) => "recipient-match",
-                WsfNotificationDispatchError::Recipients(_) => "recipient-other",
-                WsfNotificationDispatchError::Push { .. } => "push",
-                WsfNotificationDispatchError::Cleanup(_) => "cleanup",
-            };
-            eprintln!("WSF notification fixture phase={phase}");
-            Error::Push
-        })?;
-    // the fixture must prove one actual SQL-selected awaited recipient
-    if cancellation.messages_awaited != 1 {
-        eprintln!(
-            "WSF notification fixture phase=awaited-recipient-count count={}",
-            cancellation.messages_awaited
-        );
-        return Err(Error::Projection);
-    }
-    let bulletin = WsfBulletinNotification {
-        body_html: "<p>Synthetic terminal alert</p>".to_owned(),
-        body_text: "Synthetic terminal alert".to_owned(),
-        date: now + 1.0,
-        ignore_all: false,
-        level: WsfBulletinLevel::High,
-        route_prefix: "All".to_owned(),
-        terminal_id: "7".to_owned(),
-        title: "Synthetic bulletin".to_owned(),
-        url: Some("https://ferry.fyi/seattle/alerts".to_owned()),
-    };
-    let bulletin = send_wsf_bulletin_pushes(&bulletin, now, &mut recipients)
-        .await
-        .map_err(|_| {
-            eprintln!("WSF notification fixture phase=bulletin-dispatch-failed");
-            Error::Push
-        })?;
-    // the constructor path must transfer exactly one message to detached queue custody
-    if bulletin
-        != (WsfBulletinNotificationReport::DetachedQueueCustody {
-            messages_started: 1,
-        })
-    {
-        return Err(Error::Projection);
-    }
-    drop(recipients);
-    root.close().await;
-    fence.store(false, Ordering::Release);
-    Ok(())
-}
-
-impl WsfBulletinNotificationRecipientFactory for WsfNotificationPort {
-    type Error = Error;
-    type RuntimeError = Error;
-    type Port = Self;
-
-    /// Create one owned actor port sharing the same pool, queue, fence, and task owner.
-    fn create_recipient_port(&mut self) -> Result<Self::Port, Self::Error> {
-        self.require_owner()?;
-        Ok(self.clone())
     }
 }
 
@@ -283,72 +173,66 @@ impl AlertRulePacificClock for WsfNotificationPort {
 impl WsfNotificationRecipientsPort for WsfNotificationPort {
     type RuntimeError = Error;
 
-    /// Load every settings row in PostgreSQL's unchanged source order.
+    /// Load one keyset page in stable subject order.
     async fn load_user_settings(
         &mut self,
     ) -> Result<Vec<WsfNotificationUserSettings>, Self::RuntimeError> {
         self.require_owner()?;
+        let Some(project) = self.push.registration_project() else {
+            return Ok(Vec::new());
+        };
         let deadline = Instant::now() + OPERATION_LIMIT;
         let lease = self.pool.checkout().await.ok_or(Error::Database)?;
-        let rows = lease
-            .bounded(
-                deadline,
-                lease
-                    .client()
-                    .query(r#"SELECT "subject","appMetadata" FROM "UserSettings""#, &[]),
-            )
-            .await
-            .map_err(|_| Error::Database)?;
-        let mut settings = Vec::with_capacity(rows.len());
-        // decode only the metadata object consumed by the shared normalizer
-        for row in rows {
-            let subject = row.try_get::<_, String>(0).map_err(|_| Error::Database)?;
-            let metadata = row
-                .try_get::<_, Option<StoredJson>>(1)
-                .map_err(|_| Error::Database)?
-                .map(|stored| ordered_object(stored.0))
-                .transpose()?;
-            settings.push(WsfNotificationUserSettings {
-                subject,
-                app_metadata: metadata,
-            });
-        }
+        let row = lease.bounded(deadline, lease.client().query_opt(
+            r#"SELECT u.subject,u."appMetadata",u."appMetadata"::text FROM "UserSettings" u
+                WHERE ($1::text IS NULL OR u.subject COLLATE "C">$1)
+                  AND EXISTS (SELECT 1 FROM "NotificationInstallations" i
+                    WHERE i.subject=u.subject AND i."providerProject"=$2 AND i."targetKind"='fcm-token'
+                      AND i."expiresAt">clock_timestamp() AND i."targetRejectedAt" IS NULL)
+                ORDER BY u.subject COLLATE "C" LIMIT 1"#,
+            &[&self.after, &project],
+        )).await.map_err(|_| Error::Database)?;
         self.pool.release(lease);
-        Ok(settings)
+        let Some(row) = row else { return Ok(Vec::new()) };
+        let subject = row.try_get::<_, String>(0).map_err(|_| Error::Database)?;
+        let metadata = row.try_get::<_, Option<StoredJson>>(1).map_err(|_| Error::Database)?
+            .map(|stored| ordered_object(stored.0)).transpose()?;
+        let original = row.try_get::<_, Option<String>>(2).map_err(|_| Error::Database)?;
+        self.current = Some((subject.clone(), original));
+        Ok(vec![WsfNotificationUserSettings { subject, app_metadata: metadata }])
     }
 
-    /// Persist one normalized metadata object before matching the current row.
+    /// Normalize the observed row without overwriting a concurrent settings write.
     fn write_app_metadata(
         &mut self,
         subject: &str,
         app_metadata: &AlertMetadataJsonObject,
     ) -> impl Future<Output = Result<(), Self::RuntimeError>> + '_ {
-        let ownership = self.require_owner();
-        let encoded = stringify_app_metadata(app_metadata).map_err(|_| Error::Projection);
         let subject = subject.to_owned();
+        let encoded = stringify_app_metadata(app_metadata).map_err(|_| Error::Projection);
         async move {
-            ownership?;
-            let encoded = EncodedJson(encoded?);
-            let deadline = Instant::now() + OPERATION_LIMIT;
-            let lease = self.pool.checkout().await.ok_or(Error::Database)?;
-            lease
-                .bounded(
-                    deadline,
-                    lease.client().execute(
-                        r#"UPDATE "UserSettings" SET "appMetadata"=$1::jsonb,"updatedAt"=NOW() WHERE "subject"=$2"#,
-                        &[&encoded, &subject],
-                    ),
-                )
-                .await
-                .map_err(|_| Error::Database)?;
-            self.pool.release(lease);
-            Ok(())
+            self.require_owner()?;
+            let (subject, original) = self.current.as_ref()
+                .filter(|(observed, _)| observed == &subject)
+                .ok_or(Error::Projection)?;
+            self.push.deliveries().write_normalized_account_metadata(
+                subject, original.as_deref(), &encoded?, &self.fence,
+            ).await.map_err(|_| Error::Database)
         }
+    }
+
+    /// Read only the verified, ready destinations for this account.
+    async fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> Result<Vec<AccountDevice>, Self::RuntimeError> {
+        self.require_owner()?;
+        self.push.deliveries().account_devices(subject).await.map_err(|_| Error::Database)
     }
 
     /// Borrow the canonical route topology used by legacy metadata normalization.
     fn route_terminal_groups(&self) -> &[Vec<String>] {
-        self.route_terminal_groups.as_ref()
+        &self.route_terminal_groups
     }
 
     /// Project only an already absolute reviewed WSF browser link.
@@ -366,59 +250,14 @@ impl WsfNotificationRecipientsPort for WsfNotificationPort {
     ) -> Result<ferry_application::jobs::PushSendResult, Self::RuntimeError> {
         self.require_owner()?;
         self.push
-            .submit_wsf(WsfNotificationQueueMessage::Wsf(message), self.fence())
+            .submit_wsf_until(
+                WsfNotificationQueueMessage::Wsf(message),
+                Arc::clone(&self.fence),
+                SystemTime::now() + Duration::from_secs(5 * 60),
+            )
             .await
             .map_err(|_| Error::Push)
     }
-}
-
-impl WsfBulletinNotificationPort for WsfNotificationPort {
-    /// Transfer bulletin provider custody to the shared runtime task owner.
-    fn enqueue_bulletin_push(
-        &mut self,
-        message: NotificationRecipientPushMessage,
-    ) -> Result<WsfBulletinDetachedPushCustody, Self::RuntimeError> {
-        self.require_owner()?;
-        let push = Arc::clone(&self.push);
-        let fence = self.fence();
-        let task = tokio::spawn(async move {
-            let _ = push
-                .submit_wsf(WsfNotificationQueueMessage::Bulletin(message), fence)
-                .await;
-        });
-        self.detached
-            .lock()
-            .expect("notification task owner poisoned")
-            .push(task);
-        Ok(WsfBulletinDetachedPushCustody::captured())
-    }
-}
-
-/// Bind canonical metadata bytes through PostgreSQL's explicit JSONB wire type.
-#[derive(Debug)]
-struct EncodedJson(String);
-
-impl ToSql for EncodedJson {
-    /// Prefix the canonical JSON bytes with PostgreSQL's JSONB protocol version.
-    fn to_sql(
-        &self,
-        ty: &Type,
-        out: &mut bytes::BytesMut,
-    ) -> Result<IsNull, Box<dyn std::error::Error + Sync + Send>> {
-        if *ty != Type::JSONB {
-            return Err("invalid JSONB bind type".into());
-        }
-        out.extend_from_slice(&[1]);
-        out.extend_from_slice(self.0.as_bytes());
-        Ok(IsNull::No)
-    }
-
-    /// Accept only the installed JSONB metadata column type.
-    fn accepts(ty: &Type) -> bool {
-        *ty == Type::JSONB
-    }
-
-    to_sql_checked!();
 }
 
 /// Decode one JSONB value without enabling a generic database JSON mapping feature.
@@ -573,7 +412,7 @@ fn ordered_value(value: OrderedJson) -> Result<AlertMetadataJsonValue, Error> {
 }
 
 /// Read canonical route terminal groups from the checked-in WSF topology.
-fn route_terminal_groups() -> Vec<Vec<String>> {
+pub(super) fn route_terminal_groups() -> Vec<Vec<String>> {
     let value: JsonValue = serde_json::from_str(ROUTE_DATA).expect("wsf-core JSON");
     value
         .get("routes")
@@ -593,7 +432,7 @@ fn route_terminal_groups() -> Vec<Vec<String>> {
 }
 
 /// Project one reviewed Unix instant to complete Pacific civil fields.
-fn project_pacific(epoch_seconds: f64) -> Option<AlertRuleSourceTime> {
+pub(super) fn project_pacific(epoch_seconds: f64) -> Option<AlertRuleSourceTime> {
     if !epoch_seconds.is_finite() {
         return None;
     }

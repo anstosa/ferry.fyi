@@ -367,6 +367,8 @@ fn inspect_ordinary_child_options(
         [true, false, false, false, false] => Match::Matched(Methods::Delete),
         [true, true, true, false, false] => Match::Matched(Methods::DeleteGetHead),
         [true, true, true, true, false] => Match::Matched(Methods::DeleteGetHeadPost),
+        [true, true, true, false, true] => Match::Matched(Methods::DeleteGetHeadPut),
+        [true, false, false, false, true] => Match::Matched(Methods::DeletePut),
         [false, true, true, false, false] => Match::Matched(Methods::GetHead),
         [false, true, true, true, false] => Match::Matched(Methods::GetHeadPost),
         [false, true, true, false, true] => Match::Matched(Methods::GetHeadPut),

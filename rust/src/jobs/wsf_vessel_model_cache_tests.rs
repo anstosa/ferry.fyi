@@ -58,6 +58,7 @@ fn status(id: &str, speed: f64, crossing: WsfOptionalNullable<String>) -> WsfVes
         mmsi: WsfOptionalNullable::Value(366_000_001.0),
         speed,
         status_updated_at: 1_800_000_500_000,
+        raw_source_status: None,
         info: WsfVesselStatusInfo {
             ada: WsfOptionalNullable::Value("status ADA".to_owned()),
             crossing,

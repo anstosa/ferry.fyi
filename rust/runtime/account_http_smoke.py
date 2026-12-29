@@ -424,7 +424,7 @@ def check(binary: Path) -> None:
                 assert updated[0] == 200, updated[:2]
                 updated_user = json.loads(updated[1])["body"]
                 assert updated_user["favoriteRouteIds"] == ["10", "2"]
-                assert updated_user["app_metadata"]["fcmToken"] == "fixture-token"
+                assert "fcmToken" not in updated_user["app_metadata"]
                 assert updated_user["app_metadata"]["tickets"] == [
                     "qr:https%3A%2F%2Ffixture.invalid%2Fticket%3FVisualID%3Dabc",
                     "keep",

@@ -91,7 +91,7 @@ pub fn prepare_ordinary_request_body<'request, D: BodyDecoder>(
         || capability.error_boundary() != BodyErrorBoundary::OrdinaryApi
         || !matches!(
             capability.profile(),
-            BodyProfile::CommonJson | BodyProfile::AdsJson
+            BodyProfile::CommonJson | BodyProfile::AdsJson | BodyProfile::NotificationsJson
         )
     {
         return OrdinaryBodyPreparation::InconsistentSelection(ingress);

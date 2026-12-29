@@ -46,6 +46,7 @@ pub enum NonAdminOrdinaryOwner {
     PublicAds,
     DevelopmentCamera,
     DevelopmentAlert,
+    Notifications,
 }
 
 /// Keep separate application owners and ordinary middleware explicit.
@@ -72,6 +73,7 @@ pub fn select_nonadmin_ordinary_owner(
         return Selection::Other;
     };
     let owner = match family {
+        OrdinaryApplicationFamily::Notifications => Owner::Notifications,
         OrdinaryApplicationFamily::Wsf => match endpoint.id() {
             "listTerminals"
             | "getTerminal"

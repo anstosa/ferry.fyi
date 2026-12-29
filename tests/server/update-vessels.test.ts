@@ -154,8 +154,10 @@ describe("vessel status GPS delay", () => {
         AtDock: true,
         DepartingTerminalID: 1,
         Heading: 0,
+        InService: true,
         Latitude: departureLocation.latitude,
         LeftDock: wsfDate(original - 60 * 60),
+        TimeStamp: wsfDate(original + 44 * 60),
         Longitude: departureLocation.longitude,
         Mmsi: 1,
         ScheduledDeparture: wsfDate(rolled),
@@ -170,6 +172,9 @@ describe("vessel status GPS delay", () => {
     expect(vessel.update).toHaveBeenCalledWith(
       expect.objectContaining({
         departedTime: undefined,
+        statusDepartedAtSeconds: original - 60 * 60,
+        statusInService: true,
+        statusSourceObservedAtMs: (original + 44 * 60) * 1000,
         departureDelta: 0,
         scheduledDepartureTime: original,
         gpsDelay: expect.objectContaining({

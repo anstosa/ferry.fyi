@@ -29,12 +29,15 @@ const DASHBOARD = {
   queued: 3,
   requestResult: "accepted",
 };
-const SEND_RESULT = {
-  acceptedCount: 1,
-  delivery: "not-confirmed",
-  notSubmittedCount: 1,
-  recipientCount: 2,
-};
+const SEND_RESULT = Object.assign(
+  {
+    acceptedCount: 1,
+    delivery: "not-confirmed",
+    notSubmittedCount: 1,
+    recipientCount: 3,
+  },
+  { unknownCount: 1 }
+);
 
 let activeCase;
 let trace = [];

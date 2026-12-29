@@ -102,6 +102,7 @@ pub struct WsfSailingLifecycleEvent {
     pub terminal_id: String,
     pub time: f64,
     pub event_type: WsfSailingLifecycleEventType,
+    pub vessel_id: String,
     pub vessel_name: String,
 }
 
@@ -118,11 +119,12 @@ struct WsfSailingLifecycleCandidate {
     route_date: String,
     terminal_id: String,
     time: f64,
+    vessel_id: String,
     vessel_name: String,
 }
 
 /// retain marked lifecycle events across refreshes and remove inactive sailing keys.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct WsfSailingLifecycleNotificationState {
     sent_by_key: BTreeMap<String, BTreeSet<WsfSailingLifecycleEventType>>,
 }
@@ -178,7 +180,7 @@ impl WsfSailingLifecycleNotificationState {
         Ok(events)
     }
 
-    /// evaluate and mark the four event predicates in exact source order.
+    /// Evaluate four phases in source order and mark only boarding and departure.
     fn collect_candidate_events(
         &mut self,
         candidate: &WsfSailingLifecycleCandidate,
@@ -212,21 +214,17 @@ impl WsfSailingLifecycleNotificationState {
                 WsfSailingLifecycleEventType::Departed,
             ));
         }
-        // mark disembark only inside the inclusive five-minute ETA window
+        // still-valid disembark evidence remains repeatable until durable staging
         if eta_seconds.is_some_and(|eta| (0.0..=DISEMBARK_ETA_SECONDS).contains(&eta))
             && !candidate.is_at_arrival_dock
-            && self.mark_once(candidate, WsfSailingLifecycleEventType::PrepareDisembark)
         {
             events.push(create_event(
                 candidate,
                 WsfSailingLifecycleEventType::PrepareDisembark,
             ));
         }
-        // mark arrival last so its cleanup stays after all earlier event work
-        if candidate.is_at_arrival_dock
-            && recent_docking
-            && self.mark_once(candidate, WsfSailingLifecycleEventType::Arrived)
-        {
+        // committed phase and per-device intent state own arrival deduplication
+        if candidate.is_at_arrival_dock && recent_docking {
             events.push(create_event(
                 candidate,
                 WsfSailingLifecycleEventType::Arrived,
@@ -456,6 +454,17 @@ fn format_wsf_sailing_lifecycle_notification<C: WsfSailingLifecycleCache>(
     Ok(Some(content))
 }
 
+/// Build one inert lifecycle candidate without resolving any destinations.
+pub fn project_wsf_sailing_lifecycle_request<C: WsfSailingLifecycleCache, K: WsfSailingLifecycleClock>(
+    cache: &C,
+    clock: &mut K,
+    base_url: &WsfSailingLifecycleBaseUrl,
+    event: &WsfSailingLifecycleEvent,
+) -> Result<Option<WsfNotificationDispatchRequest>, WsfSailingLifecycleUrlError> {
+    Ok(format_wsf_sailing_lifecycle_notification(cache, base_url, event)?
+        .map(|content| lifecycle_dispatch_request(event, content, clock.date_now_millis())))
+}
+
 /// build one typed lifecycle query with optional arrived-sailing cleanup.
 fn lifecycle_dispatch_request(
     event: &WsfSailingLifecycleEvent,
@@ -542,6 +551,7 @@ fn sailing_candidate<C: WsfSailingLifecycleCache>(
         route_date: schedule.date.clone(),
         terminal_id: schedule.terminal_id.clone(),
         time: slot.time,
+        vessel_id: vessel.id().to_owned(),
         vessel_name: vessel.name().to_owned(),
     }))
 }
@@ -642,7 +652,7 @@ fn vessel_near_terminal(
 }
 
 /// compute source-order haversine distance without allocating intermediate points.
-fn distance_miles(first: &MapPoint, second: &MapPoint) -> f64 {
+pub fn distance_miles(first: &MapPoint, second: &MapPoint) -> f64 {
     let latitude_delta = (second.latitude - first.latitude).to_radians();
     let longitude_delta = (second.longitude - first.longitude).to_radians();
     let first_latitude = first.latitude.to_radians();
@@ -671,6 +681,7 @@ fn create_event(
         terminal_id: candidate.terminal_id.clone(),
         time: candidate.time,
         event_type,
+        vessel_id: candidate.vessel_id.clone(),
         vessel_name: candidate.vessel_name.clone(),
     }
 }

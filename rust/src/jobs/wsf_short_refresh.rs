@@ -1013,7 +1013,7 @@ mod tests {
         assert!(CANONICAL_OPERATIONS.contains("mode: \"scheduler-active\""));
         assert!(CANONICAL_OPERATIONS.contains("mode: \"scheduler-fallback\""));
         assert!(CANONICAL_OPERATIONS.contains(
-            "cancellation, delay, then sailing-lifecycle categories; each send reaches the final policy boundary"
+            "stages public crossing observations under the refresh lease; committed handoff wakes tracked notification expansion and submission"
         ));
         assert!(
             CANONICAL_OPERATIONS.contains("notifications: \"explicit no-notification WSF path\"")
@@ -1064,13 +1064,29 @@ mod tests {
             ]
         );
         assert!(!state.short_refresh_in_flight());
-        assert!(WSF_SOURCE.contains("await updateVesselStatus();"));
-        assert!(WSF_SOURCE.contains("const updatedSchedules = await updateCapacity();"));
-        assert!(WSF_SOURCE.contains("await notificationSenders.sendCancellationNotifications();"));
-        assert!(WSF_SOURCE.contains("await notificationSenders.sendDelayNotifications();"));
-        assert!(
-            WSF_SOURCE.contains("await notificationSenders.sendSailingLifecycleNotifications();")
-        );
+        // refresh vessel status and capacity before handing public observations to the capture
+        let (_, refresh) = WSF_SOURCE.split_once("const runShortRefresh = async").unwrap();
+        let (refresh, _) = refresh.split_once("\n};").unwrap();
+        let vessel = refresh.find("await updateVesselStatus();").unwrap();
+        let capacity = refresh.find("const updatedSchedules = await updateCapacity();").unwrap();
+        let capture = refresh
+            .find("await captureNotificationSource(options.notifications);")
+            .unwrap();
+        assert!(vessel < capacity && capacity < capture);
+
+        // preserve cancellation, delay and legacy lifecycle order when registering sends
+        let (_, projection) = WSF_SOURCE.split_once("const captureNotificationSource = async").unwrap();
+        let (projection, _) = projection.split_once("\n};").unwrap();
+        let due = projection.find("capture.phases.push(...phases.due);").unwrap();
+        let cancellation = projection.find("cancellation.sendCancellationNotifications(").unwrap();
+        let delay = projection
+            .find("delay.sendDelayNotifications(delays.events, until, owned)")
+            .unwrap();
+        let lifecycle = projection
+            .find("lifecycle.sendSailingLifecycleNotifications(phases.legacy, until, owned)")
+            .unwrap();
+        assert!(due < cancellation && cancellation < delay && delay < lifecycle);
+        assert_eq!(projection.matches("capture.deliveries.push(").count(), 3);
     }
 
     /// Await the foreground in source order and release the original local guard after finally.
@@ -1117,6 +1133,7 @@ mod tests {
             ],
         );
         assert!(!state.short_refresh_in_flight());
+        print_current_short_trace("short-success", &effects.calls);
     }
 
     /// Run shared environment finally after an awaited foreground rejection.
@@ -1203,6 +1220,7 @@ mod tests {
         assert!(effects.calls.contains(&Call::Tide));
         assert!(effects.calls.contains(&Call::Weather));
         assert!(!state.short_refresh_in_flight());
+        print_current_short_trace("short-capture-error", &effects.calls);
     }
 
     /// Suppress every later handoff when the lease closes between awaited categories.
@@ -1338,10 +1356,58 @@ mod tests {
                 call,
                 Call::LoadNotifications | Call::Cancellation | Call::Delay | Call::Lifecycle
             )));
+            // emit the manual side of the current handoff comparison
+            if invocation == WsfShortRefreshInvocation::ManualNonNotifying {
+                print_current_short_trace("short-manual", &effects.calls);
+            }
         }
-        assert!(
-            WSF_SOURCE.contains("runShortRefreshWithOverlapGuard({ sendNotifications: false })")
-        );
+        // the user-facing wrapper supplies no capture to the empty-options default
+        let (_, wrapper) = WSF_SOURCE
+            .split_once("export const updateUserFacingStatus = async")
+            .unwrap();
+        let (wrapper, _) = wrapper.split_once("\n};").unwrap();
+        assert!(wrapper.contains("await runShortRefreshWithOverlapGuard();"));
+        let (_, overlap) = WSF_SOURCE
+            .split_once("const runShortRefreshWithOverlapGuard = async")
+            .unwrap();
+        let (overlap, _) = overlap.split_once("\n};").unwrap();
+        assert!(overlap.contains("options: ShortRefreshOptions = {}"));
+        assert!(overlap.contains("runShortRefresh(options)"));
+        let (_, refresh) = WSF_SOURCE.split_once("const runShortRefresh = async").unwrap();
+        let (refresh, _) = refresh.split_once("\n};").unwrap();
+        assert!(refresh.contains("options: ShortRefreshOptions = {}"));
+        assert!(refresh.contains(concat!(
+            "if (options.notifications) {\n",
+            "      await captureNotificationSource(options.notifications);"
+        )));
+        assert_eq!(WSF_SOURCE.matches("await captureNotificationSource(").count(), 1);
+
+        // each short category is lazy and reachable only inside the guarded capture
+        let (_, projection) = WSF_SOURCE.split_once("const captureNotificationSource = async").unwrap();
+        let (projection, _) = projection.split_once("\n};").unwrap();
+        for category in [
+            "cancellationNotifications", "delayNotifications", "sailingLifecycleNotifications"
+        ] {
+            let import = format!("import(\"../{category}\")");
+            assert!(projection.contains(&import));
+            assert_eq!(WSF_SOURCE.matches(&import).count(), 1);
+        }
+    }
+
+    /// emit the source capture boundary and shared foreground ordering
+    fn print_current_short_trace(label: &str, calls: &[Call]) {
+        let observed = calls.iter().filter_map(|call| {
+            // include only calls shared by the two source owner traces
+            match call {
+                Call::VesselStatus => Some("vessel"),
+                Call::Capacity => Some("capacity"),
+                Call::LoadNotifications => Some("capture"),
+                Call::Tide => Some("tide"),
+                Call::Weather => Some("weather"),
+                _ => None
+            }
+        }).collect::<Vec<_>>();
+        println!("\nCURRENT [{label:?},{observed:?}]");
     }
 
     // prove a foreground failure still initiates tide and weather then releases overlap

@@ -9,6 +9,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     // initialize native diagnostics inertly
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // prepare firebase and the capacitor notification router before any tap callback
+        NativePushRegistration.shared.configureIfAvailable()
+        // only the configured build can receive remote pushes
+        if NativePushRegistration.shared.available {
+            window?.rootViewController?.loadViewIfNeeded()
+        }
 #if DEBUG
         // load only an explicit physical diagnostic input
         GateABackgroundLocationFeasibility.shared.prepareDiagnosticHarnessAtLaunch()
@@ -24,6 +30,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         GateABackgroundLocationFeasibility.shared.reconcileDiagnosticHarnessIfEnabled()
 #endif
         return true
+    }
+
+    // give apns registration only to firebase messaging
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NativePushRegistration.shared.registerAPNsToken(deviceToken)
+    }
+
+    // relay a sanitized failure through the official push plugin
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NativePushRegistration.shared.registrationFailed()
     }
 
     // handle the native operation

@@ -1,6 +1,9 @@
 //! Bind the bounded owner notification dashboard and global pause policy to PostgreSQL.
 
-use super::postgres::{Pool, ReadinessDatabase};
+use super::{
+    notification_delivery::account_device,
+    postgres::{Pool, ReadinessDatabase},
+};
 use ferry_application::api::admin_notification_policy::{
     AdminNotificationPreview, AdminNotificationPreviewInput, AdminNotificationPreviewMode,
     NotificationChannelDashboard, NotificationChannels, NotificationDashboard, NotificationPolicy,
@@ -9,7 +12,7 @@ use ferry_application::api::admin_notification_policy::{
 use ferry_application::{
     api::admin_notification_service::{
         AdminNotificationAlertRule, AdminNotificationAppMetadata, AdminNotificationRecipientQuery,
-        AdminNotificationUserSettings,
+        AdminNotificationUserSettings, has_consent,
     },
     jobs::push_queue_submit::PushNotificationFinishedStatus,
 };
@@ -167,109 +170,74 @@ impl AdminNotificationDatabase {
         Ok(NotificationPolicy { paused })
     }
 
-    /// Count current token-and-consent eligible users without retaining identities or tokens.
+    /// count current ready account devices under the same selection as send
     pub(super) async fn preview(
         &self,
         input: AdminNotificationPreviewInput,
+        project: Option<&str>,
     ) -> Result<AdminNotificationPreview, DatabaseError> {
-        let subject = match input.mode {
-            AdminNotificationPreviewMode::Broadcast => None,
+        let query = match input.mode {
+            AdminNotificationPreviewMode::Broadcast => AdminNotificationRecipientQuery::All,
             AdminNotificationPreviewMode::Targeted | AdminNotificationPreviewMode::Test => {
                 let Some(subject) = input.subject else {
                     return Ok(AdminNotificationPreview {
                         recipient_count: 0.0,
                     });
                 };
-                Some(subject)
+                AdminNotificationRecipientQuery::Subject(subject)
             }
         };
-        let deadline = Instant::now() + OPERATION_LIMIT;
-        let lease = self.pool.checkout().await.ok_or(DatabaseError)?;
-        let rows = match subject.as_deref() {
-            Some(subject) => {
-                lease
-                    .bounded(
-                        deadline,
-                        lease.client().query(
-                            r#"SELECT "appMetadata" FROM "UserSettings" WHERE "subject"=$1"#,
-                            &[&subject],
-                        ),
-                    )
-                    .await
-            }
-            None => {
-                lease
-                    .bounded(
-                        deadline,
-                        lease
-                            .client()
-                            .query(r#"SELECT "appMetadata" FROM "UserSettings""#, &[]),
-                    )
-                    .await
-            }
-        }
-        .map_err(|_| DatabaseError)?;
-        let mut recipient_count = 0_u64;
-        // inspect only bounded metadata rows without retaining identity fields
-        for row in rows {
-            let metadata = row
-                .try_get::<_, StoredJson>(0)
-                .map_err(|_| DatabaseError)?
-                .0;
-            // count one recipient only after token and consent validation
-            if eligible_notification_metadata(&metadata) {
-                recipient_count = recipient_count.checked_add(1).ok_or(DatabaseError)?;
-            }
-        }
-        self.pool.release(lease);
+        let rows = self.recipients(query, project).await?;
+        let eligible = rows
+            .iter()
+            .filter(|row| row.app_metadata.as_ref().is_some_and(has_consent))
+            .count();
         Ok(AdminNotificationPreview {
-            recipient_count: recipient_count as f64,
+            recipient_count: eligible as f64,
         })
     }
 
-    /// Load complete notification recipients for the typed send service only.
+    /// select installations without resolving or exposing provider targets
     pub(super) async fn recipients(
         &self,
         query: AdminNotificationRecipientQuery,
+        project: Option<&str>,
     ) -> Result<Vec<AdminNotificationUserSettings>, DatabaseError> {
+        let Some(project) = project else {
+            return Ok(Vec::new());
+        };
+        let subject = match query {
+            AdminNotificationRecipientQuery::All => None,
+            AdminNotificationRecipientQuery::Subject(subject) => Some(subject),
+        };
         let deadline = Instant::now() + OPERATION_LIMIT;
         let lease = self.pool.checkout().await.ok_or(DatabaseError)?;
-        let rows = match query {
-            AdminNotificationRecipientQuery::All => {
-                lease
-                    .bounded(
-                        deadline,
-                        lease.client().query(
-                            r#"SELECT "subject","appMetadata" FROM "UserSettings" ORDER BY "subject" ASC"#,
-                            &[],
-                        ),
-                    )
-                    .await
-            }
-            AdminNotificationRecipientQuery::Subject(subject) => {
-                lease
-                    .bounded(
-                        deadline,
-                        lease.client().query(
-                            r#"SELECT "subject","appMetadata" FROM "UserSettings" WHERE "subject"=$1 ORDER BY "subject" ASC"#,
-                            &[&subject],
-                        ),
-                    )
-                    .await
-            }
-        }
-        .map_err(|_| DatabaseError)?;
+        let rows = lease
+            .bounded(
+                deadline,
+                lease.client().query(
+                    r#"
+          SELECT i.id,i.subject,i."tokenRevision",i."bindingRevision",u."appMetadata"
+          FROM "NotificationInstallations" i JOIN "UserSettings" u ON u.subject=i.subject
+          WHERE i."providerProject"=$1 AND i."expiresAt">clock_timestamp()
+            AND ($2::text IS NULL OR i.subject=$2)
+          ORDER BY i.subject,i.id"#,
+                    &[&project, &subject],
+                ),
+            )
+            .await
+            .map_err(|_| DatabaseError)?;
         let mut recipients = Vec::with_capacity(rows.len());
-        // decode only the fields consumed by the typed eligibility service
-        for row in rows {
-            let subject = row.try_get::<_, String>(0).map_err(|_| DatabaseError)?;
+        // decode the typed consent view and revision fence only
+        for row in &rows {
             let metadata = row
-                .try_get::<_, Option<StoredJson>>(1)
+                .try_get::<_, Option<StoredJson>>("appMetadata")
                 .map_err(|_| DatabaseError)?
                 .and_then(|value| app_metadata(&value.0));
             recipients.push(AdminNotificationUserSettings {
                 app_metadata: metadata,
-                subject,
+                destination: account_device(row).map_err(|_| DatabaseError)?,
+                subject: row.try_get("subject").map_err(|_| DatabaseError)?,
             });
         }
         self.pool.release(lease);
@@ -310,52 +278,6 @@ impl AdminNotificationDatabase {
         Ok(())
     }
 
-    /// Clear only the rejected FCM token for its internal authenticated subject.
-    pub(super) async fn clear_rejected_token(&self, subject: &str) -> Result<(), DatabaseError> {
-        let deadline = Instant::now() + OPERATION_LIMIT;
-        let lease = self.pool.checkout().await.ok_or(DatabaseError)?;
-        let row = lease
-            .bounded(
-                deadline,
-                lease.client().query_opt(
-                    r#"SELECT "appMetadata" FROM "UserSettings" WHERE "subject"=$1"#,
-                    &[&subject],
-                ),
-            )
-            .await
-            .map_err(|_| DatabaseError)?;
-        let Some(row) = row else {
-            self.pool.release(lease);
-            return Ok(());
-        };
-        let mut metadata = row
-            .try_get::<_, Option<StoredJson>>(0)
-            .map_err(|_| DatabaseError)?
-            .map(|value| value.0)
-            .unwrap_or_else(|| JsonValue::Object(Default::default()));
-        // source object spread treats non-object stored values as an empty metadata object
-        if !metadata.is_object() {
-            metadata = JsonValue::Object(Default::default());
-        }
-        metadata
-            .as_object_mut()
-            .expect("metadata object established")
-            .insert("fcmToken".into(), JsonValue::Null);
-        let encoded = serde_json::to_string(&metadata).map_err(|_| DatabaseError)?;
-        lease
-            .bounded(
-                deadline,
-                lease.client().execute(
-                    r#"UPDATE "UserSettings" SET "appMetadata"=$2::jsonb,"updatedAt"=NOW() WHERE "subject"=$1"#,
-                    &[&subject, &encoded],
-                ),
-            )
-            .await
-            .map_err(|_| DatabaseError)?;
-        self.pool.release(lease);
-        Ok(())
-    }
-
     /// Close every retained notification database session.
     pub(super) async fn close(&self) {
         self.pool.close().await;
@@ -365,6 +287,7 @@ impl AdminNotificationDatabase {
 /// Closed queue lifecycle transitions accepted by the aggregate status store.
 #[derive(Clone, Copy)]
 pub(super) enum PushStatusTransition {
+    RecoveredUnknown,
     Queued,
     Dequeued,
     Finished(PushNotificationFinishedStatus),
@@ -450,6 +373,7 @@ async fn update_push_status(
     };
     // mutate only the bounded counts and last provider-boundary result
     match transition {
+        PushStatusTransition::RecoveredUnknown => request_result = Some("unknown".into()),
         PushStatusTransition::Queued => {
             queued = queued.max(0).checked_add(1).ok_or(DatabaseError)?;
         }
@@ -462,6 +386,7 @@ async fn update_push_status(
             request_result = Some(
                 match status {
                     PushNotificationFinishedStatus::Accepted => "accepted",
+                    PushNotificationFinishedStatus::Unknown => "unknown",
                     PushNotificationFinishedStatus::Failed => "failed",
                     PushNotificationFinishedStatus::Paused => "paused",
                     PushNotificationFinishedStatus::Unavailable => "unavailable",
@@ -499,6 +424,7 @@ fn project_channel(
     {
         None => None,
         Some("accepted") => Some(NotificationRequestResult::Accepted),
+        Some("unknown") => Some(NotificationRequestResult::Unknown),
         Some("failed") => Some(NotificationRequestResult::Failed),
         Some("paused") => Some(NotificationRequestResult::Paused),
         Some("unavailable") => Some(NotificationRequestResult::Unavailable),
@@ -528,46 +454,9 @@ fn empty_channel() -> NotificationChannelDashboard {
     }
 }
 
-/// Match the source's current-token and alert-consent predicate over raw metadata.
-fn eligible_notification_metadata(metadata: &JsonValue) -> bool {
-    let Some(metadata) = metadata.as_object() else {
-        return false;
-    };
-    let token = metadata.get("fcmToken").and_then(JsonValue::as_str);
-    // require one current nonempty provider token before consent inspection
-    if token.is_none_or(str::is_empty) {
-        return false;
-    }
-    let alert_rule_consent = metadata
-        .get("alertRules")
-        .and_then(JsonValue::as_array)
-        .is_some_and(|rules| {
-            rules.iter().any(|rule| {
-                let Some(rule) = rule.as_object() else {
-                    return false;
-                };
-                rule.get("enabled").and_then(JsonValue::as_bool) != Some(false)
-                    && rule
-                        .get("channels")
-                        .and_then(JsonValue::as_array)
-                        .is_some_and(|channels| !channels.is_empty())
-            })
-        });
-    let subscription_consent = metadata
-        .get("alertSubscriptions")
-        .and_then(JsonValue::as_object)
-        .is_some_and(|subscriptions| {
-            subscriptions.values().any(|channels| {
-                channels
-                    .as_array()
-                    .is_some_and(|channels| !channels.is_empty())
-            })
-        });
-    let terminal_consent = metadata
-        .get("subscribedTerminals")
-        .and_then(JsonValue::as_array)
-        .is_some_and(|terminals| !terminals.is_empty());
-    alert_rule_consent || subscription_consent || terminal_consent
+/// use the exact preview consent predicate at the physical account gate
+pub(super) fn eligible_notification_metadata(metadata: &JsonValue) -> bool {
+    app_metadata(metadata).as_ref().is_some_and(has_consent)
 }
 
 /// Decode only notification service fields while ignoring unrelated metadata.
@@ -600,10 +489,6 @@ fn app_metadata(metadata: &JsonValue) -> Option<AdminNotificationAppMetadata> {
     Some(AdminNotificationAppMetadata {
         alert_rules,
         alert_subscriptions,
-        fcm_token: metadata
-            .get("fcmToken")
-            .and_then(JsonValue::as_str)
-            .map(str::to_owned),
         subscribed_terminals: string_array(metadata.get("subscribedTerminals")),
     })
 }

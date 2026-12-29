@@ -1,20 +1,19 @@
-import { Message } from "firebase-admin/messaging";
 import { DateTime } from "luxon";
 import type { MapPoint } from "shared/contracts/cameras";
 import type { Slot } from "shared/contracts/schedules";
 import type { Vessel } from "shared/contracts/vessels";
-import { getRouteSubscriptionKey } from "shared/lib/alertSubscriptions";
 import { values } from "shared/lib/objects";
 
 import { sendPush } from "~/lib/push";
-import {
-  getSubscribedTerminalPushMessages,
-  removeCompletedOneTimeSailingAlertRules,
-} from "~/lib/pushSubscriptions";
+import { getSubscribedTerminalPushMessages } from "~/lib/pushSubscriptions";
 import { toWsfDate } from "~/lib/wsf/date";
 import { Schedule } from "~/models/Schedule";
 import { Terminal } from "~/models/Terminal";
 import { Vessel as VesselModel } from "~/models/Vessel";
+import type {
+  PublicDuePhase,
+  TripSourceObservation,
+} from "~/services/notifications/phaseObservation";
 
 const ALERT_CHANNEL = "sailing-updates";
 const BOARDING_DOCK_GRACE_SECONDS = 10 * 60;
@@ -22,7 +21,6 @@ const DEPARTURE_GRACE_SECONDS = 10 * 60;
 const ARRIVAL_DOCK_GRACE_SECONDS = 10 * 60;
 const MAX_PRE_DEPARTURE_SECONDS = 3 * 60 * 60;
 const MAX_POST_ARRIVAL_SECONDS = 30 * 60;
-const DISEMBARK_ETA_SECONDS = 5 * 60;
 const NOTABLE_DELAY_SECONDS = 3 * 60;
 const TERMINAL_DISTANCE_MILES = 0.35;
 const EARTH_RADIUS_MILES = 3958.8;
@@ -49,7 +47,6 @@ interface SailingLifecycleCandidate {
   departedTime: number | null;
   dockedTime: number | null;
   estimatedArrivalTime: number | null;
-  isAtArrivalDock: boolean;
   isAtDepartureDock: boolean;
   key: string;
   mateId: string;
@@ -73,6 +70,8 @@ const sentLifecycleEventsByKey = new Map<
 // notification state reset
 export const resetSailingLifecycleNotificationState = (): void => {
   sentLifecycleEventsByKey.clear();
+  qualifiedUnderway.clear();
+  qualifiedPhaseValidity.clear();
 };
 
 // timestamp normalizer
@@ -154,35 +153,6 @@ const isAtDepartureDock = ({
   );
 };
 
-// docked at arrival
-const isAtArrivalDock = ({
-  mate,
-  now,
-  slot,
-  vessel,
-}: {
-  mate: Terminal;
-  now: number;
-  slot: Slot;
-  vessel: Vessel;
-}): boolean => {
-  // dock status guard
-  if (!vessel.isAtDock) {
-    return false;
-  }
-  // departure guard
-  if (now < slot.time) {
-    return false;
-  }
-  const vesselTerminalIds = [
-    vessel.departingTerminalId,
-    vessel.arrivingTerminalId,
-  ].map((terminalId) => String(terminalId ?? ""));
-  return (
-    vesselTerminalIds.includes(mate.id) || isVesselNearTerminal(vessel, mate)
-  );
-};
-
 // projected arrival time
 const getEstimatedArrivalTime = (slot: Slot, vessel: Vessel): number | null => {
   const vesselEta = normalizeTimestampSeconds(vessel.estimatedArrivalTime);
@@ -231,7 +201,7 @@ const getSailingLifecycleCandidate = ({
   slot: Slot;
 }): SailingLifecycleCandidate | null => {
   // cancelled sailing guard
-  if (slot.crossing?.isCancelled) {
+  if (slot.crossing?.isCancelled || slot.cancellationReason) {
     return null;
   }
   const terminal = Terminal.getByIndex(schedule.terminalId);
@@ -255,7 +225,6 @@ const getSailingLifecycleCandidate = ({
     departedTime,
     dockedTime,
     estimatedArrivalTime,
-    isAtArrivalDock: isAtArrivalDock({ mate, now, slot, vessel }),
     isAtDepartureDock: isAtDepartureDock({ now, slot, terminal, vessel }),
     key: getSailingLifecycleKey(schedule, slot),
     mateId: schedule.mateId,
@@ -269,19 +238,21 @@ const getSailingLifecycleCandidate = ({
 // sent event guard
 const hasSentEvent = (
   candidate: SailingLifecycleCandidate,
-  type: SailingLifecycleEventType
+  type: SailingLifecycleEventType,
+  state: typeof sentLifecycleEventsByKey
 ): boolean => {
-  return sentLifecycleEventsByKey.get(candidate.key)?.has(type) ?? false;
+  return state.get(candidate.key)?.has(type) ?? false;
 };
 
 // event mark
 const markEventSent = (
   candidate: SailingLifecycleCandidate,
-  type: SailingLifecycleEventType
+  type: SailingLifecycleEventType,
+  state: typeof sentLifecycleEventsByKey
 ): void => {
-  const sentEvents = sentLifecycleEventsByKey.get(candidate.key) ?? new Set();
+  const sentEvents = state.get(candidate.key) ?? new Set();
   sentEvents.add(type);
-  sentLifecycleEventsByKey.set(candidate.key, sentEvents);
+  state.set(candidate.key, sentEvents);
 };
 
 // build event
@@ -296,9 +267,13 @@ const createEvent = (
 const getCandidateEvents = ({
   candidate,
   now,
+  includeLegacy,
+  state,
 }: {
   candidate: SailingLifecycleCandidate;
   now: number;
+  includeLegacy: boolean;
+  state: typeof sentLifecycleEventsByKey;
 }): SailingLifecycleNotificationEvent[] => {
   const events: SailingLifecycleNotificationEvent[] = [];
   const recentDocking =
@@ -309,42 +284,24 @@ const getCandidateEvents = ({
     candidate.departedTime !== null &&
     now >= candidate.departedTime &&
     now - candidate.departedTime <= DEPARTURE_GRACE_SECONDS;
-  const etaSeconds = candidate.estimatedArrivalTime
-    ? candidate.estimatedArrivalTime - now
-    : null;
   // boarding event guard
   if (
+    includeLegacy &&
     candidate.isAtDepartureDock &&
     recentDocking &&
-    !hasSentEvent(candidate, "prepare-board")
+    !hasSentEvent(candidate, "prepare-board", state)
   ) {
     events.push(createEvent(candidate, "prepare-board"));
-    markEventSent(candidate, "prepare-board");
+    markEventSent(candidate, "prepare-board", state);
   }
   // departure event guard
-  if (recentDeparture && !hasSentEvent(candidate, "departed")) {
+  if (
+    includeLegacy &&
+    recentDeparture &&
+    !hasSentEvent(candidate, "departed", state)
+  ) {
     events.push(createEvent(candidate, "departed"));
-    markEventSent(candidate, "departed");
-  }
-  // disembark event guard
-  if (
-    etaSeconds !== null &&
-    etaSeconds >= 0 &&
-    etaSeconds <= DISEMBARK_ETA_SECONDS &&
-    !candidate.isAtArrivalDock &&
-    !hasSentEvent(candidate, "prepare-disembark")
-  ) {
-    events.push(createEvent(candidate, "prepare-disembark"));
-    markEventSent(candidate, "prepare-disembark");
-  }
-  // arrival event guard
-  if (
-    candidate.isAtArrivalDock &&
-    recentDocking &&
-    !hasSentEvent(candidate, "arrived")
-  ) {
-    events.push(createEvent(candidate, "arrived"));
-    markEventSent(candidate, "arrived");
+    markEventSent(candidate, "departed", state);
   }
   return events;
 };
@@ -352,7 +309,9 @@ const getCandidateEvents = ({
 // lifecycle events
 export const getSailingLifecycleNotificationEvents = (
   schedules: Schedule[] = values(Schedule.getAll()),
-  now: number = DateTime.local().toSeconds()
+  now: number = DateTime.local().toSeconds(),
+  includeLegacy = true,
+  state = sentLifecycleEventsByKey
 ): SailingLifecycleNotificationEvent[] => {
   const activeKeys = new Set<string>();
   const events: SailingLifecycleNotificationEvent[] = [];
@@ -370,13 +329,15 @@ export const getSailingLifecycleNotificationEvents = (
         return;
       }
       activeKeys.add(candidate.key);
-      events.push(...getCandidateEvents({ candidate, now }));
+      events.push(
+        ...getCandidateEvents({ candidate, now, includeLegacy, state })
+      );
     });
   });
-  sentLifecycleEventsByKey.forEach((_, key) => {
+  state.forEach((_, key) => {
     // stale event state guard
-    if (!activeKeys.has(key)) {
-      sentLifecycleEventsByKey.delete(key);
+    if (includeLegacy && !activeKeys.has(key)) {
+      state.delete(key);
     }
   });
   return events;
@@ -472,10 +433,12 @@ export const formatSailingLifecycleNotification = (
 // subscribed one-time messages
 const getSubscribedSailingMessages = (
   event: SailingLifecycleNotificationEvent,
-  content: SailingLifecycleNotificationContent
-): Promise<Message[]> => {
+  content: SailingLifecycleNotificationContent,
+  expiresAt: Date
+) => {
   return getSubscribedTerminalPushMessages({
     channel: ALERT_CHANNEL,
+    expiresAt,
     data: {
       body: content.body,
       date: String(Math.floor(Date.now() / 1000)),
@@ -490,28 +453,392 @@ const getSubscribedSailingMessages = (
   });
 };
 
-// send lifecycle notifications
-export const sendSailingLifecycleNotifications = async (): Promise<void> => {
-  const events = getSailingLifecycleNotificationEvents();
-  // event queue
-  for (const event of events) {
-    const content = formatSailingLifecycleNotification(event);
-    // content guard
-    if (!content) {
-      continue;
-    }
-    const messages = await getSubscribedSailingMessages(event, content);
-    // message queue
-    for (const message of messages) {
-      await sendPush(message);
-    }
-    // completed sailing cleanup
-    if (event.type === "arrived") {
-      await removeCompletedOneTimeSailingAlertRules({
-        routeKey: getRouteSubscriptionKey([event.terminalId, event.mateId]),
-        sailingTime: DateTime.fromSeconds(event.time),
-        terminalId: event.terminalId,
-      });
+const PHASE_FRESH_MS = 180_000;
+const DOCK_AFTER_UNDERWAY_MS = 600_000;
+const PHASE_LIFETIME_MS = 300_000;
+const CROSSING_LIFETIME_MS = 4 * 60 * 60 * 1000;
+
+const qualifiedUnderway = new Map<
+  string,
+  {
+    crossingKey: string;
+    departedAtMs: number;
+    sourceAtMs: number;
+  }
+>();
+
+const qualifiedPhaseValidity = new Map<
+  string,
+  {
+    observedAt: Date;
+    expiresAt: Date;
+    retainUntilMs: number;
+    estimatedArrivalAt: Date | null;
+  }
+>();
+
+// retain the qualified phase deadline through failed staging and repeated polls
+export const anchorQualifiedPhase = (
+  phase: PublicDuePhase,
+  now: Date
+): PublicDuePhase | null => {
+  const key = `${phase.crossingKey}:${phase.phase}`;
+  const anchor = qualifiedPhaseValidity.get(key) ?? {
+    observedAt: phase.observedAt,
+    expiresAt: phase.expiresAt,
+    estimatedArrivalAt: phase.estimatedArrivalAt,
+    retainUntilMs:
+      (phase.departedAt ?? phase.observedAt).getTime() + CROSSING_LIFETIME_MS,
+  };
+  // never create a replacement validity window during the same crossing
+  if (anchor.expiresAt <= now) {
+    return null;
+  }
+  qualifiedPhaseValidity.set(key, anchor);
+  return {
+    ...phase,
+    observedAt: anchor.observedAt,
+    estimatedArrivalAt: anchor.estimatedArrivalAt,
+    expiresAt: anchor.expiresAt,
+  };
+};
+
+// expire notification-only evidence independently of legacy send markers
+const pruneQualifiedEvidence = (now: Date): void => {
+  const before = now.getTime() - CROSSING_LIFETIME_MS;
+  // keep only possible live crossings for each vessel
+  for (const [vesselId, evidence] of qualifiedUnderway) {
+    if (evidence.departedAtMs <= before) {
+      qualifiedUnderway.delete(vesselId);
     }
   }
+  // an expired phase stays ineligible until its crossing is outside the cap
+  for (const [key, evidence] of qualifiedPhaseValidity) {
+    if (evidence.retainUntilMs <= now.getTime()) {
+      qualifiedPhaseValidity.delete(key);
+    }
+  }
+};
+
+// capture legacy categories only when a runner batch has room
+export const captureSailingLifecycleNotifications = (
+  now: Date,
+  includeLegacy: boolean
+) => {
+  const schedules = values(Schedule.getAll());
+  const state = new Map(
+    [...sentLifecycleEventsByKey].map(([key, markers]) => [
+      key,
+      new Set(markers),
+    ])
+  );
+  const legacy = includeLegacy
+    ? getSailingLifecycleNotificationEvents(
+        schedules,
+        now.getTime() / 1000,
+        true,
+        state
+      )
+    : [];
+  pruneQualifiedEvidence(now);
+  const nowMs = now.getTime();
+  const explicitServiceDate = toWsfDate(nowMs / 1000);
+  const due: PublicDuePhase[] = [];
+  const trips: TripSourceObservation[] = [];
+  // capture current public status before leaving the overlap guard
+  for (const schedule of schedules) {
+    // process only the live pacific service day
+    if (
+      Math.abs(now.getTime() / 1000 - (schedule.slots[0]?.time ?? 0)) >
+      48 * 60 * 60
+    ) {
+      continue;
+    }
+    // project each unique directed crossing
+    for (const slot of schedule.slots) {
+      const crossingKey = `${schedule.date}:${schedule.terminalId}:${schedule.mateId}:${slot.time}`;
+      // affirmative cancellation also closes trips when no vessel is assigned
+      if (slot.crossing?.isCancelled || slot.cancellationReason) {
+        trips.push({ crossingKey, kind: "cancelled" });
+        continue;
+      }
+      const terminal = Terminal.getByIndex(schedule.terminalId);
+      const mate = Terminal.getByIndex(schedule.mateId);
+      const vessel = VesselModel.getByIndex(slot.vessel.id);
+      // require canonical crossing metadata for durable staging
+      if (!terminal || !mate || !vessel) {
+        continue;
+      }
+      const sample = qualifyPublicPhaseStatus(
+        getPublicVesselStatus(vessel),
+        now
+      );
+      // shared phase keys require live evidence even without current recipients
+      if (!sample) {
+        continue;
+      }
+      const departedAt = new Date(sample.departedAt * 1000);
+      const fields = {
+        crossingKey,
+        serviceDate: schedule.date,
+        scheduledDepartureAt: new Date(slot.time * 1000),
+        vesselId: vessel.id,
+        departureTerminalId: terminal.id,
+        arrivalTerminalId: mate.id,
+        departedAt,
+      };
+      const uniqueSlot =
+        slot.mateId === mate.id &&
+        schedule.slots.filter(
+          (candidate) =>
+            candidate.time === slot.time && candidate.mateId === mate.id
+        ).length === 1;
+      const directed =
+        sample.origin === terminal.id && sample.destination === mate.id;
+      const departureMatches = vessel.scheduledDepartureTime === slot.time;
+      const previous = qualifiedUnderway.get(vessel.id);
+      const explicitEligible = schedule.date === explicitServiceDate;
+      // require an actual underway reading for the same uncancelled sailing
+      if (
+        sample.isAtDock === false &&
+        uniqueSlot &&
+        directed &&
+        departureMatches
+      ) {
+        // improve the anchor only for the same crossing or a newer departure
+        if (
+          !previous ||
+          departedAt.getTime() > previous.departedAtMs ||
+          (previous.crossingKey === crossingKey &&
+            departedAt.getTime() === previous.departedAtMs &&
+            sample.sourceAt > previous.sourceAtMs)
+        ) {
+          qualifiedUnderway.set(vessel.id, {
+            crossingKey,
+            departedAtMs: departedAt.getTime(),
+            sourceAtMs: sample.sourceAt,
+          });
+        }
+        trips.push({
+          crossingKey,
+          kind: "underway",
+          vesselId: vessel.id,
+          departedAt,
+          sourceAt: new Date(sample.sourceAt),
+        });
+        const eta = normalizeTimestampSeconds(vessel.estimatedArrivalTime);
+        // accept only a live estimate in the inclusive disembark window
+        if (
+          !eta ||
+          eta * 1000 < nowMs ||
+          eta * 1000 > nowMs + PHASE_LIFETIME_MS
+        ) {
+          continue;
+        }
+        const expiresAtMs = Math.min(
+          sample.receiptAt + PHASE_LIFETIME_MS,
+          eta * 1000 + 30_000
+        );
+        // retain the first valid deadline even before durable insertion
+        if (expiresAtMs > nowMs) {
+          const disembark = anchorQualifiedPhase(
+            {
+              ...fields,
+              phase: "prepare-disembark",
+              explicitEligible,
+              automaticEligible: true,
+              observedAt: new Date(sample.receiptAt),
+              sourceObservedAt: new Date(sample.sourceAt),
+              expiresAt: new Date(expiresAtMs),
+              estimatedArrivalAt: new Date(eta * 1000),
+            },
+            now
+          );
+          // do not revive an expired first observation
+          if (disembark) {
+            due.push(disembark);
+          }
+        }
+        continue;
+      }
+      // qualify explicit arrival against prior affirmative underway evidence
+      if (
+        !explicitEligible ||
+        !uniqueSlot ||
+        !previous ||
+        previous.crossingKey !== crossingKey ||
+        previous.departedAtMs !== departedAt.getTime() ||
+        sample.sourceAt <= previous.sourceAtMs ||
+        sample.sourceAt - previous.sourceAtMs > DOCK_AFTER_UNDERWAY_MS
+      ) {
+        continue;
+      }
+      const observedDock = projectCapturedArrival(fields, sample, now);
+      // projected dock markers may already have advanced on a stale sample
+      if (observedDock) {
+        const arrival = anchorQualifiedPhase(
+          {
+            ...observedDock,
+            explicitEligible: true,
+            automaticEligible: false,
+          },
+          now
+        );
+        // keep the qualified dock observation repeatable until expiry
+        if (arrival) {
+          due.push(arrival);
+        }
+      }
+    }
+  }
+  // commit legacy markers only after the source batch has transferred
+  const commit = () => {
+    sentLifecycleEventsByKey.clear();
+    state.forEach((markers, key) => sentLifecycleEventsByKey.set(key, markers));
+  };
+  return { due, legacy, trips, commit };
+};
+
+// send only captured boarding and departure work outside the overlap guard
+export const sendSailingLifecycleNotifications = async (
+  events: SailingLifecycleNotificationEvent[],
+  expiresAt: Date,
+  stillOwned: () => boolean
+): Promise<void> => {
+  // retain original source order within the admitted batch
+  for (const event of events) {
+    const content = formatSailingLifecycleNotification(event);
+    // skip unavailable public content
+    if (!content || !stillOwned()) {
+      continue;
+    }
+    // page devices independently of the source refresh
+    for await (const message of getSubscribedSailingMessages(
+      event,
+      content,
+      expiresAt
+    )) {
+      // shutdown stops additional queue admissions
+      if (!stillOwned()) {
+        return;
+      }
+      await sendPush({ ...message, stillOwned });
+    }
+  }
+};
+
+// read only the live vessel's public status fields
+const getPublicVesselStatus = (vessel: VesselModel) => ({
+  vesselId: vessel.id,
+  departedAt: normalizeTimestampSeconds(vessel.statusDepartedAtSeconds),
+  sourceAt: vessel.statusSourceObservedAtMs,
+  receiptAt: vessel.statusUpdatedAt,
+  inService:
+    vessel.statusInService === true &&
+    vessel.inService === true &&
+    !vessel.inMaintenance,
+  isAtDock: vessel.isAtDock,
+  origin: String(vessel.departingTerminalId),
+  destination: String(vessel.arrivingTerminalId),
+  location: vessel.location ? { ...vessel.location } : undefined,
+});
+
+// preserve only public source facts across refresh settlement
+export const capturePublicVesselStatuses = () =>
+  values(VesselModel.getAll()).map(getPublicVesselStatus);
+
+export type PublicVesselStatus = ReturnType<typeof getPublicVesselStatus>;
+
+// require independent fresh source and receipt times for every staged origin
+export const qualifyPublicPhaseStatus = (
+  sample: PublicVesselStatus,
+  now: Date
+) => {
+  const { sourceAt, receiptAt } = sample;
+  const departedAt = Math.round(sample.departedAt ?? 0);
+  const nowMs = now.getTime();
+  // a fresh fetch cannot renew stale or mismatched vessel evidence
+  if (
+    !sample.inService ||
+    !Number.isSafeInteger(departedAt) ||
+    departedAt <= 0 ||
+    !Number.isSafeInteger(sourceAt) ||
+    typeof sourceAt !== "number" ||
+    !Number.isSafeInteger(receiptAt) ||
+    sourceAt > nowMs ||
+    receiptAt > nowMs ||
+    sourceAt < nowMs - PHASE_FRESH_MS ||
+    receiptAt < nowMs - PHASE_FRESH_MS ||
+    departedAt * 1000 > sourceAt ||
+    departedAt * 1000 + CROSSING_LIFETIME_MS <= nowMs
+  ) {
+    return null;
+  }
+  return { ...sample, departedAt, sourceAt, receiptAt };
+};
+
+// project late arrival from captured identity even when the schedule has rolled over
+export const projectCapturedArrival = (
+  crossing: Pick<
+    PublicDuePhase,
+    | "crossingKey"
+    | "serviceDate"
+    | "vesselId"
+    | "scheduledDepartureAt"
+    | "departureTerminalId"
+    | "arrivalTerminalId"
+    | "departedAt"
+  >,
+  sample: PublicVesselStatus,
+  now: Date
+): PublicDuePhase | null => {
+  const qualified = qualifyPublicPhaseStatus(sample, now);
+  // require unchanged left dock for this exact vessel
+  if (
+    !qualified ||
+    sample.isAtDock !== true ||
+    sample.vesselId !== crossing.vesselId ||
+    qualified.departedAt * 1000 !== crossing.departedAt?.getTime()
+  ) {
+    return null;
+  }
+  const { sourceAt, receiptAt } = qualified;
+  const departure = Terminal.getByIndex(crossing.departureTerminalId);
+  const arrival = Terminal.getByIndex(crossing.arrivalTerminalId);
+  // require actual terminal facts for destination proximity
+  if (
+    !departure ||
+    !arrival ||
+    ![sample.origin, sample.destination].includes(arrival.id)
+  ) {
+    return null;
+  }
+  const contradictsArrival =
+    sample.location &&
+    getDistanceMiles(sample.location, departure.location) <=
+      TERMINAL_DISTANCE_MILES;
+  // a positive origin position contradicts arrival regardless of terminal fields
+  if (contradictsArrival) {
+    return null;
+  }
+  const unchangedDirection =
+    sample.origin === departure.id && sample.destination === arrival.id;
+  const atArrival =
+    sample.location &&
+    getDistanceMiles(sample.location, arrival.location) <=
+      TERMINAL_DISTANCE_MILES;
+  // changed terminal fields need affirmative and exclusive arrival proximity
+  if (!unchangedDirection && !atArrival) {
+    return null;
+  }
+  return {
+    ...crossing,
+    phase: "arrived",
+    explicitEligible: false,
+    automaticEligible: true,
+    sourceObservedAt: new Date(sourceAt),
+    observedAt: new Date(receiptAt),
+    estimatedArrivalAt: null,
+    expiresAt: new Date(receiptAt + PHASE_LIFETIME_MS),
+  };
 };

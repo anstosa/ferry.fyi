@@ -71,7 +71,7 @@ fn classify_normalized(method: &str, path: &str) -> ApiClass {
         return ApiClass::UpstreamRefresh;
     }
     // sensitive routes override the wider authenticated and read groups
-    if ["/tickets", "/ios-migration", "/ad-reports"]
+    if ["/tickets", "/ios-migration", "/ad-reports", "/notifications"]
         .iter()
         .any(|prefix| at_or_below(path, prefix))
         || (path == "/user" && method.eq_ignore_ascii_case("DELETE"))
@@ -411,6 +411,11 @@ pub fn apply_api_origin_policy(
         input.origin,
     ) {
         OriginGuardOutcome::SensitivePreflightDenied(error)
+    } else if at_or_below(&normalize_api_path(input.original_url.split('?').next().unwrap_or_default()), "/notifications")
+        && input.origin.is_cross_origin()
+    {
+        // reject untrusted actual requests carrying an installation capability
+        OriginGuardOutcome::PaidOriginDenied(origin_denial())
     } else if let Some(error) = deny_paid_provider_origin(route, input.origin) {
         OriginGuardOutcome::PaidOriginDenied(error)
     } else {

@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  # allow the reusable OTA publisher to read native release history
-  actions: read
   contents: read
   id-token: write
 
@@ -260,6 +258,10 @@ jobs:
     needs: publish-rust
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
     env:
       WEB_IMAGE: ${{ needs.publish-rust.outputs.web-image }}
       MIGRATION_IMAGE: ${{ needs.publish-rust.outputs.migration-image }}
@@ -278,24 +280,44 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
       - name: Capture compatibility recovery evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/deploy-rust-production.sh prepare
       - name: Retain compatibility recovery evidence
         uses: actions/upload-artifact@v4
         with:
-          name: deployment-recovery-${{ github.sha }}
+          name: deployment-recovery-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ env.DEPLOY_DIR }}/recovery.json
           if-no-files-found: error
           retention-days: 30
       - name: Run database migrations
         run: bash scripts/deploy-rust-production.sh migrate
+      - name: Retain drain and migration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-migration-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.DEPLOY_DIR }}/drain-receipt.json
+            ${{ env.DEPLOY_DIR }}/migration-receipt.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Deploy web service
         run: bash scripts/deploy-rust-production.sh deploy
       - name: Verify deployed release and public contracts
         run: bash scripts/deploy-rust-production.sh verify
+      - name: Retain activation observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-activation-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ env.DEPLOY_DIR }}/activation-receipt.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Retain deployed semantic-smoke receipt
         uses: actions/upload-artifact@v4
         with:
-          name: deployed-public-contracts-${{ github.sha }}
+          name: deployed-public-contracts-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ env.DEPLOY_DIR }}/deployed-public-contract-receipt.json
             ${{ env.DEPLOY_DIR }}/deployment-receipt.json
@@ -307,6 +329,10 @@ jobs:
     needs: deploy-rust
     # publish only after the full production deployment succeeds
     if: github.ref == 'refs/heads/production'
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
     uses: ./.github/workflows/publish-ota.yml
     with:
       channel: production

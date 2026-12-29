@@ -324,12 +324,12 @@ fn sanitize_user_update_state<E: UserUpdateEffects>(
     };
     let app_metadata = field(object, "app_metadata")
         .and_then(object_fields)
-        // reject writes to server-owned receipt metadata
+        // reject writes to server-owned receipt and notification metadata
         .map(|fields| {
             UserUpdateJson::Object(
                 fields
                     .iter()
-                    .filter(|(key, _)| key != "emailImportedTickets")
+                    .filter(|(key, _)| key != "emailImportedTickets" && key != "fcmToken")
                     .cloned()
                     .collect(),
             )

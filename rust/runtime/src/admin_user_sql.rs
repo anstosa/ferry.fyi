@@ -57,8 +57,8 @@ impl AdminUserSupportDatabase {
     }
 
     /// Create one request-local SQL task owner.
-    pub(super) fn owner(&self) -> Owner {
-        Owner(Arc::clone(&self.0))
+    pub(super) fn owner(&self, notification_project: Option<String>) -> Owner {
+        Owner(Arc::clone(&self.0), notification_project)
     }
 
     /// Close every idle support-read session after request settlement.
@@ -68,10 +68,10 @@ impl AdminUserSupportDatabase {
 }
 
 /// One request-local task owner sharing only bounded pool and sequence state.
-pub(super) struct Owner(Arc<Inner>);
+pub(super) struct Owner(Arc<Inner>, Option<String>);
 
 /// One independently acquired physical read capability.
-pub(super) struct Transport(Arc<Inner>);
+pub(super) struct Transport(Arc<Inner>, Option<String>);
 
 /// One detached receipt whose task continues if its HTTP observer disappears.
 pub(super) struct Started<T>(
@@ -97,7 +97,7 @@ impl AdminUserSupportSqlTaskOwner for Owner {
 
     /// Obtain a lazy capability that checks out only inside its own issued task.
     fn transport(&mut self) -> Self::Transport {
-        Transport(Arc::clone(&self.0))
+        Transport(Arc::clone(&self.0), self.1.clone())
     }
 
     /// Start and retain one operation with a completion sequence assigned before readiness.
@@ -134,7 +134,10 @@ impl AdminUserSupportSqlTransport for Transport {
         let deadline = Instant::now() + OPERATION_LIMIT;
         let lease = self.0.pool.checkout().await.ok_or(DatabaseError)?;
         let row = lease
-            .bounded(deadline, lease.client().query_opt(sql, &[&bind.subject]))
+            .bounded(
+                deadline,
+                lease.client().query_opt(sql, &[&bind.subject, &self.1]),
+            )
             .await
             .map_err(|_| DatabaseError)?;
         self.0.pool.release(lease);
@@ -205,6 +208,9 @@ fn project_settings(
                 .map_err(|_| DatabaseError)?
                 .0,
         )?,
+        has_ready_notification_device: row
+            .try_get("hasReadyNotificationDevice")
+            .map_err(|_| DatabaseError)?,
     })
 }
 

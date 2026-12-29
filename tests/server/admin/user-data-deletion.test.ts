@@ -18,6 +18,7 @@ const settings = vi.hoisted(() => ({ destroy: vi.fn() }));
 const tickets = vi.hoisted(() => ({ destroy: vi.fn() }));
 const allowlist = vi.hoisted(() => ({ destroy: vi.fn() }));
 const auth0 = vi.hoisted(() => ({ deleteAuth0User: vi.fn() }));
+const notifications = vi.hoisted(() => ({ retireAccountNotificationInstallations: vi.fn() }));
 
 // bind deletion dependencies
 vi.mock("~/lib/db", () => ({ db }));
@@ -41,6 +42,7 @@ vi.mock("~/models/FeatureFlagAllowlist", () => ({
   FeatureFlagAllowlist: allowlist,
 }));
 vi.mock("~/lib/auth0Admin", () => auth0);
+vi.mock("~/services/notifications/installations", () => notifications);
 
 import {
   ContinuingBillingAcknowledgementRequiredError,
@@ -75,6 +77,7 @@ describe("owner user-data deletion service", () => {
     tickets.destroy.mockReset().mockResolvedValue(1);
     allowlist.destroy.mockReset().mockResolvedValue(1);
     auth0.deleteAuth0User.mockReset().mockResolvedValue(undefined);
+    notifications.retireAccountNotificationInstallations.mockReset().mockResolvedValue(undefined);
   });
 
   // verify lock and deletion order
@@ -89,6 +92,8 @@ describe("owner user-data deletion service", () => {
       expect.any(Date),
       transaction
     );
+    expect(notifications.retireAccountNotificationInstallations).toHaveBeenCalledWith("auth0|person", transaction);
+    expect(notifications.retireAccountNotificationInstallations.mock.invocationCallOrder[0]).toBeLessThan(settings.destroy.mock.invocationCallOrder[0]);
     expect(supporter.detachSupporterCustomer).toHaveBeenCalledWith(
       "auth0|person",
       transaction

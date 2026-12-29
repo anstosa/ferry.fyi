@@ -157,6 +157,7 @@ function policy() {
     "asPositiveInteger",
     "normalizeApiPathname",
     "pathnameFor",
+    "isNotificationApi",
     "classifyApiRequest",
     "trustedOrigins",
     "API_CLIENT_ERRORS",

@@ -228,6 +228,7 @@ impl AdminNotificationSendEffects for FixtureEffects {
                 accepted_count: 1.0,
                 delivery: AdminNotificationDelivery::NotConfirmed,
                 not_submitted_count: 1.0,
+                unknown_count: 0.0,
                 recipient_count: 2.0,
             })
         })

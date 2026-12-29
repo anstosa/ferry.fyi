@@ -66,8 +66,8 @@ describe("backend persistence and effect inventory", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       effectSiteCount: effects.scan.classifiedSites.length,
-      migrationCount: 61,
-      modelFileCount: 58,
+      migrationCount: 65,
+      modelFileCount: 59
     });
     expect(effects.scan.unclassified).toEqual([]);
     expect(effects.sourceReview).toMatchObject({
@@ -105,6 +105,7 @@ describe("backend persistence and effect inventory", () => {
       "effects.json",
       "persistence-effects.md",
       "persistence.json",
+      "persistence-current.json",
       "schema-comparison.json",
     ]) {
       expect(
@@ -199,6 +200,68 @@ describe("backend persistence and effect inventory", () => {
       "Do not compare a fresh schema to the full P1 fingerprint"
     );
     expect(markdown).not.toContain("compare the full schema fingerprint;");
+  });
+
+  // keep the approved extension separate from the historical receipt
+  it("records the notification extension in the current persistence report", () => {
+    const report = JSON.parse(
+      fs.readFileSync(
+        path.join(repositoryRoot, "docs/backend-inventory/persistence-current.json"),
+        "utf8"
+      )
+    );
+    expect(report.observedBaseline.migrationCount).toBe(61);
+    expect(report.migrations.count).toBe(65);
+    expect(report.observedNotificationExtension).toMatchObject({
+      relationCount: 243,
+      migrationCount: 62,
+      addedTables: expect.arrayContaining([
+        "NotificationInstallations",
+        "NotificationRegistrationChallenges",
+        "NotificationCurrentTrips"
+      ])
+    });
+    expect(report.migrations.migrations.at(-4)).toMatchObject(
+      report.observedNotificationExtension.migration
+    );
+    expect(report.observedNotificationExtension.retirement).toMatchObject({
+      migrationCount: 63,
+      relationCount: 244
+    });
+    expect(report.migrations.migrations.at(-3)).toMatchObject(
+      report.observedNotificationExtension.retirement.migration
+    );
+    expect(report.observedNotificationExtension.admission).toMatchObject({
+      migrationCount: 64,
+      relationCount: 247,
+      changes: {
+        constraints: expect.arrayContaining([
+          expect.objectContaining({ conname: "notification_challenge_disposition" }),
+          expect.objectContaining({ definition: expect.stringContaining("'not_submitted'") })
+        ]),
+        indexes: expect.arrayContaining([
+          expect.objectContaining({ indexname: "notification_trip_source_evidence_expiry" })
+        ])
+      }
+    });
+    expect(report.migrations.migrations.at(-2)).toMatchObject(
+      report.observedNotificationExtension.admission.migration
+    );
+    expect(report.observedNotificationExtension.quarantine).toMatchObject({
+      migrationCount: 65,
+      relationCount: 247,
+      schemaFingerprint: "a88cc90def3b1fc9960f1897f1a32a640fb2fa98d8a961cbf80d897964d7df10",
+      column: {
+        table_name: "NotificationInstallations",
+        column_name: "targetRejectedAt",
+        data_type: "timestamp with time zone",
+        is_nullable: "YES",
+        column_default: null
+      }
+    });
+    expect(report.migrations.migrations.at(-1)).toMatchObject(
+      report.observedNotificationExtension.quarantine.migration
+    );
   });
 
   // require the comparison policy alongside the existing reports
@@ -312,6 +375,62 @@ export async function runUnreviewedEffects(): Promise<void> {
     expect(fs.existsSync(path.join(root, "docs/backend-inventory"))).toBe(
       false
     );
+  });
+
+  // prove request lifecycle discovery distinguishes lexical receiver origins
+  it("reports native request writes and closes without hiding shadowed database writes", () => {
+    const root = createInventoryRoot();
+    const file = "server/inventoryMutation/transportLifecycle.ts";
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, file),
+      `import { request as open } from "node:https";
+type Receiver = { end(): void; destroy(): void };
+
+export function launch(outgoing: Receiver) {
+  outgoing.end();
+  outgoing.destroy();
+  {
+    const outgoing = open("https://example.invalid");
+    outgoing.end("fixture");
+    outgoing.destroy();
+  }
+}
+
+export function other(open: () => Receiver) {
+  const outgoing = open();
+  outgoing.end();
+  outgoing.destroy();
+}`
+    );
+
+    const discovery = runInventory(root, "--discover-effects");
+    expect(discovery.status, discovery.stderr).toBe(0);
+    const discovered = JSON.parse(discovery.stdout) as {
+      path: string;
+      kind: string;
+      symbol: string;
+      detail: string;
+    }[];
+    const sites = discovered.filter(
+      (site: { path: string }) => site.path === file
+    );
+    expect(sites).toContainEqual(expect.objectContaining({
+      kind: "external-fetch", symbol: "launch", detail: "open"
+    }));
+    expect(sites.filter(({ detail }) => detail.startsWith("outgoing."))
+      .map(({ kind, symbol, detail }) => [kind, symbol, detail])
+    ).toEqual([
+        ["db-write", "launch", "outgoing.destroy"],
+        ["transport-write", "launch", "outgoing.end"],
+        ["transport-close", "launch", "outgoing.destroy"],
+        ["db-write", "other", "outgoing.destroy"]
+      ]);
+    const result = runInventory(root, "--write");
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain(`${file}#launch#transport-write`);
+    expect(result.stderr).toContain(`${file}#launch#transport-close`);
+    expect(result.stderr).toContain(`${file}#other#db-write`);
   });
 
   // prove unsupported transport escapes require explicit review
@@ -576,15 +695,21 @@ ${insertion}`
   });
 
   // keep the historical schema tied to migration membership and exact bytes
-  it.each(["changed", "added", "added as CommonJS"])(
+  it.each(["changed", "added", "added as CommonJS", "changed notification extension", "changed quarantine migration"])(
     "refuses to publish when a migration is %s outside the accepted P1 inputs",
     (change) => {
       const root = createInventoryRoot();
       const directory = path.join(root, "server/migrations");
       // mutate only a disposable source copy without loading a migration
-      if (change === "changed") {
+      if (change.startsWith("changed")) {
+        const files = {
+          changed: "20190627021500-create-crossing.js",
+          "changed notification extension": "20261228000100-create-notification-devices-and-trips.js",
+          "changed quarantine migration": "20261228000400-quarantine-rejected-notification-targets.js"
+        };
+        const file = files[change as keyof typeof files];
         fs.appendFileSync(
-          path.join(directory, "20190627021500-create-crossing.js"),
+          path.join(directory, file),
           "\n// fixture source change\n"
         );
       } else {

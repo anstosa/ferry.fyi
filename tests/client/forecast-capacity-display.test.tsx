@@ -36,6 +36,15 @@ vi.mock("~/lib/featureFlags", () => ({
   useFeatureFlags: () => ({ leaderboardsEnabled: false }),
 }));
 vi.mock("~/lib/generated/vesselAssets", () => ({ vesselAssets: {} }));
+// isolate local notification readiness from the forecast detail fixture
+vi.mock("~/lib/push", () => ({
+  useNotificationReadiness: () => ({
+    status: "unsupported",
+    accountReady: false
+  }),
+  enableDeviceNotifications: vi.fn(),
+  requestPushInitialization: vi.fn()
+}));
 vi.mock("~/lib/user", () => ({
   useUser: () => [{ alertRules: [], isUserLoading: false }, { updateUser }],
 }));

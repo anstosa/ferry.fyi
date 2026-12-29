@@ -44,7 +44,7 @@ import { trackUsefulEvent } from "~/lib/analytics";
 import { getConfiguredAuth0RedirectUri, loginWithAppFlow } from "~/lib/auth";
 import { useDevice } from "~/lib/device";
 import {
-  requestNotificationPermission,
+  enableDeviceNotifications,
   requestPushInitialization,
 } from "~/lib/push";
 import { getSchedule } from "~/lib/schedule";
@@ -1120,7 +1120,7 @@ export const AlertSubscription = ({
     // Waiting for the account request first causes browsers to suppress it.
     const notificationPermission =
       channels.length > 0
-        ? requestNotificationPermission()
+        ? enableDeviceNotifications().catch(() => false)
         : Promise.resolve(false);
     setSaveError(null);
     setSaving(true);

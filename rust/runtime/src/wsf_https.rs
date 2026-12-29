@@ -28,7 +28,7 @@ use std::{
 };
 use tokio::{sync::Semaphore, time::Instant};
 
-const MAX_BODY: usize = 16 * 1024 * 1024;
+pub(super) const MAX_BODY: usize = 16 * 1024 * 1024;
 const CONNECTIONS: usize = 8;
 const CAMERA_FEED_PATH: &str = "/ferries/vesselwatch/Cameras.ashx";
 

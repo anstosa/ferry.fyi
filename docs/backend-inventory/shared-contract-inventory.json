@@ -3115,7 +3115,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "1efe51db6a102dc3caf9bb1790674d2ba9c846235b599724cc4c6339d630fff7"
+          "bf345fee27880bf4ec3721dca8dce080b09f259a7cf1a7b2aa24fee3acd0d5dd"
         ]
       ],
       "canonicalDeclarations": [
@@ -3125,7 +3125,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "1efe51db6a102dc3caf9bb1790674d2ba9c846235b599724cc4c6339d630fff7"
+          "bf345fee27880bf4ec3721dca8dce080b09f259a7cf1a7b2aa24fee3acd0d5dd"
         ]
       ],
       "constructFlags": [],
@@ -3190,7 +3190,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "076a260ef30533e46a3a156aef061e5764fc8eb07e01f8c61095493c7e3f9f2b"
+          "53392d362210a30bf78cbe85b2cbe18ea39cfb56d100b0281e6459ecc4676b8f"
         ]
       ],
       "canonicalDeclarations": [
@@ -3200,7 +3200,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "076a260ef30533e46a3a156aef061e5764fc8eb07e01f8c61095493c7e3f9f2b"
+          "53392d362210a30bf78cbe85b2cbe18ea39cfb56d100b0281e6459ecc4676b8f"
         ]
       ],
       "constructFlags": [],
@@ -3259,7 +3259,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7349,
+          7734,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3269,7 +3269,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7349,
+          7734,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3422,7 +3422,7 @@
           "backendHttpOperations",
           225,
           14,
-          "5bb1e60aef6f00cd42317826fdd2424c9a3abfdd0e08f5d01ccce730107e6d25"
+          "9780860aa2736028973745a3de0d538581e4f1510bb393b72142fb2ce0adb56b"
         ]
       ],
       "canonicalDeclarations": [
@@ -3432,7 +3432,7 @@
           "backendHttpOperations",
           225,
           14,
-          "5bb1e60aef6f00cd42317826fdd2424c9a3abfdd0e08f5d01ccce730107e6d25"
+          "9780860aa2736028973745a3de0d538581e4f1510bb393b72142fb2ce0adb56b"
         ]
       ],
       "constructFlags": [
@@ -3670,9 +3670,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6186,
+          6548,
           14,
-          "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
+          "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
       ],
       "canonicalDeclarations": [
@@ -3680,9 +3680,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6186,
+          6548,
           14,
-          "d09ce401b77b2c36a544c9003160b38ab8d484fb32f678853ea15d6bde762939"
+          "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
       ],
       "constructFlags": [
@@ -3931,9 +3931,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6663,
+          7035,
           14,
-          "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
+          "328ae1014ad6211b69f2ae55f77b70f9d9fa103e1c8854d991c18f876cb926bd"
         ]
       ],
       "canonicalDeclarations": [
@@ -3941,9 +3941,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          6663,
+          7035,
           14,
-          "e755277548bdc4287cf8aad6d125ce30830e9ec37dbad1e9b478e5824180b78f"
+          "328ae1014ad6211b69f2ae55f77b70f9d9fa103e1c8854d991c18f876cb926bd"
         ]
       ],
       "constructFlags": [
@@ -4038,9 +4038,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7429,
+          7815,
           14,
-          "21726daa32fc88fc09ae0a8175ce165548e3aa884c94969b5803a624662353f0"
+          "a1222400f9d11bbbdd6510285ebaf36d536c8aa51816298ca50890efe48be9e6"
         ]
       ],
       "canonicalDeclarations": [
@@ -4048,9 +4048,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7429,
+          7815,
           14,
-          "21726daa32fc88fc09ae0a8175ce165548e3aa884c94969b5803a624662353f0"
+          "a1222400f9d11bbbdd6510285ebaf36d536c8aa51816298ca50890efe48be9e6"
         ]
       ],
       "constructFlags": [
@@ -4111,7 +4111,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7407,
+          7793,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4121,7 +4121,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7407,
+          7793,
           14,
           "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
         ]
@@ -4585,7 +4585,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6108,
+          6470,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4595,7 +4595,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6108,
+          6470,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4730,9 +4730,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7365,
+          7750,
           14,
-          "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
+          "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
       ],
       "canonicalDeclarations": [
@@ -4740,9 +4740,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7365,
+          7750,
           14,
-          "4da5c7cc002f9270c019cf87a75dcf380085a1168212127506ec941feca67fcb"
+          "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
       ],
       "constructFlags": [
@@ -16167,6 +16167,2228 @@
         "nodeRenderer": [],
         "server": [
           "server/controllers/api/leaderboards.ts#VesselCheckInResult"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ACCOUNT_DEVICE_LIMIT",
+          4,
+          14,
+          "8e569b037416aa0585c72f4e930906455d66e3df5f05b60c9948d69e2cf17825"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ACCOUNT_DEVICE_LIMIT",
+          4,
+          14,
+          "8e569b037416aa0585c72f4e930906455d66e3df5f05b60c9948d69e2cf17825"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_ACCOUNT_DEVICE_LIMIT",
+      "exportPath": [
+        "NOTIFICATION_ACCOUNT_DEVICE_LIMIT"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_DEVICE_LIMIT",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_DEVICE_LIMIT"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NOTIFICATION_ACCOUNT_DEVICE_LIMIT"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ACCOUNT_IDLE_MS",
+          7,
+          14,
+          "34646da75bf2d8840dd456f8e00731ab8b9de1a69c3d690bd5014f6c67bd9a27"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ACCOUNT_IDLE_MS",
+          7,
+          14,
+          "34646da75bf2d8840dd456f8e00731ab8b9de1a69c3d690bd5014f6c67bd9a27"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_ACCOUNT_IDLE_MS",
+      "exportPath": [
+        "NOTIFICATION_ACCOUNT_IDLE_MS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_IDLE_MS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_IDLE_MS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NOTIFICATION_ACCOUNT_IDLE_MS"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ANONYMOUS_IDLE_MS",
+          6,
+          14,
+          "a8b93ac8f1b27e1abfd81cd9b9705f5917110ea9829820db441dc64ef52e47db"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_ANONYMOUS_IDLE_MS",
+          6,
+          14,
+          "a8b93ac8f1b27e1abfd81cd9b9705f5917110ea9829820db441dc64ef52e47db"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_ANONYMOUS_IDLE_MS",
+      "exportPath": [
+        "NOTIFICATION_ANONYMOUS_IDLE_MS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_ANONYMOUS_IDLE_MS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_ANONYMOUS_IDLE_MS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NOTIFICATION_ANONYMOUS_IDLE_MS"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_CAPABILITY_HEADER",
+          1,
+          14,
+          "463fd27a96460bd5d90d738227837519e197bdd29dc362edd464cca8e5cf1e1c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_CAPABILITY_HEADER",
+          1,
+          14,
+          "463fd27a96460bd5d90d738227837519e197bdd29dc362edd464cca8e5cf1e1c"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_CAPABILITY_HEADER",
+      "exportPath": [
+        "NOTIFICATION_CAPABILITY_HEADER"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_CAPABILITY_HEADER",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_CAPABILITY_HEADER"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_CAPABILITY_HEADER",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_CAPABILITY_HEADER"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationApi.ts#NOTIFICATION_CAPABILITY_HEADER"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#NOTIFICATION_CAPABILITY_HEADER"
+        ],
+        "tests": [
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_CAPABILITY_HEADER",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_CAPABILITY_HEADER"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_MAX_BODY_BYTES",
+          2,
+          14,
+          "9c66dfb70c491150b79de67cafcd646ae8861a1c2741789c99fcb155f1e99fee"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_MAX_BODY_BYTES",
+          2,
+          14,
+          "9c66dfb70c491150b79de67cafcd646ae8861a1c2741789c99fcb155f1e99fee"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_MAX_BODY_BYTES",
+      "exportPath": [
+        "NOTIFICATION_MAX_BODY_BYTES"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_MAX_BODY_BYTES",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_MAX_BODY_BYTES"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_MAX_BODY_BYTES",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_MAX_BODY_BYTES",
+          "tests/shared/notification-contracts.test.ts#NOTIFICATION_MAX_BODY_BYTES"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/server.ts#NOTIFICATION_MAX_BODY_BYTES"
+        ],
+        "tests": [
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_MAX_BODY_BYTES",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_MAX_BODY_BYTES",
+          "tests/shared/notification-contracts.test.ts#NOTIFICATION_MAX_BODY_BYTES"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_PATHS",
+          12,
+          14,
+          "360d4e2fa50d3534bba95ba22b2962e48d32b249945ac6d07f6a75624a97416e"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_PATHS",
+          12,
+          14,
+          "360d4e2fa50d3534bba95ba22b2962e48d32b249945ac6d07f6a75624a97416e"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_PATHS",
+      "exportPath": [
+        "NOTIFICATION_PATHS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_PATHS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_PATHS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/client/push.test.tsx#NOTIFICATION_PATHS",
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_PATHS",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_PATHS"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationApi.ts#NOTIFICATION_PATHS",
+          "client/lib/notificationRuntime.ts#NOTIFICATION_PATHS",
+          "client/lib/notificationSetup.ts#NOTIFICATION_PATHS"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/client/push.test.tsx#NOTIFICATION_PATHS",
+          "tests/server/notification-device-api-postgres.test.ts#NOTIFICATION_PATHS",
+          "tests/server/notification-device-route.test.ts#NOTIFICATION_PATHS"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_PROOF_LIFETIME_MS",
+          5,
+          14,
+          "f36be0a3213970caf06b1e85282438e191475ca03c3b163c9738ea31e5111e74"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_PROOF_LIFETIME_MS",
+          5,
+          14,
+          "f36be0a3213970caf06b1e85282438e191475ca03c3b163c9738ea31e5111e74"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_PROOF_LIFETIME_MS",
+      "exportPath": [
+        "NOTIFICATION_PROOF_LIFETIME_MS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_PROOF_LIFETIME_MS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_PROOF_LIFETIME_MS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationApi.ts#NOTIFICATION_PROOF_LIFETIME_MS",
+          "client/lib/notificationRuntime.ts#NOTIFICATION_PROOF_LIFETIME_MS"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/registration.ts#NOTIFICATION_PROOF_LIFETIME_MS"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          9,
+          14,
+          "29631b887a78454ada77cff59c292b05b2dbd306170a12be5e4ed61d4beed3ed"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          9,
+          14,
+          "29631b887a78454ada77cff59c292b05b2dbd306170a12be5e4ed61d4beed3ed"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_REGISTRATION_PROOF_TYPE",
+      "exportPath": [
+        "NOTIFICATION_REGISTRATION_PROOF_TYPE"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/client/push-native.test.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          "tests/client/push.test.tsx#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          "tests/server/notification-device-migration.test.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationSetup.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          "client/lib/pushNative.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/push.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE"
+        ],
+        "tests": [
+          "tests/client/push-native.test.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          "tests/client/push.test.tsx#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+          "tests/server/notification-device-migration.test.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_TARGET_MAX_LENGTH",
+          3,
+          14,
+          "00c3ae3ce269bbef3b0520b5ed08dba03bc37f8d56338aa8672dc1b0356cdc87"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_TARGET_MAX_LENGTH",
+          3,
+          14,
+          "00c3ae3ce269bbef3b0520b5ed08dba03bc37f8d56338aa8672dc1b0356cdc87"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_TARGET_MAX_LENGTH",
+      "exportPath": [
+        "NOTIFICATION_TARGET_MAX_LENGTH"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_TARGET_MAX_LENGTH",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_TARGET_MAX_LENGTH"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#NOTIFICATION_TARGET_MAX_LENGTH"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/pushNative.ts#NOTIFICATION_TARGET_MAX_LENGTH"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Notifications.ts#NOTIFICATION_TARGET_MAX_LENGTH"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#NOTIFICATION_TARGET_MAX_LENGTH"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+          8,
+          14,
+          "a27f3ed3aee334a38738bbf5ded2dcde9d7c516fb7de1abe7de69a9847b7340d"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "VariableDeclaration",
+          "NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+          8,
+          14,
+          "a27f3ed3aee334a38738bbf5ded2dcde9d7c516fb7de1abe7de69a9847b7340d"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+      "exportPath": [
+        "NOTIFICATION_TRIP_MAX_LIFETIME_MS"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NOTIFICATION_TRIP_MAX_LIFETIME_MS"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/currentTrip.ts#NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+          "server/services/notifications/tripSourceEvidence.ts#NOTIFICATION_TRIP_MAX_LIFETIME_MS"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationBindingRequest",
+          53,
+          1,
+          "bc7398f240eeceb57f13904188c650bd971666d7595db85e2eb46fd1b8f4901f"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationBindingRequest",
+          53,
+          1,
+          "bc7398f240eeceb57f13904188c650bd971666d7595db85e2eb46fd1b8f4901f"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationBindingRequest",
+      "exportPath": [
+        "NotificationBindingRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationBindingRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationBindingRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NotificationBindingRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationChallengeRequest",
+          25,
+          1,
+          "1be7b297157eaa9ca851a2cf651db1fbe984d2c575e7ac3b4ba694fe688e2588"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationChallengeRequest",
+          25,
+          1,
+          "1be7b297157eaa9ca851a2cf651db1fbe984d2c575e7ac3b4ba694fe688e2588"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationChallengeRequest",
+      "exportPath": [
+        "NotificationChallengeRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationChallengeRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationPlatform",
+          20,
+          1,
+          "af9a32af76fa2a3c57e86552e4ab126ed16eec3859793596ea10f690ffc0095e"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationChallengeRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/registration.ts#NotificationChallengeRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationChallengeResponse",
+          33,
+          1,
+          "6b1dddca1352a98f1cbf70a75e729279c98d20d10fffb7309bf5d3ef9bba844b"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationChallengeResponse",
+          33,
+          1,
+          "6b1dddca1352a98f1cbf70a75e729279c98d20d10fffb7309bf5d3ef9bba844b"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationChallengeResponse",
+      "exportPath": [
+        "NotificationChallengeResponse"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationChallengeResponse",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationReadyInstallation",
+          58,
+          1,
+          "48f6fc850a7acabe15d118d86ae2da8297e14e00d391d9dd2fce4e7768888b4c"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationChallengeResponse"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationRuntime.ts#NotificationChallengeResponse"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/registration.ts#NotificationChallengeResponse"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationConfirmRequest",
+          37,
+          1,
+          "e312093506b360bb0529dbda3269bbcb8fe3e99f36b4a510f249a69ea60776fd"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationConfirmRequest",
+          37,
+          1,
+          "e312093506b360bb0529dbda3269bbcb8fe3e99f36b4a510f249a69ea60776fd"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationConfirmRequest",
+      "exportPath": [
+        "NotificationConfirmRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationConfirmRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationConfirmRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/registration.ts#NotificationConfirmRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationCrossingPhase",
+          23,
+          1,
+          "f6d63fb20acbd2befecabba1661970cc0dbacba5546f9594c775f8df59f77085"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationCrossingPhase",
+          23,
+          1,
+          "f6d63fb20acbd2befecabba1661970cc0dbacba5546f9594c775f8df59f77085"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationCrossingPhase",
+      "exportPath": [
+        "NotificationCrossingPhase"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationCrossingPhase",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationCrossingPhase"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Notifications.ts#NotificationCrossingPhase",
+          "server/services/notifications/phaseObservation.ts#NotificationCrossingPhase"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationErrorResponse",
+          112,
+          1,
+          "83c84e346f2a791976de2b46cd8b80c4b00e80db415ed096c444c8ce48bae8bf"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationErrorResponse",
+          112,
+          1,
+          "83c84e346f2a791976de2b46cd8b80c4b00e80db415ed096c444c8ce48bae8bf"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationErrorResponse",
+      "exportPath": [
+        "NotificationErrorResponse"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationErrorResponse",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationRequestError",
+          101,
+          1,
+          "d78497bd833e9c551958f611746bdd18fffa04b352e99a6b702fd2688acaa24e"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationErrorResponse"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationInstallationResponse",
+          67,
+          1,
+          "ede36714e9a7802544ddf8adaec3ea673df3f9fcc544fde3aeb0f70bea467267"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationInstallationResponse",
+          67,
+          1,
+          "ede36714e9a7802544ddf8adaec3ea673df3f9fcc544fde3aeb0f70bea467267"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationInstallationResponse",
+      "exportPath": [
+        "NotificationInstallationResponse"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationInstallationResponse",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationReadyInstallation",
+          58,
+          1,
+          "48f6fc850a7acabe15d118d86ae2da8297e14e00d391d9dd2fce4e7768888b4c"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationInstallationResponse"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationAdapter.ts#NotificationInstallationResponse",
+          "client/lib/notificationApi.ts#NotificationInstallationResponse",
+          "client/lib/notificationRuntime.ts#NotificationInstallationResponse",
+          "client/lib/notificationSetup.ts#NotificationInstallationResponse"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NotificationInstallationResponse"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationPlatform",
+          20,
+          1,
+          "af9a32af76fa2a3c57e86552e4ab126ed16eec3859793596ea10f690ffc0095e"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationPlatform",
+          20,
+          1,
+          "af9a32af76fa2a3c57e86552e4ab126ed16eec3859793596ea10f690ffc0095e"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationPlatform",
+      "exportPath": [
+        "NotificationPlatform"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationPlatform",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationPlatform"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationAdapter.ts#NotificationPlatform"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Notifications.ts#NotificationPlatform"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationProofFailureResponse",
+          116,
+          1,
+          "fa578cb8333b9d8116bfde3dc1d26d2934acbe7ffc301abc8236afc5d2bed3db"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationProofFailureResponse",
+          116,
+          1,
+          "fa578cb8333b9d8116bfde3dc1d26d2934acbe7ffc301abc8236afc5d2bed3db"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationProofFailureResponse",
+      "exportPath": [
+        "NotificationProofFailureResponse"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationProofFailureResponse",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationErrorResponse",
+          112,
+          1,
+          "83c84e346f2a791976de2b46cd8b80c4b00e80db415ed096c444c8ce48bae8bf"
+        ],
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationRequestError",
+          101,
+          1,
+          "d78497bd833e9c551958f611746bdd18fffa04b352e99a6b702fd2688acaa24e"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationProofFailureResponse"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationReadyInstallation",
+          58,
+          1,
+          "48f6fc850a7acabe15d118d86ae2da8297e14e00d391d9dd2fce4e7768888b4c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationReadyInstallation",
+          58,
+          1,
+          "48f6fc850a7acabe15d118d86ae2da8297e14e00d391d9dd2fce4e7768888b4c"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationReadyInstallation",
+      "exportPath": [
+        "NotificationReadyInstallation"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationReadyInstallation",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationReadyInstallation"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationApi.ts#NotificationReadyInstallation",
+          "client/lib/notificationRuntime.ts#NotificationReadyInstallation",
+          "client/lib/notificationSetup.ts#NotificationReadyInstallation"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NotificationReadyInstallation",
+          "server/services/notifications/registration.ts#NotificationReadyInstallation"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationRefreshRequest",
+          47,
+          1,
+          "4d9b8a800b3cb471f0ed222e98f13930de21355d94cd64c0f8d2bc262ce43c31"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationRefreshRequest",
+          47,
+          1,
+          "4d9b8a800b3cb471f0ed222e98f13930de21355d94cd64c0f8d2bc262ce43c31"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationRefreshRequest",
+      "exportPath": [
+        "NotificationRefreshRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationRefreshRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTokenRevisionRequest",
+          42,
+          1,
+          "7cb57a84fc9be164e56b1a4000e311fb857038bfb194350e61a7d501656079f4"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationRefreshRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NotificationRefreshRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationRequestError",
+          101,
+          1,
+          "d78497bd833e9c551958f611746bdd18fffa04b352e99a6b702fd2688acaa24e"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationRequestError",
+          101,
+          1,
+          "d78497bd833e9c551958f611746bdd18fffa04b352e99a6b702fd2688acaa24e"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationRequestError",
+      "exportPath": [
+        "NotificationRequestError"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationRequestError",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationRequestError"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/errors.ts#NotificationRequestError"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationTargetKind",
+          21,
+          1,
+          "ea6261311a2400a6620d4c86be80a10a24c83d6dfade957a7644e4889c478e18"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationTargetKind",
+          21,
+          1,
+          "ea6261311a2400a6620d4c86be80a10a24c83d6dfade957a7644e4889c478e18"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationTargetKind",
+      "exportPath": [
+        "NotificationTargetKind"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTargetKind",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTargetKind"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Notifications.ts#NotificationTargetKind"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTokenRevisionRequest",
+          42,
+          1,
+          "7cb57a84fc9be164e56b1a4000e311fb857038bfb194350e61a7d501656079f4"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTokenRevisionRequest",
+          42,
+          1,
+          "7cb57a84fc9be164e56b1a4000e311fb857038bfb194350e61a7d501656079f4"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationTokenRevisionRequest",
+      "exportPath": [
+        "NotificationTokenRevisionRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTokenRevisionRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTokenRevisionRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/installations.ts#NotificationTokenRevisionRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripHint",
+          80,
+          1,
+          "1831d430f56243ab8ee42fcf9f9ba7c1c55e7203c188f0b25638b4b021927aa1"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripHint",
+          80,
+          1,
+          "1831d430f56243ab8ee42fcf9f9ba7c1c55e7203c188f0b25638b4b021927aa1"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationTripHint",
+      "exportPath": [
+        "NotificationTripHint"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTripHint",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTripHint"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationRuntime.ts#NotificationTripHint",
+          "client/lib/onboardSailing.ts#NotificationTripHint",
+          "client/lib/push.ts#NotificationTripHint"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/currentTrip.ts#NotificationTripHint"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripRequest",
+          87,
+          1,
+          "b21510121887a24753d0b2eb568267d1b9548d3d331f2e49a46783521aa3907b"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripRequest",
+          87,
+          1,
+          "b21510121887a24753d0b2eb568267d1b9548d3d331f2e49a46783521aa3907b"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationTripRequest",
+      "exportPath": [
+        "NotificationTripRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTripRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripHint",
+          80,
+          1,
+          "1831d430f56243ab8ee42fcf9f9ba7c1c55e7203c188f0b25638b4b021927aa1"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTripRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/currentTrip.ts#NotificationTripRequest"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripResponse",
+          95,
+          1,
+          "f7ca214a54640e741ccef257895272b02055b8040f373a4f164f83ba5f20415a"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripResponse",
+          95,
+          1,
+          "f7ca214a54640e741ccef257895272b02055b8040f373a4f164f83ba5f20415a"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "NotificationTripResponse",
+      "exportPath": [
+        "NotificationTripResponse"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTripResponse",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTripResponse"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationAdapter.ts#NotificationTripResponse",
+          "client/lib/notificationRuntime.ts#NotificationTripResponse"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/currentTrip.ts#NotificationTripResponse"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationTripState",
+          22,
+          1,
+          "7147934fdb420ef6e3f3b268bed6df1024ba3aba74aa3bd8402a6590b4b01b7c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationTripState",
+          22,
+          1,
+          "7147934fdb420ef6e3f3b268bed6df1024ba3aba74aa3bd8402a6590b4b01b7c"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationTripState",
+      "exportPath": [
+        "NotificationTripState"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTripState",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTripState"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Notifications.ts#NotificationTripState"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripStopRequest",
+          91,
+          1,
+          "100b7a704948b88b62a8bf24d4e1a2bd73b9f1dea9e18777818b48d563f4ac6c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripStopRequest",
+          91,
+          1,
+          "100b7a704948b88b62a8bf24d4e1a2bd73b9f1dea9e18777818b48d563f4ac6c"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "NotificationTripStopRequest",
+      "exportPath": [
+        "NotificationTripStopRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/notifications.ts#NotificationTripStopRequest",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/notifications.ts#NotificationTripStopRequest"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Canonical TypeScript notification data generates the Rust contract used by the runtime adapters.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/services/notifications/currentTrip.ts#NotificationTripStopRequest"
         ],
         "tests": []
       }
@@ -33514,6 +35736,7 @@
           "tests/client/terminal-details-share.test.tsx#Terminal",
           "tests/client/terminal-location-refresh.test.ts#Terminal",
           "tests/client/useful-visits-concurrent-render.test.tsx#Terminal",
+          "tests/e2e/push-notifications/flow-page.tsx#Terminal",
           "tests/e2e/ssr-fixture-server.ts#Terminal",
           "tests/server/ferry-read-route-contracts.test.ts#Terminal",
           "tests/server/ssr-canonical-resolver.test.ts#Terminal",
@@ -33577,6 +35800,7 @@
           "tests/client/terminal-details-share.test.tsx#Terminal",
           "tests/client/terminal-location-refresh.test.ts#Terminal",
           "tests/client/useful-visits-concurrent-render.test.tsx#Terminal",
+          "tests/e2e/push-notifications/flow-page.tsx#Terminal",
           "tests/e2e/ssr-fixture-server.ts#Terminal",
           "tests/server/ferry-read-route-contracts.test.ts#Terminal",
           "tests/server/ssr-canonical-resolver.test.ts#Terminal",
@@ -34891,7 +37115,7 @@
         "server": [
           "server/lib/admin/users.ts#AlertRule",
           "server/lib/alertMetadata.ts#AlertRule",
-          "server/lib/pushSubscriptions.ts#AlertRule"
+          "server/services/notifications/followRules.ts#AlertRule"
         ],
         "tests": [
           "tests/shared/alert-subscriptions.test.ts#AlertRule"
@@ -34966,9 +37190,7 @@
           "client/views/AlertSubscription.tsx#AlertSubscriptionChannel"
         ],
         "nodeRenderer": [],
-        "server": [
-          "server/lib/pushSubscriptions.ts#AlertSubscriptionChannel"
-        ],
+        "server": [],
         "tests": []
       }
     },
@@ -35170,7 +37392,8 @@
           "server/controllers/api/user.ts#AppMetadata",
           "server/lib/alertMetadata.ts#AppMetadata",
           "server/models/UserSettings.ts#AppMetadata",
-          "server/scripts/migrateAuth0UserSettings.ts#AppMetadata"
+          "server/scripts/migrateAuth0UserSettings.ts#AppMetadata",
+          "server/services/notifications/recipients.ts#AppMetadata"
         ],
         "tests": []
       }
@@ -35896,6 +38119,7 @@
           "tests/client/onboard-sailing.test.ts#Vessel",
           "tests/client/vessel-map-links.test.ts#Vessel",
           "tests/client/vessel-profile.test.ts#Vessel",
+          "tests/e2e/push-notifications/flow-page.tsx#Vessel",
           "tests/server/ferry-read-route-contracts.test.ts#Vessel"
         ]
       },
@@ -35931,6 +38155,7 @@
           "tests/client/onboard-sailing.test.ts#Vessel",
           "tests/client/vessel-map-links.test.ts#Vessel",
           "tests/client/vessel-profile.test.ts#Vessel",
+          "tests/e2e/push-notifications/flow-page.tsx#Vessel",
           "tests/server/ferry-read-route-contracts.test.ts#Vessel"
         ]
       }
@@ -36685,7 +38910,10 @@
       "usageEvidence": {
         "browserClient": [],
         "nodeRenderer": [],
-        "server": [],
+        "server": [
+          "server/lib/pushSubscriptions.ts#AlertRuleMatchInput",
+          "server/services/notifications/recipients.ts#AlertRuleMatchInput"
+        ],
         "tests": []
       }
     },
@@ -36991,7 +39219,8 @@
             "direction": "type-boundary",
             "evidence": [
               "shared/lib/alertSubscriptions.ts#createOneTimeSailingAlertRule",
-              "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule"
+              "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule",
+              "tests/server/notification-device-api-postgres.test.ts#createOneTimeSailingAlertRule"
             ],
             "occurrenceId": null,
             "owner": "browser-client",
@@ -37003,7 +39232,8 @@
           }
         ],
         "testEvidence": [
-          "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule"
+          "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule",
+          "tests/server/notification-device-api-postgres.test.ts#createOneTimeSailingAlertRule"
         ]
       },
       "signatureCounts": {
@@ -37018,7 +39248,8 @@
         "nodeRenderer": [],
         "server": [],
         "tests": [
-          "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule"
+          "tests/client/slot-info-share.test.tsx#createOneTimeSailingAlertRule",
+          "tests/server/notification-device-api-postgres.test.ts#createOneTimeSailingAlertRule"
         ]
       }
     },
@@ -37532,7 +39763,7 @@
             "client/views/Schedule/SlotInfo.tsx#getRouteSubscriptionKey",
             "docs/rust-backend-adr.md#D1",
             "server/lib/alertMetadata.ts#getRouteSubscriptionKey",
-            "server/lib/sailingLifecycleNotifications.ts#getRouteSubscriptionKey",
+            "server/services/notifications/expansion.ts#getRouteSubscriptionKey",
             "shared/lib/alertSubscriptions.ts#getRouteSubscriptionKey"
           ]
         },
@@ -37550,7 +39781,7 @@
             "evidence": [
               "docs/rust-backend-adr.md#D1",
               "server/lib/alertMetadata.ts#getRouteSubscriptionKey",
-              "server/lib/sailingLifecycleNotifications.ts#getRouteSubscriptionKey"
+              "server/services/notifications/expansion.ts#getRouteSubscriptionKey"
             ],
             "scope": "rust-manual-port"
           }
@@ -37574,7 +39805,7 @@
         "nodeRenderer": [],
         "server": [
           "server/lib/alertMetadata.ts#getRouteSubscriptionKey",
-          "server/lib/sailingLifecycleNotifications.ts#getRouteSubscriptionKey"
+          "server/services/notifications/expansion.ts#getRouteSubscriptionKey"
         ],
         "tests": [
           "tests/client/alert-analytics.test.tsx#getRouteSubscriptionKey",
@@ -37667,7 +39898,8 @@
           "action": "manual-rust-port",
           "evidence": [
             "docs/rust-backend-adr.md#D1",
-            "server/lib/pushSubscriptions.ts#hasAlertRuleSubscription",
+            "server/services/notifications/expansion.ts#hasAlertRuleSubscription",
+            "server/services/notifications/recipients.ts#hasAlertRuleSubscription",
             "shared/lib/alertSubscriptions.ts#hasAlertRuleSubscription"
           ]
         },
@@ -37677,7 +39909,8 @@
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
-              "server/lib/pushSubscriptions.ts#hasAlertRuleSubscription"
+              "server/services/notifications/expansion.ts#hasAlertRuleSubscription",
+              "server/services/notifications/recipients.ts#hasAlertRuleSubscription"
             ],
             "scope": "rust-manual-port"
           }
@@ -37712,7 +39945,8 @@
         "browserClient": [],
         "nodeRenderer": [],
         "server": [
-          "server/lib/pushSubscriptions.ts#hasAlertRuleSubscription"
+          "server/services/notifications/expansion.ts#hasAlertRuleSubscription",
+          "server/services/notifications/recipients.ts#hasAlertRuleSubscription"
         ],
         "tests": [
           "tests/shared/alert-subscriptions.test.ts#hasAlertRuleSubscription"
@@ -38458,15 +40692,17 @@
       "review": {
         "classification": "executable-nondata",
         "implementation": {
-          "action": "retain-browser-client",
+          "action": "retain-multiple-scopes",
           "evidence": [
             "client/views/Account.tsx#isOneTimeAlertRule",
             "client/views/AlertSubscription.tsx#isOneTimeAlertRule",
+            "docs/rust-backend-adr.md#D1",
+            "server/services/notifications/followRules.ts#isOneTimeAlertRule",
             "shared/lib/alertSubscriptions.ts#isOneTimeAlertRule"
           ]
         },
-        "owner": "browser-client",
-        "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
+        "owner": "browser-client-and-rust-backend",
+        "reason": "Distinguishes explicit one-time follows in account editing and revision storage.",
         "retainedScopes": [
           {
             "evidence": [
@@ -38474,6 +40710,13 @@
               "client/views/AlertSubscription.tsx#isOneTimeAlertRule"
             ],
             "scope": "browser-client"
+          },
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/services/notifications/followRules.ts#isOneTimeAlertRule"
+            ],
+            "scope": "rust-manual-port"
           }
         ],
         "semanticMappings": [],
@@ -38492,7 +40735,9 @@
           "client/views/AlertSubscription.tsx#isOneTimeAlertRule"
         ],
         "nodeRenderer": [],
-        "server": [],
+        "server": [
+          "server/services/notifications/followRules.ts#isOneTimeAlertRule"
+        ],
         "tests": []
       }
     },
@@ -38574,7 +40819,7 @@
           "evidence": [
             "client/views/Schedule/SlotInfo.tsx#isOneTimeSailingAlertRuleForSailing",
             "docs/rust-backend-adr.md#D1",
-            "server/lib/pushSubscriptions.ts#isOneTimeSailingAlertRuleForSailing",
+            "server/services/notifications/expansion.ts#isOneTimeSailingAlertRuleForSailing",
             "shared/lib/alertSubscriptions.ts#isOneTimeSailingAlertRuleForSailing"
           ]
         },
@@ -38590,7 +40835,7 @@
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
-              "server/lib/pushSubscriptions.ts#isOneTimeSailingAlertRuleForSailing"
+              "server/services/notifications/expansion.ts#isOneTimeSailingAlertRuleForSailing"
             ],
             "scope": "rust-manual-port"
           }
@@ -38627,7 +40872,7 @@
         ],
         "nodeRenderer": [],
         "server": [
-          "server/lib/pushSubscriptions.ts#isOneTimeSailingAlertRuleForSailing"
+          "server/services/notifications/expansion.ts#isOneTimeSailingAlertRuleForSailing"
         ],
         "tests": []
       }
@@ -46763,6 +49008,1118 @@
           "server/scripts/backtestForecasts.ts#round"
         ],
         "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "isNotificationCapability",
+          52,
+          14,
+          "e6be43515fe50924bc5e5b5a2342c6fc5c6e4f1d49cde87db398492fe437ea4c"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "isNotificationCapability",
+          52,
+          14,
+          "e6be43515fe50924bc5e5b5a2342c6fc5c6e4f1d49cde87db398492fe437ea4c"
+        ]
+      ],
+      "constructFlags": [
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "isNotificationCapability",
+      "exportPath": [
+        "isNotificationCapability"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#isNotificationCapability",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-multiple-scopes",
+          "evidence": [
+            "client/lib/notificationNativeStorage.ts#isNotificationCapability",
+            "client/lib/notificationRuntime.ts#isNotificationCapability",
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#isNotificationCapability",
+            "shared/lib/notificationContracts.ts#isNotificationCapability"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/lib/notificationNativeStorage.ts#isNotificationCapability",
+              "client/lib/notificationRuntime.ts#isNotificationCapability"
+            ],
+            "scope": "browser-client"
+          },
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#isNotificationCapability"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#isNotificationCapability",
+              "tests/shared/notification-contracts.test.ts#isNotificationCapability"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#isNotificationCapability.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#isNotificationCapability",
+              "shared/lib/notificationContracts.ts#isNotificationCapability.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#isNotificationCapability>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#isNotificationCapability"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:isNotificationCapability@52:14:e6be43515fe5",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#isNotificationCapability.arg:value:UnknownKeyword",
+          "path": "isNotificationCapability.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationNativeStorage.ts#isNotificationCapability",
+          "client/lib/notificationRuntime.ts#isNotificationCapability"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#isNotificationCapability"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#isNotificationCapability"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationBindingRequest",
+          170,
+          14,
+          "b2132bb7ea5b0ab118620f1d4b0464ae0be170d85d8c97dd150ba8a9526b1004"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationBindingRequest",
+          170,
+          14,
+          "b2132bb7ea5b0ab118620f1d4b0464ae0be170d85d8c97dd150ba8a9526b1004"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationBindingRequest",
+      "exportPath": [
+        "parseNotificationBindingRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationBindingRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationBindingRequest",
+          53,
+          1,
+          "bc7398f240eeceb57f13904188c650bd971666d7595db85e2eb46fd1b8f4901f"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationBindingRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationBindingRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationBindingRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationBindingRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationBindingRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationBindingRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationBindingRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationBindingRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationBindingRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationBindingRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationBindingRequest@170:14:b2132bb7ea5b",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationBindingRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationBindingRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationBindingRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationBindingRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationChallengeRequest",
+          85,
+          14,
+          "5dd876de699d0f8180fd693fbf51b4f479fcd974298566590307d6bba58f5885"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationChallengeRequest",
+          85,
+          14,
+          "5dd876de699d0f8180fd693fbf51b4f479fcd974298566590307d6bba58f5885"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationChallengeRequest",
+      "exportPath": [
+        "parseNotificationChallengeRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationChallengeRequest",
+          25,
+          1,
+          "1be7b297157eaa9ca851a2cf651db1fbe984d2c575e7ac3b4ba694fe688e2588"
+        ],
+        [
+          "shared/contracts/notifications.ts",
+          "TypeAliasDeclaration",
+          "NotificationPlatform",
+          20,
+          1,
+          "af9a32af76fa2a3c57e86552e4ab126ed16eec3859793596ea10f690ffc0095e"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationChallengeRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationChallengeRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationChallengeRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationChallengeRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationChallengeRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationChallengeRequest@85:14:5dd876de699d",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationChallengeRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationChallengeRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationChallengeRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationConfirmRequest",
+          128,
+          14,
+          "586361d1a43e67df82f9672078093550da3638e8c9e6a2484ffbabdb57cfead5"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationConfirmRequest",
+          128,
+          14,
+          "586361d1a43e67df82f9672078093550da3638e8c9e6a2484ffbabdb57cfead5"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationConfirmRequest",
+      "exportPath": [
+        "parseNotificationConfirmRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationConfirmRequest",
+          37,
+          1,
+          "e312093506b360bb0529dbda3269bbcb8fe3e99f36b4a510f249a69ea60776fd"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-multiple-scopes",
+          "evidence": [
+            "client/lib/notificationSetup.ts#parseNotificationConfirmRequest",
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationConfirmRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/lib/notificationSetup.ts#parseNotificationConfirmRequest"
+            ],
+            "scope": "browser-client"
+          },
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationConfirmRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationConfirmRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationConfirmRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationConfirmRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationConfirmRequest@128:14:586361d1a43e",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationConfirmRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationSetup.ts#parseNotificationConfirmRequest"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationConfirmRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationConfirmRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationRefreshRequest",
+          151,
+          14,
+          "0b65bfc9c286eb7fb4fde03c64dc7734245f5b781a06fc176ab109a0acc67418"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationRefreshRequest",
+          151,
+          14,
+          "0b65bfc9c286eb7fb4fde03c64dc7734245f5b781a06fc176ab109a0acc67418"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationRefreshRequest",
+      "exportPath": [
+        "parseNotificationRefreshRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationRefreshRequest",
+          47,
+          1,
+          "4d9b8a800b3cb471f0ed222e98f13930de21355d94cd64c0f8d2bc262ce43c31"
+        ],
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTokenRevisionRequest",
+          42,
+          1,
+          "7cb57a84fc9be164e56b1a4000e311fb857038bfb194350e61a7d501656079f4"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationRefreshRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationRefreshRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationRefreshRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationRefreshRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationRefreshRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationRefreshRequest@151:14:0b65bfc9c286",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationRefreshRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationRefreshRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationRefreshRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTokenRevisionRequest",
+          138,
+          14,
+          "589f90d9f4625731f1e349c39a4d8c243c33f0fdc4a1b81678f89aafd181d148"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTokenRevisionRequest",
+          138,
+          14,
+          "589f90d9f4625731f1e349c39a4d8c243c33f0fdc4a1b81678f89aafd181d148"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationTokenRevisionRequest",
+      "exportPath": [
+        "parseNotificationTokenRevisionRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTokenRevisionRequest",
+          42,
+          1,
+          "7cb57a84fc9be164e56b1a4000e311fb857038bfb194350e61a7d501656079f4"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationTokenRevisionRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationTokenRevisionRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationTokenRevisionRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTokenRevisionRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationTokenRevisionRequest@138:14:589f90d9f462",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationTokenRevisionRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationTokenRevisionRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTokenRevisionRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripHint",
+          210,
+          14,
+          "eb7a4427b84063519bf34565bd48ec913bc1a0c3c79df82417ef1490a00483a0"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripHint",
+          210,
+          14,
+          "eb7a4427b84063519bf34565bd48ec913bc1a0c3c79df82417ef1490a00483a0"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationTripHint",
+      "exportPath": [
+        "parseNotificationTripHint"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationTripHint",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripHint",
+          80,
+          1,
+          "1831d430f56243ab8ee42fcf9f9ba7c1c55e7203c188f0b25638b4b021927aa1"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/lib/notificationRuntime.ts#parseNotificationTripHint",
+            "client/lib/onboardSailing.ts#parseNotificationTripHint",
+            "shared/lib/notificationContracts.ts#parseNotificationTripHint"
+          ]
+        },
+        "owner": "browser-client",
+        "reason": "Validates the public crossing hint in the browser before enrollment adds an exact installation identity.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/lib/notificationRuntime.ts#parseNotificationTripHint",
+              "client/lib/onboardSailing.ts#parseNotificationTripHint"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripHint",
+              "tests/shared/notification-contracts.test.ts#parseNotificationTripHint"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationTripHint.arg:value:UnknownKeyword",
+            "owner": "browser-client",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripHint",
+              "shared/lib/notificationContracts.ts#parseNotificationTripHint.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationTripHint>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripHint"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationTripHint@210:14:eb7a4427b840",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationTripHint.arg:value:UnknownKeyword",
+          "path": "parseNotificationTripHint.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/notificationRuntime.ts#parseNotificationTripHint",
+          "client/lib/onboardSailing.ts#parseNotificationTripHint"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripHint"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripRequest",
+          216,
+          14,
+          "995667eb39b8b290781a91d56a04dc068f3a201b6989402c1bdec18e04bac739"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripRequest",
+          216,
+          14,
+          "995667eb39b8b290781a91d56a04dc068f3a201b6989402c1bdec18e04bac739"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationTripRequest",
+      "exportPath": [
+        "parseNotificationTripRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationTripRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripHint",
+          80,
+          1,
+          "1831d430f56243ab8ee42fcf9f9ba7c1c55e7203c188f0b25638b4b021927aa1"
+        ],
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripRequest",
+          87,
+          1,
+          "b21510121887a24753d0b2eb568267d1b9548d3d331f2e49a46783521aa3907b"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationTripRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationTripRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationTripRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationTripRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationTripRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationTripRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationTripRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationTripRequest@216:14:995667eb39b8",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationTripRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationTripRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationTripRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripRequest"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripStopRequest",
+          233,
+          14,
+          "5f7903dbb0ced2e3ad64aeda706c4a7f97d0d1f8a6572bc12fe334e2097f6215"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/notificationContracts.ts",
+          "VariableDeclaration",
+          "parseNotificationTripStopRequest",
+          233,
+          14,
+          "5f7903dbb0ced2e3ad64aeda706c4a7f97d0d1f8a6572bc12fe334e2097f6215"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken",
+        "unknown"
+      ],
+      "executableInitializer": true,
+      "exportName": "parseNotificationTripStopRequest",
+      "exportPath": [
+        "parseNotificationTripStopRequest"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/notifications.ts",
+          "InterfaceDeclaration",
+          "NotificationTripStopRequest",
+          91,
+          1,
+          "100b7a704948b88b62a8bf24d4e1a2bd73b9f1dea9e18777818b48d563f4ac6c"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/controllers/api/notifications.ts#parseNotificationTripStopRequest",
+            "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest"
+          ]
+        },
+        "owner": "rust-backend-port",
+        "reason": "Validates device capability and closed notification input in Node with a handwritten Rust counterpart.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/controllers/api/notifications.ts#parseNotificationTripStopRequest"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [
+          {
+            "construct": "unknown",
+            "direction": "input",
+            "evidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest",
+              "tests/shared/notification-contracts.test.ts#parseNotificationTripStopRequest"
+            ],
+            "occurrenceId": "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest.arg:value:UnknownKeyword",
+            "owner": "rust-backend-port",
+            "policy": "callable-boundary-input",
+            "symbolEvidence": [
+              "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest",
+              "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest.arg:value:UnknownKeyword"
+            ],
+            "targetDomain": "RuntimeCandidate<shared/lib/notificationContracts.ts#parseNotificationTripStopRequest>"
+          }
+        ],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripStopRequest"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [
+        {
+          "declaration": "shared/lib/notificationContracts.ts#VariableDeclaration:parseNotificationTripStopRequest@233:14:5f7903dbb0ce",
+          "direction": "input",
+          "id": "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest.arg:value:UnknownKeyword",
+          "path": "parseNotificationTripStopRequest.arg:value"
+        }
+      ],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/notifications.ts#parseNotificationTripStopRequest"
+        ],
+        "tests": [
+          "tests/shared/notification-contracts.test.ts#parseNotificationTripStopRequest"
+        ]
       }
     },
     {
@@ -57806,6 +61163,7 @@
         "implementation": {
           "action": "retain-multiple-scopes",
           "evidence": [
+            "client/lib/notificationDisplay.ts#createStaticPublicSsrTerminalResolver",
             "client/lib/routeLoadingContext.ts#createStaticPublicSsrTerminalResolver",
             "docs/rust-backend-adr.md#D1",
             "server/ssr/publicSnapshot.ts#createStaticPublicSsrTerminalResolver",
@@ -57817,6 +61175,7 @@
         "retainedScopes": [
           {
             "evidence": [
+              "client/lib/notificationDisplay.ts#createStaticPublicSsrTerminalResolver",
               "client/lib/routeLoadingContext.ts#createStaticPublicSsrTerminalResolver"
             ],
             "scope": "browser-client"
@@ -57842,6 +61201,7 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
+          "client/lib/notificationDisplay.ts#createStaticPublicSsrTerminalResolver",
           "client/lib/routeLoadingContext.ts#createStaticPublicSsrTerminalResolver"
         ],
         "nodeRenderer": [],
@@ -63760,8 +67120,8 @@
       }
     },
     {
-      "bytes": 458036,
-      "contentHash": "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5",
+      "bytes": 484868,
+      "contentHash": "b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -63786,7 +67146,7 @@
         "shared/contracts/backendOperations.ts#backendRuntimeSemantics"
       ],
       "id": "shared/contracts/backendOperations.ts",
-      "lines": 12168,
+      "lines": 12821,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -64070,6 +67430,54 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      }
+    },
+    {
+      "bytes": 3568,
+      "contentHash": "7fde413b25cb345003b67591262e4b84973144126c2aba87e805bcd6c33e7329",
+      "exportedBindingIds": [
+        "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_DEVICE_LIMIT",
+        "shared/contracts/notifications.ts#NOTIFICATION_ACCOUNT_IDLE_MS",
+        "shared/contracts/notifications.ts#NOTIFICATION_ANONYMOUS_IDLE_MS",
+        "shared/contracts/notifications.ts#NOTIFICATION_CAPABILITY_HEADER",
+        "shared/contracts/notifications.ts#NOTIFICATION_MAX_BODY_BYTES",
+        "shared/contracts/notifications.ts#NOTIFICATION_PATHS",
+        "shared/contracts/notifications.ts#NOTIFICATION_PROOF_LIFETIME_MS",
+        "shared/contracts/notifications.ts#NOTIFICATION_REGISTRATION_PROOF_TYPE",
+        "shared/contracts/notifications.ts#NOTIFICATION_TARGET_MAX_LENGTH",
+        "shared/contracts/notifications.ts#NOTIFICATION_TRIP_MAX_LIFETIME_MS",
+        "shared/contracts/notifications.ts#NotificationBindingRequest",
+        "shared/contracts/notifications.ts#NotificationChallengeRequest",
+        "shared/contracts/notifications.ts#NotificationChallengeResponse",
+        "shared/contracts/notifications.ts#NotificationConfirmRequest",
+        "shared/contracts/notifications.ts#NotificationCrossingPhase",
+        "shared/contracts/notifications.ts#NotificationErrorResponse",
+        "shared/contracts/notifications.ts#NotificationInstallationResponse",
+        "shared/contracts/notifications.ts#NotificationPlatform",
+        "shared/contracts/notifications.ts#NotificationProofFailureResponse",
+        "shared/contracts/notifications.ts#NotificationReadyInstallation",
+        "shared/contracts/notifications.ts#NotificationRefreshRequest",
+        "shared/contracts/notifications.ts#NotificationRequestError",
+        "shared/contracts/notifications.ts#NotificationTargetKind",
+        "shared/contracts/notifications.ts#NotificationTokenRevisionRequest",
+        "shared/contracts/notifications.ts#NotificationTripHint",
+        "shared/contracts/notifications.ts#NotificationTripRequest",
+        "shared/contracts/notifications.ts#NotificationTripResponse",
+        "shared/contracts/notifications.ts#NotificationTripState",
+        "shared/contracts/notifications.ts#NotificationTripStopRequest"
+      ],
+      "id": "shared/contracts/notifications.ts",
+      "lines": 123,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "rust-backend-contracts",
+        "reason": "Defines the private notification wire data and storage bounds shared with clients.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts"
         ]
       }
     },
@@ -64920,6 +68328,34 @@
       }
     },
     {
+      "bytes": 7505,
+      "contentHash": "d49e8e32ac5947bee0067f489ed57700db45e790fa3a690490dc2efe699559bf",
+      "exportedBindingIds": [
+        "shared/lib/notificationContracts.ts#isNotificationCapability",
+        "shared/lib/notificationContracts.ts#parseNotificationBindingRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationChallengeRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationConfirmRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationRefreshRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationTokenRevisionRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationTripHint",
+        "shared/lib/notificationContracts.ts#parseNotificationTripRequest",
+        "shared/lib/notificationContracts.ts#parseNotificationTripStopRequest"
+      ],
+      "id": "shared/lib/notificationContracts.ts",
+      "lines": 239,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "rust-backend-contracts",
+        "reason": "Validates the private notification request shapes before storage or provider work.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/notification-contracts.test.ts"
+        ]
+      }
+    },
+    {
       "bytes": 3348,
       "contentHash": "6d04f60652d641533e50b65ebcdf45f65dec556ebf85c0db4fbeea490effe36a",
       "exportedBindingIds": [
@@ -65495,20 +68931,20 @@
     }
   ],
   "counts": {
-    "bindings": 588,
+    "bindings": 626,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
-        "InterfaceDeclaration": 229,
-        "TypeAliasDeclaration": 102,
-        "VariableDeclaration": 249
+        "InterfaceDeclaration": 241,
+        "TypeAliasDeclaration": 109,
+        "VariableDeclaration": 268
       },
-      "total": 582
+      "total": 620
     },
     "classification": {
-      "executable-nondata": 160,
+      "executable-nondata": 169,
       "explicit-semantic-library-mapping": 6,
-      "generated-data": 417,
+      "generated-data": 446,
       "node-only-callable": 5
     },
     "rawJson": 9,
@@ -65518,15 +68954,15 @@
       "fixture": 2
     },
     "sourceClassification": {
-      "typescript-source": 67
+      "typescript-source": 69
     },
-    "sourceFiles": 67,
-    "typeBindings": 337,
+    "sourceFiles": 69,
+    "typeBindings": 356,
     "valueBindings": {
-      "callable": 162,
-      "noncallable": 89,
-      "total": 251
+      "callable": 171,
+      "noncallable": 99,
+      "total": 270
     }
   },
-  "contentHash": "205c5f35b17aaa79e0de2f1aba76883861be8e86ed449026f5f3706679724a26"
+  "contentHash": "08d2d48064ea78179f8673f83aa84c3f74dd8b22ac2843b6e2d42ea5e085702b"
 }

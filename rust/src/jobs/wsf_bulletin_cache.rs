@@ -106,6 +106,19 @@ impl WsfBulletinHandle {
         self.0.borrow().as_ref().clone()
     }
 
+    /// Re-observe a public revision whose send admission may still be pending.
+    pub fn prepare_notification<A>(
+        &self,
+        startup_time_seconds: f64,
+        authority: &mut A,
+    ) -> Result<WsfBulletinCreationPreparation, WsfBulletinDateError>
+    where
+        A: WsfBulletinNormalizationAuthority,
+    {
+        WsfBulletinCreationNotification { bulletin: self.publication() }
+            .prepare(startup_time_seconds, authority)
+    }
+
     /// Compare the retained JavaScript-model identity rather than value equality.
     pub fn same_object(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)

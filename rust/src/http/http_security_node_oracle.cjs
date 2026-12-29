@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { compileFunction } = require("node:vm");
 const ts = require("typescript");
+const { compileHttpSecurity } = require("./http_security_source_node_oracle.cjs");
 
 const root = path.resolve(__dirname, "../../..");
 
@@ -71,20 +72,6 @@ function verifyInstalledOrder() {
   }
 }
 
-// load only the actual security declarations and expose the URI projection
-function securitySource() {
-  const input = source("server/lib/httpSecurity.ts");
-  return compile(
-    ["asReportUri", "buildCspReportOnlyPolicy", "createHttpSecurityMiddleware"]
-      .map((name) => declaration(input, name))
-      .join("\n") + "\nexports.asReportUri = asReportUri;",
-    {
-      process: { env: Object.freeze({}) },
-      URL,
-    }
-  );
-}
-
 // render absent and present-empty inputs without conflating them
 function display(value) {
   if (value === undefined) {
@@ -97,6 +84,8 @@ function display(value) {
 function observe(security, fixture) {
   const headers = new Map();
   const request = {
+    method: fixture.method ?? "GET",
+    path: fixture.path ?? "/fixture",
     protocol: fixture.protocol,
     // expose only the forwarded protocol consumed by the source middleware
     get(name) {
@@ -169,10 +158,25 @@ function uriFixture(id, reportUri) {
   };
 }
 
+// verify the real document policy without altering the historical wire rows
+function verifyPrivateDocuments(security) {
+  const development = { environment: "development", protocol: "http" };
+  const erase = observe(security, { ...development, path: "/ticket-email-erase" });
+  assert.equal(erase.headers.get("x-frame-options"), "DENY");
+  assert.equal(erase.headers.get("x-robots-tag"), "noindex, nofollow");
+  const tickets = observe(security, { ...development, method: "HEAD", path: "/tickets" });
+  assert.equal(tickets.headers.get("x-frame-options"), "DENY");
+  assert.equal(tickets.headers.has("x-robots-tag"), false);
+  const api = observe(security, { ...development, path: "/api/tickets" });
+  assert.equal(api.headers.has("x-frame-options"), false);
+  assert.equal(api.headers.has("x-robots-tag"), false);
+}
+
 // run transport, environment and WHATWG URL cases sequentially
 function main() {
   verifyInstalledOrder();
-  const security = securitySource();
+  const security = compileHttpSecurity(source, declaration, compile);
+  verifyPrivateDocuments(security);
   const fixtures = [
     {
       environment: "production",

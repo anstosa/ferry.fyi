@@ -13,6 +13,7 @@ import {
   renderSharedInventory,
   validateSharedInventory,
 } from "../../scripts/inventory-shared-types.mjs";
+import { NOTIFICATION_DATA_NAMES } from "./generate-notification-contract.mjs";
 
 export const COVERAGE_FORMAT_VERSION = 1;
 
@@ -333,6 +334,14 @@ export const SOURCE_GENERATOR_FAMILIES = [
       "VesselCheckInRequest",
       "VesselCheckInResult",
     ]),
+  },
+  {
+    bindingCommentRegistry: true,
+    id: "notifications",
+    generatorPath: "rust/tools/generate-notification-contract.mjs",
+    inputSourcePaths: ["shared/contracts/notifications.ts"],
+    outputPath: "rust/src/contract/generated_notifications.rs",
+    mappings: sameBindings("shared/contracts/notifications.ts", NOTIFICATION_DATA_NAMES)
   },
   {
     id: "observability",

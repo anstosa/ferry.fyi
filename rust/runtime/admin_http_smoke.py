@@ -63,6 +63,9 @@ const jose = require("express-oauth2-jwt-bearer/node_modules/jose");
     );
     const proofs = {};
     const targets = [
+      ["PUT", "/api/notifications/account"],
+      ["POST", "/api/user"],
+      ["POST", "/api/admin/users/auth0%7Cfixture-nonowner/force-sign-out"],
       ["GET", "/api/admin/operations"],
       ["HEAD", "/api/admin/operations"],
       ["POST", "/api/admin/operations/wsf-long-refresh/run"],
@@ -252,7 +255,7 @@ def valid_firebase_assertion(assertion: str, folder: Path) -> bool:
 
 
 @contextlib.contextmanager
-def issuer(generated: dict[str, object], folder: Path):
+def issuer(generated: dict[str, object], folder: Path, *, firebase_reply=None, oauth_available=None):
     """Serve fixed Auth0, OAuth, and FCM identities over verified fixture TLS."""
     observed: list[str] = []
     firebase_messages: list[dict[str, object]] = []
@@ -409,6 +412,10 @@ def issuer(generated: dict[str, object], folder: Path):
                 ):
                     self.send_json(401, {"error": "invalid_grant"})
                     return
+                # reject synthetic oauth before any firebase request can begin
+                if oauth_available is not None and not oauth_available():
+                    self.send_json(503, {"error": "temporarily_unavailable"})
+                    return
                 self.send_json(
                     200,
                     {
@@ -431,6 +438,22 @@ def issuer(generated: dict[str, object], folder: Path):
                     self.send_json(400, {"error": {"status": "INVALID_ARGUMENT"}})
                     return
                 firebase_messages.append(payload)
+                # allow a disposable notification scenario to control the receipt
+                if firebase_reply is not None:
+                    status = firebase_reply(payload)
+                    if status is None:
+                        self.close_connection = True
+                        return
+                    if isinstance(status, tuple):
+                        http_status, code = status
+                        self.send_json(http_status, {"error": {"details": [{
+                            "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                            "errorCode": code
+                        }]}})
+                        return
+                    if status != 200:
+                        self.send_json(status, {"error": {"status": "UNAVAILABLE"}})
+                        return
                 self.send_json(200, {"name": "projects/ferry-fixture/messages/fixture"})
                 return
             if self.path != "/oauth/token":
@@ -643,6 +666,8 @@ const files = [
   "20260825000100-add-supporter-ads-enabled.js",
   "20261003000400-create-terminal-location-settings.js",
   "20261023000100-create-openai-camera-pipeline-state.js",
+  "20261228000100-create-notification-devices-and-trips.js",
+  "20261228000400-quarantine-rejected-notification-targets.js",
 ];
 (async () => {
   try {
@@ -753,8 +778,18 @@ const files = [
             INSERT INTO "UserSettings"
               ("subject","appMetadata","favoriteRouteIds","createdAt","updatedAt")
             VALUES ('auth0|fixture-subject',
-                    '{"fcmToken":"fixture-private-token","tickets":[{"id":"private"}],"alertRules":[],"subscribedTerminals":["7"]}'::jsonb,
+                    '{"fcmToken":"unproven-legacy-token","tickets":[{"id":"private"}],"alertRules":[],"subscribedTerminals":["7"]}'::jsonb,
                     '["sea-bi"]'::jsonb,NOW(),NOW());
+            INSERT INTO "NotificationInstallations"
+              (id,"capabilityDigest",platform,"providerProject","targetKind",target,subject,"lastSeenAt","expiresAt")
+            VALUES ('11111111-1111-4111-8111-111111111111',repeat('1',64),'web','ferry-fixture','fcm-token',
+                 'fixture-good-device','auth0|fixture-subject',now(),now()+interval '1 day'),
+                ('22222222-2222-4222-8222-222222222222',repeat('2',64),'ios','ferry-fixture','fcm-token',
+                 'fixture-unknown-device','auth0|fixture-subject',now(),now()+interval '1 day'),
+                ('33333333-3333-4333-8333-333333333333',repeat('3',64),'android','ferry-fixture','fcm-token',
+                 'fixture-malformed-device','auth0|fixture-subject',now(),now()+interval '1 day'),
+                ('44444444-4444-4444-8444-444444444444',repeat('4',64),'web','ferry-fixture','fcm-token',
+                 'fixture-unregistered-device','auth0|fixture-subject',now(),now()+interval '1 day');
             INSERT INTO "NotificationControls"
               ("key","paused","createdAt","updatedAt")
             VALUES ('global',FALSE,NOW(),NOW());
@@ -763,7 +798,17 @@ const files = [
             VALUES ('push',NOW() + INTERVAL '5 minutes',1,2,'accepted',NOW(),NOW());
             """,
         )
-        with issuer(generated, issuer_folder) as (
+        def firebase_reply(payload):
+            """Issue distinct accepted, unknown, malformed and permanent receipts."""
+            target = payload["message"]["token"]
+            return {
+                "fixture-good-device": 200,
+                "fixture-unknown-device": None,
+                "fixture-malformed-device": (400, "INVALID_ARGUMENT"),
+                "fixture-unregistered-device": (404, "UNREGISTERED"),
+            }[target]
+
+        with issuer(generated, issuer_folder, firebase_reply=firebase_reply) as (
             issuer_port,
             observed,
             firebase_messages,
@@ -1278,8 +1323,9 @@ const files = [
                 assert json.loads(paused_send[1])["body"] == {
                     "acceptedCount": 0.0,
                     "delivery": "not-confirmed",
-                    "notSubmittedCount": 1.0,
-                    "recipientCount": 1.0,
+                    "notSubmittedCount": 4.0,
+                    "recipientCount": 4.0,
+                    "unknownCount": 0.0,
                 }
                 assert not firebase_messages
 
@@ -1315,7 +1361,7 @@ const files = [
                 )
                 assert broadcast_preview[0] == 200, broadcast_preview
                 assert json.loads(broadcast_preview[1])["body"] == {
-                    "recipientCount": 1.0
+                    "recipientCount": 4.0
                 }
 
                 targeted_preview_path = (
@@ -1332,7 +1378,7 @@ const files = [
                 )
                 assert targeted_preview[0] == 200, targeted_preview
                 assert json.loads(targeted_preview[1])["body"] == {
-                    "recipientCount": 1.0
+                    "recipientCount": 4.0
                 }
 
                 test_preview_path = "/api/admin/notifications/test/preview"
@@ -1392,29 +1438,33 @@ const files = [
                 assert json.loads(broadcast_send[1])["body"] == {
                     "acceptedCount": 1.0,
                     "delivery": "not-confirmed",
-                    "notSubmittedCount": 0.0,
-                    "recipientCount": 1.0,
+                    "notSubmittedCount": 2.0,
+                    "recipientCount": 4.0,
+                    "unknownCount": 1.0,
                 }
-                assert firebase_messages == [
-                    {
-                        "message": {
-                            "android": {"priority": "high"},
-                            "data": {
-                                "body": "Fixture body",
-                                "title": "Fixture title",
-                                "type": "admin-notice",
-                                "url": "https://ferry.fyi",
-                                "userId": "auth0|fixture-subject",
-                            },
-                            "notification": {
-                                "body": "Fixture body",
-                                "title": "Fixture title",
-                            },
-                            "token": "fixture-private-token",
-                            "webpush": {"fcm_options": {"link": "https://ferry.fyi"}},
-                        }
-                    }
+                assert [item["message"]["token"] for item in firebase_messages] == [
+                    "fixture-good-device", "fixture-unknown-device",
+                    "fixture-malformed-device", "fixture-unregistered-device",
                 ]
+                for item in firebase_messages:
+                    message = item["message"]
+                    ttl = message["webpush"]["headers"]["TTL"]
+                    assert 0 < int(ttl) <= 300
+                    assert message["android"] == {"priority": "high", "ttl": f"{ttl}s"}
+                    assert 0 < int(message["apns"]["headers"]["apns-expiration"]) - int(time.time()) <= 300
+                    assert message["webpush"]["fcm_options"]["link"] == "https://ferry.fyi"
+                    assert message["data"] == {
+                        "body": "Fixture body", "title": "Fixture title",
+                        "type": "admin-notice", "url": "https://ferry.fyi",
+                    }
+                    assert message["notification"] == {"body": "Fixture body", "title": "Fixture title"}
+                assert sql(container, """SELECT string_agg(target,',' ORDER BY id)
+                    FROM "NotificationInstallations" WHERE subject='auth0|fixture-subject'
+                    AND "targetRejectedAt" IS NULL""") == (
+                    "fixture-good-device,fixture-unknown-device,fixture-malformed-device"
+                )
+                assert sql(container, """SELECT target FROM "NotificationInstallations"
+                    WHERE "targetRejectedAt" IS NOT NULL""") == "fixture-unregistered-device"
 
                 users_path = "/api/admin/users?page=0&query=fixture"
                 users = request(
@@ -1469,6 +1519,16 @@ const files = [
                 subject_lookup_path = (
                     "/api/admin/users/lookup?subject=auth0%7Cfixture-subject"
                 )
+                # leave only expired, other-project, and rejected account destinations
+                sql(container, """
+                    UPDATE "NotificationInstallations"
+                    SET "lastSeenAt"=now()-interval '2 days', "expiresAt"=now()-interval '1 day'
+                    WHERE target='fixture-good-device';
+                    UPDATE "NotificationInstallations" SET "providerProject"='other-fixture'
+                    WHERE target='fixture-unknown-device';
+                    UPDATE "NotificationInstallations" SET subject=NULL
+                    WHERE target='fixture-malformed-device';
+                """)
                 subject_lookup = request(
                     port,
                     ca,
@@ -1478,10 +1538,10 @@ const files = [
                     target=subject_lookup_path,
                 )
                 assert subject_lookup[0] == 200, subject_lookup
-                assert (
-                    json.loads(subject_lookup[1])["body"]["subject"]
-                    == "auth0|fixture-subject"
-                )
+                unready = json.loads(subject_lookup[1])["body"]
+                assert unready["subject"] == "auth0|fixture-subject"
+                assert unready["settings"]["hasPushToken"] is False
+                assert b"fixture-unregistered-device" not in subject_lookup[1]
 
                 leaderboard_metrics_path = "/api/admin/leaderboards/metrics"
                 leaderboard_metrics = request(
@@ -2020,7 +2080,7 @@ const files = [
             assert observed.count("/api/v2/device-credentials/device-fixture") == 1
             assert observed.count("/api/v2/sessions/session-fixture") == 1
             assert observed.count("/token") == 1
-            assert observed.count("/v1/projects/ferry-fixture/messages:send") == 1
+            assert observed.count("/v1/projects/ferry-fixture/messages:send") == 4
             assert observed.count(DISCOVERY_PATH) == observed.count(JWKS_PATH)
     print(
         "Admin HTTP: signed owner gate, settings/content/ads/leaderboard/user mutations, "

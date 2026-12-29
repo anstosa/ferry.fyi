@@ -318,10 +318,12 @@ mod tests {
         assert!(SERVER_SOURCE.contains("if (shouldRunScheduler())"));
         assert!(SERVER_SOURCE.contains("beginOperationInBackground(\"wsf-notifying-refresh\")"));
         assert!(SERVER_SOURCE.contains("beginOperationInBackground(\"wsf-refresh\")"));
-        assert!(
-            WSF_SOURCE
-                .contains("await runShortRefreshWithOverlapGuard({ sendNotifications: false });")
-        );
+        // the fallback owner calls the user-facing wrapper without a capture
+        let (_, wrapper) = WSF_SOURCE
+            .split_once("export const updateUserFacingStatus = async")
+            .unwrap();
+        let (wrapper, _) = wrapper.split_once("\n};").unwrap();
+        assert!(wrapper.contains("await runShortRefreshWithOverlapGuard();"));
         assert!(WSF_SOURCE.contains("await updateSchedules();"));
     }
 

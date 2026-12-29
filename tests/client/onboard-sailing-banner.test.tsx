@@ -4,13 +4,26 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const visibility = vi.hoisted(() => vi.fn());
+const { hint, readiness, stopTrip, visibility } = vi.hoisted(() => ({
+  hint: vi.fn(),
+  readiness: vi.fn(),
+  stopTrip: vi.fn(),
+  visibility: vi.fn()
+}));
 
+vi.mock("~/lib/push", () => ({
+  stopCurrentSailingNotifications: stopTrip,
+  useNotificationReadiness: readiness
+}));
 vi.mock("~/lib/generated/vesselAssets", () => ({ vesselAssets: {} }));
-vi.mock("~/lib/geo", () => ({ useGeo: () => [null] }));
+vi.mock("~/lib/geo", () => ({
+  useGeo: () => [null],
+  hasFreshForegroundLocation: () => false
+}));
 vi.mock("~/lib/onboardSailing", () => ({
   getArrivedSailing: () => null,
   getEstimatedDepartureMinutes: () => 12,
+  getNotificationTripHint: hint,
   getOnboardSailing: () => ({
     departureTerminal: {
       abbreviation: "CLI",
@@ -54,12 +67,16 @@ vi.mock("~/static/images/icons/solid/map-marker.svg", () => ({
 }));
 
 import { OnboardSailingBanner } from "../../client/components/OnboardSailingBanner";
+import { notificationTripKey } from "../../client/lib/notificationRuntime";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 
 beforeEach(() => {
+  readiness.mockReset().mockReturnValue({ status: "prompt", accountReady: false });
+  hint.mockReset().mockReturnValue(null);
+  stopTrip.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -91,5 +108,34 @@ describe("OnboardSailingBanner", () => {
     const banner = container.querySelector("aside");
     expect(banner?.className).toContain("pointer-events-none");
     expect(visibility).toHaveBeenCalledWith(true);
+  });
+
+  // keep the exact trip stoppable while its replacement proof is pending
+  it("shows paused alerts and keeps Stop available while setup is verified", async () => {
+    const crossing = {
+      vesselId: "7",
+      departureTerminalId: "5",
+      arrivalTerminalId: "14",
+      departedAt: 1_700_000_000
+    };
+    hint.mockReturnValue(crossing);
+    readiness.mockReturnValue({
+      status: "pending",
+      accountReady: false,
+      trip: { key: notificationTripKey(crossing), tripId: "fixture-trip" }
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<OnboardSailingBanner onVisibilityChange={visibility} />);
+    });
+    expect(container.textContent).toContain("Alerts are paused while setup is verified");
+    const stop = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Stop"
+    );
+    expect(stop).toBeDefined();
+    await act(async () => stop?.click());
+    expect(stopTrip).toHaveBeenCalledWith("fixture-trip");
   });
 });

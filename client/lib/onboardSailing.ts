@@ -1,7 +1,9 @@
 import type { MapPoint } from "shared/contracts/cameras";
+import type { NotificationTripHint } from "shared/contracts/notifications";
 import type { Terminal } from "shared/contracts/terminals";
 import type { Vessel } from "shared/contracts/vessels";
 import { constrain, round } from "shared/lib/math";
+import { parseNotificationTripHint } from "shared/lib/notificationContracts";
 
 import { getDistance, Point } from "./geo";
 import { knotsToMph } from "./speed";
@@ -454,4 +456,28 @@ export const getOnboardSailing = ({
     });
   const [match] = matches;
   return match ?? null;
+};
+
+// convert an actual underway match into only public crossing identifiers
+export const getNotificationTripHint = (
+  sailing: OnboardSailingMatch | null,
+  genuineForegroundMatch: boolean
+): NotificationTripHint | null => {
+  // simulated and manually tracked vessels cannot enroll this device
+  if (
+    !sailing ||
+    !genuineForegroundMatch ||
+    sailing.vessel.isAtDock !== false
+  ) {
+    return null;
+  }
+  const leftDock = sailing.vessel.departedTime ?? 0;
+  return parseNotificationTripHint({
+    vesselId: sailing.vessel.id,
+    arrivalTerminalId: sailing.destinationTerminal.id,
+    departureTerminalId: sailing.departureTerminal.id,
+    departedAt: Math.round(
+      leftDock > 100_000_000_000 ? leftDock / 1000 : leftDock
+    ),
+  });
 };

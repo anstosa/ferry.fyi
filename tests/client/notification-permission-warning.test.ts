@@ -4,18 +4,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => ({
-  initialize: vi.fn(),
-  permission: "default" as NotificationPermission | null,
-  request: vi.fn(),
+  state: { status: "prompt", accountReady: false },
+  request: vi.fn()
 }));
 
 vi.mock("~/lib/push", () => ({
-  getNotificationPermission: () => push.permission,
-  requestNotificationPermission: push.request,
-  requestPushInitialization: push.initialize,
+  enableDeviceNotifications: push.request,
+  useNotificationReadiness: () => push.state
 }));
 vi.mock("~/static/images/icons/solid/bell-slash.svg", () => ({
-  default: () => null,
+  default: () => null
 }));
 
 import { NotificationPermissionWarning } from "../../client/components/NotificationPermissionWarning";
@@ -26,18 +24,16 @@ describe("NotificationPermissionWarning", () => {
   let root: Root | undefined;
   let container: HTMLDivElement;
 
+  // reset independent permission and provider readiness
   beforeEach(() => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    push.permission = "default";
-    push.request.mockReset().mockImplementation(async () => {
-      push.permission = "granted";
-      return true;
-    });
-    push.initialize.mockReset();
+    push.state = { status: "prompt", accountReady: false };
+    push.request.mockReset().mockResolvedValue(true);
   });
 
+  // remove the mounted warning between cases
   afterEach(() => {
     act(() => root?.unmount());
     root = undefined;
@@ -52,24 +48,30 @@ describe("NotificationPermissionWarning", () => {
     });
   };
 
-  it("requests permission directly from the Allow notifications button", async () => {
+  it("requests authorization from its button and retains pending setup feedback", async () => {
     await renderWarning();
     const button = container.querySelector("button");
-
     expect(button?.textContent).toBe("Allow notifications");
+    expect(push.request).not.toHaveBeenCalled();
     await act(async () => button?.click());
-
     expect(push.request).toHaveBeenCalledOnce();
-    expect(push.initialize).toHaveBeenCalledOnce();
+    push.state = { status: "pending", accountReady: false };
+    await renderWarning();
+    expect(container.textContent).toContain("Your alerts are saved.");
+    expect(container.textContent).toContain("setup notification");
+    push.state = { status: "ready", accountReady: true };
+    await renderWarning();
     expect(container.textContent).toBe("");
   });
 
-  it("does not render a retry button that browsers cannot honor after denial", async () => {
-    push.permission = "denied";
+  it("explains blocked and unsupported installations without offering another permission prompt", async () => {
+    push.state = { status: "denied", accountReady: false };
     await renderWarning();
-
-    expect(container.textContent).toContain("Notifications are blocked");
     expect(container.textContent).toContain("app or browser settings");
+    expect(container.querySelector("button")).toBeNull();
+    push.state = { status: "unsupported", accountReady: false };
+    await renderWarning();
+    expect(container.textContent).toContain("Home Screen");
     expect(container.querySelector("button")).toBeNull();
     expect(push.request).not.toHaveBeenCalled();
   });

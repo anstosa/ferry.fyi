@@ -45,6 +45,12 @@ export class Vessel extends CacheableModel implements VesselClass {
   speed!: number;
   /** In-memory timestamp for freshness checks; never exposed in the API. */
   statusUpdatedAt!: number;
+  // upstream status time in epoch milliseconds
+  statusSourceObservedAtMs!: number | null;
+  // raw live departure identity survives a projected docked rollover
+  statusDepartedAtSeconds!: number;
+  // live service flag is independent of vessel metadata
+  statusInService!: boolean;
   tallVehicleCapacity!: number;
   vesselWatchUrl!: string;
   vehicleCapacity!: number;

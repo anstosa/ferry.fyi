@@ -64,6 +64,9 @@ mod native_http;
 mod native_sql;
 mod noaa_tide_https;
 mod noaa_tide_job_fixture;
+mod notification_delivery;
+mod notification_http;
+mod notification_sql;
 mod open_meteo_https;
 mod openai_camera_annotation_json;
 mod openai_camera_https;
@@ -120,6 +123,8 @@ mod wsf_json;
 mod wsf_live;
 mod wsf_notification_clock;
 mod wsf_notification_port;
+mod wsf_notification_runner;
+mod wsf_notification_observation;
 mod wsf_refresh_http;
 mod wsf_schedule_live;
 mod wsf_schedule_sql;
@@ -472,6 +477,7 @@ struct State {
     camera_crop: Option<camera_crop_http::Crop>,
     admin: Option<admin_http::AdminHttp>,
     push: Option<Arc<push_runtime::Runtime>>,
+    notifications: Option<notification_sql::Database>,
     ads: Option<public_ads_sql::Database>,
     ad_reports: Option<ad_report_http::Reports>,
     native: Option<native_http::NativeHttp>,
@@ -634,6 +640,10 @@ impl State {
         // retire signed leaderboard sessions before the shared transport
         if let Some(foreground) = &self.foreground {
             foreground.close().await;
+        }
+        // retire the notification route sql owner after requests settle
+        if let Some(notifications) = &self.notifications {
+            notifications.close().await;
         }
         // retire the single final push-policy owner after both initiators drain
         if let Some(push) = &self.push {
@@ -859,7 +869,7 @@ async fn dispatch_ticket_wallet(
             return wallet_reply(StatusCode::FORBIDDEN, Some("forbidden"), origin_header);
         }
     }
-    let body = match collect_body(incoming).await {
+    let body = match collect_body(incoming, request_codec::MAX_WIRE_BYTES).await {
         Ok(body) => body,
         Err(status) => {
             return wallet_reply(status, Some("invalid_ticket_wallet_command"), origin_header);
@@ -1219,7 +1229,16 @@ async fn dispatch(
         }
         Bytes::new()
     } else {
-        match collect_body(incoming).await {
+        let path = target.split('?').next().unwrap_or_default();
+        let normalized = path.to_ascii_lowercase();
+        let limit = if normalized == "/api/notifications"
+            || normalized.starts_with("/api/notifications/")
+        {
+            ferry_application::http::body_policy::BodyProfile::NotificationsJson.limit()
+        } else {
+            request_codec::MAX_WIRE_BYTES
+        };
+        match collect_body(incoming, limit).await {
             Ok(body) => body,
             Err(status) => return Ok(Some(refusal(status, true))),
         }
@@ -1394,6 +1413,23 @@ async fn dispatch(
             if selected.owner() == HttpIngressHandoffOwner::Ordinary =>
         {
             let meta = common_body_meta(request.headers());
+            let trusted = if target
+                .split('?')
+                .next()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .starts_with("/api/notifications/")
+            {
+                env::var("TRUSTED_API_ORIGINS").unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let trusted_origins: Vec<_> = trusted
+                .split(',')
+                .take(64)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .collect();
             let preparation = prepare_bound_http_ordinary(
                 selected,
                 |_| OrdinaryHttpRequestMetadata {
@@ -1403,7 +1439,7 @@ async fn dispatch(
                             origin_header: header("origin"),
                             requested_method: header("access-control-request-method"),
                             requested_headers: header("access-control-request-headers"),
-                            trusted_origins: &[],
+                            trusted_origins: &trusted_origins,
                         },
                         rate: OrdinaryApiRateInput {
                             partition: rate.partition,
@@ -1525,6 +1561,7 @@ async fn dispatch(
                             | NonAdminOrdinaryOwner::LeaderboardMutation
                             | NonAdminOrdinaryOwner::EnrollmentList
                             | NonAdminOrdinaryOwner::PublicAds
+                            | NonAdminOrdinaryOwner::Notifications
                     ) {
                         return Ok(None);
                     }
@@ -1603,6 +1640,21 @@ async fn dispatch(
                         return PrivateRoute::Foreground(route)
                             .write(request, environment, private_context, output)
                             .await;
+                    }
+                    // installation effects use only their admitted mixed-auth owner
+                    if owner == NonAdminOrdinaryOwner::Notifications {
+                        let written = notification_http::write(
+                            request,
+                            environment,
+                            private_context,
+                            &mut output,
+                        )
+                        .await?;
+                        return if written {
+                            state.finish_operation(output, operation)
+                        } else {
+                            Ok(None)
+                        };
                     }
                     // the optional-auth ads owner alone can issue or claim measurement receipts
                     if owner == NonAdminOrdinaryOwner::PublicAds {
@@ -3005,9 +3057,9 @@ async fn handle(
 }
 
 /// Bound physical body collection only for a selected owner that needs it.
-async fn collect_body(incoming: Incoming) -> Result<Bytes, StatusCode> {
+async fn collect_body(incoming: Incoming, limit: usize) -> Result<Bytes, StatusCode> {
     // retain a bounded wire representation before claiming the connection is reusable
-    let incoming = Limited::new(incoming, request_codec::MAX_WIRE_BYTES);
+    let incoming = Limited::new(incoming, limit);
     match timeout(Duration::from_secs(5), incoming.collect()).await {
         Ok(Ok(body)) => Ok(body.to_bytes()),
         Ok(Err(error)) if error.is::<LengthLimitError>() => Err(StatusCode::PAYLOAD_TOO_LARGE),
@@ -3445,6 +3497,11 @@ async fn run() -> io::Result<()> {
         database.close().await;
         return result;
     }
+    // the flow fixture serves only a freshly assigned loopback socket
+    let notification_flow_fixture = argument == "--serve-disposable-notification-flow";
+    if notification_flow_fixture && env::args_os().nth(2).is_some() {
+        return Err(io::Error::other("unexpected notification flow fixture operand"));
+    }
     let scheduler_lane_requested = argument == "--serve-production-environment-scheduler";
     // only explicit deployment commands can read production credential boundaries
     let deployment = if argument == "--serve-production" || scheduler_lane_requested {
@@ -3480,6 +3537,7 @@ async fn run() -> io::Result<()> {
     };
     let address = match &deployment {
         Some(profile) => profile.address,
+        None if notification_flow_fixture => SocketAddr::from(([127, 0, 0, 1], 0)),
         None => argument
             .parse::<SocketAddr>()
             .ok()
@@ -3525,6 +3583,17 @@ async fn run() -> io::Result<()> {
         "FERRY_LOCAL_ENABLE_TICKET_EMAIL",
         development_host && development_scheduler && deployment.is_none(),
     )?;
+    // admit the fixture only through the existing loopback tls and provider owners
+    if notification_flow_fixture
+        && (!production_http || tls.is_none() || development_host || development_scheduler
+            || development_integrations || camera_shadow_trial_requested
+            || env::var("FERRY_LOCAL_ENABLE_FEATURE_AUTH_FIXTURE").as_deref() != Ok("1")
+            || env::var("FERRY_LOCAL_ENABLE_ADMIN_FIXTURE").as_deref() != Ok("1")
+            || env::var("FERRY_LOCAL_ENABLE_WSF_SEED").as_deref() != Ok("1")
+            || env::var_os("FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT").is_none())
+    {
+        return Err(io::Error::other("notification flow requires marked local tls and fixed providers"));
+    }
     // do not construct a development mail owner without a management client identity
     if development_ticket_email
         && !env::var("AUTH0_SERVER_ID").is_ok_and(|value| !value.trim().is_empty())
@@ -4150,6 +4219,24 @@ async fn run() -> io::Result<()> {
     {
         return Err(io::Error::other("duplicate mail deletion owner"));
     }
+    let notification_project =
+        push_runtime::Runtime::configured_registration_project(push.as_deref(), development_host);
+    let notifications = database
+        .as_ref()
+        .filter(|_| {
+            deployed
+                || (development_host && feature_auth.is_some())
+                || (production_http && admin.is_some() && push.is_some())
+        })
+        .map(|database| {
+            notification_sql::Database::new(
+                database,
+                feature_auth
+                    .as_ref()
+                    .map(feature_auth::FeatureAuth::revocation_secret),
+                notification_project.as_deref(),
+            )
+        });
     let state = Arc::new(State {
         started: Instant::now(),
         deployed,
@@ -4171,6 +4258,7 @@ async fn run() -> io::Result<()> {
         camera_crop,
         admin,
         push,
+        notifications,
         ads,
         ad_reports,
         native,
@@ -4260,6 +4348,22 @@ async fn run() -> io::Result<()> {
             handle.snapshot().phase
         );
         Some(handle)
+    } else if notification_flow_fixture {
+        let database = state.database.as_ref()
+            .ok_or_else(|| io::Error::other("notification flow requires a marked database"))?;
+        let push = state.push.as_ref()
+            .filter(|push| push.registration_project() == Some("ferry-fixture"))
+            .ok_or_else(|| io::Error::other("notification flow requires the fixture firebase project"))?;
+        let actor = state.terminals.as_ref()
+            .ok_or_else(|| io::Error::other("notification flow requires the local terminal actor"))?;
+        let (endpoint, roots) = configure_provider_fixture(
+            "FERRY_LOCAL_FIREBASE_FIXTURE_ENDPOINT",
+            "FERRY_LOCAL_FIREBASE_FIXTURE_CA",
+        )?;
+        Some(live_scheduler::launch_notification_flow_fixture(
+            database, endpoint, roots, Arc::clone(push), Arc::clone(actor),
+            Arc::clone(&state.bulletin_publication),
+        ).await.map_err(|_| io::Error::other("notification flow scheduler startup failed"))?)
     } else if development_scheduler {
         let database = state
             .database
@@ -5254,10 +5358,24 @@ async fn verify_disposable_wsf_notifications() -> io::Result<()> {
         "FERRY_LOCAL_FIREBASE_FIXTURE_CA",
     )?;
     let push = push_runtime::Runtime::fixture(&database, roots, endpoint).await?;
-    let result = wsf_notification_port::verify_disposable(&database, Arc::clone(&push)).await;
+    let (wsf_endpoint, wsf_roots) = configure_provider_fixture(
+        "FERRY_LOCAL_WSF_FIXTURE_ENDPOINT",
+        "FERRY_LOCAL_WSF_FIXTURE_CA",
+    )?;
+    let owner_loss = env::var("FERRY_LOCAL_WSF_FIXTURE_OWNER_LOSS").as_deref() == Ok("true");
+    let result = live_scheduler::verify_disposable_wsf_notifications(
+        &database, wsf_endpoint, wsf_roots, Arc::clone(&push), owner_loss,
+    ).await;
+    // verify durable recovery only after scheduler and provider custody have drained
+    let result = match result {
+        Ok(()) => notification_delivery::verify_disposable(&database, &push)
+            .await
+            .map_err(|error| io::Error::other(format!("disposable WSF delivery SQL: {error:?}"))),
+        Err(error) => Err(io::Error::other(format!("disposable WSF notification: {error:?}"))),
+    };
     push.close().await;
     database.close().await;
-    result.map_err(|_| io::Error::other("disposable WSF notification verification failed"))
+    result
 }
 
 /// Exercise the synthetic discovery, key selection and claim boundary without admitting HTTP auth.

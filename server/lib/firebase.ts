@@ -1,82 +1,104 @@
-import {
-  App,
-  cert,
-  initializeApp,
-  type ServiceAccount,
-} from "firebase-admin/app";
-import { getMessaging } from "firebase-admin/messaging";
+import { createPrivateKey, type KeyObject } from "node:crypto";
+
 import { isKeyOf, isObject } from "shared/lib/objects";
 
-const firebaseServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+interface FirebaseServiceAccount {
+  project_id: string;
+  client_email?: string;
+  private_key?: string;
+}
 
+interface FirebaseOAuthIdentity {
+  email: string;
+  key: KeyObject;
+}
+
+let cached:
+  | {
+      encoded: string;
+      project: string | undefined;
+      identity: FirebaseOAuthIdentity;
+    }
+  | undefined;
+
+// parse the configured service account without exposing credential contents
 export const parseFirebaseServiceAccount = (
   encodedServiceAccount: string,
   configuredProjectId = process.env.FIREBASE_PROJECT_ID
-): ServiceAccount => {
-  const serviceAccount: unknown = JSON.parse(
-    Buffer.from(encodedServiceAccount, "base64").toString()
-  );
+): FirebaseServiceAccount => {
+  let account: unknown;
+  // omit json parser excerpts from startup errors
+  try {
+    account = JSON.parse(
+      Buffer.from(encodedServiceAccount, "base64").toString()
+    );
+  } catch {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is not valid JSON");
+  }
+  // require the server project identity on every parsed credential
   if (
-    !isObject(serviceAccount) ||
-    !isKeyOf(serviceAccount, "project_id") ||
-    typeof serviceAccount.project_id !== "string"
+    !isObject(account) ||
+    !isKeyOf(account, "project_id") ||
+    typeof account.project_id !== "string"
   ) {
     throw new Error("FIREBASE_SERVICE_ACCOUNT has no project_id");
   }
-  if (
-    configuredProjectId &&
-    serviceAccount.project_id !== configuredProjectId
-  ) {
+  // keep environment and provider project routing aligned
+  if (configuredProjectId && account.project_id !== configuredProjectId) {
     throw new Error(
       "FIREBASE_SERVICE_ACCOUNT project does not match FIREBASE_PROJECT_ID"
     );
   }
-  return serviceAccount as ServiceAccount;
+  return account as FirebaseServiceAccount;
 };
 
-// require credentials in production
-if (!firebaseServiceAccount && process.env.NODE_ENV === "production") {
+// reuse validated identity without a dormant firebase sdk send path
+export const getFirebaseOAuthIdentity = ():
+  FirebaseOAuthIdentity | undefined => {
+  const encoded = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const project = process.env.FIREBASE_PROJECT_ID;
+  // development can leave push unconfigured
+  if (!encoded) {
+    return undefined;
+  }
+  // reject credential replacement until the new identity is validated
+  if (cached?.encoded === encoded && cached.project === project) {
+    return cached.identity;
+  }
+  const account = parseFirebaseServiceAccount(encoded, project);
+  // accept only the configured service account's signing fields
+  if (
+    typeof account.client_email !== "string" ||
+    !account.client_email ||
+    typeof account.private_key !== "string"
+  ) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT has no OAuth signing identity");
+  }
+  let key: KeyObject;
+  // avoid including malformed private key content in startup errors
+  try {
+    key = createPrivateKey(account.private_key);
+  } catch {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT has an invalid signing key");
+  }
+  // use the standard service account key type required by Google
+  if (key.asymmetricKeyType !== "rsa") {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT requires an RSA signing key");
+  }
+  const identity = { email: account.client_email, key };
+  cached = { encoded, project, identity };
+  return identity;
+};
+
+// require configured credentials in production before the service starts
+if (
+  !process.env.FIREBASE_SERVICE_ACCOUNT &&
+  process.env.NODE_ENV === "production"
+) {
   throw new Error("FIREBASE_SERVICE_ACCOUNT is not set");
 }
+// require an explicit provider project in production
 if (!process.env.FIREBASE_PROJECT_ID && process.env.NODE_ENV === "production") {
   throw new Error("FIREBASE_PROJECT_ID is not set");
 }
-
-let firebase: App | undefined;
-
-// initialize Firebase when configured
-if (firebaseServiceAccount) {
-  firebase = initializeApp({
-    credential: cert(parseFirebaseServiceAccount(firebaseServiceAccount)),
-  });
-}
-
-const noOpFirebaseMessaging = {
-  // Never report a discarded local send as accepted. The final push boundary
-  // maps this explicit provider state to "unavailable" for the admin UI.
-  send(): Promise<string> {
-    return Promise.reject({ code: "messaging/provider-unavailable" });
-  },
-};
-
-export { firebase };
-export const firebaseMessaging = firebase
-  ? getMessaging(firebase)
-  : noOpFirebaseMessaging;
-
-export const hasFirebaseCode = (error: unknown, code: string): boolean => {
-  if (!isObject(error)) {
-    return false;
-  }
-  if (isKeyOf(error, "code") && error.code === code) {
-    return true;
-  }
-  if (
-    isKeyOf(error, "errorInfo") &&
-    isKeyOf(error.errorInfo, "code") &&
-    error.errorInfo.code === code
-  ) {
-    return true;
-  }
-  return false;
-};
+getFirebaseOAuthIdentity();

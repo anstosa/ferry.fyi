@@ -10,6 +10,7 @@ const { createRequire } = require("node:module");
 const { compileFunction } = require("node:vm");
 const express = require("express");
 const ts = require("typescript");
+const { compileHttpSecurity } = require("./http_security_source_node_oracle.cjs");
 
 const root = path.resolve(__dirname, "../../..");
 const expressRequire = createRequire(require.resolve("express"));
@@ -164,7 +165,6 @@ function assertRegistration(legacy, reports, webhook) {
 function application() {
   const reports = source("server/controllers/static/adReports.ts");
   const webhook = source("server/controllers/revenueCatWebhook.ts");
-  const security = source("server/lib/httpSecurity.ts");
   const cache = source("server/lib/httpCachePolicy.ts");
   const parserBuilds = [];
   const selectedExpress = fixtureExpress(parserBuilds);
@@ -201,12 +201,7 @@ function application() {
       verifyRevenueCatWebhook: unexpected("webhook authentication"),
     }
   );
-  const securityExports = compile(
-    ["asReportUri", "buildCspReportOnlyPolicy", "createHttpSecurityMiddleware"]
-      .map((name) => declaration(security, name))
-      .join("\n"),
-    { process: { env: Object.freeze({}) } }
-  );
+  const securityExports = compileHttpSecurity(source, declaration, compile);
   const cacheExports = compile(
     [
       "DISCOVERY_CACHE_CONTROL",

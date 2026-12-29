@@ -146,7 +146,7 @@ test("renders typed data for all six values", () => {
   );
   assert.match(
     generated,
-    /pub const BACKEND_PUBLIC_SSR_ROUTE_MANIFEST: &\[BackendPublicSsrRouteDefinition; 41\]/u
+    /pub const BACKEND_PUBLIC_SSR_ROUTE_MANIFEST: &\[BackendPublicSsrRouteDefinition; 42\]/u
   );
   assert.match(generated, /pub paths: &'static \[Option<&'static str>\]/u);
   assert.match(generated, /pub browser_mount: Option<bool>/u);

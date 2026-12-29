@@ -41,10 +41,29 @@ MODULE_INVENTORIES = {
         "926475b62d01d8fa682ae85c5970104af1b1ac44c55184cd431e0459b153def1",
     ),
 }
+NOTIFICATION_CONTRACT_MODULE = "rust/src/contract/generated_notifications.rs"
+RETIRED_PUSH_POLICY_TEST_INPUT = "tests/server/push-notification-policy.test.ts"
 TEST_INVENTORY = (
     3420,
     "f994c7ad170dd34da891a457c48eca10a6dfc8f5269fe76fda8104c7096c768b",
 )
+# record committed case changes after the historical inventory
+ADDED_APPLICATION_CASES = {
+    "api::camera_ai_lifecycle_service::tests::selected_start_delegates_camera_to_the_same_tracked_lifecycle: test",
+    "api::camera_ai_lifecycle_service_application::tests::delegates_selected_camera_to_native_lifecycle: test",
+    "api::camera_ai_mutation::tests::invalid_selected_start_never_invokes_service: test",
+    "api::camera_ai_mutation::tests::selected_start_returns_only_its_acknowledged_run_id: test",
+    "api::camera_ai_mutation::tests::start_body_decoder_rejects_caller_owned_fields_and_malformed_ids: test",
+    "api::camera_ai_read_application::tests::trial_review_requires_owner_and_shared_rate_admission: test",
+    # cover repeated source refresh after a discarded notification handoff
+    "jobs::wsf_terminal_refresh::async_refresh::tests::discarded_terminal_receipt_leaves_same_flush_repeatable: test"
+}
+RENAMED_APPLICATION_CASES = {
+    "api::ordinary_camera_ai_mutation_application::tests::start_run_rejects_a_non_object_body: test":
+        "api::ordinary_camera_ai_mutation_application::tests::start_run_preserves_acknowledged_run_id: test",
+    "jobs::wsf_fare_policy::tests::validates_generation_and_permanent_review_policy: test":
+        "jobs::wsf_fare_policy::tests::validates_generation_and_review_age_boundaries: test"
+}
 APPLICATION_RENDERER_SUITE = "http::browser_application_document_sources::tests::"
 APPLICATION_RENDERER_CASE = APPLICATION_RENDERER_SUITE + (
     "application_navigation_uses_shared_node_renderer"
@@ -70,6 +89,7 @@ def run(
     merge_stderr: bool = True,
     input_text: str | None = None,
     private_output: bool = False,
+    server_typescript: bool = False,
 ) -> str:
     """Execute a bounded local source check in the isolated filesystem."""
     try:
@@ -86,6 +106,7 @@ def run(
                 "LC_ALL": "C",
                 "TMPDIR": "/dev/shm",
                 "TZ": "UTC",
+                **({"TS_NODE_PROJECT": str(ROOT / "server/tsconfig.json")} if server_typescript else {}),
             },
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
@@ -103,6 +124,35 @@ def verify_inventory(entries: list[str], expected: tuple[int, str]) -> None:
     digest = hashlib.sha256(("\n".join(sorted(entries)) + "\n").encode()).hexdigest()
     if (len(entries), digest) != expected:
         raise RuntimeError(f"unexpected source inventory: {len(entries)} {digest}")
+
+
+def verify_application_modules(entries: list[str], mode: str) -> None:
+    """Require the baseline graph with the reviewed notification input changes."""
+    # reject missing or duplicate coverage before checking the baseline
+    if entries.count(NOTIFICATION_CONTRACT_MODULE) != 1:
+        raise RuntimeError("notification contract is missing or duplicated")
+    # Vitest owns the direct HTTP provider boundary without embedding its fixture in Rust
+    if RETIRED_PUSH_POLICY_TEST_INPUT in entries:
+        raise RuntimeError("retired push policy fixture is still embedded in the Rust graph")
+    baseline = [entry for entry in entries if entry != NOTIFICATION_CONTRACT_MODULE]
+    # reconstruct only the historical test graph before checking its exact pin
+    if mode == "--test":
+        baseline.append(RETIRED_PUSH_POLICY_TEST_INPUT)
+    verify_inventory(baseline, MODULE_INVENTORIES[mode])
+
+
+def verify_application_cases(entries: list[str]) -> None:
+    """Require the historical roster and the exact reviewed case delta."""
+    required = ADDED_APPLICATION_CASES | RENAMED_APPLICATION_CASES.keys()
+    # reject omitted or duplicated current cases
+    if not required.issubset(entries) or len(entries) != len(set(entries)):
+        raise RuntimeError("application test roster delta mismatch")
+    projected = [
+        RENAMED_APPLICATION_CASES.get(entry, entry)
+        for entry in entries
+        if entry not in ADDED_APPLICATION_CASES
+    ]
+    verify_inventory(projected, TEST_INVENTORY)
 
 
 def verify_generated_coverage_graph(paths: list[str]) -> None:
@@ -135,6 +185,7 @@ def verify_web_body_error_node_rows() -> None:
         NODE,
         ROOT / "scripts/register-esbuild.js",
         http / "web_body_error_node_oracle.cjs",
+        server_typescript=True,
     )
     # replay the current oracle rather than silently accepting drifted golden rows
     expected = (http / "web_body_error_finalhandler_rows.tsv").read_bytes()
@@ -160,6 +211,7 @@ def verify_paid_fallback_node_rows() -> None:
         ROOT / "scripts/register-esbuild.js",
         http / "paid_fallback_node_oracle.cjs",
         timeout=20,
+        server_typescript=True,
     )
     # fail if the real source or installed sender no longer produces the same wire
     expected = (http / "paid_fallback_wire_rows.tsv").read_bytes()
@@ -175,6 +227,7 @@ def verify_native_candidate_body_node_rows() -> None:
         ROOT / "scripts/register-esbuild.js",
         http / "native_candidate_body_node_oracle.cjs",
         timeout=20,
+        server_typescript=True,
     )
     # pin the production parser boundary without opening native effects
     expected = (http / "native_candidate_body_wire_rows.tsv").read_bytes()
@@ -345,7 +398,7 @@ def check() -> None:
                 raise RuntimeError(f"missing strict debug artifact: {name}")
             paths = dep_info.read_text().splitlines()[0].split(": ", 1)[1].split()
             relative_paths = [str(Path(path).resolve().relative_to(ROOT)) for path in paths]
-            verify_inventory(relative_paths, MODULE_INVENTORIES[mode])
+            verify_application_modules(relative_paths, mode)
             # require the shared generator registry to be compiled in production mode
             if mode == "--crate-type=rlib":
                 verify_generated_coverage_graph(relative_paths)
@@ -370,17 +423,15 @@ def check() -> None:
                         "-o",
                         scratch / name,
                     )
-            verify_inventory(
-                run(scratch / "tests", "--list", "--format=terse").splitlines(),
-                TEST_INVENTORY,
-            )
+            cases = run(scratch / "tests", "--list", "--format=terse").splitlines()
+            verify_application_cases(cases)
             output = run(scratch / "tests", "--test-threads=1")
             result = re.search(
                 r"test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
                 output,
             )
             # require the exact tested inventory and no ignored or skipped cases
-            if result is None or int(result[1]) != TEST_INVENTORY[0]:
+            if result is None or int(result[1]) != len(cases):
                 raise RuntimeError(output)
             print(
                 f"Unified backend source graph opt-level={profile}: {result[1]} tests passed"

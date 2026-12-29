@@ -428,7 +428,8 @@ fn write_send_result(
         object.number("acceptedCount", result.accepted_count)?;
         object.string("delivery", result.delivery.as_str())?;
         object.number("notSubmittedCount", result.not_submitted_count)?;
-        object.number("recipientCount", result.recipient_count)
+        object.number("recipientCount", result.recipient_count)?;
+        object.number("unknownCount", result.unknown_count)
     })
 }
 

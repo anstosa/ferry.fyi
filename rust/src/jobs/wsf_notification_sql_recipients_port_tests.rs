@@ -13,7 +13,8 @@ use crate::{
             AlertMetadataJsonValue, normalize_app_metadata, stringify_app_metadata,
         },
         push_queue_submit::{
-            PushNotificationFinishedStatus, PushNotificationPolicy, PushProviderFailure,
+            AccountDevice, PushNotificationFinishedStatus, PushNotificationPolicy,
+            PushProviderFailure,
         },
         push_queue_submit_async::{
             AsyncPushControlledResolveError, AsyncPushPreparationTask, AsyncPushQueue,
@@ -177,6 +178,18 @@ impl WsfNotificationRecipientAuthorities for Authorities {
         Some(url.to_owned())
     }
 
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        _subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::Error>> + 'a {
+        std::future::ready(Ok(vec![AccountDevice {
+            installation_id: "synthetic-token".into(),
+            token_revision: 1,
+            binding_revision: 1,
+        }]))
+    }
+
     /// A valid fixture token never reaches the warning authority.
     fn warn_missing_fcm_token(&mut self, _subject: &str) {
         panic!("fixture recipient unexpectedly lost its token")
@@ -227,7 +240,7 @@ impl AsyncPushQueueEffects for QueueEffects {
         &mut self,
         message: &Self::Message,
     ) -> impl Future<Output = Result<(), PushProviderFailure>> + 'static {
-        assert_eq!(message.token(), "synthetic-token");
+        assert_eq!(message.destination().installation_id, "synthetic-token");
         self.trace.borrow_mut().push(match message {
             WsfNotificationQueueMessage::Wsf(_) => "provider-wsf",
             WsfNotificationQueueMessage::Bulletin(_) => "provider-bulletin",

@@ -4,15 +4,15 @@ use std::future::Future;
 
 use super::{
     alert_metadata_normalization::{
-        AlertMetadataFcmToken, AlertMetadataJsonObject, AlertMetadataNormalizationError,
-        NormalizedAppMetadata, has_app_metadata_changed, normalize_app_metadata,
+        AlertMetadataJsonObject, AlertMetadataNormalizationError, NormalizedAppMetadata,
+        has_app_metadata_changed, normalize_app_metadata,
     },
     alert_subscription_rules::{
         AlertRuleCurrentTime, AlertRuleMatchError, AlertRuleMatchInput, AlertRulePacificClock,
         AlertRuleSourceTime, AlertSubscriptionChannel, has_alert_rule_subscription,
         is_one_time_sailing_alert_rule_for_sailing,
     },
-    push_queue_submit::PushSendResult,
+    push_queue_submit::{AccountDevice, PushSendResult},
     wsf_notification_dispatch::{
         WsfCompletedOneTimeSailing, WsfNotificationDispatchPort, WsfNotificationRecipientQuery,
     },
@@ -46,6 +46,43 @@ pub struct NotificationRecipientQuery<'a> {
     pub terminal_ids: &'a [String],
 }
 
+/// own the exact eligibility query for the sender's final recheck
+#[derive(Clone)]
+pub struct SubscriptionScope {
+    pub channel: Option<AlertSubscriptionChannel>,
+    pub current_time: Option<Result<AlertRuleSourceTime, ()>>,
+    pub departure_terminal_id: Option<String>,
+    pub departure_times: Option<Vec<f64>>,
+    pub one_time_only: bool,
+    pub terminal_ids: Vec<String>,
+}
+
+impl SubscriptionScope {
+    /// keep the original eligibility time and category filters across queue delays
+    fn new(query: NotificationRecipientQuery<'_>) -> Self {
+        Self {
+            channel: query.channel,
+            current_time: own_current_time(query.current_time),
+            departure_terminal_id: query.departure_terminal_id.map(str::to_owned),
+            departure_times: query.departure_times.map(<[_]>::to_vec),
+            one_time_only: query.one_time_only,
+            terminal_ids: query.terminal_ids.to_vec(),
+        }
+    }
+
+    /// borrow the same matching input immediately before transport
+    pub fn input(&self) -> AlertRuleMatchInput<'_> {
+        AlertRuleMatchInput {
+            channel: self.channel,
+            current_time: borrow_current_time(self.current_time.as_ref()),
+            departure_terminal_id: self.departure_terminal_id.as_deref(),
+            departure_times: self.departure_times.as_deref(),
+            one_time_only: self.one_time_only,
+            terminal_ids: &self.terminal_ids,
+        }
+    }
+}
+
 /// Preserve omitted bulletin URL data separately from an explicit empty string.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NotificationRecipientPushData {
@@ -60,7 +97,8 @@ pub struct NotificationRecipientPushData {
 /// Own one general final-policy input without exposing its token to debug output.
 pub struct NotificationRecipientPushMessage {
     data: NotificationRecipientPushData,
-    token: String,
+    destination: AccountDevice,
+    scope: SubscriptionScope,
     notification: Option<WsfRecipientDisplayNotification>,
     android_high_priority: bool,
     webpush_link: Option<String>,
@@ -72,9 +110,14 @@ impl NotificationRecipientPushMessage {
         &self.data
     }
 
-    /// Borrow the recipient token only at a final policy boundary.
-    pub fn token(&self) -> &str {
-        &self.token
+    /// borrow the revision-fenced installation selected for this account
+    pub fn destination(&self) -> &AccountDevice {
+        &self.destination
+    }
+
+    /// borrow the active subscription requirements for this queued notice
+    pub fn scope(&self) -> &SubscriptionScope {
+        &self.scope
     }
 
     /// Borrow the optional display payload.
@@ -114,7 +157,8 @@ pub struct WsfRecipientDisplayNotification {
 /// Own one final-policy input without exposing its recipient token to debug output.
 pub struct WsfRecipientPushMessage {
     data: WsfRecipientPushData,
-    token: String,
+    destination: AccountDevice,
+    scope: SubscriptionScope,
     notification: Option<WsfRecipientDisplayNotification>,
     android_high_priority: bool,
     webpush_link: Option<String>,
@@ -126,9 +170,14 @@ impl WsfRecipientPushMessage {
         &self.data
     }
 
-    /// Borrow the recipient token only at the final policy boundary.
-    pub fn token(&self) -> &str {
-        &self.token
+    /// borrow the revision-fenced installation selected for this account
+    pub fn destination(&self) -> &AccountDevice {
+        &self.destination
+    }
+
+    /// borrow the active subscription requirements for this queued notice
+    pub fn scope(&self) -> &SubscriptionScope {
+        &self.scope
     }
 
     /// Borrow the optional display payload.
@@ -169,7 +218,13 @@ pub trait WsfNotificationRecipientsPort: AlertRulePacificClock<Error = Self::Run
     /// Resolve an absolute web link with the runtime's reviewed base URL policy.
     fn project_web_link(&mut self, url: &str) -> Option<String>;
 
-    /// Warn about one subscribed row without exposing its token or metadata.
+    /// resolve verified devices in installation order for the matched account
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> impl Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a;
+
+    /// warn about a subscribed account with no ready destination
     fn warn_missing_fcm_token(&mut self, subject: &str);
 
     /// Submit one complete message through the mandatory shared push queue.
@@ -225,7 +280,8 @@ type OwnedAlertRuleCurrentTime = Option<Result<AlertRuleSourceTime, ()>>;
 /// Build the general source message while preserving an omitted URL data field.
 fn create_notification_push_message<P>(
     data: &NotificationRecipientData,
-    token: String,
+    destination: AccountDevice,
+    scope: SubscriptionScope,
     subject: String,
     port: &mut P,
 ) -> NotificationRecipientPushMessage
@@ -244,7 +300,8 @@ where
     let Some(complete_url) = complete_url else {
         return NotificationRecipientPushMessage {
             data: push_data,
-            token,
+            destination,
+            scope,
             notification: None,
             android_high_priority: false,
             webpush_link: None,
@@ -254,7 +311,8 @@ where
     if data.body.is_empty() || data.title.is_empty() {
         return NotificationRecipientPushMessage {
             data: push_data,
-            token,
+            destination,
+            scope,
             notification: None,
             android_high_priority: false,
             webpush_link: None,
@@ -266,7 +324,8 @@ where
     });
     NotificationRecipientPushMessage {
         data: push_data,
-        token,
+        destination,
+        scope,
         notification,
         android_high_priority: true,
         webpush_link: port.project_web_link(complete_url),
@@ -309,16 +368,25 @@ where
             if !subscribed {
                 continue;
             }
-            let AlertMetadataFcmToken::String(token) = metadata.fcm_token() else {
+            let devices = self
+                .port
+                .load_ready_devices(&subject)
+                .await
+                .map_err(WsfNotificationRecipientsError::Load)?;
+            // no legacy scalar token is delivery authority
+            if devices.is_empty() {
                 self.port.warn_missing_fcm_token(&subject);
-                continue;
-            };
-            messages.push(create_notification_push_message(
-                query.data,
-                token.to_owned(),
-                subject,
-                &mut self.port,
-            ));
+            }
+            // preserve account order and the ready-device resolver's order
+            for destination in devices {
+                messages.push(create_notification_push_message(
+                    query.data,
+                    destination,
+                    SubscriptionScope::new(query),
+                    subject.clone(),
+                    &mut self.port,
+                ));
+            }
         }
         Ok(messages)
     }
@@ -434,7 +502,8 @@ fn notification_message_into_wsf(
 ) -> Option<WsfRecipientPushMessage> {
     let NotificationRecipientPushMessage {
         data,
-        token,
+        destination,
+        scope,
         notification,
         android_high_priority,
         webpush_link,
@@ -449,7 +518,8 @@ fn notification_message_into_wsf(
             url,
             user_id: data.user_id,
         },
-        token,
+        destination,
+        scope,
         notification,
         android_high_priority,
         webpush_link,

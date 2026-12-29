@@ -36,6 +36,7 @@ import { Bulletin } from "~/models/Bulletin";
 import { Camera } from "~/models/Camera";
 import { Route } from "~/models/Route";
 import { Terminal } from "~/models/Terminal";
+import type { NotificationRefreshCapture } from "~/services/notifications/runner";
 
 const terminalResponse = {
   AdaInfo: "",
@@ -104,6 +105,45 @@ const resetState = (): void => {
 describe("bulletin persistence", () => {
   beforeEach(() => {
     resetState();
+  });
+
+  // retain an admitted revision after the old retention window
+  it("keeps an admitted bulletin deduplicated through later forced refreshes", async () => {
+    const issuedAt = Math.floor(Date.now() / 1000) * 1000 + 60_000;
+    const stamp = `/Date(${issuedAt}-0700)/`;
+    const response = {
+      ...terminalResponse,
+      Bulletins: [{
+        BulletinLastUpdated: stamp,
+        BulletinSortSeq: 1,
+        BulletinText: "<p>Ferry service suspended.</p>",
+        BulletinTitle: "Muk/Clin - Service Alert - Fixture revision"
+      }]
+    };
+    persistedBulletinModel.findByPk.mockResolvedValue(null);
+    // settle a refresh with the same cached WSF revision
+    const refresh = async () => {
+      const capture: NotificationRefreshCapture = {
+        batchAllowed: true, deliveries: [], markers: [], phases: [], trips: [], vessels: []
+      };
+      wsfRequest.mockResolvedValueOnce(stamp).mockResolvedValueOnce([response]);
+      await updateTerminals({ forceBulletins: true, notifications: capture });
+      capture.markers.forEach((commit) => commit());
+      return capture.deliveries;
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(issuedAt);
+      const first = await refresh();
+      expect(first).toHaveLength(1);
+      vi.setSystemTime(issuedAt + 25 * 60 * 60_000);
+      expect(await refresh()).toHaveLength(0);
+      expect(await refresh()).toHaveLength(0);
+      await first[0](new Date(issuedAt + 5 * 60_000), () => true);
+      expect(getSubscribedTerminalPushMessages).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // retain upstream history without publishing or pushing opinion-group promotions

@@ -14,6 +14,7 @@ const GENERATED_PATHS = {
   effects: "docs/backend-inventory/effects.json",
   markdown: "docs/backend-inventory/persistence-effects.md",
   persistence: "docs/backend-inventory/persistence.json",
+  currentPersistence: "docs/backend-inventory/persistence-current.json",
   schemaComparison: "docs/backend-inventory/schema-comparison.json",
 };
 const MIGRATION_DIRECTORY = "server/migrations";
@@ -32,6 +33,12 @@ const P1_OBSERVED_SCHEMA_SHA256 =
 // hashJson of ordered path and raw hashes for the 61 migrations captured with scripts/capture-schema-baseline.cjs
 const P1_MIGRATION_INPUTS_SHA256 =
   "97bedb6a51c008cad6691a6af1d84767b7f46e9fdfb06126b7dff7e54055b248";
+const HISTORICAL_PERSISTENCE_SHA256 =
+  "3c66ee4697b5a0c5aa6d25c17798cc9e3b568b0ab8abfa3d784fe7099b309a65";
+const NOTIFICATION_EXTENSION_PATH =
+  "tests/fixtures/backend-effects/notification-schema-extension.json";
+const NOTIFICATION_QUARANTINE_PATH =
+  "tests/fixtures/backend-effects/notification-target-quarantine-schema.json";
 
 const DB_READ_METHODS = new Set([
   "count",
@@ -63,13 +70,13 @@ const FS_MODULES = new Set([
 ]);
 const PROCESS_MODULES = new Set(["child_process", "node:child_process"]);
 const PROCESS_RUNTIME_MODULES = new Set(["node:process", "process"]);
-const OUTBOUND_HTTP_MODULES = new Set([
+const NATIVE_HTTP_MODULES = new Set([
   "http",
   "https",
   "node:http",
-  "node:https",
-  "undici",
+  "node:https"
 ]);
+const OUTBOUND_HTTP_MODULES = new Set([...NATIVE_HTTP_MODULES, "undici"]);
 const WORKER_MODULES = new Set(["worker_threads", "node:worker_threads"]);
 const TIMER_MODULES = new Set([
   "node-schedule",
@@ -870,6 +877,57 @@ function assignedCall(node) {
   return current;
 }
 
+// bind lexical names without resolving dependencies or reading their types
+function requestSymbolChecker(sourceFile) {
+  const options = { noLib: true, noResolve: true, types: [] };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = (file) =>
+    file === sourceFile.fileName ? sourceFile : undefined;
+  return ts.createProgram([sourceFile.fileName], options, host).getTypeChecker();
+}
+
+// recognize a named native request import without following an alias export
+function isNativeRequestImport(binding) {
+  // require the imported name, even when its local name differs
+  if (!binding || !ts.isImportSpecifier(binding)) return false;
+  const clause = binding.parent.parent;
+  const imported = clause.parent.moduleSpecifier;
+  return (
+    !binding.isTypeOnly &&
+    !clause.isTypeOnly &&
+    (binding.propertyName ?? binding.name).text === "request" &&
+    ts.isStringLiteral(imported) &&
+    NATIVE_HTTP_MODULES.has(imported.text)
+  );
+}
+
+// distinguish native request handoff and teardown from unrelated instance methods
+function requestLifecycleKind(call, checker) {
+  const access = call.expression;
+  // require an actual direct call on a local request variable
+  if (
+    !checker ||
+    !ts.isPropertyAccessExpression(access) ||
+    !ts.isIdentifier(access.expression) ||
+    !["end", "destroy"].includes(access.name.text)
+  ) return undefined;
+  const declaration = checker.getSymbolAtLocation(access.expression)?.valueDeclaration;
+  // only a const keeps its original request identity
+  if (
+    !declaration ||
+    !ts.isVariableDeclaration(declaration) ||
+    !ts.isVariableDeclarationList(declaration.parent) ||
+    !(declaration.parent.flags & ts.NodeFlags.Const)
+  ) return undefined;
+  const start = assignedCall(declaration.initializer);
+  // reject a same-named local function or a request from another module
+  if (!start || !ts.isIdentifier(start.expression)) return undefined;
+  const binding = checker.getSymbolAtLocation(start.expression)?.declarations?.[0];
+  // keep a transport write distinct from aborting a connection
+  if (!isNativeRequestImport(binding)) return undefined;
+  return access.name.text === "end" ? "transport-write" : "transport-close";
+}
+
 // captures aliases, destructuring, and filesystem handles
 function captureVariableProvenance(sourceFile, registries, fileHandles) {
   const registryList = [
@@ -1005,6 +1063,7 @@ function discoverEffectSites(root) {
     const workerBindings = createImportRegistry();
     const fileHandles = new Set();
     const transportAliases = new Set(["fetch"]);
+    let requestChecker;
     runtimeProcessBindings.namespaces.add("process");
     const registries = {
       filesystem: filesystemBindings,
@@ -1065,6 +1124,12 @@ function discoverEffectSites(root) {
       // skip imports outside effect APIs
       if (!target) continue;
       captureImportClause(clause, target);
+      // only native request imports need lexical handle provenance
+      if (
+        clause.namedBindings &&
+        ts.isNamedImports(clause.namedBindings) &&
+        clause.namedBindings.elements.some(isNativeRequestImport)
+      ) requestChecker ??= requestSymbolChecker(sourceFile);
     }
     captureVariableProvenance(sourceFile, registries, fileHandles);
     captureTransportProvenance(sourceFile, transportAliases, outboundBindings);
@@ -1082,6 +1147,7 @@ function discoverEffectSites(root) {
           node.expression,
           outboundBindings
         );
+        const lifecycleKind = requestLifecycleKind(node, requestChecker);
         // classify global, aliased, and imported network calls
         if (
           !knownInjectedTransport &&
@@ -1101,6 +1167,10 @@ function discoverEffectSites(root) {
             expressionText
           );
         }
+        // retain native request handoff and teardown as separate transport effects
+        if (lifecycleKind) {
+          addSite(sites, root, sourceFile, node, lifecycleKind, expressionText);
+        }
         // classify database methods
         if (
           name &&
@@ -1110,6 +1180,7 @@ function discoverEffectSites(root) {
           addSite(sites, root, sourceFile, node, "db-read", expressionText);
         }
         if (
+          !lifecycleKind &&
           name &&
           DB_WRITE_METHODS.has(name) &&
           isDatabaseReceiver(expressionText, importedModels, name)
@@ -1913,12 +1984,31 @@ function buildPersistenceReport(root) {
   const migrations = inventoryMigrations(root);
   const migrationInputs = migrations.migrations.map(({ path, sha256 }) => ({
     path,
-    sha256,
+    sha256
   }));
+  const historical = migrationInputs.slice(0, observedBaseline.migrationCount);
+  const notificationExtension = JSON.parse(
+    readRepositoryFile(root, NOTIFICATION_EXTENSION_PATH, "utf8")
+  );
+  const notificationQuarantine = JSON.parse(
+    readRepositoryFile(root, NOTIFICATION_QUARANTINE_PATH, "utf8")
+  );
   // never present the historical schema as evidence for other migration inputs
   if (
-    migrations.count !== observedBaseline.migrationCount ||
-    hashJson(migrationInputs) !== P1_MIGRATION_INPUTS_SHA256
+    hashJson(historical) !== P1_MIGRATION_INPUTS_SHA256 ||
+    historical.at(-1)?.path !==
+      `${MIGRATION_DIRECTORY}/${notificationExtension.historicalMigration}` ||
+    hashJson(migrationInputs.slice(historical.length)) !==
+      hashJson([
+        notificationExtension.migration,
+        notificationExtension.retirement.migration,
+        notificationExtension.admission.migration,
+        notificationQuarantine.migration
+      ]) ||
+    migrations.count !== notificationQuarantine.migrationCount ||
+    notificationQuarantine.migrationCount !== notificationExtension.admission.migrationCount + 1 ||
+    notificationQuarantine.relationCount !== notificationExtension.admission.relationCount ||
+    observedBaseline.postgresMajor !== notificationExtension.postgresMajor
   ) {
     throw new Error(
       "P1 observed schema migration inputs mismatch: require a reviewed schema baseline for the changed migration set"
@@ -1958,6 +2048,11 @@ function buildPersistenceReport(root) {
       status: observedBaseline.status,
       warning:
         "P1 observed runtime schema evidence; not the source createTable call count",
+    },
+    observedNotificationExtension: {
+      ...notificationExtension,
+      quarantine: { ...notificationQuarantine, source: NOTIFICATION_QUARANTINE_PATH },
+      source: NOTIFICATION_EXTENSION_PATH
     },
     queryPlans: {
       fixtures: [],
@@ -2100,7 +2195,7 @@ function renderMarkdown(persistence, effects, schemaComparison) {
     `- custom PostgreSQL types: none found; ENUM, CREATE TYPE, range, and citext remain unsupported until explicitly mapped\n` +
     `- pool/TLS: max ${persistence.databaseConfiguration.poolMax}; ${persistence.databaseConfiguration.ssl}\n\n` +
     `The historical P1 fingerprint \`${historicalP1.fullSchemaFingerprint}\` covers ${historicalP1.fullRelationCount} relations, including the harness-created \`${fixtureTable.name}\` table and its \`${fixtureIndex.name}\` primary-key index. The ${persistence.migrations.createTableCallCount} source \`createTable\` calls are not a runtime relation count.\n\n` +
-    `The fresh migration-only target is ${freshP2.expectedApplicationRelationCount} application relations, with no P1 fixture metadata. Do not compare a fresh schema to the full P1 fingerprint. See [schema-comparison.json](schema-comparison.json) for the exact comparison policy. Fresh migration/schema checks remain runtime-pending.\n\n` +
+    `The historical migration-only target is ${freshP2.expectedApplicationRelationCount} application relations. Do not compare a fresh schema to the full P1 fingerprint. See [schema-comparison.json](schema-comparison.json) for the historical comparison policy. The current ${persistence.migrations.count}-migration schema has ${persistence.observedNotificationExtension.quarantine.relationCount} public relations on disposable PostgreSQL ${persistence.observedNotificationExtension.postgresMajor}. See [persistence-current.json](persistence-current.json) for the current inventory and notification extension receipts.\n\n` +
     `## Query plans\n\n` +
     `No captured PostgreSQL EXPLAIN plans are included in this source inventory. Static SQL and seed inputs do not substitute for plan capture in a separately authorized disposable PostgreSQL 16 capsule.\n\n` +
     `## Effects\n\n` +
@@ -2113,8 +2208,8 @@ function renderMarkdown(persistence, effects, schemaComparison) {
     `- unclassified sites: ${unclassifiedCount}\n` +
     `- content hash: \`${effects.contentHash}\`\n\n` +
     `The scheduler-owner lock controls initiation only. DB fencing does not retract external calls, provider acceptance is not delivery, and no effect has a generic exactly-once guarantee. Unknown outcomes retain the effect-specific quarantine/manual-reconciliation rule in the ledger.\n\n` +
-    `## Runtime validation still required\n\n` +
-    `1. apply all ${freshP2.expectedMigrationCount} unchanged migrations to a marked disposable PostgreSQL ${freshP2.postgresMajor} database. Verify the full P1 fingerprint and relation count by read-only capture before projecting. Verify and remove only the known harness metadata from P1, reject fixture metadata in the fresh schema, then require exact canonical application payload equality;\n` +
+    `## Runtime validation\n\n` +
+    `1. run \`rust/runtime/schema_smoke.py\` on marked disposable PostgreSQL ${freshP2.postgresMajor}. It verifies the ${freshP2.expectedMigrationCount}-migration historical prefix before applying and checking the exact notification extension;\n` +
     `2. round-trip JSONB, UUID, bigint, double, timestamp, and date-only values;\n` +
     `3. exercise constraints, triggers, rollback, CTE/ON CONFLICT, DB time, table/row/advisory locks, and SKIP LOCKED concurrency;\n` +
     `4. capture named EXPLAIN (FORMAT JSON) fixtures with query counts and representative statistics; and\n` +
@@ -2234,12 +2329,29 @@ function main() {
     );
   }
   const persistenceBytes = stableStringify(persistence);
-  // keep the profile-pinned persistence artifact unchanged
-  const schemaComparison = buildSchemaComparison(persistence, persistenceBytes);
+  const historicalPersistenceBytes = readRepositoryFile(
+    DEFAULT_ROOT, GENERATED_PATHS.persistence, "utf8"
+  );
+  // retain the historical evidence consumed by prior execution profiles
+  if (
+    crypto.createHash("sha256").update(historicalPersistenceBytes).digest("hex") !==
+    HISTORICAL_PERSISTENCE_SHA256
+  ) {
+    throw new Error("Historical persistence inventory hash mismatch");
+  }
+  const schemaComparison = buildSchemaComparison(
+    JSON.parse(historicalPersistenceBytes), historicalPersistenceBytes
+  );
   const markdown = renderMarkdown(persistence, effects, schemaComparison);
   writeOrCheck(
     options.root,
     GENERATED_PATHS.persistence,
+    historicalPersistenceBytes,
+    options.check
+  );
+  writeOrCheck(
+    options.root,
+    GENERATED_PATHS.currentPersistence,
     persistenceBytes,
     options.check
   );

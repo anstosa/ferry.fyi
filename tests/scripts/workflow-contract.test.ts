@@ -281,6 +281,20 @@ describe("CI workflow contract", () => {
     );
   });
 
+  // keep evidence immutable and addressable across attempts of the same release
+  it("uses distinct deployment evidence names for each run attempt", () => {
+    const deploy = workflow("deploy-aws.yml");
+    const templates = ["deployment-recovery", "deployed-public-contracts"].map(
+      (prefix) => deploy.match(new RegExp(`^\\s+name: (${prefix}-.*)$`, "m"))?.[1]
+    );
+    // substitute the two github values that control evidence naming
+    const names = (attempt: string) => templates.map((template) =>
+      template?.replace("${{ github.sha }}", "same-release").replace("${{ github.run_attempt }}", attempt)
+    );
+    expect(names("1")).toEqual(["deployment-recovery-same-release-1", "deployed-public-contracts-same-release-1"]);
+    expect(names("2")).toEqual(["deployment-recovery-same-release-2", "deployed-public-contracts-same-release-2"]);
+  });
+
   // keep test billing out of production
   it("rejects RevenueCat sandbox web keys during production deploys", () => {
     const deploy = workflow("deploy-aws.yml");

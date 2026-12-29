@@ -854,6 +854,9 @@ fn awaited_receipt_abandonment_releases_result_state() {
 fn result_label(result: PushSendResult) -> &'static str {
     match result {
         PushSendResult::AcceptedByProvider => "accepted",
+        PushSendResult::Unknown => "unknown",
+        PushSendResult::NotSubmitted(PushNotSubmittedReason::Expired) => "expired",
+        PushSendResult::NotSubmitted(PushNotSubmittedReason::Cancelled) => "cancelled",
         PushSendResult::NotSubmitted(PushNotSubmittedReason::Failed) => "failed",
         PushSendResult::NotSubmitted(PushNotSubmittedReason::Paused) => "paused",
         PushSendResult::NotSubmitted(PushNotSubmittedReason::Unavailable) => "unavailable",

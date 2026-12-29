@@ -181,6 +181,13 @@ impl RevocationWriteEffects for TransactionFixture {
 }
 
 impl AdminForceSignOutTransaction for TransactionFixture {
+    /// record detachment before publishing the watermark
+    fn detach_notification_installations(&mut self, subject: &str) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        assert!(!subject.is_empty());
+        self.0.lock().expect("state poisoned").trace.push("detach");
+        ready(Ok(()))
+    }
+
     /// acquire the exact signed advisory keys for the synthetic digest
     fn acquire_subject_authorization_lock(
         &mut self,
@@ -366,7 +373,7 @@ fn complete_response_follows_committed_application_revocation() {
     assert_eq!(
         state.lock().expect("state poisoned").trace,
         [
-            "begin", "digest", "lock", "digest", "upsert", "commit", "auth0", "status"
+            "begin", "digest", "lock", "digest", "upsert", "detach", "commit", "auth0", "status"
         ]
     );
 }
@@ -416,6 +423,7 @@ fn commit_failure_skips_auth0_and_uses_shared_error_order() {
             "lock",
             "digest",
             "upsert",
+            "detach",
             "commit",
             "discard-commit",
             "status"

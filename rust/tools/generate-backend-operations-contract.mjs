@@ -44,9 +44,9 @@ const EXPECTED_EXPORTS = new Set([
   "backendRuntimeSemantics",
 ]);
 const EXPECTED_COUNTS = Object.freeze({
-  backendHttpOperations: 153,
+  backendHttpOperations: 162,
   backendJobDefinitions: 29,
-  backendJobInvocations: 59,
+  backendJobInvocations: 60,
   backendPublicApiEffectReferences: 22,
   backendRouteGuards: 1,
 });

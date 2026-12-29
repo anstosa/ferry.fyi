@@ -35,6 +35,7 @@ import { pluralize } from "shared/lib/strings";
 import { CompactSailingSummary } from "~/components/CompactSailingSummary";
 import { ErrorBoundary } from "~/components/ErrorBoundary";
 import { ExternalPillLink } from "~/components/ExternalPillLink";
+import { NotificationPermissionWarning } from "~/components/NotificationPermissionWarning";
 import { trackUsefulEvent } from "~/lib/analytics";
 import { getConfiguredAuth0RedirectUri, loginWithAppFlow } from "~/lib/auth";
 import { isDuringDaylight } from "~/lib/daylight";
@@ -46,7 +47,7 @@ import {
   setSimulatedVessel,
 } from "~/lib/onboardSimulation";
 import {
-  requestNotificationPermission,
+  enableDeviceNotifications,
   requestPushInitialization,
 } from "~/lib/push";
 import type { DetailTab } from "~/lib/sailingDeepLink";
@@ -488,7 +489,7 @@ export const SlotInfo = (props: Props): ReactElement => {
     // the click gesture required to display its notification prompt.
     const notificationPermission = isSailingAlertSubscribed
       ? Promise.resolve(false)
-      : requestNotificationPermission();
+      : enableDeviceNotifications().catch(() => false);
     setSailingAlertSaving(true);
     const currentAlertRules = alertRules ?? [];
     const nextAlertRules = isSailingAlertSubscribed
@@ -937,10 +938,15 @@ export const SlotInfo = (props: Props): ReactElement => {
           {/* sailing alert explanation */}
           {isSailingAlertSubscribed && (
             <p className="mt-1 text-sm text-gray-dark dark:text-gray-light">
-              One-time alerts cover delays, cancellations, and tidal
-              cancellation risk for this departure only.
+              This sailing is saved for your notification-enabled devices.
+              Updates cover boarding, departure, delays, cancellations,
+              disembarkation, and arrival for this departure.
             </p>
           )}
+          <NotificationPermissionWarning
+            className="mt-2"
+            hasAlerts={isSailingAlertSubscribed}
+          />
           {/* sailing alert error */}
           {sailingAlertError && (
             <p className="mt-2 rounded bg-red-light p-2 text-xs font-semibold text-red-dark dark:bg-red-dark dark:text-white">

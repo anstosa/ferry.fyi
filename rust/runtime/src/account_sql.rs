@@ -524,6 +524,31 @@ impl AdminForceSignOutTransaction for DeletionTransaction {
         Ok(())
     }
 
+    /// detach devices while the current subject lock and its revocation watermark remain held
+    async fn detach_notification_installations(
+        &mut self,
+        subject: &str,
+    ) -> Result<(), Self::Error> {
+        let deadline = Instant::now() + OPERATION_LIMIT;
+        let lease = self.lease()?;
+        // historical fixtures may exercise revocation before the notification migration
+        if notification_schema_present(lease, deadline).await? {
+            lease
+                .bounded(
+                    deadline,
+                    lease
+                        .client()
+                        .execute(super::notification_sql::REVOKE_SUBJECT_SQL, &[
+                            &subject,
+                            &(ferry_application::contract::generated_notifications::NOTIFICATION_ANONYMOUS_IDLE_MS as f64),
+                        ]),
+                )
+                .await
+                .map_err(|_| DatabaseError::Driver)?;
+        }
+        Ok(())
+    }
+
     /// publish the watermark before any best-effort provider revocation
     async fn commit(&mut self) -> Result<(), Self::Error> {
         self.finish("COMMIT").await
@@ -949,6 +974,23 @@ impl AccountDeletionTransaction for DeletionTransaction {
                             .map_err(|_| DatabaseError::Unavailable)?
                             .map_err(|_| DatabaseError::Unavailable)?;
                         }
+                        // keep cascaded installation and intent deletion under sorted device locks
+                        if sql == ACCOUNT_DELETE_SETTINGS_SQL {
+                            let deadline = Instant::now() + OPERATION_LIMIT;
+                            if notification_schema_present(&lease, deadline).await? {
+                                lease
+                                    .bounded(
+                                        deadline,
+                                        lease.client().query(
+                                            r#"SELECT id FROM "NotificationInstallations"
+                                        WHERE subject=$1 ORDER BY id FOR UPDATE"#,
+                                            &[&subject],
+                                        ),
+                                    )
+                                    .await
+                                    .map_err(|_| DatabaseError::Driver)?;
+                            }
+                        }
                         lease
                             .bounded(
                                 Instant::now() + OPERATION_LIMIT,
@@ -997,6 +1039,24 @@ impl AccountDeletionTransaction for DeletionTransaction {
         self.lease.take();
         Ok(())
     }
+}
+
+/// detect whether historical disposable schemas include notification custody
+async fn notification_schema_present(
+    lease: &Lease,
+    deadline: Instant,
+) -> Result<bool, DatabaseError> {
+    let row = lease
+        .bounded(
+            deadline,
+            lease.client().query_one(
+                r#"SELECT to_regclass('"NotificationInstallations"') IS NOT NULL"#,
+                &[],
+            ),
+        )
+        .await
+        .map_err(|_| DatabaseError::Driver)?;
+    row.try_get(0).map_err(|_| DatabaseError::Projection)
 }
 
 /// Supply the exact typed settings composition with request-owned transports.
@@ -1208,25 +1268,62 @@ impl UserSettingsSqlTransport for SettingsTransport {
     ) -> Result<(), Self::Error> {
         let deadline = Instant::now() + OPERATION_LIMIT;
         let lease = self.0.checkout(deadline).await?;
-        // label the one explicit replacement inside its own transaction
-        if statement.legacy_ticket_write {
+        let next = statement.binds.iter().find_map(|bind| match bind {
+            UserSettingsSqlBind::AppMetadata(value) => Some(*value),
+            _ => None,
+        });
+        let subject = statement
+            .binds
+            .iter()
+            .find_map(|bind| match bind {
+                UserSettingsSqlBind::Subject(value) => Some(*value),
+                _ => None,
+            })
+            .ok_or(DatabaseError::Projection)?;
+        let revisioned = next.is_some() && notification_schema_present(&lease, deadline).await?;
+        let transactional = revisioned || statement.legacy_ticket_write;
+        // label the explicit wallet replacement inside the caller transaction
+        if transactional {
+            let begin = if statement.legacy_ticket_write {
+                "BEGIN; SELECT set_config('ferry.ticket_wallet_write','legacy',true)"
+            } else {
+                "BEGIN"
+            };
             lease
-                .bounded(
-                    deadline,
-                    lease.client().batch_execute(
-                        "BEGIN; SELECT set_config('ferry.ticket_wallet_write','legacy',true)",
-                    ),
-                )
+                .bounded(deadline, lease.client().batch_execute(begin))
                 .await
                 .map_err(|_| DatabaseError::Driver)?;
+        }
+        // serialize revised rule authority with the account's other writes
+        if revisioned {
+            let previous = statement
+                .previous_metadata
+                .ok_or(DatabaseError::Projection)?;
+            lock_current_notification_settings(
+                &self.0,
+                &lease,
+                deadline,
+                subject,
+                previous,
+                statement.legacy_ticket_write,
+            )
+            .await?;
+            update_notification_rule_revisions(
+                &lease,
+                deadline,
+                subject,
+                previous,
+                next.ok_or(DatabaseError::Projection)?,
+            )
+            .await?;
         }
         let affected = execute_settings_update(&lease, deadline, statement).await?;
         // reject a scope mismatch instead of reporting a cross-account write
         if affected != 1 {
             return Err(DatabaseError::Projection);
         }
-        // reset transaction-local intent before pooling the connection
-        if statement.legacy_ticket_write {
+        // commit metadata and any changed revisions together
+        if transactional {
             lease
                 .bounded(deadline, lease.client().batch_execute("COMMIT"))
                 .await
@@ -1235,6 +1332,129 @@ impl UserSettingsSqlTransport for SettingsTransport {
         self.0.pool.release(lease);
         Ok(())
     }
+}
+
+/// compare the previous settings under the same subject lock used by account deletion
+async fn lock_current_notification_settings(
+    database: &Database,
+    lease: &Lease,
+    deadline: Instant,
+    subject: &str,
+    previous: &AlertMetadataJsonObject,
+    legacy_ticket_write: bool,
+) -> Result<(), DatabaseError> {
+    use ferry_application::{
+        http::application_revocation::subject_authorization_lock_keys,
+        persistence::admin_session_revocation_sql::ACQUIRE_SUBJECT_AUTHORIZATION_LOCK,
+    };
+    let key = database
+        .revocation_key
+        .as_ref()
+        .ok_or(DatabaseError::Unavailable)?;
+    let signature = hmac::sign(key, subject.as_bytes());
+    let digest = signature
+        .as_ref()
+        .try_into()
+        .map_err(|_| DatabaseError::Projection)?;
+    let (first, second) = subject_authorization_lock_keys(digest);
+    lease
+        .bounded(
+            deadline,
+            lease
+                .client()
+                .query(ACQUIRE_SUBJECT_AUTHORIZATION_LOCK, &[&first, &second]),
+        )
+        .await
+        .map_err(|_| DatabaseError::Driver)?;
+    let previous = Jsonb(alert_object_to_json(previous));
+    let current = lease
+        .bounded(
+            deadline,
+            lease.client().query_opt(
+                r#"SELECT "appMetadata"=$2 FROM "UserSettings" WHERE subject=$1 FOR UPDATE"#,
+                &[&subject, &previous],
+            ),
+        )
+        .await
+        .map_err(|_| DatabaseError::Driver)?;
+    // stop concurrent settings edits from restoring stale rule or wallet state
+    if !current
+        .map(|row| row.try_get(0))
+        .transpose()?
+        .unwrap_or(false)
+    {
+        return Err(if legacy_ticket_write {
+            DatabaseError::TicketWalletChanged
+        } else {
+            DatabaseError::Projection
+        });
+    }
+    Ok(())
+}
+
+/// index normalized exact sailing follows for lifecycle revisioning
+fn notification_follow_rules(
+    metadata: &AlertMetadataJsonObject,
+) -> Result<
+    std::collections::BTreeMap<
+        String,
+        ferry_application::jobs::alert_subscription_rules::AlertRule,
+    >,
+    DatabaseError,
+> {
+    use ferry_application::jobs::{
+        alert_metadata_normalization::normalize_app_metadata,
+        alert_subscription_rules::{AlertSubscriptionChannel, is_one_time_alert_rule},
+    };
+    let normalized =
+        normalize_app_metadata(metadata, &[]).map_err(|_| DatabaseError::Projection)?;
+    Ok(normalized
+        .typed_alert_rules()
+        .unwrap_or_default()
+        .iter()
+        .filter(|rule| {
+            is_one_time_alert_rule(rule)
+                && rule.start_time == rule.end_time
+                && rule.enabled != Some(false)
+                && rule
+                    .channels
+                    .contains(&AlertSubscriptionChannel::SailingUpdates)
+        })
+        .map(|rule| (rule.id.clone(), rule.clone()))
+        .collect())
+}
+
+/// retire changed rule origins and create distinct revision instances
+async fn update_notification_rule_revisions(
+    lease: &Lease,
+    deadline: Instant,
+    subject: &str,
+    previous: &AlertMetadataJsonObject,
+    next: &AlertMetadataJsonObject,
+) -> Result<(), DatabaseError> {
+    let before = notification_follow_rules(previous)?;
+    let after = notification_follow_rules(next)?;
+    // retire changed revisions and their explicit delivery origins
+    for (id, rule) in &before {
+        if after.get(id) != Some(rule) {
+            let digest = super::notification_sql::digest(id);
+            lease.bounded(deadline, lease.client().execute(
+                r#"DELETE FROM "NotificationFollowRuleRevisions" WHERE subject=$1 AND "ruleIdDigest"=$2"#,
+                &[&subject, &digest],
+            )).await.map_err(|_| DatabaseError::Driver)?;
+        }
+    }
+    // revisions are independent of both device tokens and account bindings
+    for (id, rule) in &after {
+        if before.get(id) != Some(rule) {
+            let digest = super::notification_sql::digest(id);
+            lease.bounded(deadline, lease.client().execute(
+                r#"INSERT INTO "NotificationFollowRuleRevisions" (subject,"ruleIdDigest") VALUES ($1,$2)"#,
+                &[&subject, &digest],
+            )).await.map_err(|_| DatabaseError::Driver)?;
+        }
+    }
+    Ok(())
 }
 
 /// Execute the four closed settings statement shapes without dynamic SQL values.

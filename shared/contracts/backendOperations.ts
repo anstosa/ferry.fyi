@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591";
+  "567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591";
+  "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -237,7 +237,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /healthz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:24a1f34536da022ba02acec330bd9067c279dbe75936e5d1b5ef61c6b1585a38",
     methods: ["GET", "HEAD"],
-    order: 100.018,
+    order: 100.0189,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
     path: "/healthz",
@@ -262,7 +262,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /readyz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:558e9bc3e489ab3f5c6a159149e0e391140de5ede9589a17b546d8601c4fb132",
     methods: ["GET", "HEAD"],
-    order: 100.0181,
+    order: 100.019,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
     path: "/readyz",
@@ -287,7 +287,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:148242182ee223d22f959ef882dbba06a506dd2d5584b4b7ad5198c5fa1a1f4e",
     methods: ["GET", "HEAD"],
-    order: 140.0158,
+    order: 140.0167,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
     path: "/",
@@ -319,7 +319,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /legacy-ad-report-redirect.js; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:98bca35b5ad7e07a76c491b03f61e9bba046a8e6ec1a517ed7af1d7a48efa296",
     methods: ["GET", "HEAD"],
-    order: 140.0159,
+    order: 140.0168,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
     path: "/legacy-ad-report-redirect.js",
@@ -351,7 +351,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ee251175c052bbbe7cecd26b7add0e6ad5bbbfb32be0a14078b60fc9affd0c0f",
     methods: ["GET", "HEAD"],
-    order: 150.016,
+    order: 150.0169,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
     path: "/ad-reports",
@@ -383,7 +383,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.css; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:bc4942c3ada9aef772686954ca05ae8f8fa4c5649bd2b23517902cfae744af92",
     methods: ["GET", "HEAD"],
-    order: 150.0161,
+    order: 150.017,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
     path: "/ad-reports/report.css",
@@ -415,7 +415,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.js; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:fc3448a0a88dce993dbb1ca071f504a4451336cdea8fc2f624ba7ec34fb9b04a",
     methods: ["GET", "HEAD"],
-    order: 150.0162,
+    order: 150.0171,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
     path: "/ad-reports/report.js",
@@ -449,7 +449,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-data; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:27071efa5e7a8231f6a464770d3c66fc9fa6f9ef73f1ab28622927ed85ee41b2",
     methods: ["POST"],
-    order: 150.0163,
+    order: 150.0172,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
     path: "/ad-reports/report-data",
@@ -483,7 +483,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-export; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:d2174bb4a071ed2f9d3d4397be50c063d4684514d3fb73197655a0ac0aad2f55",
     methods: ["POST"],
-    order: 150.0164,
+    order: 150.0173,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
     path: "/ad-reports/report-export",
@@ -522,7 +522,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/production; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e3469c26fc40046f46023a714542eeb2e4fa5547b1b7c936a8d9d075944e616d",
     methods: ["POST"],
-    order: 200.0156,
+    order: 200.0165,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
     path: "/api/supporter/revenuecat/webhook/production",
@@ -563,7 +563,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/sandbox; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e0999c7ff1489941adc6d6a4051734fe5f24a7fa76d3c5dd756848e9d2dd9cbe",
     methods: ["POST"],
-    order: 200.0157,
+    order: 200.0166,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
     path: "/api/supporter/revenuecat/webhook/sandbox",
@@ -891,7 +891,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/ota/manifest; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:33224034207fb2f5484d31a566bc55c95f889817133f0373768bc530d189f7dc",
     methods: ["POST"],
-    order: 410.0131,
+    order: 410.014,
     outputType:
       "status, headers, and body emitted by the registered api-ota handler chain at server/controllers/api/ota.ts:8",
     path: "/api/ota/manifest",
@@ -1034,7 +1034,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/terminals/bulletins/refresh; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:b2fb5e83ac92fcccb2f3ceaa32aa494e7019e78e8c10a1de8486e2d8de088eb8",
     methods: ["POST"],
-    order: 580.0143,
+    order: 580.0152,
     outputType:
       "status, headers, and body emitted by the registered api-terminals handler chain at server/controllers/api/terminals.ts:19",
     path: "/api/terminals/bulletins/refresh",
@@ -1070,7 +1070,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/schedule/{departingId}/{arrivingId}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d884bac0041bc052eb21b4f90f76f129ef756024545470edf827409c05f14e2c",
     methods: ["POST"],
-    order: 590.0136,
+    order: 590.0145,
     outputType:
       "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
     path: "/api/schedule/{departingId}/{arrivingId}",
@@ -1106,7 +1106,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/schedule/{departingId}/{arrivingId}/{date}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:d884bac0041bc052eb21b4f90f76f129ef756024545470edf827409c05f14e2c",
     methods: ["POST"],
-    order: 590.0137,
+    order: 590.0146,
     outputType:
       "status, headers, and body emitted by the registered api-schedule handler chain at server/controllers/api/schedule.ts:38",
     path: "/api/schedule/{departingId}/{arrivingId}/{date}",
@@ -1148,7 +1148,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/sailing-recommendations/v2; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:c4516a6f61bcf09a887635a480c474abb9e8489523984e88699c134ae9289062 -> sha256:af926a40e9c074affa7b36a5b13536adf68ef0a7cb79393ab3bc73f25512c989",
     methods: ["POST"],
-    order: 620.0133,
+    order: 620.0142,
     outputType:
       "status, headers, and body emitted by the registered api-sailing-recommendations handler chain at server/controllers/api/sailingRecommendations.ts:50",
     path: "/api/sailing-recommendations/v2",
@@ -1223,7 +1223,7 @@ export const backendHttpOperations = [
     inputType:
       "DELETE /api/tickets/{ticketId}; auth=public-or-route-specific; parser=common application/json parser before registered handler validation; registered handler chain=sha256:fd151a06d9d5299dfbee58b7e4a7afda9047a9708451f387630175bea2f5e3ba",
     methods: ["DELETE"],
-    order: 650.0147,
+    order: 650.0156,
     outputType:
       "status, headers, and body emitted by the registered api-tickets handler chain at server/controllers/api/tickets.ts:33",
     path: "/api/tickets/{ticketId}",
@@ -5321,6 +5321,368 @@ export const backendHttpOperations = [
       "domain handler effects only; shared middleware effects are inventoried separately",
   },
   {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: [
+      "server/controllers/api/notifications.ts",
+      "server/services/notifications/registration.ts#reserveRegistrationChallenge+sendNotificationRegistrationProof",
+    ],
+    effectIds: [
+      "effect.db.application-read",
+      "effect.db.application-write",
+      "effect.provider.fcm-send",
+    ],
+    environment: "all",
+    handlerChain: [
+      "sha256:99839a9f9ec880a5cb61a8a6980a4eec70352f47139cb4737d71b57d8ed99add",
+    ],
+    id: "http.api-notifications.post.api-notifications-registration-challenges",
+    implicitHead: false,
+    inputType:
+      "POST /api/notifications/registration-challenges; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:99839a9f9ec880a5cb61a8a6980a4eec70352f47139cb4737d71b57d8ed99add",
+    methods: ["POST"],
+    order: 835.0131,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:101",
+    path: "/api/notifications/registration-challenges",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@101",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: [
+      "server/controllers/api/notifications.ts",
+      'server/services/notifications/registration.ts#NotificationDeliveryIntent.update(+state: { [Op.in]: ["pending", "claimed"] }',
+    ],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:50cedbc64e2f3f69db14428a610f4f2e87587e3ab96710ad4290f8a2fc40f485",
+    ],
+    id: "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+    implicitHead: false,
+    inputType:
+      "POST /api/notifications/registration-challenges/confirm; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:50cedbc64e2f3f69db14428a610f4f2e87587e3ab96710ad4290f8a2fc40f485",
+    methods: ["POST"],
+    order: 835.0132,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:116",
+    path: "/api/notifications/registration-challenges/confirm",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@116",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "no request body; registered handler owns path/query parsing",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read"],
+    environment: "all",
+    handlerChain: [
+      "sha256:f0b33646f1d482eeabde97b02c6352c542826e74ed854c2df7446b16cf78ba32",
+    ],
+    id: "http.api-notifications.get.api-notifications-installation",
+    implicitHead: true,
+    inputType:
+      "GET|HEAD /api/notifications/installation; auth=notification-installation-capability; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:f0b33646f1d482eeabde97b02c6352c542826e74ed854c2df7446b16cf78ba32",
+    methods: ["GET", "HEAD"],
+    order: 835.0133,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:129",
+    path: "/api/notifications/installation",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@129",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:79b8715b58b0d21f27e95a7b7e97ad4c489f5e3b967c807bca3580b56f386073",
+    ],
+    id: "http.api-notifications.put.api-notifications-installation",
+    implicitHead: false,
+    inputType:
+      "PUT /api/notifications/installation; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:79b8715b58b0d21f27e95a7b7e97ad4c489f5e3b967c807bca3580b56f386073",
+    methods: ["PUT"],
+    order: 835.0134,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:137",
+    path: "/api/notifications/installation",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@137",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:f16964f0fd7c8e40de4404dc3f496ea0115515a95c3043580617f36c3f105b97",
+    ],
+    id: "http.api-notifications.delete.api-notifications-installation",
+    implicitHead: false,
+    inputType:
+      "DELETE /api/notifications/installation; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:f16964f0fd7c8e40de4404dc3f496ea0115515a95c3043580617f36c3f105b97",
+    methods: ["DELETE"],
+    order: 835.0135,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:150",
+    path: "/api/notifications/installation",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@150",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "bearer-and-notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:31caf546d3f7e1cbe88c53dac0c80f76d8026692534bca1fa463722e5535e9ec",
+      "sha256:406b09f00142c85af7dd6f1bd36de357db348527c886d736e4cca0e4d86127d9",
+    ],
+    id: "http.api-notifications.put.api-notifications-account",
+    implicitHead: false,
+    inputType:
+      "PUT /api/notifications/account; auth=bearer-and-notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:31caf546d3f7e1cbe88c53dac0c80f76d8026692534bca1fa463722e5535e9ec -> sha256:406b09f00142c85af7dd6f1bd36de357db348527c886d736e4cca0e4d86127d9",
+    methods: ["PUT"],
+    order: 835.0136,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:162",
+    path: "/api/notifications/account",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "bearer-auth",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@162",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:2990f61d60cd4da702e48edc77d2acee90b9adc3c019616591c7f7242368301e",
+    ],
+    id: "http.api-notifications.delete.api-notifications-account",
+    implicitHead: false,
+    inputType:
+      "DELETE /api/notifications/account; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:2990f61d60cd4da702e48edc77d2acee90b9adc3c019616591c7f7242368301e",
+    methods: ["DELETE"],
+    order: 835.0137,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:179",
+    path: "/api/notifications/account",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@179",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: [
+      "server/controllers/api/notifications.ts",
+      "server/services/notifications/currentTrip.ts#Vessel.getByIndex+Schedule.getByIndex+preserveStagedArrival(installation, existing, transaction)",
+      'server/services/notifications/expansion.ts#phase: "arrived"+materializeAutomaticTrip(phase, device, trip, transaction)',
+    ],
+    effectIds: [
+      "effect.cache.runtime-memory",
+      "effect.db.application-read",
+      "effect.db.application-write",
+    ],
+    environment: "all",
+    handlerChain: [
+      "sha256:d3033f0e3d25344ec11b8575a1dfb1e63beee3b587aefe5ae6148141ca4b62b7",
+    ],
+    id: "http.api-notifications.put.api-notifications-current-trip",
+    implicitHead: false,
+    inputType:
+      "PUT /api/notifications/current-trip; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:d3033f0e3d25344ec11b8575a1dfb1e63beee3b587aefe5ae6148141ca4b62b7",
+    methods: ["PUT"],
+    order: 835.0138,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:191",
+    path: "/api/notifications/current-trip",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@191",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
+    auth: "notification-installation-capability",
+    body: "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+    effectEvidence: ["server/controllers/api/notifications.ts"],
+    effectIds: ["effect.db.application-read", "effect.db.application-write"],
+    environment: "all",
+    handlerChain: [
+      "sha256:a2c899618443b4fb1f5c97aa943b1cae4e146556246e819faa85248340a80b66",
+    ],
+    id: "http.api-notifications.delete.api-notifications-current-trip",
+    implicitHead: false,
+    inputType:
+      "DELETE /api/notifications/current-trip; auth=notification-installation-capability; parser=strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape; registered handler chain=sha256:a2c899618443b4fb1f5c97aa943b1cae4e146556246e819faa85248340a80b66",
+    methods: ["DELETE"],
+    order: 835.0139,
+    outputType:
+      "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:204",
+    path: "/api/notifications/current-trip",
+    policy: [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      "notification-installation-capability",
+    ],
+    source: "server/controllers/api/notifications.ts:<module>@204",
+    status: "inventoried-current-node-behavior",
+    surface: "api-notifications",
+    effectScope:
+      "domain handler effects only; shared middleware effects are inventoried separately",
+  },
+  {
     auth: "bearer",
     body: "common application/json parser before registered handler validation",
     effectEvidence: ["server/controllers/api/user.ts"],
@@ -5334,9 +5696,9 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/user/tickets; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685",
     methods: ["POST"],
-    order: 840.0149,
+    order: 840.0158,
     outputType:
-      "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:179",
+      "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:177",
     path: "/api/user/tickets",
     policy: [
       "telemetry",
@@ -5351,7 +5713,7 @@ export const backendHttpOperations = [
       "common-json-default-limit",
       "bearer-auth",
     ],
-    source: "server/controllers/api/user.ts:<module>@179",
+    source: "server/controllers/api/user.ts:<module>@177",
     status: "inventoried-current-node-behavior",
     surface: "api-user",
     effectScope:
@@ -5378,7 +5740,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /api/supporter; auth=bearer; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:9f9c0d77bea0dc3ecc5387c834e1a9273e6d1220b3dbea136d11c98586f7c263",
     methods: ["GET", "HEAD"],
-    order: 850.0138,
+    order: 850.0147,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:24",
     path: "/api/supporter",
@@ -5421,7 +5783,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/reconcile; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:6f1ce53012ce9d5517a112fc82986c94ea38d7d618a43526be1beebfe302cc50",
     methods: ["POST"],
-    order: 850.0139,
+    order: 850.0148,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:44",
     path: "/api/supporter/reconcile",
@@ -5462,7 +5824,7 @@ export const backendHttpOperations = [
     inputType:
       "PUT /api/supporter/preferences; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:4dab9ef9d05e79262d42123b1ae4872eb4e058779088c5ea53236402dd00e476",
     methods: ["PUT"],
-    order: 850.014,
+    order: 850.0149,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:72",
     path: "/api/supporter/preferences",
@@ -5504,7 +5866,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/management; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:72878065bc8ae8de654f4a75f4bf866c4f26549b48aa2ddb50f13a04b7bab488",
     methods: ["POST"],
-    order: 850.0141,
+    order: 850.015,
     outputType:
       "status, headers, and body emitted by the registered api-supporter handler chain at server/controllers/api/supporter.ts:98",
     path: "/api/supporter/management",
@@ -5755,7 +6117,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:b226e507aedc732f13301648fb7afdbfedf7c521c2f13f53079a1e70da6873e9",
     methods: ["GET", "HEAD"],
-    order: 1200.0179,
+    order: 1200.0188,
     outputType:
       "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
     path: "/index.html",
@@ -5787,7 +6149,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /robots.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0167,
+    order: 1210.0176,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/robots.txt",
@@ -5822,7 +6184,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /sitemap.xml; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0168,
+    order: 1210.0177,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/sitemap.xml",
@@ -5857,7 +6219,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /llms.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0169,
+    order: 1210.0178,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/llms.txt",
@@ -5892,7 +6254,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /openapi.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.017,
+    order: 1210.0179,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/openapi.json",
@@ -5927,7 +6289,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/security.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0171,
+    order: 1210.018,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/security.txt",
@@ -5962,7 +6324,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/assetlinks.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0172,
+    order: 1210.0181,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/assetlinks.json",
@@ -6021,7 +6383,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a",
     methods: ["GET", "HEAD"],
-    order: 1400.0165,
+    order: 1400.0174,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
     path: "/index.html",
@@ -6057,7 +6419,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /{*path}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c",
     methods: ["GET", "HEAD"],
-    order: 1400.0166,
+    order: 1400.0175,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
     path: "/{*path}",
@@ -6435,12 +6797,16 @@ export const backendJobDefinitions = [
       "effect.provider.wsf-read",
       "effect.db.wsf-refresh-commit",
       "effect.cache.runtime-memory",
+      "effect.db.application-read",
+      "effect.db.application-write",
+      "effect.provider.fcm-send",
       "effect.db.admin-operation-lease",
       "effect.timer.scheduler",
     ],
     id: "job.wsf-long-refresh",
     lease: "shared WSF registry lease plus process-local overlap guard",
-    notifications: "none",
+    notifications:
+      "captures bulletin candidates for post-settlement delivery by the notification owner",
     registryOperation: "wsf-long-refresh",
     retry: "no automatic retry",
     shutdown:
@@ -6476,6 +6842,8 @@ export const backendJobDefinitions = [
       "effect.provider.weather-tide-demand-read",
       "effect.db.weather-tide-demand-commit",
       "effect.provider.fcm-send",
+      "effect.db.application-read",
+      "effect.db.application-write",
       "effect.db.admin-operation-lease",
       "effect.timer.scheduler",
     ],
@@ -6483,10 +6851,10 @@ export const backendJobDefinitions = [
     lease:
       "shared WSF registry lease plus process-local short-refresh overlap guard",
     notifications:
-      "cancellation, delay, then sailing-lifecycle categories; each send reaches the final policy boundary",
+      "stages public crossing observations under the refresh lease; committed handoff wakes tracked notification expansion and submission",
     registryOperation: "wsf-short-notifying-refresh",
     retry:
-      "no job retry; FCM retries wait 2/4/8/16 seconds and stop after the 10-second threshold; acceptance is not delivery",
+      "no refresh retry; the independent delivery owner applies bounded retries only for known temporary rejections",
     shutdown:
       "outer registry invocation tracked; nested estimate/tide/weather work untracked",
     source:
@@ -6523,13 +6891,15 @@ export const backendJobDefinitions = [
       "effect.provider.weather-tide-demand-read",
       "effect.db.weather-tide-demand-commit",
       "effect.provider.fcm-send",
+      "effect.db.application-read",
+      "effect.db.application-write",
       "effect.db.admin-operation-lease",
     ],
     id: "job.wsf-notifying-refresh",
     lease:
       "shared WSF registry lease; nested work retains its process-local guards",
     notifications:
-      "notification-capable short refresh; final policy checked before every FCM submission",
+      "captures bulletin and crossing work, with fixed public staging and exact lease settlement before notification dispatch",
     registryOperation: "wsf-notifying-refresh",
     retry: "no job retry; provider acceptance is not delivery",
     shutdown:
@@ -6648,14 +7018,16 @@ export const backendJobDefinitions = [
       "effect.timer.timeout-retry",
     ],
     id: "job.push-queue-submit",
-    lease: "one process-local serial queue; no durable queue lease",
+    lease:
+      "one process-local serial turn per physical attempt; no durable queue lease",
     notifications:
       "final shared policy is checked before every Firebase submission; accepted means provider acceptance only",
     retry:
-      "temporary failures wait 2/4/8/16 seconds and then exceed the 10-second retry threshold; permanent token errors clear the stored token",
+      "retry known temporary rejections within the current custody and expiry bounds; verified rotation preserves live unsubmitted phase work; backoff releases the sender turn and keeps one logical receipt; interrupted provider handoffs remain unknown",
     shutdown:
-      "queue and draining promise are not registered with BackgroundRegistry; caller awaiting varies by category",
-    source: "server/lib/push.ts:sendPush/trySend/submitPush",
+      "BackgroundRegistry tracks separate bounded phase and ordered legacy drains sharing the sender; admitted provider requests finish within their bounded transport timeout",
+    source:
+      "server/lib/push.ts:sendPush/sendNotificationRegistrationProof/sendStagedNotificationIntent/enqueuePush/queueTurn/trySend/submitPush",
   },
 ] as const satisfies readonly BackendJobDefinition[];
 
@@ -6864,9 +7236,10 @@ export const backendJobInvocations = [
     environment: "all",
     id: "invoke.notification.bulletin-push",
     kind: "nested-notification",
-    mode: "unawaited-per-message",
+    mode: "tracked-after-refresh-settlement",
     operationId: "job.push-queue-submit",
-    source: "server/models/Bulletin.ts:Bulletin.sendPushes",
+    source:
+      "server/lib/wsf/updateTerminals.ts:updateTerminals; server/services/notifications/runner.ts:drainLegacyBatches",
     timezone: "upstream refresh time",
   },
   {
@@ -6875,9 +7248,10 @@ export const backendJobInvocations = [
     environment: "all",
     id: "invoke.notification.wsf-status-push",
     kind: "nested-notification",
-    mode: "awaited-per-message-and-category",
+    mode: "tracked-after-refresh-settlement",
     operationId: "job.push-queue-submit",
-    source: "server/lib/wsf/index.ts:runShortRefresh",
+    source:
+      "server/lib/admin/operations.ts:settleNotificationOperation; server/services/notifications/runner.ts:drainPhases/drainLegacyBatches",
     timezone: "WSF short refresh time",
   },
   {
@@ -6888,6 +7262,17 @@ export const backendJobInvocations = [
     mode: "awaited-serial-provider-submission",
     operationId: "job.push-queue-submit",
     source: "server/lib/admin/notificationSend.ts:sendAdminNotification",
+    timezone: "request time",
+  },
+  {
+    cadence: "one admitted fixed proof for a fresh registration challenge",
+    environment: "all",
+    id: "invoke.notification.registration-proof",
+    kind: "request-notification",
+    mode: "awaited-serial-provider-submission",
+    operationId: "job.push-queue-submit",
+    source:
+      "server/services/notifications/registration.ts:startNotificationRegistration",
     timezone: "request time",
   },
   {
@@ -7094,7 +7479,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.fare-catalog-refresh",
-    source: "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@224",
+    source: "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@231",
     timezone: "America/Los_Angeles",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7106,7 +7491,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.ad-exposure-cleanup",
-    source: "server/server.ts:scheduleAdExposureCleanup:scheduleJob@233",
+    source: "server/server.ts:scheduleAdExposureCleanup:scheduleJob@240",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7118,7 +7503,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.supporter-entitlement-reconcile",
-    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@252",
+    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@259",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7130,7 +7515,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.supporter-provider-action-window-cleanup",
-    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@258",
+    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@265",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7143,7 +7528,7 @@ export const backendJobInvocations = [
     mode: "always",
     operationId: "job.automatic-leaderboard-cleanup",
     source:
-      "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@290",
+      "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@297",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7155,7 +7540,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.schedule-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@308",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7168,7 +7553,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.wsf-long-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7180,7 +7565,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.wsf-short-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7192,7 +7577,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.clear-wsf-memory-cache",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@336",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7204,7 +7589,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-daily-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@359",
+    source: "server/server.ts:startScheduler:scheduleJob@367",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7216,7 +7601,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.fare-catalog-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@366",
+    source: "server/server.ts:startScheduler:scheduleJob@374",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7228,7 +7613,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.schedule-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@373",
+    source: "server/server.ts:startScheduler:scheduleJob@381",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7241,7 +7626,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-long-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@380",
+    source: "server/server.ts:startScheduler:scheduleJob@388",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7253,7 +7638,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-short-notifying-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@387",
+    source: "server/server.ts:startScheduler:scheduleJob@395",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7265,7 +7650,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.camera-line-detection-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@394",
+    source: "server/server.ts:startScheduler:scheduleJob@402",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7277,7 +7662,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.openai-camera-line-detection-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@401",
+    source: "server/server.ts:startScheduler:scheduleJob@409",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7289,7 +7674,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.clear-wsf-memory-cache",
-    source: "server/server.ts:startScheduler:scheduleJob@408",
+    source: "server/server.ts:startScheduler:scheduleJob@416",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7301,7 +7686,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.demand-events-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@415",
+    source: "server/server.ts:startScheduler:scheduleJob@423",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7313,7 +7698,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.capacity-observation-retention",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@430",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@438",
     timezone: "America/Los_Angeles",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7326,7 +7711,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.google-routes-usage-export",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@444",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@452",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "google-monitoring-all-three-truthy",
@@ -7338,7 +7723,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.google-routes-usage-export",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@450",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@458",
     timezone: "America/Los_Angeles",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "google-monitoring-all-three-truthy",
@@ -7394,12 +7779,13 @@ export const backendRuntimeSemantics = {
     acceptanceMeaning:
       "providerSubmission accepted means Firebase accepted submission, never recipient delivery",
     finalPolicy:
-      "notification policy is read immediately before every provider submission, including retries",
+      "notification policy is read immediately before each provider submission; phase policy and authority share one current snapshot",
     permanentTokenHandling:
-      "invalid, mismatched, or unregistered tokens are cleared before failed result",
-    queue: "one in-process serial queue",
+      "verified device rejection retires only the matching destination revision and setup proof rejection preserves existing installation authority",
+    queue:
+      "separate phase and ordered legacy producers share one serial queue for physical turns and logical-send capacity",
     retry:
-      "retryTime starts at 1; failures wait 2, 4, 8, and 16 seconds; the next loop exits because retryTime exceeds the 10-second threshold",
+      "account and proof retries release the physical turn during bounded exponential backoff and recheck custody; durable intents commit admission before submission, preserve valid unsubmitted work after verified rotation, and quarantine interrupted handoffs",
   },
 } as const;
 
@@ -7430,20 +7816,20 @@ export const backendOperationsDiscovery = {
   effectPolicyReceipt: {
     effectCount: 43,
     exclusionCount: 2,
-    sha256: "cbc4fe7aec5e78eb9e56b9b16f31540506917a55389b2884e1c6618894b2d58a",
+    sha256: "f4f48911a8da5267fa18e8825f175e221c6b83584b87022a399a3282a23992d8",
     source:
       "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
   },
   operationCoverageReceipt: {
-    count: 205,
-    sha256: "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
+    count: 214,
+    sha256: "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
     source: "docs/backend-inventory/operation-coverage.json",
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
-    operationCount: 205,
-    referenceCount: 236,
+      "0ec14434ce34f7dfbdf74632509f68a6cac0b4f5be5978d226bd362c155c9431",
+    operationCount: 214,
+    referenceCount: 258,
     status: "source-reviewed-not-execution",
   },
   publicApiAuthority: {
@@ -7463,19 +7849,19 @@ export const backendOperationsDiscovery = {
       {
         callee: "sendPush",
         functionName: "sendAdminNotification",
-        line: 99,
+        line: 75,
         source: "server/lib/admin/notificationSend.ts",
       },
       {
         callee: "sendPush",
         functionName: "sendCancellationNotifications",
-        line: 327,
+        line: 354,
         source: "server/lib/cancellationNotifications.ts",
       },
       {
         callee: "sendPush",
         functionName: "sendDelayNotifications",
-        line: 304,
+        line: 328,
         source: "server/lib/delayNotifications.ts",
       },
       {
@@ -7487,85 +7873,79 @@ export const backendOperationsDiscovery = {
       {
         callee: "sendPush",
         functionName: "sendSailingLifecycleNotifications",
-        line: 506,
+        line: 725,
         source: "server/lib/sailingLifecycleNotifications.ts",
       },
       {
         callee: "refreshEstimatesBestEffort",
         functionName: "runShortRefresh",
-        line: 204,
+        line: 256,
         source: "server/lib/wsf/index.ts",
       },
       {
         callee: "refreshTideForecastsBestEffort",
         functionName: "runShortRefresh",
-        line: 214,
+        line: 263,
         source: "server/lib/wsf/index.ts",
       },
       {
         callee: "refreshWeatherForecastsBestEffort",
         functionName: "runShortRefresh",
-        line: 216,
+        line: 265,
         source: "server/lib/wsf/index.ts",
       },
       {
         callee: "sendPush",
-        functionName: "sendPushes",
-        line: 206,
-        source: "server/models/Bulletin.ts",
+        functionName: "updateTerminals",
+        line: 223,
+        source: "server/lib/wsf/updateTerminals.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleTodayFareCatalogWarmup",
-        line: 224,
+        line: 231,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleAdExposureCleanup",
-        line: 233,
+        line: 240,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleSupporterMaintenance",
-        line: 252,
+        line: 259,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleSupporterMaintenance",
-        line: 258,
+        line: 265,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "scheduleAutomaticLeaderboardCleanup",
-        line: 286,
+        line: 293,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleAutomaticLeaderboardCleanup",
-        line: 290,
+        line: 297,
         source: "server/server.ts",
       },
       {
         callee: "beginOperationInBackground",
         functionName: "startWsfCacheRefreshJobs",
-        line: 302,
+        line: 309,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startWsfCacheRefreshJobs",
-        line: 303,
-        source: "server/server.ts",
-      },
-      {
-        callee: "scheduleJob",
-        functionName: "startWsfCacheRefreshJobs",
-        line: 308,
+        line: 310,
         source: "server/server.ts",
       },
       {
@@ -7587,100 +7967,118 @@ export const backendOperationsDiscovery = {
         source: "server/server.ts",
       },
       {
+        callee: "scheduleJob",
+        functionName: "startWsfCacheRefreshJobs",
+        line: 336,
+        source: "server/server.ts",
+      },
+      {
         callee: "beginOperationInBackground",
         functionName: "startScheduler",
-        line: 345,
+        line: 353,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startScheduler",
-        line: 346,
+        line: 354,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
-        functionName: "startScheduler",
-        line: 351,
-        source: "server/server.ts",
-      },
-      {
-        callee: "deferStartupMaintenance",
-        functionName: "startScheduler",
-        line: 355,
-        source: "server/server.ts",
-      },
-      {
-        callee: "scheduleJob",
         functionName: "startScheduler",
         line: 359,
         source: "server/server.ts",
       },
       {
-        callee: "scheduleJob",
+        callee: "deferStartupMaintenance",
         functionName: "startScheduler",
-        line: 366,
+        line: 363,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 373,
+        line: 367,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 380,
+        line: 374,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 387,
+        line: 381,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 394,
+        line: 388,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 401,
+        line: 395,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 408,
+        line: 402,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 415,
+        line: 409,
+        source: "server/server.ts",
+      },
+      {
+        callee: "scheduleJob",
+        functionName: "startScheduler",
+        line: 416,
+        source: "server/server.ts",
+      },
+      {
+        callee: "scheduleJob",
+        functionName: "startScheduler",
+        line: 423,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 430,
+        line: 438,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 444,
+        line: 452,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 450,
+        line: 458,
         source: "server/server.ts",
+      },
+      {
+        callee: "sendNotificationRegistrationProof",
+        functionName: "startNotificationRegistration",
+        line: 301,
+        source: "server/services/notifications/registration.ts",
+      },
+      {
+        callee: "sendStagedNotificationIntent",
+        functionName: "sendIntentPage",
+        line: 223,
+        source: "server/services/notifications/runner.ts",
       },
       {
         callee: "warmFareCatalogInBackground",
@@ -7809,7 +8207,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/index.ts",
         sha256:
-          "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+          "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
       },
       {
         path: "server/controllers/api/iosMigration.ts",
@@ -7825,6 +8223,11 @@ export const backendOperationsDiscovery = {
         path: "server/controllers/api/leaderboards.ts",
         sha256:
           "b496157fcd2824d59b57491b1165da0ad9be560008adc3a03c15f8d5310be216",
+      },
+      {
+        path: "server/controllers/api/notifications.ts",
+        sha256:
+          "7f5e49744437d3a00e49da914b4ff23536e0281240a1edd5e3a511557adfe08e",
       },
       {
         path: "server/controllers/api/ota.ts",
@@ -7859,7 +8262,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/user.ts",
         sha256:
-          "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
+          "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
       },
       {
         path: "server/controllers/api/vessels.ts",
@@ -7909,7 +8312,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/accountDeletion.ts",
         sha256:
-          "93d1b654a2c249c950bd993f965c239cc60cf974ecdca3911fb1a191e9b31f1f",
+          "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
       },
       {
         path: "server/lib/admin/adCampaigns.ts",
@@ -7939,17 +8342,17 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/admin/notificationSend.ts",
         sha256:
-          "7998c39b9e31ade4666416572a31a1dc5494f8d6df69ff7eda2dac590b99ead2",
+          "2df258d0ac48d279f412cc9646b136e08642995031d5b40b1f6b5c29dbf8ffaf",
       },
       {
         path: "server/lib/admin/notificationStatus.ts",
         sha256:
-          "aea9ce9cacc36bf8a8df8af611e329d786c73e02790004573b7796feaa4edb39",
+          "2b94c5eb713f5598b64905f2ce90245c09463b89c932b068e8d5f6b3496854ff",
       },
       {
         path: "server/lib/admin/operations.ts",
         sha256:
-          "fd9386510dd2e20ed0d872d188fe2fc0ceb8808ea81bcdfb63164b15163e9590",
+          "75c54a02b85b57d3498a7ed7ff51463aa44fb7e031a657d0e9bc2ef26e718d15",
       },
       {
         path: "server/lib/admin/sessionRevocation.ts",
@@ -7959,7 +8362,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/admin/users.ts",
         sha256:
-          "eb2b6b27d5292dfe5820f41c4095feb933f5708542685a9f99fa7b6e32703a5b",
+          "c83cc29cef8803a427207563881cb6ad7509e76f230b49ae7d597bd7c6e224cc",
       },
       {
         path: "server/lib/adOrigin.ts",
@@ -8004,7 +8407,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/cancellationNotifications.ts",
         sha256:
-          "e66b1183eea55b7b5cd37217b49240067c52d7df2344ee906674853483d7817c",
+          "54561e344c7eb569ac1762b8349e9b57e725f02981adab2cdb880a5125cd77dd",
       },
       {
         path: "server/lib/capacityObservations.ts",
@@ -8024,7 +8427,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/delayNotifications.ts",
         sha256:
-          "75d705d1f9894aac4b3e7daff276be7d4827c930f8228d4dce353e6b08715157",
+          "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f",
       },
       {
         path: "server/lib/demandCalendar.ts",
@@ -8069,7 +8472,12 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/firebase.ts",
         sha256:
-          "62f007f4d96beb916bcb59437a257b31a741fc78dc7a9cb15737cb807fa75d51",
+          "165dcc18359978e98f004bfaac537116379aa7d1b45c2c280298a8656fb6db98",
+      },
+      {
+        path: "server/lib/firebaseTransport.ts",
+        sha256:
+          "d51daf272a7954500c54289791b5aacb457233cd93f7cc0a378764d377aa4336",
       },
       {
         path: "server/lib/forecast.ts",
@@ -8144,7 +8552,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/httpApiPolicy.ts",
         sha256:
-          "f4f22e41f6f2bc8429f2d745108772bfddb873d2a2125531bf425b3af65d8419",
+          "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
       },
       {
         path: "server/lib/httpCachePolicy.ts",
@@ -8299,17 +8707,17 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/push.ts",
         sha256:
-          "4e0dba1ba9d18d8810c3eb1b9e33c04e4930a73940deb3dd0b73bea5f7ef7d1a",
+          "444de839591d73b834b02d2173471b3f95b9bc1fd21d05c4f2b1ea23dc27b748",
       },
       {
         path: "server/lib/pushMessage.ts",
         sha256:
-          "9a663e13c1ed1faae6d7f4c5e3d632e2c089e389fc10c7c93e2c27f4c536e782",
+          "401baf565f6362bf139ade3cf76aedec74ca18f293350c941e73427b51220250",
       },
       {
         path: "server/lib/pushSubscriptions.ts",
         sha256:
-          "dae37438d63f77378a1d5c9d5b42955c0cacf76b9d656ee341c8f68adc4db3a8",
+          "675a624a88befb149253ab35aa589ee472efde3da35eb0897dd01a97f94931f3",
       },
       {
         path: "server/lib/revenueCat.ts",
@@ -8329,7 +8737,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/sailingLifecycleNotifications.ts",
         sha256:
-          "ca56799195527ce5a01341f250cf11940c834b1ad82aaf1ce70c671d5feea45c",
+          "4bed3da79e6a4021b1e94d228d6af81e3ba49d16f76f7540fac1b77cd79df29f",
       },
       {
         path: "server/lib/sailingRecommendations.ts",
@@ -8429,7 +8837,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/wsf/date.ts",
         sha256:
-          "327a6dc5c1582a6d8b3bc730a79e6ac3ea95fd219c67643f641b9ad7b3bcdca1",
+          "03707fff99e881d9fe5810011acbd6f4c203e7b4d7cfe209bb9b096b74ed9dda",
       },
       {
         path: "server/lib/wsf/fares.ts",
@@ -8444,7 +8852,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/wsf/index.ts",
         sha256:
-          "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
+          "a9ec197ae59f0a57a94786096bfefc4d77edeb6f5e55685015ab462f5bcf2d22",
       },
       {
         path: "server/lib/wsf/removedTerminals.ts",
@@ -8504,12 +8912,12 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/wsf/updateTerminals.ts",
         sha256:
-          "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
+          "b4d07c365cc805143fa0bf185e2a92204494b2ab88f5924a2f10083ca8fbdfbd",
       },
       {
         path: "server/lib/wsf/updateVessels.ts",
         sha256:
-          "73ef0d38c888eab1a731502d6f23f284f9582eec47ad750d4ec12de6f45c3be4",
+          "61f59037a2ff9fb7448499f524570235c5acc12b6bdbca1cca42b9bbdb73d325",
       },
       {
         path: "server/lib/wsf/userTicketCache.ts",
@@ -8574,7 +8982,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/models/Bulletin.ts",
         sha256:
-          "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
+          "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
       },
       {
         path: "server/models/CacheableModel.ts",
@@ -8669,7 +9077,12 @@ export const backendOperationsDiscovery = {
       {
         path: "server/models/NotificationRuntimeStatus.ts",
         sha256:
-          "af88017e64e634d87546a906acf08ed875e49bc9794583ee65541e1094a4c01a",
+          "1e265324bafee1c5ce917f425f98def1edf8a068b1af7abce1a2030eb6dce113",
+      },
+      {
+        path: "server/models/Notifications.ts",
+        sha256:
+          "d69e5b48c726f72a8ea2dff569150de56855c22bb897fe045480d7b161134363",
       },
       {
         path: "server/models/OpenaiCameraPipelineState.ts",
@@ -8794,7 +9207,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/models/Vessel.ts",
         sha256:
-          "3777624733295d6ca9e75432358a773156b4a55c212b8a0874ae28ed5c9949df",
+          "604055df999ee4c9bd70f03666b111dadbd5739ad63dbb0b1cbaf93d629c7f74",
       },
       {
         path: "server/models/WeatherCapacityAdjustment.ts",
@@ -8874,7 +9287,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/server.ts",
         sha256:
-          "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+          "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
       },
       {
         path: "server/services/leaderboardAutomaticCandidateReceipts.ts",
@@ -8900,6 +9313,66 @@ export const backendOperationsDiscovery = {
         path: "server/services/leaderboardVesselSnapshotIngestion.ts",
         sha256:
           "ee2431b6bf66855b4f83cd1dc708775fa6c3c30175d054a1ad82eb3cafb0cb86",
+      },
+      {
+        path: "server/services/notifications/currentTrip.ts",
+        sha256:
+          "f59710f8fb54989ff929790b245cb8fe16f382cf90070385278a9c926f1338e6",
+      },
+      {
+        path: "server/services/notifications/delivery.ts",
+        sha256:
+          "6d04cc7a8e37b177bdbebdd6d7034811c9593ac8a28e6d36e5047bbfe7944286",
+      },
+      {
+        path: "server/services/notifications/errors.ts",
+        sha256:
+          "72b333772dcef9eed7f90e14b0f80ed6dab413f8ba78396b785b5f43a76a8ca7",
+      },
+      {
+        path: "server/services/notifications/expansion.ts",
+        sha256:
+          "d9d4ef1cd2197d7e4d7f51d9e4e05d9588f230794089b699f7a5cdd0bf69c2b7",
+      },
+      {
+        path: "server/services/notifications/followRules.ts",
+        sha256:
+          "5980245e06b845fc9ce8faeb6f9b0d11e0ca75d4e43877d744f91a67d736c192",
+      },
+      {
+        path: "server/services/notifications/installations.ts",
+        sha256:
+          "f53859518be5243c73b0a8150ea7a575fa79519d753c596ceb10d4f8cd61e52b",
+      },
+      {
+        path: "server/services/notifications/phaseObservation.ts",
+        sha256:
+          "6763f127e54084188bc6114a7abd86f44c338a46ba865974fe7fb7fc9fc42d5e",
+      },
+      {
+        path: "server/services/notifications/providerAuthorization.ts",
+        sha256:
+          "e9d76eb25f81cb74fd31988abaf028bb28c9859157551ca11fdb9a10b35f08f5",
+      },
+      {
+        path: "server/services/notifications/recipients.ts",
+        sha256:
+          "26e1e7898b8d47c54a2a0300e2e1390ca300b195ac02e86d535ca5f9bb47706d",
+      },
+      {
+        path: "server/services/notifications/registration.ts",
+        sha256:
+          "f060a2e5ba7708626410c636c8b1eb510db38d912025abd3f3b05628dae94151",
+      },
+      {
+        path: "server/services/notifications/runner.ts",
+        sha256:
+          "78b4583a9b31744dbe900a88052fc9c0883109660612d91d10b8d65e555d3af0",
+      },
+      {
+        path: "server/services/notifications/tripSourceEvidence.ts",
+        sha256:
+          "401e5e69b2494e31afdab0b337e85d256c1f66e428a7bc9f6f1acf0e6c6911f2",
       },
       {
         path: "server/services/public/adTracking.ts",
@@ -9042,9 +9515,19 @@ export const backendOperationsDiscovery = {
           "3bdfce792293f65bad7d02c6f8f0b1795dbf177e7e11c1bd210fb5128d13477d",
       },
       {
+        path: "shared/contracts/notifications.ts",
+        sha256:
+          "7fde413b25cb345003b67591262e4b84973144126c2aba87e805bcd6c33e7329",
+      },
+      {
         path: "shared/contracts/publicApiOperations.ts",
         sha256:
           "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+      },
+      {
+        path: "shared/lib/notificationContracts.ts",
+        sha256:
+          "d49e8e32ac5947bee0067f489ed57700db45e790fa3a690490dc2efe699559bf",
       },
       {
         path: "shared/lib/ssrRoutes.ts",
@@ -10438,7 +10921,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 36,
+        line: 38,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10451,7 +10934,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 37,
+        line: 39,
         method: "USE",
         paths: ["/ota"],
         receiver: "apiRouter",
@@ -10464,7 +10947,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 40,
+        line: 42,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10477,7 +10960,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 41,
+        line: 43,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10490,7 +10973,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 42,
+        line: 44,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10503,7 +10986,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 43,
+        line: 45,
+        method: "USE",
+        paths: [null],
+        receiver: "apiRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/index.ts",
+        handlerExpressionsSha256:
+          "a5131eaa46e9cf867047f35f2eddd697c3d2096c61e4489682ba511e9164db89",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 46,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10516,7 +11012,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 45,
+        line: 48,
         method: "USE",
         paths: ["/cameras"],
         receiver: "apiRouter",
@@ -10529,7 +11025,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 46,
+        line: 49,
         method: "USE",
         paths: ["/ads"],
         receiver: "apiRouter",
@@ -10542,7 +11038,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 47,
+        line: 50,
         method: "USE",
         paths: ["/vessels"],
         receiver: "apiRouter",
@@ -10555,7 +11051,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 48,
+        line: 51,
         method: "USE",
         paths: ["/terminals"],
         receiver: "apiRouter",
@@ -10568,7 +11064,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 49,
+        line: 52,
         method: "USE",
         paths: ["/schedule"],
         receiver: "apiRouter",
@@ -10581,7 +11077,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 50,
+        line: 53,
         method: "USE",
         paths: ["/sailing-recommendations/address-suggestions"],
         receiver: "apiRouter",
@@ -10594,7 +11090,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 54,
+        line: 57,
         method: "USE",
         paths: ["/sailing-recommendations"],
         receiver: "apiRouter",
@@ -10607,7 +11103,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 55,
+        line: 58,
         method: "USE",
         paths: ["/fares"],
         receiver: "apiRouter",
@@ -10620,7 +11116,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 56,
+        line: 59,
         method: "USE",
         paths: ["/features"],
         receiver: "apiRouter",
@@ -10633,7 +11129,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 57,
+        line: 60,
         method: "USE",
         paths: ["/tickets"],
         receiver: "apiRouter",
@@ -10646,7 +11142,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 58,
+        line: 61,
         method: "USE",
         paths: ["/leaderboards"],
         receiver: "apiRouter",
@@ -10659,7 +11155,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "development",
         functionName: "<module>",
-        line: 60,
+        line: 63,
         method: "USE",
         paths: ["/debug"],
         receiver: "apiRouter",
@@ -10672,7 +11168,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 63,
+        line: 66,
         method: "USE",
         paths: ["/admin"],
         receiver: "apiRouter",
@@ -10685,7 +11181,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 64,
+        line: 67,
         method: "USE",
         paths: ["/ios-migration"],
         receiver: "apiRouter",
@@ -10698,7 +11194,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 65,
+        line: 69,
+        method: "USE",
+        paths: ["/notifications"],
+        receiver: "apiRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/index.ts",
+        handlerExpressionsSha256:
+          "baf35058f74e2077371d58578e183c3c89715a4dbcd0287814f5b32be01cd477",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 70,
         method: "USE",
         paths: ["/user"],
         receiver: "apiRouter",
@@ -10711,7 +11220,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 66,
+        line: 71,
         method: "USE",
         paths: ["/supporter"],
         receiver: "apiRouter",
@@ -10724,7 +11233,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 68,
+        line: 73,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10737,7 +11246,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 69,
+        line: 74,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -11231,6 +11740,136 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
+        line: 47,
+        method: "USE",
+        paths: [null],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "2b581f1086440b5746ba38b865af35cbe92f1d6f23cab1c3ef7402b42d6cfc84",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 101,
+        method: "POST",
+        paths: ["/registration-challenges"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "fdc844de89d01e1e8e212dfb90f0302ca4024226f3e8a3176988e5eda78f5fd9",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 116,
+        method: "POST",
+        paths: ["/registration-challenges/confirm"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "0790c5930e03a9c721959080f08ec038f72b9738a9eaba047299af2b72cd2f21",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 129,
+        method: "GET",
+        paths: ["/installation"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "d61b6e70c3235bba089af667e754ffc62ac63b96055e6062778d6fb258c77a9c",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 137,
+        method: "PUT",
+        paths: ["/installation"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "f76f16b51b3342a58537e4b902bf8e8314064cca672b466e79c567bf5b478d57",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 150,
+        method: "DELETE",
+        paths: ["/installation"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "84a9da86c5c21972b80d7479fdd29640da1a4dd07c933a8d660016218094ff1e",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 162,
+        method: "PUT",
+        paths: ["/account"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "b4b6eb2e22c6b087a2251710b7eb73ad53dfd7f21979198856b5266e98abf4fd",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 179,
+        method: "DELETE",
+        paths: ["/account"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "9fdd789970b2bc2a036f6eda751a601b2f8ab50f99eb405bb3a1a2e824dc4ed7",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 191,
+        method: "PUT",
+        paths: ["/current-trip"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "9f488c4e02992e520e05d790054b7e3fab60164903a80254428df0355fcc3e93",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 204,
+        method: "DELETE",
+        paths: ["/current-trip"],
+        receiver: "notificationsRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/notifications.ts",
+        handlerExpressionsSha256:
+          "6321d556c6ac6812dfafe51a3c30c07b0ab61f1cfc3e029f6bc3fcc04dfb724b",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
         line: 8,
         method: "POST",
         paths: ["/manifest"],
@@ -11426,7 +12065,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 148,
+        line: 146,
         method: "GET",
         paths: ["/"],
         receiver: "userRouter",
@@ -11439,7 +12078,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 179,
+        line: 177,
         method: "POST",
         paths: ["/tickets"],
         receiver: "userRouter",
@@ -11452,20 +12091,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 215,
+        line: 213,
         method: "POST",
         paths: ["/"],
         receiver: "userRouter",
         receiverKind: "router",
         source: "server/controllers/api/user.ts",
         handlerExpressionsSha256:
-          "ca0a85a4f55c8b8a3805d96a736be059009649d253c41d100fe79985d9597ac2",
+          "12fd66f11c349ae8300960e26edcbe19816673465308d11ae0c11d1b5d642691",
       },
       {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 273,
+        line: 285,
         method: "DELETE",
         paths: ["/"],
         receiver: "userRouter",
@@ -11914,7 +12553,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 146,
+        line: 148,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11927,7 +12566,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 147,
+        line: 149,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11940,7 +12579,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 148,
+        line: 150,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11953,7 +12592,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 149,
+        line: 151,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11966,7 +12605,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "production",
         functionName: "createApp",
-        line: 152,
+        line: 154,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11979,7 +12618,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 165,
+        line: 167,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -11992,7 +12631,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 167,
+        line: 169,
         method: "USE",
         paths: ["/ad-reports"],
         receiver: "app",
@@ -12005,7 +12644,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 169,
+        line: 171,
         method: "USE",
         paths: ["/api/supporter/revenuecat/webhook"],
         receiver: "app",
@@ -12018,7 +12657,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 171,
+        line: 173,
         method: "USE",
         paths: ["/api/leaderboards/native"],
         receiver: "app",
@@ -12031,7 +12670,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 172,
+        line: 174,
         method: "USE",
         paths: ["/api/ads"],
         receiver: "app",
@@ -12044,7 +12683,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 173,
+        line: 176,
+        method: "USE",
+        paths: ["/api/notifications"],
+        receiver: "app",
+        receiverKind: "application",
+        source: "server/server.ts",
+        handlerExpressionsSha256:
+          "458ec3ad22c23c7618748e3356c8c1840d40cb0e985c374cf50deda54d4da443",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createApp",
+        line: 180,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12057,7 +12709,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 175,
+        line: 182,
         method: "USE",
         paths: ["/api"],
         receiver: "app",
@@ -12070,7 +12722,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 178,
+        line: 185,
         method: "USE",
         paths: ["/api"],
         receiver: "app",
@@ -12083,7 +12735,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 181,
+        line: 188,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12096,7 +12748,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 185,
+        line: 192,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12109,7 +12761,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 187,
+        line: 194,
         method: "USE",
         paths: ["/"],
         receiver: "app",
@@ -12142,6 +12794,7 @@ export const backendOperationsDiscovery = {
       "server/controllers/api/iosMigration.ts",
       "server/controllers/api/leaderboardAutomaticNative.ts",
       "server/controllers/api/leaderboards.ts",
+      "server/controllers/api/notifications.ts",
       "server/controllers/api/ota.ts",
       "server/controllers/api/sailingRecommendations.ts",
       "server/controllers/api/schedule.ts",

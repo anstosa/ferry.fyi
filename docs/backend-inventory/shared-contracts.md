@@ -1,13 +1,13 @@
 # Shared contract inventory
 
-This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `205c5f35b17aaa79e0de2f1aba76883861be8e86ed449026f5f3706679724a26`.
+This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `08d2d48064ea78179f8673f83aa84c3f74dd8b22ac2843b6e2d42ea5e085702b`.
 
 ## Coverage
 
-- TypeScript sources: **67**
-- effective export bindings: **588**
-- canonical declarations: **582**
-- value bindings: **251** (162 callable, 89 non-callable)
+- TypeScript sources: **69**
+- effective export bindings: **626**
+- canonical declarations: **620**
+- value bindings: **270** (171 callable, 99 non-callable)
 - raw JSON/config files: **9**
 - TypeScript compiler: **6.0.3**, using `server/tsconfig.json` with all discovered shared source paths as roots
 
@@ -17,9 +17,9 @@ The inventory includes zero-export files, named/default/alias/star/namespace re-
 
 | classification | bindings |
 | --- | ---: |
-| `executable-nondata` | 160 |
+| `executable-nondata` | 169 |
 | `explicit-semantic-library-mapping` | 6 |
-| `generated-data` | 417 |
+| `generated-data` | 446 |
 | `node-only-callable` | 5 |
 
 - `generated-data`: an ordinary type/data declaration owned by P4 generation. The six reviewed computed canonical exports remain generated data through exact extraction/parity mappings; `executableInitializer` is a discovery fact, not a discard disposition.

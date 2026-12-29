@@ -31,7 +31,6 @@ import {
 import { useDevice } from "~/lib/device";
 import { usePush } from "~/lib/push";
 import { slugs } from "~/lib/terminals";
-import { useUser } from "~/lib/user";
 import { createAppRoutes } from "~/routes";
 import DumpsterFireIcon from "~/static/images/icons/solid/dumpster-fire.svg";
 import OfflineIcon from "~/static/images/icons/solid/signal-alt-slash.svg";
@@ -59,8 +58,7 @@ export const App = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { handleRedirectCallback } = useAuth0();
-  const [{ alertRules }] = useUser();
-  const initializePush = usePush(false);
+  usePush();
   const routeResetKey = `${location.pathname}${location.search}`;
   const initialRouteResetKey = useRef(routeResetKey);
   const hasLeftInitialRoute = useRef(false);
@@ -91,14 +89,6 @@ export const App = ({
       {routeElement}
     </ErrorBoundary>
   );
-
-  useEffect(() => {
-    const hasAlertRules = (alertRules?.length ?? 0) > 0;
-    // alert guard
-    if (hasAlertRules) {
-      initializePush();
-    }
-  }, [alertRules]);
 
   // auth callback
   const handleCallback = async (url: string) => {

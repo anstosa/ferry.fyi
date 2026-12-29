@@ -635,7 +635,8 @@ mod async_refresh;
 
 pub use async_refresh::{
     WsfTerminalRefreshAsyncEffects, WsfTerminalRefreshAsyncError, WsfTerminalRefreshAsyncSource,
-    WsfTerminalRefreshCacheEffects, refresh_wsf_terminals_async,
+    WsfTerminalRefreshCacheEffects, WsfTerminalRefreshCommit, refresh_wsf_terminals_async,
+    stage_wsf_terminals_async,
 };
 
 #[cfg(test)]
@@ -688,8 +689,11 @@ mod tests {
         assert_eq!(missing.calls, vec![Call::FetchFlush, Call::FetchTerminals]);
         assert_eq!(missing_state.last_flush_date(), None);
         assert!(
-            NODE_SOURCE.contains("cacheFlushDate === lastFlushDate && !options.forceBulletins")
+            NODE_SOURCE.contains("cacheFlushDate === (capture ? admittedNotificationFlush : lastFlushDate)")
         );
+        assert!(NODE_SOURCE.contains("!options.forceBulletins"));
+        let handoff = NODE_SOURCE.find("capture.markers.push").unwrap();
+        assert!(NODE_SOURCE[handoff..].contains("admittedNotificationFlush = cacheFlushDate"));
         assert!(NODE_SOURCE.contains("if (!terminals)"));
     }
 

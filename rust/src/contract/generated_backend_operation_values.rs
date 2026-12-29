@@ -7,7 +7,7 @@ use super::generated_ssr_routing::{
 };
 
 pub const BACKEND_OPERATION_VALUES_SOURCE_SHA256: &str =
-    "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5";
+    "b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d";
 pub const BACKEND_OPERATION_VALUES_PUBLIC_API_SOURCE_SHA256: &str =
     "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915";
 pub const BACKEND_OPERATION_VALUES_SSR_ROUTES_SOURCE_SHA256: &str =
@@ -221,10 +221,10 @@ pub const BACKEND_RUNTIME_SEMANTICS: BackendRuntimeSemantics = BackendRuntimeSem
     },
     notification_boundary: BackendRuntimeNotificationBoundary {
         acceptance_meaning: "providerSubmission accepted means Firebase accepted submission, never recipient delivery",
-        final_policy: "notification policy is read immediately before every provider submission, including retries",
-        permanent_token_handling: "invalid, mismatched, or unregistered tokens are cleared before failed result",
-        queue: "one in-process serial queue",
-        retry: "retryTime starts at 1; failures wait 2, 4, 8, and 16 seconds; the next loop exits because retryTime exceeds the 10-second threshold",
+        final_policy: "notification policy is read immediately before each provider submission; phase policy and authority share one current snapshot",
+        permanent_token_handling: "verified device rejection retires only the matching destination revision and setup proof rejection preserves existing installation authority",
+        queue: "separate phase and ordered legacy producers share one serial queue for physical turns and logical-send capacity",
+        retry: "account and proof retries release the physical turn during bounded exponential backoff and recheck custody; durable intents commit admission before submission, preserve valid unsubmitted work after verified rotation, and quarantine interrupted handoffs",
     },
 };
 
@@ -248,19 +248,19 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
     effect_policy_receipt: BackendDiscoveryEffectPolicyReceipt {
         effect_count: 43,
         exclusion_count: 2,
-        sha256: "cbc4fe7aec5e78eb9e56b9b16f31540506917a55389b2884e1c6618894b2d58a",
+        sha256: "f4f48911a8da5267fa18e8825f175e221c6b83584b87022a399a3282a23992d8",
         source: "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
     },
     operation_coverage_receipt: BackendDiscoveryOperationCoverageReceipt {
-        count: 205,
-        sha256: "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
+        count: 214,
+        sha256: "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
         source: "docs/backend-inventory/operation-coverage.json",
     },
     node_case_review_receipt: BackendDiscoveryNodeCaseReviewReceipt {
         operation_projection_sha256:
-            "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
-        operation_count: 205,
-        reference_count: 236,
+            "0ec14434ce34f7dfbdf74632509f68a6cac0b4f5be5978d226bd362c155c9431",
+        operation_count: 214,
+        reference_count: 258,
         status: "source-reviewed-not-execution",
     },
     public_api_authority: BackendDiscoveryCountAuthority {
@@ -279,19 +279,19 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             BackendDiscoveryAsyncInitiator {
                 callee: "sendPush",
                 function_name: "sendAdminNotification",
-                line: 99,
+                line: 75,
                 source: "server/lib/admin/notificationSend.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "sendPush",
                 function_name: "sendCancellationNotifications",
-                line: 327,
+                line: 354,
                 source: "server/lib/cancellationNotifications.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "sendPush",
                 function_name: "sendDelayNotifications",
-                line: 304,
+                line: 328,
                 source: "server/lib/delayNotifications.ts",
             },
             BackendDiscoveryAsyncInitiator {
@@ -303,85 +303,79 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             BackendDiscoveryAsyncInitiator {
                 callee: "sendPush",
                 function_name: "sendSailingLifecycleNotifications",
-                line: 506,
+                line: 725,
                 source: "server/lib/sailingLifecycleNotifications.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "refreshEstimatesBestEffort",
                 function_name: "runShortRefresh",
-                line: 204,
+                line: 256,
                 source: "server/lib/wsf/index.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "refreshTideForecastsBestEffort",
                 function_name: "runShortRefresh",
-                line: 214,
+                line: 263,
                 source: "server/lib/wsf/index.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "refreshWeatherForecastsBestEffort",
                 function_name: "runShortRefresh",
-                line: 216,
+                line: 265,
                 source: "server/lib/wsf/index.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "sendPush",
-                function_name: "sendPushes",
-                line: 206,
-                source: "server/models/Bulletin.ts",
+                function_name: "updateTerminals",
+                line: 223,
+                source: "server/lib/wsf/updateTerminals.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleTodayFareCatalogWarmup",
-                line: 224,
+                line: 231,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleAdExposureCleanup",
-                line: 233,
+                line: 240,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleSupporterMaintenance",
-                line: 252,
+                line: 259,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleSupporterMaintenance",
-                line: 258,
+                line: 265,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "deferStartupMaintenance",
                 function_name: "scheduleAutomaticLeaderboardCleanup",
-                line: 286,
+                line: 293,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleAutomaticLeaderboardCleanup",
-                line: 290,
+                line: 297,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "beginOperationInBackground",
                 function_name: "startWsfCacheRefreshJobs",
-                line: 302,
+                line: 309,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "deferStartupMaintenance",
                 function_name: "startWsfCacheRefreshJobs",
-                line: 303,
-                source: "server/server.ts",
-            },
-            BackendDiscoveryAsyncInitiator {
-                callee: "scheduleJob",
-                function_name: "startWsfCacheRefreshJobs",
-                line: 308,
+                line: 310,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
@@ -403,100 +397,118 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
+                callee: "scheduleJob",
+                function_name: "startWsfCacheRefreshJobs",
+                line: 336,
+                source: "server/server.ts",
+            },
+            BackendDiscoveryAsyncInitiator {
                 callee: "beginOperationInBackground",
                 function_name: "startScheduler",
-                line: 345,
+                line: 353,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "deferStartupMaintenance",
                 function_name: "startScheduler",
-                line: 346,
+                line: 354,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "deferStartupMaintenance",
-                function_name: "startScheduler",
-                line: 351,
-                source: "server/server.ts",
-            },
-            BackendDiscoveryAsyncInitiator {
-                callee: "deferStartupMaintenance",
-                function_name: "startScheduler",
-                line: 355,
-                source: "server/server.ts",
-            },
-            BackendDiscoveryAsyncInitiator {
-                callee: "scheduleJob",
                 function_name: "startScheduler",
                 line: 359,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
-                callee: "scheduleJob",
+                callee: "deferStartupMaintenance",
                 function_name: "startScheduler",
-                line: 366,
+                line: 363,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 373,
+                line: 367,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 380,
+                line: 374,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 387,
+                line: 381,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 394,
+                line: 388,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 401,
+                line: 395,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 408,
+                line: 402,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "startScheduler",
-                line: 415,
+                line: 409,
+                source: "server/server.ts",
+            },
+            BackendDiscoveryAsyncInitiator {
+                callee: "scheduleJob",
+                function_name: "startScheduler",
+                line: 416,
+                source: "server/server.ts",
+            },
+            BackendDiscoveryAsyncInitiator {
+                callee: "scheduleJob",
+                function_name: "startScheduler",
+                line: 423,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleBoatMaintenance",
-                line: 430,
+                line: 438,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleBoatMaintenance",
-                line: 444,
+                line: 452,
                 source: "server/server.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "scheduleJob",
                 function_name: "scheduleBoatMaintenance",
-                line: 450,
+                line: 458,
                 source: "server/server.ts",
+            },
+            BackendDiscoveryAsyncInitiator {
+                callee: "sendNotificationRegistrationProof",
+                function_name: "startNotificationRegistration",
+                line: 301,
+                source: "server/services/notifications/registration.ts",
+            },
+            BackendDiscoveryAsyncInitiator {
+                callee: "sendStagedNotificationIntent",
+                function_name: "sendIntentPage",
+                line: 223,
+                source: "server/services/notifications/runner.ts",
             },
             BackendDiscoveryAsyncInitiator {
                 callee: "warmFareCatalogInBackground",
@@ -602,7 +614,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/index.ts",
-                sha256: "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+                sha256: "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/iosMigration.ts",
@@ -615,6 +627,10 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/leaderboards.ts",
                 sha256: "b496157fcd2824d59b57491b1165da0ad9be560008adc3a03c15f8d5310be216",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/controllers/api/notifications.ts",
+                sha256: "7f5e49744437d3a00e49da914b4ff23536e0281240a1edd5e3a511557adfe08e",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/ota.ts",
@@ -642,7 +658,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/user.ts",
-                sha256: "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
+                sha256: "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/controllers/api/vessels.ts",
@@ -682,7 +698,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/accountDeletion.ts",
-                sha256: "93d1b654a2c249c950bd993f965c239cc60cf974ecdca3911fb1a191e9b31f1f",
+                sha256: "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/adCampaigns.ts",
@@ -706,15 +722,15 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/notificationSend.ts",
-                sha256: "7998c39b9e31ade4666416572a31a1dc5494f8d6df69ff7eda2dac590b99ead2",
+                sha256: "2df258d0ac48d279f412cc9646b136e08642995031d5b40b1f6b5c29dbf8ffaf",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/notificationStatus.ts",
-                sha256: "aea9ce9cacc36bf8a8df8af611e329d786c73e02790004573b7796feaa4edb39",
+                sha256: "2b94c5eb713f5598b64905f2ce90245c09463b89c932b068e8d5f6b3496854ff",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/operations.ts",
-                sha256: "fd9386510dd2e20ed0d872d188fe2fc0ceb8808ea81bcdfb63164b15163e9590",
+                sha256: "75c54a02b85b57d3498a7ed7ff51463aa44fb7e031a657d0e9bc2ef26e718d15",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/sessionRevocation.ts",
@@ -722,7 +738,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/admin/users.ts",
-                sha256: "eb2b6b27d5292dfe5820f41c4095feb933f5708542685a9f99fa7b6e32703a5b",
+                sha256: "c83cc29cef8803a427207563881cb6ad7509e76f230b49ae7d597bd7c6e224cc",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/adOrigin.ts",
@@ -758,7 +774,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/cancellationNotifications.ts",
-                sha256: "e66b1183eea55b7b5cd37217b49240067c52d7df2344ee906674853483d7817c",
+                sha256: "54561e344c7eb569ac1762b8349e9b57e725f02981adab2cdb880a5125cd77dd",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/capacityObservations.ts",
@@ -774,7 +790,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/delayNotifications.ts",
-                sha256: "75d705d1f9894aac4b3e7daff276be7d4827c930f8228d4dce353e6b08715157",
+                sha256: "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/demandCalendar.ts",
@@ -810,7 +826,11 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/firebase.ts",
-                sha256: "62f007f4d96beb916bcb59437a257b31a741fc78dc7a9cb15737cb807fa75d51",
+                sha256: "165dcc18359978e98f004bfaac537116379aa7d1b45c2c280298a8656fb6db98",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/lib/firebaseTransport.ts",
+                sha256: "d51daf272a7954500c54289791b5aacb457233cd93f7cc0a378764d377aa4336",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/forecast.ts",
@@ -870,7 +890,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/httpApiPolicy.ts",
-                sha256: "f4f22e41f6f2bc8429f2d745108772bfddb873d2a2125531bf425b3af65d8419",
+                sha256: "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/httpCachePolicy.ts",
@@ -994,15 +1014,15 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/push.ts",
-                sha256: "4e0dba1ba9d18d8810c3eb1b9e33c04e4930a73940deb3dd0b73bea5f7ef7d1a",
+                sha256: "444de839591d73b834b02d2173471b3f95b9bc1fd21d05c4f2b1ea23dc27b748",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/pushMessage.ts",
-                sha256: "9a663e13c1ed1faae6d7f4c5e3d632e2c089e389fc10c7c93e2c27f4c536e782",
+                sha256: "401baf565f6362bf139ade3cf76aedec74ca18f293350c941e73427b51220250",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/pushSubscriptions.ts",
-                sha256: "dae37438d63f77378a1d5c9d5b42955c0cacf76b9d656ee341c8f68adc4db3a8",
+                sha256: "675a624a88befb149253ab35aa589ee472efde3da35eb0897dd01a97f94931f3",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/revenueCat.ts",
@@ -1018,7 +1038,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/sailingLifecycleNotifications.ts",
-                sha256: "ca56799195527ce5a01341f250cf11940c834b1ad82aaf1ce70c671d5feea45c",
+                sha256: "4bed3da79e6a4021b1e94d228d6af81e3ba49d16f76f7540fac1b77cd79df29f",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/sailingRecommendations.ts",
@@ -1098,7 +1118,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/date.ts",
-                sha256: "327a6dc5c1582a6d8b3bc730a79e6ac3ea95fd219c67643f641b9ad7b3bcdca1",
+                sha256: "03707fff99e881d9fe5810011acbd6f4c203e7b4d7cfe209bb9b096b74ed9dda",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/fares.ts",
@@ -1110,7 +1130,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/index.ts",
-                sha256: "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
+                sha256: "a9ec197ae59f0a57a94786096bfefc4d77edeb6f5e55685015ab462f5bcf2d22",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/removedTerminals.ts",
@@ -1158,11 +1178,11 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/updateTerminals.ts",
-                sha256: "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
+                sha256: "b4d07c365cc805143fa0bf185e2a92204494b2ab88f5924a2f10083ca8fbdfbd",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/updateVessels.ts",
-                sha256: "73ef0d38c888eab1a731502d6f23f284f9582eec47ad750d4ec12de6f45c3be4",
+                sha256: "61f59037a2ff9fb7448499f524570235c5acc12b6bdbca1cca42b9bbdb73d325",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/lib/wsf/userTicketCache.ts",
@@ -1214,7 +1234,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/Bulletin.ts",
-                sha256: "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
+                sha256: "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/CacheableModel.ts",
@@ -1290,7 +1310,11 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/NotificationRuntimeStatus.ts",
-                sha256: "af88017e64e634d87546a906acf08ed875e49bc9794583ee65541e1094a4c01a",
+                sha256: "1e265324bafee1c5ce917f425f98def1edf8a068b1af7abce1a2030eb6dce113",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/models/Notifications.ts",
+                sha256: "d69e5b48c726f72a8ea2dff569150de56855c22bb897fe045480d7b161134363",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/OpenaiCameraPipelineState.ts",
@@ -1390,7 +1414,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/Vessel.ts",
-                sha256: "3777624733295d6ca9e75432358a773156b4a55c212b8a0874ae28ed5c9949df",
+                sha256: "604055df999ee4c9bd70f03666b111dadbd5739ad63dbb0b1cbaf93d629c7f74",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/WeatherCapacityAdjustment.ts",
@@ -1454,7 +1478,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/server.ts",
-                sha256: "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+                sha256: "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/services/leaderboardAutomaticCandidateReceipts.ts",
@@ -1475,6 +1499,54 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             BackendDiscoveryCompositionSource {
                 path: "server/services/leaderboardVesselSnapshotIngestion.ts",
                 sha256: "ee2431b6bf66855b4f83cd1dc708775fa6c3c30175d054a1ad82eb3cafb0cb86",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/currentTrip.ts",
+                sha256: "f59710f8fb54989ff929790b245cb8fe16f382cf90070385278a9c926f1338e6",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/delivery.ts",
+                sha256: "6d04cc7a8e37b177bdbebdd6d7034811c9593ac8a28e6d36e5047bbfe7944286",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/errors.ts",
+                sha256: "72b333772dcef9eed7f90e14b0f80ed6dab413f8ba78396b785b5f43a76a8ca7",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/expansion.ts",
+                sha256: "d9d4ef1cd2197d7e4d7f51d9e4e05d9588f230794089b699f7a5cdd0bf69c2b7",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/followRules.ts",
+                sha256: "5980245e06b845fc9ce8faeb6f9b0d11e0ca75d4e43877d744f91a67d736c192",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/installations.ts",
+                sha256: "f53859518be5243c73b0a8150ea7a575fa79519d753c596ceb10d4f8cd61e52b",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/phaseObservation.ts",
+                sha256: "6763f127e54084188bc6114a7abd86f44c338a46ba865974fe7fb7fc9fc42d5e",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/providerAuthorization.ts",
+                sha256: "e9d76eb25f81cb74fd31988abaf028bb28c9859157551ca11fdb9a10b35f08f5",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/recipients.ts",
+                sha256: "26e1e7898b8d47c54a2a0300e2e1390ca300b195ac02e86d535ca5f9bb47706d",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/registration.ts",
+                sha256: "f060a2e5ba7708626410c636c8b1eb510db38d912025abd3f3b05628dae94151",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/runner.ts",
+                sha256: "78b4583a9b31744dbe900a88052fc9c0883109660612d91d10b8d65e555d3af0",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "server/services/notifications/tripSourceEvidence.ts",
+                sha256: "401e5e69b2494e31afdab0b337e85d256c1f66e428a7bc9f6f1acf0e6c6911f2",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/services/public/adTracking.ts",
@@ -1589,8 +1661,16 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 sha256: "3bdfce792293f65bad7d02c6f8f0b1795dbf177e7e11c1bd210fb5128d13477d",
             },
             BackendDiscoveryCompositionSource {
+                path: "shared/contracts/notifications.ts",
+                sha256: "7fde413b25cb345003b67591262e4b84973144126c2aba87e805bcd6c33e7329",
+            },
+            BackendDiscoveryCompositionSource {
                 path: "shared/contracts/publicApiOperations.ts",
                 sha256: "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+            },
+            BackendDiscoveryCompositionSource {
+                path: "shared/lib/notificationContracts.ts",
+                sha256: "d49e8e32ac5947bee0067f489ed57700db45e790fa3a690490dc2efe699559bf",
             },
             BackendDiscoveryCompositionSource {
                 path: "shared/lib/ssrRoutes.ts",
@@ -2991,7 +3071,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "20f04cc218ab1ad0c861feaf978624ed2f4e73304904a230af8d9d1140b4055f",
-                line: 36,
+                line: 38,
                 method: "USE",
                 paths: &[None],
                 receiver: "apiRouter",
@@ -3004,7 +3084,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "4caa3fb89ec309ea89ef2028fbcf6c95100ae5861214023bcea83ca2bb2416b1",
-                line: 37,
+                line: 39,
                 method: "USE",
                 paths: &[Some("/ota")],
                 receiver: "apiRouter",
@@ -3017,32 +3097,6 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "9cabeb307a8943674b62d4bd6f609d68fbcfb03895f56eb260a5e9fe08f98bae",
-                line: 40,
-                method: "USE",
-                paths: &[None],
-                receiver: "apiRouter",
-                receiver_kind: "router",
-                source: "server/controllers/api/index.ts",
-            },
-            BackendDiscoveryExpressRegistration {
-                chained: false,
-                environment: "all",
-                function_name: "<module>",
-                handler_expressions_sha256:
-                    "d1665d3dd516003e6ab2facdc16e309fe8c8cc64de04c515a8e54abc81641035",
-                line: 41,
-                method: "USE",
-                paths: &[None],
-                receiver: "apiRouter",
-                receiver_kind: "router",
-                source: "server/controllers/api/index.ts",
-            },
-            BackendDiscoveryExpressRegistration {
-                chained: false,
-                environment: "all",
-                function_name: "<module>",
-                handler_expressions_sha256:
-                    "c70945702b4167ac6f059bef725f53c1af36e3611efdb01f6435e15119dbdd3a",
                 line: 42,
                 method: "USE",
                 paths: &[None],
@@ -3055,7 +3109,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
-                    "ecf34af54c8d115a535dcc78a0a0e4d14fd1d6464fb5c934236f7557dba7f6d7",
+                    "d1665d3dd516003e6ab2facdc16e309fe8c8cc64de04c515a8e54abc81641035",
                 line: 43,
                 method: "USE",
                 paths: &[None],
@@ -3068,8 +3122,47 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
-                    "bff554627dc8701794a87fb73686879d2cca1d74a4285ec4487a5dbe7c267071",
+                    "c70945702b4167ac6f059bef725f53c1af36e3611efdb01f6435e15119dbdd3a",
+                line: 44,
+                method: "USE",
+                paths: &[None],
+                receiver: "apiRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/index.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "a5131eaa46e9cf867047f35f2eddd697c3d2096c61e4489682ba511e9164db89",
                 line: 45,
+                method: "USE",
+                paths: &[None],
+                receiver: "apiRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/index.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "ecf34af54c8d115a535dcc78a0a0e4d14fd1d6464fb5c934236f7557dba7f6d7",
+                line: 46,
+                method: "USE",
+                paths: &[None],
+                receiver: "apiRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/index.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "bff554627dc8701794a87fb73686879d2cca1d74a4285ec4487a5dbe7c267071",
+                line: 48,
                 method: "USE",
                 paths: &[Some("/cameras")],
                 receiver: "apiRouter",
@@ -3082,7 +3175,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "4cf86ef7f325f82667c48edd9351bb0c6f4a2e988a4f7de01c0a69377deee105",
-                line: 46,
+                line: 49,
                 method: "USE",
                 paths: &[Some("/ads")],
                 receiver: "apiRouter",
@@ -3095,7 +3188,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "6078238bcc1404fabe14be4807860163e45dce32f1d5a36baf6831ab939737e1",
-                line: 47,
+                line: 50,
                 method: "USE",
                 paths: &[Some("/vessels")],
                 receiver: "apiRouter",
@@ -3108,7 +3201,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "588dbfc4d3c80b9821e99a437083c4a7876d64ed42867e03fed6a2a26881aadd",
-                line: 48,
+                line: 51,
                 method: "USE",
                 paths: &[Some("/terminals")],
                 receiver: "apiRouter",
@@ -3121,7 +3214,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "5bc6f1f33765bc7a64442edf1a6430cdce3cdb5fa303d641ae5f141d35bcc70f",
-                line: 49,
+                line: 52,
                 method: "USE",
                 paths: &[Some("/schedule")],
                 receiver: "apiRouter",
@@ -3134,7 +3227,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "19bf31385eac3b619ec040921dbd04d2224ac86d6eb2235c9d5b0f4df9df74ef",
-                line: 50,
+                line: 53,
                 method: "USE",
                 paths: &[Some("/sailing-recommendations/address-suggestions")],
                 receiver: "apiRouter",
@@ -3147,7 +3240,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "b1f810864efeb97d9a44a57792381566f119409cb393cec5a1f66a19d8ed30a8",
-                line: 54,
+                line: 57,
                 method: "USE",
                 paths: &[Some("/sailing-recommendations")],
                 receiver: "apiRouter",
@@ -3160,7 +3253,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "c2bb3e1519975e61a7b7e7673bfb5fcff52477b769027511b6d24814b99314fb",
-                line: 55,
+                line: 58,
                 method: "USE",
                 paths: &[Some("/fares")],
                 receiver: "apiRouter",
@@ -3173,7 +3266,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "d998e9bebb22bd4c16bba751a539f6fbfc41fe385897a1d3e1b4fa57ba8e7a13",
-                line: 56,
+                line: 59,
                 method: "USE",
                 paths: &[Some("/features")],
                 receiver: "apiRouter",
@@ -3186,7 +3279,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "66764db91b203771f4695f623ce4174b65124a94107eee0c987c0e4f22241b30",
-                line: 57,
+                line: 60,
                 method: "USE",
                 paths: &[Some("/tickets")],
                 receiver: "apiRouter",
@@ -3199,7 +3292,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "90d494c665b37e4e9d5f50a419e5798f5bab9fcc2df8438b58376927b4168af6",
-                line: 58,
+                line: 61,
                 method: "USE",
                 paths: &[Some("/leaderboards")],
                 receiver: "apiRouter",
@@ -3212,7 +3305,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "a59c365a58a5b1d62304b273e7e4b0032398b85bea7acf6f070ee152fe0c8b66",
-                line: 60,
+                line: 63,
                 method: "USE",
                 paths: &[Some("/debug")],
                 receiver: "apiRouter",
@@ -3225,7 +3318,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "04e20f51a1cf5eedf6955bd94598bf6ad91b03e08849346caa0d3843df7b573c",
-                line: 63,
+                line: 66,
                 method: "USE",
                 paths: &[Some("/admin")],
                 receiver: "apiRouter",
@@ -3238,7 +3331,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "c0a8459af44b1864aa25ab083db217f77837a7c74c6d08e4d523821826ec6bae",
-                line: 64,
+                line: 67,
                 method: "USE",
                 paths: &[Some("/ios-migration")],
                 receiver: "apiRouter",
@@ -3250,8 +3343,21 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
+                    "baf35058f74e2077371d58578e183c3c89715a4dbcd0287814f5b32be01cd477",
+                line: 69,
+                method: "USE",
+                paths: &[Some("/notifications")],
+                receiver: "apiRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/index.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
                     "8372f9e5efee8f085af89abbb08bf830690bbd9111451d2519895cdc4ca64e53",
-                line: 65,
+                line: 70,
                 method: "USE",
                 paths: &[Some("/user")],
                 receiver: "apiRouter",
@@ -3264,7 +3370,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "d4f8e9849d718bd594e54741b04fe7ad2a3d31ae9f8bcd933c4f0c83da4a15cc",
-                line: 66,
+                line: 71,
                 method: "USE",
                 paths: &[Some("/supporter")],
                 receiver: "apiRouter",
@@ -3277,7 +3383,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "758760be23b1c43f0fca9c721c2ead50dc2f23fbbde44c277df57fced6405210",
-                line: 68,
+                line: 73,
                 method: "USE",
                 paths: &[None],
                 receiver: "apiRouter",
@@ -3290,7 +3396,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "3665df762953b128fd8945c16a9473dbe34613523157c24890e772d3bd63ec59",
-                line: 69,
+                line: 74,
                 method: "USE",
                 paths: &[None],
                 receiver: "apiRouter",
@@ -3785,6 +3891,136 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
+                    "2b581f1086440b5746ba38b865af35cbe92f1d6f23cab1c3ef7402b42d6cfc84",
+                line: 47,
+                method: "USE",
+                paths: &[None],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "fdc844de89d01e1e8e212dfb90f0302ca4024226f3e8a3176988e5eda78f5fd9",
+                line: 101,
+                method: "POST",
+                paths: &[Some("/registration-challenges")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "0790c5930e03a9c721959080f08ec038f72b9738a9eaba047299af2b72cd2f21",
+                line: 116,
+                method: "POST",
+                paths: &[Some("/registration-challenges/confirm")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "d61b6e70c3235bba089af667e754ffc62ac63b96055e6062778d6fb258c77a9c",
+                line: 129,
+                method: "GET",
+                paths: &[Some("/installation")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "f76f16b51b3342a58537e4b902bf8e8314064cca672b466e79c567bf5b478d57",
+                line: 137,
+                method: "PUT",
+                paths: &[Some("/installation")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "84a9da86c5c21972b80d7479fdd29640da1a4dd07c933a8d660016218094ff1e",
+                line: 150,
+                method: "DELETE",
+                paths: &[Some("/installation")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "b4b6eb2e22c6b087a2251710b7eb73ad53dfd7f21979198856b5266e98abf4fd",
+                line: 162,
+                method: "PUT",
+                paths: &[Some("/account")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "9fdd789970b2bc2a036f6eda751a601b2f8ab50f99eb405bb3a1a2e824dc4ed7",
+                line: 179,
+                method: "DELETE",
+                paths: &[Some("/account")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "9f488c4e02992e520e05d790054b7e3fab60164903a80254428df0355fcc3e93",
+                line: 191,
+                method: "PUT",
+                paths: &[Some("/current-trip")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
+                    "6321d556c6ac6812dfafe51a3c30c07b0ab61f1cfc3e029f6bc3fcc04dfb724b",
+                line: 204,
+                method: "DELETE",
+                paths: &[Some("/current-trip")],
+                receiver: "notificationsRouter",
+                receiver_kind: "router",
+                source: "server/controllers/api/notifications.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "<module>",
+                handler_expressions_sha256:
                     "63ad433b967cd9303fb8be84025bbfc2438e8f41d5760cbf142f00158743cb65",
                 line: 8,
                 method: "POST",
@@ -3987,7 +4223,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "36b86ec98a075e0fe3ffc3de0caedb700df71040a077f35d20f2899bc5dbbb64",
-                line: 148,
+                line: 146,
                 method: "GET",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -4000,7 +4236,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "48da3974ce45dbb6d7bb94eb7314e44686b602a6f9cb7c5887daca9619d91457",
-                line: 179,
+                line: 177,
                 method: "POST",
                 paths: &[Some("/tickets")],
                 receiver: "userRouter",
@@ -4012,8 +4248,8 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "<module>",
                 handler_expressions_sha256:
-                    "ca0a85a4f55c8b8a3805d96a736be059009649d253c41d100fe79985d9597ac2",
-                line: 215,
+                    "12fd66f11c349ae8300960e26edcbe19816673465308d11ae0c11d1b5d642691",
+                line: 213,
                 method: "POST",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -4026,7 +4262,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "<module>",
                 handler_expressions_sha256:
                     "a99498c8d2b5fe74a789b9114dd070059437875b53523c1a20bd227bb6895219",
-                line: 273,
+                line: 285,
                 method: "DELETE",
                 paths: &[Some("/")],
                 receiver: "userRouter",
@@ -4475,32 +4711,6 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "fdbc933f620be611f7100d354981aa60b7e8beed13ef55f46f1e9fd987f86a4d",
-                line: 146,
-                method: "USE",
-                paths: &[None],
-                receiver: "app",
-                receiver_kind: "application",
-                source: "server/server.ts",
-            },
-            BackendDiscoveryExpressRegistration {
-                chained: false,
-                environment: "all",
-                function_name: "createApp",
-                handler_expressions_sha256:
-                    "df785996ebfe0d386cd729236f8fa9031397f642f01be24a5f661e837c90b623",
-                line: 147,
-                method: "USE",
-                paths: &[None],
-                receiver: "app",
-                receiver_kind: "application",
-                source: "server/server.ts",
-            },
-            BackendDiscoveryExpressRegistration {
-                chained: false,
-                environment: "all",
-                function_name: "createApp",
-                handler_expressions_sha256:
-                    "15186b505fae7fa36d2129ecb051bb9625c86c4e6222df3641676f95c894ec79",
                 line: 148,
                 method: "USE",
                 paths: &[None],
@@ -4513,8 +4723,34 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "createApp",
                 handler_expressions_sha256:
-                    "ddf84b926b919435580346817ab5ca1c7d1ea6c079f406aea00271bd02984ba8",
+                    "df785996ebfe0d386cd729236f8fa9031397f642f01be24a5f661e837c90b623",
                 line: 149,
+                method: "USE",
+                paths: &[None],
+                receiver: "app",
+                receiver_kind: "application",
+                source: "server/server.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "createApp",
+                handler_expressions_sha256:
+                    "15186b505fae7fa36d2129ecb051bb9625c86c4e6222df3641676f95c894ec79",
+                line: 150,
+                method: "USE",
+                paths: &[None],
+                receiver: "app",
+                receiver_kind: "application",
+                source: "server/server.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "createApp",
+                handler_expressions_sha256:
+                    "ddf84b926b919435580346817ab5ca1c7d1ea6c079f406aea00271bd02984ba8",
+                line: 151,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4527,7 +4763,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "722d2cf023eb13b425b6edb535a65b6ccf973dc171864124fc0137b77cdaf2b3",
-                line: 152,
+                line: 154,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4540,7 +4776,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "bb2bc90c3400a4ff4aeaa7d3e06e5f5e66411fedeb754bcd94794977697b412b",
-                line: 165,
+                line: 167,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4553,7 +4789,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "5e20bf5eba7cb286edada8d1d4be84d507a8b54c3b3454fb7691a43cf0834638",
-                line: 167,
+                line: 169,
                 method: "USE",
                 paths: &[Some("/ad-reports")],
                 receiver: "app",
@@ -4566,7 +4802,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "135d14bef85c3003e7e69784a1c87feb007f4ae3c68207ae66e8f2a0c871740c",
-                line: 169,
+                line: 171,
                 method: "USE",
                 paths: &[Some("/api/supporter/revenuecat/webhook")],
                 receiver: "app",
@@ -4579,7 +4815,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "df208935eb1b9d2e6c50f11cc448f6db006a4c355cf26f58e0e0bc23a76482e9",
-                line: 171,
+                line: 173,
                 method: "USE",
                 paths: &[Some("/api/leaderboards/native")],
                 receiver: "app",
@@ -4592,7 +4828,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "50c49cf706d8c43ef2215beb178371dd8241501668306d98f267d3ae38fc7b13",
-                line: 172,
+                line: 174,
                 method: "USE",
                 paths: &[Some("/api/ads")],
                 receiver: "app",
@@ -4604,8 +4840,21 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 environment: "all",
                 function_name: "createApp",
                 handler_expressions_sha256:
+                    "458ec3ad22c23c7618748e3356c8c1840d40cb0e985c374cf50deda54d4da443",
+                line: 176,
+                method: "USE",
+                paths: &[Some("/api/notifications")],
+                receiver: "app",
+                receiver_kind: "application",
+                source: "server/server.ts",
+            },
+            BackendDiscoveryExpressRegistration {
+                chained: false,
+                environment: "all",
+                function_name: "createApp",
+                handler_expressions_sha256:
                     "6e6a9f6c385b97330e9ae84c1d504f3833f17996c71e0e390584e20bc2601699",
-                line: 173,
+                line: 180,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4618,7 +4867,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "b4f0557cb3e0907f5a9636633a023d2dbb456d05f9c8266560752a71cf3c50e8",
-                line: 175,
+                line: 182,
                 method: "USE",
                 paths: &[Some("/api")],
                 receiver: "app",
@@ -4631,7 +4880,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "3665df762953b128fd8945c16a9473dbe34613523157c24890e772d3bd63ec59",
-                line: 178,
+                line: 185,
                 method: "USE",
                 paths: &[Some("/api")],
                 receiver: "app",
@@ -4644,7 +4893,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "3c58081e4d50086c5e38f1d69d32aed37eb21f05a0df6cab20a7ac3d908a231c",
-                line: 181,
+                line: 188,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4657,7 +4906,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "3abdc7254160421df6ae6afa7cf7db8101c01070572bb9a9a4d6a6f58e8b25cb",
-                line: 185,
+                line: 192,
                 method: "USE",
                 paths: &[None],
                 receiver: "app",
@@ -4670,7 +4919,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
                 function_name: "createApp",
                 handler_expressions_sha256:
                     "de946e7849ac06f3ed82406e9a5cc508b659f47f0757e7489a2ddba7162d3605",
-                line: 187,
+                line: 194,
                 method: "USE",
                 paths: &[Some("/")],
                 receiver: "app",
@@ -4701,6 +4950,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             "server/controllers/api/iosMigration.ts",
             "server/controllers/api/leaderboardAutomaticNative.ts",
             "server/controllers/api/leaderboards.ts",
+            "server/controllers/api/notifications.ts",
             "server/controllers/api/ota.ts",
             "server/controllers/api/sailingRecommendations.ts",
             "server/controllers/api/schedule.ts",

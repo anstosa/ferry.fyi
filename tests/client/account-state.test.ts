@@ -9,6 +9,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 // expose one mutable auth fixture
 const auth = vi.hoisted(() => ({
   getAccessTokenSilently: vi.fn(async () => "access-token"),
+  // model the sdk cache independently of the react snapshot when overridden
+  getIdTokenClaims: vi.fn(() => Promise.resolve(auth.user)),
   logout: vi.fn(),
   user: undefined as Record<string, unknown> | undefined,
 }));
@@ -34,6 +36,10 @@ const nativeBrowser = vi.hoisted(() => ({
 const device = vi.hoisted(() => ({
   current: null as null | { isNativeMobile: boolean; platform: string },
 }));
+const notifications = vi.hoisted(() => ({
+  detachDeviceNotifications: vi.fn(async () => undefined)
+}));
+vi.mock("~/lib/push", () => notifications);
 vi.mock("@auth0/auth0-react", () => ({
   useAuth0: () => auth,
   withAuthenticationRequired: (component: React.ComponentType) => component,
@@ -109,6 +115,8 @@ afterEach(() => {
   userState.userError = null;
   device.current = null;
   auth.logout.mockClear();
+  auth.getIdTokenClaims.mockClear();
+  notifications.detachDeviceNotifications.mockReset().mockResolvedValue(undefined);
   nativeBrowser.open.mockClear();
   automatic.disableAutomaticLeaderboardAccount
     .mockReset()
@@ -254,6 +262,22 @@ describe("Account state predicates", () => {
       .calls[0][3] as () => Promise<string>;
     await expect(getToken()).resolves.toBe("access-token");
     expect(auth.getAccessTokenSilently).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(auth.logout).toHaveBeenCalledOnce());
+  });
+
+  // account sign-out waits for the device scope to detach
+  it("retains the account while notification detach is pending", async () => {
+    auth.user = { email: "rider@example.com", name: "Rider", sub: "auth0|rider" };
+    userState.user = {};
+    const result = Promise.withResolvers<void>();
+    notifications.detachDeviceNotifications.mockReturnValueOnce(result.promise);
+    const container = render();
+    await act(async () => {
+      [...container.querySelectorAll("button")].find((button) => button.textContent === "Log Out")?.click();
+    });
+    await vi.waitFor(() => expect(notifications.detachDeviceNotifications).toHaveBeenCalledWith("auth0|rider", false));
+    expect(auth.logout).not.toHaveBeenCalled();
+    await act(async () => result.resolve());
     expect(auth.logout).toHaveBeenCalledOnce();
   });
 
@@ -277,18 +301,35 @@ describe("Account state predicates", () => {
       await Promise.resolve();
     });
 
-    expect(auth.logout).toHaveBeenCalledWith({
+    await vi.waitFor(() => expect(auth.logout).toHaveBeenCalledWith({
       logoutParams: {
         returnTo: "fyi.ferry://auth.ferry.fyi/capacitor/fyi.ferry/callback",
       },
       openUrl: expect.any(Function),
-    });
+    }));
     const [[{ openUrl }]] = auth.logout.mock.calls;
     // exercise the native browser handoff
     await openUrl("https://auth.ferry.fyi/v2/logout");
     expect(nativeBrowser.open).toHaveBeenCalledWith({
       url: "https://auth.ferry.fyi/v2/logout",
     });
+  });
+
+  it("blocks Account logout when the loaded profile belongs to a stale SDK session", async () => {
+    auth.user = { sub: "auth0|alice" };
+    auth.getIdTokenClaims.mockResolvedValueOnce({ sub: "auth0|bob" });
+    userState.user = {};
+    const consoleError = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const container = render();
+    await act(async () => {
+      [...container.querySelectorAll("button")]
+        .find((button) => button.textContent === "Log Out")?.click();
+    });
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(notifications.detachDeviceNotifications).not.toHaveBeenCalled();
+    expect(automatic.disableAutomaticLeaderboardAccount).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    consoleError.mockRestore();
   });
 
   it("requires typed confirmation and redirects home after deletion", async () => {
@@ -435,5 +476,26 @@ describe("Account state predicates", () => {
       expect.any(Error)
     );
     consoleError.mockRestore();
+  });
+
+  it("leaves Bob's SDK session intact when deletion of Alice completes after account switch", async () => {
+    auth.user = { sub: "auth0|alice" };
+    userState.user = {};
+    const deletion = Promise.withResolvers<void>();
+    deleteAccount.mockReturnValueOnce(deletion.promise);
+    const container = render();
+    act(() => [...container.querySelectorAll("button")]
+      .find((button) => button.textContent === "Delete account")?.click());
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]');
+    await act(async () => {
+      setInputValue(dialog?.querySelector("input") as HTMLInputElement, "DELETE");
+      [...(dialog?.querySelectorAll("button") ?? [])]
+        .find((button) => button.textContent === "Permanently delete")?.click();
+    });
+    expect(deleteAccount).toHaveBeenCalledOnce();
+    auth.getIdTokenClaims.mockResolvedValueOnce({ sub: "auth0|bob" });
+    await act(async () => deletion.resolve());
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe("/");
   });
 });

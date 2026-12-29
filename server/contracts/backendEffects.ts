@@ -81,6 +81,7 @@ export const backendEffectInventory = {
         "getCameraLineDetection",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-openai-cameras.get.api-admin-openai-cameras",
+        "http.api-notifications.put.api-notifications-current-trip",
         "http.api-terminals.post.api-terminals-bulletins-refresh",
         "http.browser.get.index-html.shadowed",
         "http.browser.get.ssr-logical-routes",
@@ -117,6 +118,11 @@ export const backendEffectInventory = {
       sourceBindings: [
         {
           kinds: ["cache"],
+          path: "server/lib/sailingLifecycleNotifications.ts",
+          symbols: ["commit > forEach callback"],
+        },
+        {
+          kinds: ["cache"],
           path: "server/lib/fareCache.ts",
           symbols: ["warm > finally callback"],
         },
@@ -138,15 +144,6 @@ export const backendEffectInventory = {
           kinds: ["cache"],
           path: "server/lib/openaiCameraTrialPreparedDisplay.ts",
           symbols: ["get", "remember"],
-        },
-        {
-          kinds: ["cache"],
-          path: "server/lib/sailingLifecycleNotifications.ts",
-          symbols: [
-            "getSailingLifecycleNotificationEvents > forEach callback",
-            "hasSentEvent",
-            "markEventSent",
-          ],
         },
         {
           kinds: ["cache"],
@@ -235,7 +232,7 @@ export const backendEffectInventory = {
         "clear renewal timer on finish; DB commit cannot be recalled",
       dbCommitBoundary: "owner-token predicate and transaction commit",
       effectClass: "transactionally-fenced",
-      evidence: ["server/lib/admin/operations.ts:340-515"],
+      evidence: ["server/lib/admin/operations.ts"],
       fenceTokenPropagation:
         "owner token is checked on renew/final status updates",
       idempotencyKeyScope:
@@ -280,6 +277,21 @@ export const backendEffectInventory = {
         "finish status only while token matches; shutdown does not invent completion",
       slice: "job-control",
       sourceBindings: [
+        {
+          kinds: ["db-transaction"],
+          path: "server/lib/admin/operations.ts",
+          symbols: ["settleNotificationOperation"],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/lib/admin/operations.ts",
+          symbols: ["settleNotificationOperation > transaction callback"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/lib/admin/operations.ts",
+          symbols: ["settleNotificationOperation > transaction callback"],
+        },
         {
           kinds: ["db-transaction"],
           path: "server/lib/admin/operations.ts",
@@ -404,6 +416,15 @@ export const backendEffectInventory = {
         "http.api-leaderboards.post.api-leaderboards-presence-terminals",
         "http.api-leaderboards.put.api-leaderboards-automatic-enrollments-enrollmentid-health",
         "http.api-leaderboards.put.api-leaderboards-preferences",
+        "http.api-notifications.delete.api-notifications-account",
+        "http.api-notifications.delete.api-notifications-current-trip",
+        "http.api-notifications.delete.api-notifications-installation",
+        "http.api-notifications.get.api-notifications-installation",
+        "http.api-notifications.post.api-notifications-registration-challenges",
+        "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+        "http.api-notifications.put.api-notifications-account",
+        "http.api-notifications.put.api-notifications-current-trip",
+        "http.api-notifications.put.api-notifications-installation",
         "http.api-sailing-recommendations.post.api-sailing-recommendations-v2",
         "http.api-schedule.post.api-schedule-departingid-arrivingid",
         "http.api-schedule.post.api-schedule-departingid-arrivingid-date",
@@ -430,6 +451,9 @@ export const backendEffectInventory = {
         "http.static-policy.get.well-known-security-txt",
         "job.leaderboard-rebuild",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
+        "job.wsf-notifying-refresh",
+        "job.wsf-short-notifying-refresh",
         "listTerminals",
         "listVessels",
         "quoteFare",
@@ -448,6 +472,92 @@ export const backendEffectInventory = {
       shutdown: "drain current request/job within lifecycle budget",
       slice: "database-read",
       sourceBindings: [
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/delivery.ts",
+          symbols: ["deliverNotificationIntent", "lockIntent"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/delivery.ts",
+          symbols: ["readPhaseAuthority"],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/expansion.ts",
+          symbols: [
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "cleanupArrivedRules",
+            "expandAutomatic",
+            "expandFollow > withExpansionSubject callback",
+            "expandNotificationPhases",
+            "materializeAutomatic > withLockedInstallations callback",
+            "phaseIntent",
+            "preserveStagedArrival",
+          ],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/expansion.ts",
+          symbols: [
+            "candidateFollows",
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "cleanupArrivedRules",
+            "missingDevices",
+          ],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/installations.ts",
+          symbols: ["sweepExpiredNotificationInstallations"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/phaseObservation.ts",
+          symbols: ["projectCapturedTripSources"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/tripSourceEvidence.ts",
+          symbols: ["isTripSourceCurrent"],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/recipients.ts",
+          symbols: [
+            "followScope > transaction callback",
+            "isAccountPushAuthorized",
+            "readyAccountPushes",
+            "resolveFollowRuleRevision",
+          ],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/currentTrip.ts",
+          symbols: [
+            "enrollNotificationTrip > withLockedInstallations callback",
+          ],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/installations.ts",
+          symbols: [
+            "bindNotificationInstallation > withLockedInstallations callback",
+            "getNotificationInstallation",
+            "lockAccountInstallations",
+            "withLockedInstallations > transaction callback",
+          ],
+        },
+        {
+          kinds: ["db-read"],
+          path: "server/services/notifications/registration.ts",
+          symbols: [
+            "confirmNotificationRegistration",
+            "confirmNotificationRegistration > withLockedInstallations callback",
+            "getChallengeDisposition",
+            "reserveRegistrationChallenge > withLockedInstallations callback",
+          ],
+        },
         {
           kinds: ["db-read"],
           path: "server/controllers/api/leaderboards.ts",
@@ -491,11 +601,6 @@ export const backendEffectInventory = {
             "getLeaderboardSubjectState",
             "rebuildLeaderboardAggregates",
           ],
-        },
-        {
-          kinds: ["db-read"],
-          path: "server/lib/admin/notificationSend.ts",
-          symbols: ["recipientsFor"],
         },
         {
           kinds: ["db-read"],
@@ -561,14 +666,6 @@ export const backendEffectInventory = {
           kinds: ["db-read"],
           path: "server/lib/openaiCameraStore.ts",
           symbols: ["getLockedRow", "read"],
-        },
-        {
-          kinds: ["db-read"],
-          path: "server/lib/pushSubscriptions.ts",
-          symbols: [
-            "getSubscribedTerminalPushMessages",
-            "removeCompletedOneTimeSailingAlertRules",
-          ],
         },
         {
           kinds: ["db-read"],
@@ -708,6 +805,14 @@ export const backendEffectInventory = {
         "http.api-admin.post.api-admin-test-confirmed-safe-action",
         "http.api-admin.put.api-admin-features",
         "http.api-ios-migration.post.api-ios-migration-link",
+        "http.api-notifications.delete.api-notifications-account",
+        "http.api-notifications.delete.api-notifications-current-trip",
+        "http.api-notifications.delete.api-notifications-installation",
+        "http.api-notifications.post.api-notifications-registration-challenges",
+        "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+        "http.api-notifications.put.api-notifications-account",
+        "http.api-notifications.put.api-notifications-current-trip",
+        "http.api-notifications.put.api-notifications-installation",
         "http.api-sailing-recommendations.post.api-sailing-recommendations-v2",
         "http.api-supporter.get.api-supporter",
         "http.api-supporter.post.api-supporter-management",
@@ -721,6 +826,9 @@ export const backendEffectInventory = {
         "job.forecast-estimate-refresh",
         "job.leaderboard-rebuild",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
+        "job.wsf-notifying-refresh",
+        "job.wsf-short-notifying-refresh",
         "quoteFare",
         "recommendSailing",
         "refreshVesselsInternal",
@@ -737,6 +845,118 @@ export const backendEffectInventory = {
       shutdown: "stop admission and drain bounded in-flight work",
       slice: "database-write",
       sourceBindings: [
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/delivery.ts",
+          symbols: [
+            "deliverNotificationIntent > withLockedInstallations callback",
+            "settleBeforeTransport",
+            "settleClaim",
+          ],
+        },
+        {
+          kinds: ["db-transaction"],
+          path: "server/services/notifications/expansion.ts",
+          symbols: ["withExpansionSubject"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/expansion.ts",
+          symbols: ["withExpansionSubject > transaction callback"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/expansion.ts",
+          symbols: [
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "expandAutomatic",
+            "expandFollow > withExpansionSubject callback",
+            "materializeAutomaticTrip",
+            "phaseIntent",
+          ],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/installations.ts",
+          symbols: ["withLockedInstallations > transaction callback"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/installations.ts",
+          symbols: [
+            "sweepExpiredNotificationInstallations > withLockedInstallations callback",
+          ],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/phaseObservation.ts",
+          symbols: ["stageNotificationPhases"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/tripSourceEvidence.ts",
+          symbols: ["stageTripSourceEvidence"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/recipients.ts",
+          symbols: ["resolveFollowRuleRevision"],
+        },
+        {
+          kinds: ["db-transaction"],
+          path: "server/services/notifications/recipients.ts",
+          symbols: ["followScope"],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/runner.ts",
+          symbols: ["sweepNotificationDeliveries"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/currentTrip.ts",
+          symbols: [
+            "enrollNotificationTrip > withLockedInstallations callback",
+            "stopNotificationTrip > withLockedInstallations callback",
+          ],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/followRules.ts",
+          symbols: ["updateNotificationFollowRuleRevisions"],
+        },
+        {
+          kinds: ["db-transaction"],
+          path: "server/services/notifications/installations.ts",
+          symbols: ["withLockedInstallations"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/installations.ts",
+          symbols: [
+            "bindNotificationInstallation > withLockedInstallations callback",
+            "detachInstallation",
+            "detachNotificationInstallation > withLockedInstallations callback",
+            "refreshNotificationInstallation > withLockedInstallations callback",
+            "rejectInstallationTarget",
+            "retireAccountNotificationInstallations",
+            "revokeNotificationInstallation > withLockedInstallations callback",
+          ],
+        },
+        {
+          kinds: ["raw-sql"],
+          path: "server/services/notifications/registration.ts",
+          symbols: ["admitProofPrincipal"],
+        },
+        {
+          kinds: ["db-write"],
+          path: "server/services/notifications/registration.ts",
+          symbols: [
+            "confirmNotificationRegistration > withLockedInstallations callback",
+            "reserveRegistrationChallenge > withLockedInstallations callback",
+            "startNotificationRegistration",
+          ],
+        },
         {
           kinds: ["db-write"],
           path: "server/controllers/api/admin/terminalLocations.ts",
@@ -892,19 +1112,6 @@ export const backendEffectInventory = {
           kinds: ["db-write"],
           path: "server/lib/openaiCameraRoundEngine.ts",
           symbols: ["processBatch", "run", "runOpenaiCameraDiagnosticRound"],
-        },
-        {
-          kinds: ["db-write"],
-          path: "server/lib/push.ts",
-          symbols: ["clearRejectedToken"],
-        },
-        {
-          kinds: ["db-write"],
-          path: "server/lib/pushSubscriptions.ts",
-          symbols: [
-            "normalizeUserSettings",
-            "removeCompletedOneTimeSailingAlertRules",
-          ],
         },
         {
           kinds: ["db-write"],
@@ -2488,53 +2695,78 @@ export const backendEffectInventory = {
       id: "effect.provider.fcm-send",
       cancellation: "cannot recall an accepted FCM send",
       dbCommitBoundary:
-        "notification status/token cleanup commits are separate",
+        "staged delivery commits exact intent admission before provider handoff; verified rotation transfers live unsubmitted work under installation custody; proof and account sends use scoped installation checks",
       effectClass: "at-least-once-ambiguous",
-      evidence: ["server/lib/push.ts:55-157"],
+      evidence: [
+        "server/lib/push.ts",
+        "server/lib/firebaseTransport.ts",
+        "server/services/notifications/delivery.ts",
+        "server/services/notifications/registration.ts",
+        "server/services/notifications/runner.ts",
+      ],
       fenceTokenPropagation: "no provider fence token",
       idempotencyKeyScope:
-        "in-memory serial queue only; no durable per-message idempotency key",
-      initiationBoundary: "firebaseMessaging.send hands message to provider",
+        "one recorded registration attempt can reserve a proof; the provider has no durable idempotency key",
+      initiationBoundary:
+        "fixed-origin Google OAuth exchange and Firebase TLS connection; the HTTP v1 body is handed to Node after verified TLS and the final custody check",
       kind: "provider",
       lease:
-        "in-memory serial queue; notification policy checked immediately before send",
+        "bounded serial turn per physical attempt; phase policy and exact custody checked in one current database read",
       manualReconciliation:
         "manual notification/accounting review for unknown accepted calls",
       operationIds: [
         "http.api-admin-notifications.post.api-admin-notifications-broadcast-send",
         "http.api-admin-notifications.post.api-admin-notifications-targeted-subject-send",
         "http.api-admin-notifications.post.api-admin-notifications-test-send",
+        "http.api-notifications.post.api-notifications-registration-challenges",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
         "job.wsf-notifying-refresh",
         "job.wsf-short-notifying-refresh",
       ],
       recovery: "record accepted/failed/unknown according to current evidence",
       ordering:
-        "final policy check then serial provider send then status update",
+        "stage public facts and settle the refresh lease; independent phase and ordered legacy drains recheck custody at the shared sender and record outcome",
       outcomeCertainty: "unknown-after-handoff",
       owner: "rust-backend",
-      parityTests: ["tests/server/push-notification-policy.test.ts"],
-      quarantine:
-        "indefinite because provider acceptance is not device delivery",
-      retry: "provider-unavailable exponential retry for about 10 seconds",
+      parityTests: [
+        "tests/server/push-notification-policy.test.ts",
+        "tests/server/push-notification-proof.test.ts",
+        "tests/server/notification-provider-authorization.test.ts",
+        "tests/server/notification-device-api-postgres.test.ts",
+        "tests/server/notification-provider-https.cjs",
+      ],
+      quarantine: "interrupted admitted intents settle unknown without replay",
+      retry:
+        "exponential backoff outside the sender turn; fixed setup proof retries only definitive temporary provider rejections while live",
       shutdown:
         "stop queue admission; in-flight provider call may remain unknown",
       slice: "notifications",
       sourceBindings: [
         {
-          kinds: ["external-sdk"],
-          path: "server/lib/firebase.ts",
-          symbols: ["<module>"],
+          kinds: ["external-fetch"],
+          path: "server/lib/firebaseTransport.ts",
+          symbols: ["openFirebaseRequest"],
         },
         {
-          kinds: ["provider-call"],
-          path: "server/lib/push.ts",
-          symbols: ["submitPush"],
+          kinds: ["transport-write"],
+          path: "server/lib/firebaseTransport.ts",
+          symbols: ["send"],
+        },
+        {
+          kinds: ["transport-close"],
+          path: "server/lib/firebaseTransport.ts",
+          symbols: ["close"],
+        },
+        {
+          kinds: ["external-fetch"],
+          path: "server/services/notifications/providerAuthorization.ts",
+          symbols: ["requestProviderAuthorization"],
         },
       ],
       takeover: "do not infer non-delivery from timeout/error after handoff",
-      target: "Firebase Cloud Messaging",
-      timeout: "no per-call timeout found",
+      target: "Google OAuth token endpoint and Firebase Cloud Messaging",
+      timeout: "five-second OAuth and Firebase HTTP request deadlines",
     },
     {
       id: "effect.provider.google-monitoring-read",
@@ -3052,6 +3284,20 @@ export const backendEffectInventory = {
       sourceBindings: [
         {
           kinds: ["telemetry"],
+          path: "server/lib/wsf/index.ts",
+          symbols: ["captureNotificationSource"],
+        },
+        {
+          kinds: ["telemetry"],
+          path: "server/services/notifications/runner.ts",
+          symbols: [
+            "wakeCompatibilityRunner > catch callback",
+            "wakeLegacyDrain > catch callback",
+            "wakePhaseDrain > catch callback",
+          ],
+        },
+        {
+          kinds: ["telemetry"],
           path: "server/controllers/api/cameraDetectionDebugger.ts",
           symbols: ["createCameraDetectionDebuggerRouter > post callback"],
         },
@@ -3135,16 +3381,6 @@ export const backendEffectInventory = {
             "reportOperationTelemetry",
             "reportRuntimeLifecycleTelemetry",
           ],
-        },
-        {
-          kinds: ["telemetry"],
-          path: "server/lib/push.ts",
-          symbols: ["submitPush"],
-        },
-        {
-          kinds: ["telemetry"],
-          path: "server/lib/pushSubscriptions.ts",
-          symbols: ["getSubscribedTerminalPushMessages"],
         },
         {
           kinds: ["telemetry"],
@@ -3415,6 +3651,11 @@ export const backendEffectInventory = {
       sourceBindings: [
         {
           kinds: ["timer"],
+          path: "server/services/notifications/runner.ts",
+          symbols: ["configureCompatibilityNotificationRunner"],
+        },
+        {
+          kinds: ["timer"],
           path: "server/controllers/revenueCatWebhook.ts",
           symbols: ["handleWebhook"],
         },
@@ -3468,6 +3709,16 @@ export const backendEffectInventory = {
         "clear pending timers; bound drain without claiming external cancellation",
       slice: "runtime-control",
       sourceBindings: [
+        {
+          kinds: ["timer"],
+          path: "server/lib/push.ts",
+          symbols: ["submitPush"],
+        },
+        {
+          kinds: ["timer"],
+          path: "server/lib/firebaseTransport.ts",
+          symbols: ["openFirebaseRequest", "send", "settle"],
+        },
         {
           kinds: ["timer"],
           path: "server/controllers/static/browser.ts",

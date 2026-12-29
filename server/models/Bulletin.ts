@@ -12,8 +12,7 @@ import {
   getStaticPublicSsrTerminalSlug,
 } from "shared/lib/ssrRouteMatch";
 
-import { sendPush } from "~/lib/push";
-import { getSubscribedTerminalPushMessages } from "~/lib/pushSubscriptions";
+import type { SubscribedTerminalPushInput } from "~/lib/pushSubscriptions";
 
 import { CacheableModel } from "./CacheableModel";
 import { PersistedBulletin } from "./PersistedBulletin";
@@ -52,11 +51,11 @@ export class Bulletin extends CacheableModel implements BulletinClass {
   title!: string;
   url?: string;
 
+  // build the public cache model without admitting provider work
   constructor(data: BulletinInput) {
     const normalizedData = Bulletin.normalizeInput(data);
     super(normalizedData);
     this.rawTitle = data.title;
-    this.sendPushes();
   }
 
   // normalize bulletin input
@@ -174,21 +173,25 @@ export class Bulletin extends CacheableModel implements BulletinClass {
     );
   }
 
-  async sendPushes(): Promise<void> {
+  // capture fixed notification content independently from public cache creation
+  notificationCandidate(): SubscribedTerminalPushInput | undefined {
+    // ignore old bulletins
     if (this.date < startupTime) {
       // don't send pushes for old bulletins
       return;
     }
 
+    // preserve the high urgency filter
     if (this.level !== Level.HIGH) {
       // don't send pushes for less important bulletins
       return;
     }
+    // exclude app-managed alerts
     if (this.ignoreAll) {
       // app-managed alerts
       return;
     }
-    const messages = await getSubscribedTerminalPushMessages({
+    return {
       channel: isWaitTimeBulletin(this) ? "wait-times" : "service-alerts",
       data: {
         title: `${
@@ -200,11 +203,7 @@ export class Bulletin extends CacheableModel implements BulletinClass {
         terminalId: this.terminalId,
       },
       terminalIds: [this.terminalId],
-    });
-    // push queue
-    for (const message of messages) {
-      sendPush(message);
-    }
+    };
   }
 
   static getLevel({ title }: BulletinInput): Level {

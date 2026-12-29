@@ -1,11 +1,4 @@
-import { Message } from "firebase-admin/messaging";
-
-interface PushMessageInput {
-  data: Record<string, string>;
-  token: string;
-  userId: string;
-}
-
+// resolve relative links only against the configured application origin
 const getWebLink = (url: string): string | undefined => {
   try {
     return new URL(url).href;
@@ -20,29 +13,28 @@ const getWebLink = (url: string): string | undefined => {
   }
 };
 
-/**
- * Composes one cross-platform message. The data payload keeps foreground web
- * handling deterministic, while the display payload lets FCM show alerts when
- * a browser tab or Android app is backgrounded or terminated.
- */
-export const createPushMessage = ({
-  data,
-  token,
-  userId,
-}: PushMessageInput): Message => {
-  const message: Message = {
-    data: { ...data, userId },
-    token,
-  };
+// compose visible cross-platform fields without account identifiers
+export const createPushMessage = (
+  data: Record<string, string>,
+  target: string,
+  ttlSeconds: number,
+  expiresAt: Date
+) => {
   const { body, title, url } = data;
-  if (!body || !title || !url) {
-    return message;
-  }
-  message.notification = { body, title };
-  message.android = { priority: "high" };
-  const link = getWebLink(url);
-  if (link) {
-    message.webpush = { fcmOptions: { link } };
-  }
-  return message;
+  const link = url ? getWebLink(url) : undefined;
+  return {
+    data,
+    token: target,
+    ...(body && title ? { notification: { body, title } } : {}),
+    android: { priority: "high", ttl: `${ttlSeconds}s` },
+    apns: {
+      headers: {
+        "apns-expiration": String(Math.floor(expiresAt.getTime() / 1000)),
+      },
+    },
+    webpush: {
+      headers: { TTL: String(ttlSeconds) },
+      ...(link ? { fcm_options: { link } } : {}),
+    },
+  };
 };

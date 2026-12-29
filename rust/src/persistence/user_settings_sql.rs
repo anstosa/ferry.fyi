@@ -67,6 +67,7 @@ pub struct UserSettingsUpdateStatement<'a> {
     pub sql: &'static str,
     pub binds: Vec<UserSettingsSqlBind<'a>>,
     pub legacy_ticket_write: bool,
+    pub previous_metadata: Option<&'a AlertMetadataJsonObject>,
 }
 
 /// distinguish source transaction failures, malformed scope, and metadata projection.
@@ -353,6 +354,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
     let statement = match outcome {
         UserSettingsSaveOutcome::Metadata => UserSettingsUpdateStatement {
             legacy_ticket_write,
+            previous_metadata: Some(&row.app_metadata),
             sql: USER_SETTINGS_UPDATE_METADATA_SQL,
             binds: vec![
                 UserSettingsSqlBind::AppMetadata(&next_metadata),
@@ -362,6 +364,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
         },
         UserSettingsSaveOutcome::Favorites => UserSettingsUpdateStatement {
             legacy_ticket_write,
+            previous_metadata: None,
             sql: USER_SETTINGS_UPDATE_FAVORITES_SQL,
             binds: vec![
                 UserSettingsSqlBind::FavoriteRouteIds(
@@ -373,6 +376,7 @@ async fn save_user_settings<T: UserSettingsSqlTransport>(
         },
         UserSettingsSaveOutcome::MetadataAndFavorites => UserSettingsUpdateStatement {
             legacy_ticket_write,
+            previous_metadata: Some(&row.app_metadata),
             sql: USER_SETTINGS_UPDATE_BOTH_SQL,
             binds: vec![
                 UserSettingsSqlBind::AppMetadata(&next_metadata),

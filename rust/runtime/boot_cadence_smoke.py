@@ -1,4 +1,4 @@
-"""Verify the frozen Node job roster with reviewed validation-only changes excluded."""
+"""Verify the frozen Node job roster after projecting exact reviewed package changes."""
 
 import hashlib
 import json
@@ -24,11 +24,20 @@ TELEMETRY_OFF_SSR_SCRIPTS = (
     b'    "test:e2e:ssr:artifacts": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n'
     b'    "test:e2e:accessibility": "node scripts/run-telemetry-off.mjs -- playwright test --config playwright.ssr.config.ts --grep @accessibility",\n'
 )
+FROZEN_PUSH_NEIGHBORS = (
+    b'    "@capacitor/local-notifications": "^8.3.1",\n'
+    b'    "@capacitor/share": "^8.0.3",\n'
+)
+REVIEWED_PUSH_DEPENDENCIES = (
+    b'    "@capacitor/local-notifications": "^8.3.1",\n'
+    b'    "@capacitor/push-notifications": "8.1.4",\n'
+    b'    "@capacitor/share": "^8.0.3",\n'
+)
 WITNESS = ROOT / "tests/scripts/backend-job-eligibility.check.mjs"
 
 
 def frozen_package(current: bytes) -> bytes:
-    """Accept only the frozen package and the exact reviewed script changes."""
+    """Accept the frozen package and the exact reviewed package changes."""
     if hashlib.sha256(current).hexdigest() == FROZEN_PACKAGE_SHA256:
         return current
     suffix = RENDERER_APPEND.encode()
@@ -39,8 +48,11 @@ def frozen_package(current: bytes) -> bytes:
     telemetry_off = projected.count(TELEMETRY_OFF_SSR_SCRIPTS) == 1
     if telemetry_off:
         projected = projected.replace(TELEMETRY_OFF_SSR_SCRIPTS, FROZEN_SSR_SCRIPTS)
+    # reverse only the reviewed dependency between its original neighbors
+    if projected.count(REVIEWED_PUSH_DEPENDENCIES) == 1:
+        projected = projected.replace(REVIEWED_PUSH_DEPENDENCIES, FROZEN_PUSH_NEIGHBORS)
     if hashlib.sha256(projected).hexdigest() != FROZEN_PACKAGE_SHA256:
-        raise ValueError("the package differs beyond the reviewed script changes")
+        raise ValueError("the package differs beyond the reviewed package changes")
     active = json.loads(current)["scripts"]
     original = json.loads(projected)["scripts"]
     expected = {

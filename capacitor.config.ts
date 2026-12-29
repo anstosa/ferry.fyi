@@ -6,6 +6,8 @@ const config: CapacitorConfig = {
   webDir: "dist/client",
   bundledWebRuntime: false,
   backgroundColor: "#016f52",
+  // keep capabilities and proof payloads out of native bridge logs
+  loggingBehavior: "none",
   ios: {
     scheme: "Ferry FYI",
   },
@@ -20,6 +22,10 @@ const config: CapacitorConfig = {
       autoUpdate: false,
       // permit staged manifest configuration
       allowModifyUrl: true,
+    },
+    PushNotifications: {
+      // let the native push plugin present visible foreground notifications
+      presentationOptions: ["banner", "list", "sound"],
     },
   },
 };

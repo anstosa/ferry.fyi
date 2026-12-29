@@ -52,6 +52,7 @@ pub struct AdminNotificationSendResult {
     pub accepted_count: f64,
     pub delivery: AdminNotificationDelivery,
     pub not_submitted_count: f64,
+    pub unknown_count: f64,
     pub recipient_count: f64,
 }
 

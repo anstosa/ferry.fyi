@@ -197,6 +197,10 @@ describe("loginWithAppFlow", () => {
 });
 
 describe("logoutWithAppFlow", () => {
+  const owner = {
+    expectedSubject: null,
+    getIdTokenClaims: () => Promise.resolve(undefined)
+  };
   // framed logout ordering
   it("leaves the protected route before clearing framed authentication", async () => {
     const order: string[] = [];
@@ -213,6 +217,7 @@ describe("logoutWithAppFlow", () => {
         beforeLogout: () => order.push("navigate"),
         framed: true,
         logout,
+        owner,
         options,
       })
     ).resolves.toBe("local");
@@ -232,7 +237,7 @@ describe("logoutWithAppFlow", () => {
     };
 
     await expect(
-      logoutWithAppFlow({ framed: false, logout, options })
+      logoutWithAppFlow({ framed: false, logout, options, owner })
     ).resolves.toBe("redirecting");
 
     expect(logout).toHaveBeenCalledWith(options);

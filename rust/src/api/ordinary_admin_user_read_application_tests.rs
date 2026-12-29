@@ -396,6 +396,7 @@ impl AdminUserSupportSqlTransport for SqlTransport {
         ready(Ok(Some(AdminUserSupportSettingsRow {
             app_metadata: metadata,
             favorite_route_ids: vec!["7-3".into()],
+            has_ready_notification_device: false,
         })))
     }
 
@@ -573,7 +574,7 @@ fn support_get_preserves_privacy_projection() {
     assert_eq!(response.kind, OrdinaryAdminUserReadKind::Support);
     assert_eq!(response.plan(Freshness::default()).buffered.status, 200);
     let representation = String::from_utf8_lossy(response.representation());
-    assert!(representation.contains("hasPushToken\":true"));
+    assert!(representation.contains("hasPushToken\":false"));
     assert!(representation.contains("ticketCount\":2"));
     assert!(!representation.contains("private-push-token"));
     assert!(!representation.contains("private-ticket"));

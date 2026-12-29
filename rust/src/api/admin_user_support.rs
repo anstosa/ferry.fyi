@@ -303,7 +303,7 @@ fn project_profile(
                 empty_object,
             ),
             favorite_route_ids: settings.favorite_route_ids,
-            has_push_token: metadata.get("fcmToken").is_some_and(javascript_truthy),
+            has_push_token: settings.has_ready_notification_device,
             subscribed_terminal_ids: nullish_metadata_value(
                 &metadata,
                 "subscribedTerminals",
@@ -367,18 +367,6 @@ fn empty_array() -> AlertMetadataJsonValue {
 /// Construct one source-equivalent empty object fallback.
 fn empty_object() -> AlertMetadataJsonValue {
     AlertMetadataJsonValue::Object(AlertMetadataJsonObject::default())
-}
-
-/// Reproduce JavaScript Boolean over accepted raw JSON metadata values.
-fn javascript_truthy(value: &AlertMetadataJsonValue) -> bool {
-    match value {
-        AlertMetadataJsonValue::Null | AlertMetadataJsonValue::Bool(false) => false,
-        AlertMetadataJsonValue::Number(value) => *value != 0.0 && !value.is_nan(),
-        AlertMetadataJsonValue::String(value) => !value.is_empty(),
-        AlertMetadataJsonValue::Bool(true)
-        | AlertMetadataJsonValue::Array(_)
-        | AlertMetadataJsonValue::Object(_) => true,
-    }
 }
 
 /// Read the array length admitted by the typed AppMetadata ticket contract.

@@ -1,5 +1,5 @@
 {
-  "contentHash": "11b3604c815c8ffabaa15d4f0a7555a715a6730045c8bc54e30de66a2e7b200c",
+  "contentHash": "5d5db6e6519aef1796b82fd597cc1fa7215f2222db8e41ee5cfbfc0299a3833f",
   "effects": [
     {
       "cancellation": "process stop drops cache",
@@ -20,6 +20,7 @@
         "getCameraLineDetection",
         "http.api-admin-camera-ai.get.api-admin-camera-detection-ai-runs-runid",
         "http.api-admin-openai-cameras.get.api-admin-openai-cameras",
+        "http.api-notifications.put.api-notifications-current-trip",
         "http.api-terminals.post.api-terminals-bulletins-refresh",
         "http.browser.get.index-html.shadowed",
         "http.browser.get.ssr-logical-routes",
@@ -59,6 +60,15 @@
           "kinds": [
             "cache"
           ],
+          "path": "server/lib/sailingLifecycleNotifications.ts",
+          "symbols": [
+            "commit > forEach callback"
+          ]
+        },
+        {
+          "kinds": [
+            "cache"
+          ],
           "path": "server/lib/fareCache.ts",
           "symbols": [
             "warm > finally callback"
@@ -93,17 +103,6 @@
           "symbols": [
             "get",
             "remember"
-          ]
-        },
-        {
-          "kinds": [
-            "cache"
-          ],
-          "path": "server/lib/sailingLifecycleNotifications.ts",
-          "symbols": [
-            "getSailingLifecycleNotificationEvents > forEach callback",
-            "hasSentEvent",
-            "markEventSent"
           ]
         },
         {
@@ -215,7 +214,7 @@
       "dbCommitBoundary": "owner-token predicate and transaction commit",
       "effectClass": "transactionally-fenced",
       "evidence": [
-        "server/lib/admin/operations.ts:340-515"
+        "server/lib/admin/operations.ts"
       ],
       "fenceTokenPropagation": "owner token is checked on renew/final status updates",
       "id": "effect.db.admin-operation-lease",
@@ -258,6 +257,33 @@
       "shutdown": "finish status only while token matches; shutdown does not invent completion",
       "slice": "job-control",
       "sourceBindings": [
+        {
+          "kinds": [
+            "db-transaction"
+          ],
+          "path": "server/lib/admin/operations.ts",
+          "symbols": [
+            "settleNotificationOperation"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/lib/admin/operations.ts",
+          "symbols": [
+            "settleNotificationOperation > transaction callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/lib/admin/operations.ts",
+          "symbols": [
+            "settleNotificationOperation > transaction callback"
+          ]
+        },
         {
           "kinds": [
             "db-transaction"
@@ -390,6 +416,15 @@
         "http.api-leaderboards.post.api-leaderboards-presence-terminals",
         "http.api-leaderboards.put.api-leaderboards-automatic-enrollments-enrollmentid-health",
         "http.api-leaderboards.put.api-leaderboards-preferences",
+        "http.api-notifications.delete.api-notifications-account",
+        "http.api-notifications.delete.api-notifications-current-trip",
+        "http.api-notifications.delete.api-notifications-installation",
+        "http.api-notifications.get.api-notifications-installation",
+        "http.api-notifications.post.api-notifications-registration-challenges",
+        "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+        "http.api-notifications.put.api-notifications-account",
+        "http.api-notifications.put.api-notifications-current-trip",
+        "http.api-notifications.put.api-notifications-installation",
         "http.api-sailing-recommendations.post.api-sailing-recommendations-v2",
         "http.api-schedule.post.api-schedule-departingid-arrivingid",
         "http.api-schedule.post.api-schedule-departingid-arrivingid-date",
@@ -416,6 +451,9 @@
         "http.static-policy.get.well-known-security-txt",
         "job.leaderboard-rebuild",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
+        "job.wsf-notifying-refresh",
+        "job.wsf-short-notifying-refresh",
         "listTerminals",
         "listVessels",
         "quoteFare",
@@ -436,6 +474,125 @@
       "shutdown": "drain current request/job within lifecycle budget",
       "slice": "database-read",
       "sourceBindings": [
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/delivery.ts",
+          "symbols": [
+            "deliverNotificationIntent",
+            "lockIntent"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/delivery.ts",
+          "symbols": [
+            "readPhaseAuthority"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/expansion.ts",
+          "symbols": [
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "cleanupArrivedRules",
+            "expandAutomatic",
+            "expandFollow > withExpansionSubject callback",
+            "expandNotificationPhases",
+            "materializeAutomatic > withLockedInstallations callback",
+            "phaseIntent",
+            "preserveStagedArrival"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/expansion.ts",
+          "symbols": [
+            "candidateFollows",
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "cleanupArrivedRules",
+            "missingDevices"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "sweepExpiredNotificationInstallations"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/phaseObservation.ts",
+          "symbols": [
+            "projectCapturedTripSources"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/tripSourceEvidence.ts",
+          "symbols": [
+            "isTripSourceCurrent"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/recipients.ts",
+          "symbols": [
+            "followScope > transaction callback",
+            "isAccountPushAuthorized",
+            "readyAccountPushes",
+            "resolveFollowRuleRevision"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/currentTrip.ts",
+          "symbols": [
+            "enrollNotificationTrip > withLockedInstallations callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "bindNotificationInstallation > withLockedInstallations callback",
+            "getNotificationInstallation",
+            "lockAccountInstallations",
+            "withLockedInstallations > transaction callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-read"
+          ],
+          "path": "server/services/notifications/registration.ts",
+          "symbols": [
+            "confirmNotificationRegistration",
+            "confirmNotificationRegistration > withLockedInstallations callback",
+            "getChallengeDisposition",
+            "reserveRegistrationChallenge > withLockedInstallations callback"
+          ]
+        },
         {
           "kinds": [
             "db-read"
@@ -499,15 +656,6 @@
             "getLeaderboardMetrics",
             "getLeaderboardSubjectState",
             "rebuildLeaderboardAggregates"
-          ]
-        },
-        {
-          "kinds": [
-            "db-read"
-          ],
-          "path": "server/lib/admin/notificationSend.ts",
-          "symbols": [
-            "recipientsFor"
           ]
         },
         {
@@ -612,16 +760,6 @@
           "symbols": [
             "getLockedRow",
             "read"
-          ]
-        },
-        {
-          "kinds": [
-            "db-read"
-          ],
-          "path": "server/lib/pushSubscriptions.ts",
-          "symbols": [
-            "getSubscribedTerminalPushMessages",
-            "removeCompletedOneTimeSailingAlertRules"
           ]
         },
         {
@@ -805,6 +943,14 @@
         "http.api-admin.post.api-admin-test-confirmed-safe-action",
         "http.api-admin.put.api-admin-features",
         "http.api-ios-migration.post.api-ios-migration-link",
+        "http.api-notifications.delete.api-notifications-account",
+        "http.api-notifications.delete.api-notifications-current-trip",
+        "http.api-notifications.delete.api-notifications-installation",
+        "http.api-notifications.post.api-notifications-registration-challenges",
+        "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+        "http.api-notifications.put.api-notifications-account",
+        "http.api-notifications.put.api-notifications-current-trip",
+        "http.api-notifications.put.api-notifications-installation",
         "http.api-sailing-recommendations.post.api-sailing-recommendations-v2",
         "http.api-supporter.get.api-supporter",
         "http.api-supporter.post.api-supporter-management",
@@ -818,6 +964,9 @@
         "job.forecast-estimate-refresh",
         "job.leaderboard-rebuild",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
+        "job.wsf-notifying-refresh",
+        "job.wsf-short-notifying-refresh",
         "quoteFare",
         "recommendSailing",
         "refreshVesselsInternal",
@@ -836,6 +985,174 @@
       "shutdown": "stop admission and drain bounded in-flight work",
       "slice": "database-write",
       "sourceBindings": [
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/delivery.ts",
+          "symbols": [
+            "deliverNotificationIntent > withLockedInstallations callback",
+            "settleBeforeTransport",
+            "settleClaim"
+          ]
+        },
+        {
+          "kinds": [
+            "db-transaction"
+          ],
+          "path": "server/services/notifications/expansion.ts",
+          "symbols": [
+            "withExpansionSubject"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/expansion.ts",
+          "symbols": [
+            "withExpansionSubject > transaction callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/expansion.ts",
+          "symbols": [
+            "cleanupArrivedRule > withExpansionSubject callback",
+            "expandAutomatic",
+            "expandFollow > withExpansionSubject callback",
+            "materializeAutomaticTrip",
+            "phaseIntent"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "withLockedInstallations > transaction callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "sweepExpiredNotificationInstallations > withLockedInstallations callback"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/phaseObservation.ts",
+          "symbols": [
+            "stageNotificationPhases"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/tripSourceEvidence.ts",
+          "symbols": [
+            "stageTripSourceEvidence"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/recipients.ts",
+          "symbols": [
+            "resolveFollowRuleRevision"
+          ]
+        },
+        {
+          "kinds": [
+            "db-transaction"
+          ],
+          "path": "server/services/notifications/recipients.ts",
+          "symbols": [
+            "followScope"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/runner.ts",
+          "symbols": [
+            "sweepNotificationDeliveries"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/currentTrip.ts",
+          "symbols": [
+            "enrollNotificationTrip > withLockedInstallations callback",
+            "stopNotificationTrip > withLockedInstallations callback"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/followRules.ts",
+          "symbols": [
+            "updateNotificationFollowRuleRevisions"
+          ]
+        },
+        {
+          "kinds": [
+            "db-transaction"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "withLockedInstallations"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/installations.ts",
+          "symbols": [
+            "bindNotificationInstallation > withLockedInstallations callback",
+            "detachInstallation",
+            "detachNotificationInstallation > withLockedInstallations callback",
+            "refreshNotificationInstallation > withLockedInstallations callback",
+            "rejectInstallationTarget",
+            "retireAccountNotificationInstallations",
+            "revokeNotificationInstallation > withLockedInstallations callback"
+          ]
+        },
+        {
+          "kinds": [
+            "raw-sql"
+          ],
+          "path": "server/services/notifications/registration.ts",
+          "symbols": [
+            "admitProofPrincipal"
+          ]
+        },
+        {
+          "kinds": [
+            "db-write"
+          ],
+          "path": "server/services/notifications/registration.ts",
+          "symbols": [
+            "confirmNotificationRegistration > withLockedInstallations callback",
+            "reserveRegistrationChallenge > withLockedInstallations callback",
+            "startNotificationRegistration"
+          ]
+        },
         {
           "kinds": [
             "db-write"
@@ -1071,25 +1388,6 @@
             "processBatch",
             "run",
             "runOpenaiCameraDiagnosticRound"
-          ]
-        },
-        {
-          "kinds": [
-            "db-write"
-          ],
-          "path": "server/lib/push.ts",
-          "symbols": [
-            "clearRejectedToken"
-          ]
-        },
-        {
-          "kinds": [
-            "db-write"
-          ],
-          "path": "server/lib/pushSubscriptions.ts",
-          "symbols": [
-            "normalizeUserSettings",
-            "removeCompletedOneTimeSailingAlertRules"
           ]
         },
         {
@@ -3018,60 +3316,88 @@
     },
     {
       "cancellation": "cannot recall an accepted FCM send",
-      "dbCommitBoundary": "notification status/token cleanup commits are separate",
+      "dbCommitBoundary": "staged delivery commits exact intent admission before provider handoff; verified rotation transfers live unsubmitted work under installation custody; proof and account sends use scoped installation checks",
       "effectClass": "at-least-once-ambiguous",
       "evidence": [
-        "server/lib/push.ts:55-157"
+        "server/lib/push.ts",
+        "server/lib/firebaseTransport.ts",
+        "server/services/notifications/delivery.ts",
+        "server/services/notifications/registration.ts",
+        "server/services/notifications/runner.ts"
       ],
       "fenceTokenPropagation": "no provider fence token",
       "id": "effect.provider.fcm-send",
-      "idempotencyKeyScope": "in-memory serial queue only; no durable per-message idempotency key",
-      "initiationBoundary": "firebaseMessaging.send hands message to provider",
+      "idempotencyKeyScope": "one recorded registration attempt can reserve a proof; the provider has no durable idempotency key",
+      "initiationBoundary": "fixed-origin Google OAuth exchange and Firebase TLS connection; the HTTP v1 body is handed to Node after verified TLS and the final custody check",
       "kind": "provider",
-      "lease": "in-memory serial queue; notification policy checked immediately before send",
+      "lease": "bounded serial turn per physical attempt; phase policy and exact custody checked in one current database read",
       "manualReconciliation": "manual notification/accounting review for unknown accepted calls",
       "operationIds": [
         "http.api-admin-notifications.post.api-admin-notifications-broadcast-send",
         "http.api-admin-notifications.post.api-admin-notifications-targeted-subject-send",
         "http.api-admin-notifications.post.api-admin-notifications-test-send",
+        "http.api-notifications.post.api-notifications-registration-challenges",
         "job.push-queue-submit",
+        "job.wsf-long-refresh",
         "job.wsf-notifying-refresh",
         "job.wsf-short-notifying-refresh"
       ],
-      "ordering": "final policy check then serial provider send then status update",
+      "ordering": "stage public facts and settle the refresh lease; independent phase and ordered legacy drains recheck custody at the shared sender and record outcome",
       "outcomeCertainty": "unknown-after-handoff",
       "owner": "rust-backend",
       "parityTests": [
-        "tests/server/push-notification-policy.test.ts"
+        "tests/server/push-notification-policy.test.ts",
+        "tests/server/push-notification-proof.test.ts",
+        "tests/server/notification-provider-authorization.test.ts",
+        "tests/server/notification-device-api-postgres.test.ts",
+        "tests/server/notification-provider-https.cjs"
       ],
-      "quarantine": "indefinite because provider acceptance is not device delivery",
+      "quarantine": "interrupted admitted intents settle unknown without replay",
       "recovery": "record accepted/failed/unknown according to current evidence",
-      "retry": "provider-unavailable exponential retry for about 10 seconds",
+      "retry": "exponential backoff outside the sender turn; fixed setup proof retries only definitive temporary provider rejections while live",
       "shutdown": "stop queue admission; in-flight provider call may remain unknown",
       "slice": "notifications",
       "sourceBindings": [
         {
           "kinds": [
-            "external-sdk"
+            "external-fetch"
           ],
-          "path": "server/lib/firebase.ts",
+          "path": "server/lib/firebaseTransport.ts",
           "symbols": [
-            "<module>"
+            "openFirebaseRequest"
           ]
         },
         {
           "kinds": [
-            "provider-call"
+            "transport-write"
           ],
-          "path": "server/lib/push.ts",
+          "path": "server/lib/firebaseTransport.ts",
           "symbols": [
-            "submitPush"
+            "send"
+          ]
+        },
+        {
+          "kinds": [
+            "transport-close"
+          ],
+          "path": "server/lib/firebaseTransport.ts",
+          "symbols": [
+            "close"
+          ]
+        },
+        {
+          "kinds": [
+            "external-fetch"
+          ],
+          "path": "server/services/notifications/providerAuthorization.ts",
+          "symbols": [
+            "requestProviderAuthorization"
           ]
         }
       ],
       "takeover": "do not infer non-delivery from timeout/error after handoff",
-      "target": "Firebase Cloud Messaging",
-      "timeout": "no per-call timeout found"
+      "target": "Google OAuth token endpoint and Firebase Cloud Messaging",
+      "timeout": "five-second OAuth and Firebase HTTP request deadlines"
     },
     {
       "cancellation": "abort cannot prove remote work absence",
@@ -3698,6 +4024,26 @@
           "kinds": [
             "telemetry"
           ],
+          "path": "server/lib/wsf/index.ts",
+          "symbols": [
+            "captureNotificationSource"
+          ]
+        },
+        {
+          "kinds": [
+            "telemetry"
+          ],
+          "path": "server/services/notifications/runner.ts",
+          "symbols": [
+            "wakeCompatibilityRunner > catch callback",
+            "wakeLegacyDrain > catch callback",
+            "wakePhaseDrain > catch callback"
+          ]
+        },
+        {
+          "kinds": [
+            "telemetry"
+          ],
           "path": "server/controllers/api/cameraDetectionDebugger.ts",
           "symbols": [
             "createCameraDetectionDebuggerRouter > post callback"
@@ -3836,24 +4182,6 @@
           "symbols": [
             "reportOperationTelemetry",
             "reportRuntimeLifecycleTelemetry"
-          ]
-        },
-        {
-          "kinds": [
-            "telemetry"
-          ],
-          "path": "server/lib/push.ts",
-          "symbols": [
-            "submitPush"
-          ]
-        },
-        {
-          "kinds": [
-            "telemetry"
-          ],
-          "path": "server/lib/pushSubscriptions.ts",
-          "symbols": [
-            "getSubscribedTerminalPushMessages"
           ]
         },
         {
@@ -4262,6 +4590,15 @@
           "kinds": [
             "timer"
           ],
+          "path": "server/services/notifications/runner.ts",
+          "symbols": [
+            "configureCompatibilityNotificationRunner"
+          ]
+        },
+        {
+          "kinds": [
+            "timer"
+          ],
           "path": "server/controllers/revenueCatWebhook.ts",
           "symbols": [
             "handleWebhook"
@@ -4328,6 +4665,26 @@
       "shutdown": "clear pending timers; bound drain without claiming external cancellation",
       "slice": "runtime-control",
       "sourceBindings": [
+        {
+          "kinds": [
+            "timer"
+          ],
+          "path": "server/lib/push.ts",
+          "symbols": [
+            "submitPush"
+          ]
+        },
+        {
+          "kinds": [
+            "timer"
+          ],
+          "path": "server/lib/firebaseTransport.ts",
+          "symbols": [
+            "openFirebaseRequest",
+            "send",
+            "settle"
+          ]
+        },
         {
           "kinds": [
             "timer"
@@ -4518,15 +4875,15 @@
   "operationJoin": {
     "authority": "shared/contracts/backendOperations.ts",
     "cardinality": "many-to-many",
-    "manifestVersion": "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
+    "manifestVersion": "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639",
     "missingEffectIds": [],
-    "operationCount": 205,
+    "operationCount": 214,
     "reverseJoinMismatches": [],
     "validation": "every operation declares effectIds or an explicit empty list; every referenced effect ID exists"
   },
   "reviewedSourceHashes": [
     {
-      "hash": "56f288775566786c2efe33778879c56943fe02f2f672326e75191a384f0f675c",
+      "hash": "dd45fbe924e4dfff9b09e33284e8b38ac1829f8b7ceec41726e8063f9cb4e821",
       "path": "server/contracts/backendEffects.ts"
     },
     {
@@ -4618,7 +4975,7 @@
       "path": "server/controllers/api/features.ts"
     },
     {
-      "hash": "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+      "hash": "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
       "path": "server/controllers/api/index.ts"
     },
     {
@@ -4632,6 +4989,10 @@
     {
       "hash": "b496157fcd2824d59b57491b1165da0ad9be560008adc3a03c15f8d5310be216",
       "path": "server/controllers/api/leaderboards.ts"
+    },
+    {
+      "hash": "7f5e49744437d3a00e49da914b4ff23536e0281240a1edd5e3a511557adfe08e",
+      "path": "server/controllers/api/notifications.ts"
     },
     {
       "hash": "4f1f78e034248a8dde979621b9e25821b118415976fffa8f594cb41a162b9b6b",
@@ -4658,7 +5019,7 @@
       "path": "server/controllers/api/tickets.ts"
     },
     {
-      "hash": "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
+      "hash": "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
       "path": "server/controllers/api/user.ts"
     },
     {
@@ -4698,7 +5059,7 @@
       "path": "server/getSitemap.ts"
     },
     {
-      "hash": "93d1b654a2c249c950bd993f965c239cc60cf974ecdca3911fb1a191e9b31f1f",
+      "hash": "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
       "path": "server/lib/accountDeletion.ts"
     },
     {
@@ -4722,15 +5083,15 @@
       "path": "server/lib/admin/notificationPolicy.ts"
     },
     {
-      "hash": "7998c39b9e31ade4666416572a31a1dc5494f8d6df69ff7eda2dac590b99ead2",
+      "hash": "2df258d0ac48d279f412cc9646b136e08642995031d5b40b1f6b5c29dbf8ffaf",
       "path": "server/lib/admin/notificationSend.ts"
     },
     {
-      "hash": "aea9ce9cacc36bf8a8df8af611e329d786c73e02790004573b7796feaa4edb39",
+      "hash": "2b94c5eb713f5598b64905f2ce90245c09463b89c932b068e8d5f6b3496854ff",
       "path": "server/lib/admin/notificationStatus.ts"
     },
     {
-      "hash": "fd9386510dd2e20ed0d872d188fe2fc0ceb8808ea81bcdfb63164b15163e9590",
+      "hash": "75c54a02b85b57d3498a7ed7ff51463aa44fb7e031a657d0e9bc2ef26e718d15",
       "path": "server/lib/admin/operations.ts"
     },
     {
@@ -4738,7 +5099,7 @@
       "path": "server/lib/admin/sessionRevocation.ts"
     },
     {
-      "hash": "eb2b6b27d5292dfe5820f41c4095feb933f5708542685a9f99fa7b6e32703a5b",
+      "hash": "c83cc29cef8803a427207563881cb6ad7509e76f230b49ae7d597bd7c6e224cc",
       "path": "server/lib/admin/users.ts"
     },
     {
@@ -4774,7 +5135,7 @@
       "path": "server/lib/cameraLineDetection.ts"
     },
     {
-      "hash": "e66b1183eea55b7b5cd37217b49240067c52d7df2344ee906674853483d7817c",
+      "hash": "54561e344c7eb569ac1762b8349e9b57e725f02981adab2cdb880a5125cd77dd",
       "path": "server/lib/cancellationNotifications.ts"
     },
     {
@@ -4790,7 +5151,7 @@
       "path": "server/lib/db.ts"
     },
     {
-      "hash": "75d705d1f9894aac4b3e7daff276be7d4827c930f8228d4dce353e6b08715157",
+      "hash": "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f",
       "path": "server/lib/delayNotifications.ts"
     },
     {
@@ -4826,8 +5187,12 @@
       "path": "server/lib/fillTiming.ts"
     },
     {
-      "hash": "62f007f4d96beb916bcb59437a257b31a741fc78dc7a9cb15737cb807fa75d51",
+      "hash": "165dcc18359978e98f004bfaac537116379aa7d1b45c2c280298a8656fb6db98",
       "path": "server/lib/firebase.ts"
+    },
+    {
+      "hash": "d51daf272a7954500c54289791b5aacb457233cd93f7cc0a378764d377aa4336",
+      "path": "server/lib/firebaseTransport.ts"
     },
     {
       "hash": "6b2caf436f645e5c52d3058e7a70467a28d5c47e8d8a8da63f35f754eb763e77",
@@ -4886,7 +5251,7 @@
       "path": "server/lib/holidays.ts"
     },
     {
-      "hash": "f4f22e41f6f2bc8429f2d745108772bfddb873d2a2125531bf425b3af65d8419",
+      "hash": "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
       "path": "server/lib/httpApiPolicy.ts"
     },
     {
@@ -5010,15 +5375,15 @@
       "path": "server/lib/publicScheduleProjection.ts"
     },
     {
-      "hash": "4e0dba1ba9d18d8810c3eb1b9e33c04e4930a73940deb3dd0b73bea5f7ef7d1a",
+      "hash": "444de839591d73b834b02d2173471b3f95b9bc1fd21d05c4f2b1ea23dc27b748",
       "path": "server/lib/push.ts"
     },
     {
-      "hash": "9a663e13c1ed1faae6d7f4c5e3d632e2c089e389fc10c7c93e2c27f4c536e782",
+      "hash": "401baf565f6362bf139ade3cf76aedec74ca18f293350c941e73427b51220250",
       "path": "server/lib/pushMessage.ts"
     },
     {
-      "hash": "dae37438d63f77378a1d5c9d5b42955c0cacf76b9d656ee341c8f68adc4db3a8",
+      "hash": "675a624a88befb149253ab35aa589ee472efde3da35eb0897dd01a97f94931f3",
       "path": "server/lib/pushSubscriptions.ts"
     },
     {
@@ -5034,7 +5399,7 @@
       "path": "server/lib/sailingChance.ts"
     },
     {
-      "hash": "ca56799195527ce5a01341f250cf11940c834b1ad82aaf1ce70c671d5feea45c",
+      "hash": "4bed3da79e6a4021b1e94d228d6af81e3ba49d16f76f7540fac1b77cd79df29f",
       "path": "server/lib/sailingLifecycleNotifications.ts"
     },
     {
@@ -5114,7 +5479,7 @@
       "path": "server/lib/wsf/api.ts"
     },
     {
-      "hash": "327a6dc5c1582a6d8b3bc730a79e6ac3ea95fd219c67643f641b9ad7b3bcdca1",
+      "hash": "03707fff99e881d9fe5810011acbd6f4c203e7b4d7cfe209bb9b096b74ed9dda",
       "path": "server/lib/wsf/date.ts"
     },
     {
@@ -5126,7 +5491,7 @@
       "path": "server/lib/wsf/gpsDelay.ts"
     },
     {
-      "hash": "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
+      "hash": "a9ec197ae59f0a57a94786096bfefc4d77edeb6f5e55685015ab462f5bcf2d22",
       "path": "server/lib/wsf/index.ts"
     },
     {
@@ -5174,11 +5539,11 @@
       "path": "server/lib/wsf/updateSchedules.ts"
     },
     {
-      "hash": "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
+      "hash": "b4d07c365cc805143fa0bf185e2a92204494b2ab88f5924a2f10083ca8fbdfbd",
       "path": "server/lib/wsf/updateTerminals.ts"
     },
     {
-      "hash": "73ef0d38c888eab1a731502d6f23f284f9582eec47ad750d4ec12de6f45c3be4",
+      "hash": "61f59037a2ff9fb7448499f524570235c5acc12b6bdbca1cca42b9bbdb73d325",
       "path": "server/lib/wsf/updateVessels.ts"
     },
     {
@@ -5230,7 +5595,7 @@
       "path": "server/models/Announcement.ts"
     },
     {
-      "hash": "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
+      "hash": "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
       "path": "server/models/Bulletin.ts"
     },
     {
@@ -5306,8 +5671,12 @@
       "path": "server/models/NotificationControl.ts"
     },
     {
-      "hash": "af88017e64e634d87546a906acf08ed875e49bc9794583ee65541e1094a4c01a",
+      "hash": "1e265324bafee1c5ce917f425f98def1edf8a068b1af7abce1a2030eb6dce113",
       "path": "server/models/NotificationRuntimeStatus.ts"
+    },
+    {
+      "hash": "d69e5b48c726f72a8ea2dff569150de56855c22bb897fe045480d7b161134363",
+      "path": "server/models/Notifications.ts"
     },
     {
       "hash": "f71b9002dbe5e783a6b93bbb991bd1c64438343facde1f64b78839a4b5f24016",
@@ -5406,7 +5775,7 @@
       "path": "server/models/UserTicket.ts"
     },
     {
-      "hash": "3777624733295d6ca9e75432358a773156b4a55c212b8a0874ae28ed5c9949df",
+      "hash": "604055df999ee4c9bd70f03666b111dadbd5739ad63dbb0b1cbaf93d629c7f74",
       "path": "server/models/Vessel.ts"
     },
     {
@@ -5470,7 +5839,7 @@
       "path": "server/scripts/updateTideForecasts.ts"
     },
     {
-      "hash": "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+      "hash": "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
       "path": "server/server.ts"
     },
     {
@@ -5492,6 +5861,54 @@
     {
       "hash": "ee2431b6bf66855b4f83cd1dc708775fa6c3c30175d054a1ad82eb3cafb0cb86",
       "path": "server/services/leaderboardVesselSnapshotIngestion.ts"
+    },
+    {
+      "hash": "f59710f8fb54989ff929790b245cb8fe16f382cf90070385278a9c926f1338e6",
+      "path": "server/services/notifications/currentTrip.ts"
+    },
+    {
+      "hash": "6d04cc7a8e37b177bdbebdd6d7034811c9593ac8a28e6d36e5047bbfe7944286",
+      "path": "server/services/notifications/delivery.ts"
+    },
+    {
+      "hash": "72b333772dcef9eed7f90e14b0f80ed6dab413f8ba78396b785b5f43a76a8ca7",
+      "path": "server/services/notifications/errors.ts"
+    },
+    {
+      "hash": "d9d4ef1cd2197d7e4d7f51d9e4e05d9588f230794089b699f7a5cdd0bf69c2b7",
+      "path": "server/services/notifications/expansion.ts"
+    },
+    {
+      "hash": "5980245e06b845fc9ce8faeb6f9b0d11e0ca75d4e43877d744f91a67d736c192",
+      "path": "server/services/notifications/followRules.ts"
+    },
+    {
+      "hash": "f53859518be5243c73b0a8150ea7a575fa79519d753c596ceb10d4f8cd61e52b",
+      "path": "server/services/notifications/installations.ts"
+    },
+    {
+      "hash": "6763f127e54084188bc6114a7abd86f44c338a46ba865974fe7fb7fc9fc42d5e",
+      "path": "server/services/notifications/phaseObservation.ts"
+    },
+    {
+      "hash": "e9d76eb25f81cb74fd31988abaf028bb28c9859157551ca11fdb9a10b35f08f5",
+      "path": "server/services/notifications/providerAuthorization.ts"
+    },
+    {
+      "hash": "26e1e7898b8d47c54a2a0300e2e1390ca300b195ac02e86d535ca5f9bb47706d",
+      "path": "server/services/notifications/recipients.ts"
+    },
+    {
+      "hash": "f060a2e5ba7708626410c636c8b1eb510db38d912025abd3f3b05628dae94151",
+      "path": "server/services/notifications/registration.ts"
+    },
+    {
+      "hash": "78b4583a9b31744dbe900a88052fc9c0883109660612d91d10b8d65e555d3af0",
+      "path": "server/services/notifications/runner.ts"
+    },
+    {
+      "hash": "401e5e69b2494e31afdab0b337e85d256c1f66e428a7bc9f6f1acf0e6c6911f2",
+      "path": "server/services/notifications/tripSourceEvidence.ts"
     },
     {
       "hash": "889470730c366ffabc727e5d1664465ad70041cd3befaa916265e899f9079c2b",
@@ -5626,7 +6043,7 @@
       "path": "shared/contracts/api.ts"
     },
     {
-      "hash": "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5",
+      "hash": "b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d",
       "path": "shared/contracts/backendOperations.ts"
     },
     {
@@ -5660,6 +6077,10 @@
     {
       "hash": "194e4f8642ebe0f0513b406fd5cabe48fcb5f23bbec6b3caee01f2a4a4dbceea",
       "path": "shared/contracts/leaderboards.ts"
+    },
+    {
+      "hash": "7fde413b25cb345003b67591262e4b84973144126c2aba87e805bcd6c33e7329",
+      "path": "shared/contracts/notifications.ts"
     },
     {
       "hash": "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f",
@@ -5780,6 +6201,10 @@
     {
       "hash": "1e08cd95628614ed2bd8734faf6acc1f60b459782d3dadc322f45b93c4413570",
       "path": "shared/lib/math.ts"
+    },
+    {
+      "hash": "d49e8e32ac5947bee0067f489ed57700db45e790fa3a690490dc2efe699559bf",
+      "path": "shared/lib/notificationContracts.ts"
     },
     {
       "hash": "6d04f60652d641533e50b65ebcdf45f65dec556ebf85c0db4fbeea490effe36a",
@@ -6224,7 +6649,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 108,
+        "line": 104,
         "path": "server/controllers/api/user.ts",
         "symbol": "getUserSettings"
       },
@@ -6235,7 +6660,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 125,
+        "line": 121,
         "path": "server/controllers/api/user.ts",
         "symbol": "getNormalizedAppMetadata"
       },
@@ -6246,7 +6671,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 240,
+        "line": 252,
         "path": "server/controllers/api/user.ts",
         "symbol": "withTicketWalletSettingsWrite callback"
       },
@@ -6532,7 +6957,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 114,
+        "line": 117,
         "path": "server/lib/accountDeletion.ts",
         "symbol": "deleteFerryUserDataInTransaction"
       },
@@ -6543,7 +6968,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 115,
+        "line": 118,
         "path": "server/lib/accountDeletion.ts",
         "symbol": "deleteFerryUserDataInTransaction"
       },
@@ -6554,7 +6979,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-write",
-        "line": 117,
+        "line": 120,
         "path": "server/lib/accountDeletion.ts",
         "symbol": "deleteFerryUserDataInTransaction"
       },
@@ -6565,7 +6990,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-transaction",
-        "line": 126,
+        "line": 129,
         "path": "server/lib/accountDeletion.ts",
         "symbol": "deleteFerryUserData"
       },
@@ -6576,7 +7001,7 @@
           "effect.db.application-write"
         ],
         "kind": "db-transaction",
-        "line": 142,
+        "line": 145,
         "path": "server/lib/accountDeletion.ts",
         "symbol": "deleteFerryUserAccount"
       },
@@ -7175,17 +7600,6 @@
         "symbol": "setNotificationsPaused"
       },
       {
-        "column": 23,
-        "detail": "UserSettings.findAll",
-        "effectIds": [
-          "effect.db.application-read"
-        ],
-        "kind": "db-read",
-        "line": 52,
-        "path": "server/lib/admin/notificationSend.ts",
-        "symbol": "recipientsFor"
-      },
-      {
         "column": 9,
         "detail": "row.update",
         "effectIds": [
@@ -7280,7 +7694,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 91,
+        "line": 92,
         "path": "server/lib/admin/operations.ts",
         "symbol": "run"
       },
@@ -7291,7 +7705,7 @@
           "effect.db.admin-operation-lease"
         ],
         "kind": "db-write",
-        "line": 350,
+        "line": 352,
         "path": "server/lib/admin/operations.ts",
         "symbol": "getLockedRow"
       },
@@ -7302,7 +7716,7 @@
           "effect.db.application-read"
         ],
         "kind": "db-read",
-        "line": 355,
+        "line": 357,
         "path": "server/lib/admin/operations.ts",
         "symbol": "getLockedRow"
       },
@@ -7313,7 +7727,7 @@
           "effect.db.admin-operation-lease"
         ],
         "kind": "db-transaction",
-        "line": 370,
+        "line": 372,
         "path": "server/lib/admin/operations.ts",
         "symbol": "acquireOperationLease"
       },
@@ -7324,7 +7738,7 @@
           "effect.db.admin-operation-lease"
         ],
         "kind": "db-write",
-        "line": 382,
+        "line": 384,
         "path": "server/lib/admin/operations.ts",
         "symbol": "acquireOperationLease > transaction callback"
       },
@@ -7335,7 +7749,7 @@
           "effect.db.admin-operation-lease"
         ],
         "kind": "db-write",
-        "line": 418,
+        "line": 420,
         "path": "server/lib/admin/operations.ts",
         "symbol": "renewOperationLease"
       },
@@ -7346,7 +7760,7 @@
           "effect.db.admin-operation-lease"
         ],
         "kind": "db-write",
-        "line": 432,
+        "line": 434,
         "path": "server/lib/admin/operations.ts",
         "symbol": "finishOperation"
       },
@@ -7357,9 +7771,42 @@
           "effect.db.application-read"
         ],
         "kind": "db-read",
-        "line": 443,
+        "line": 445,
         "path": "server/lib/admin/operations.ts",
         "symbol": "finishOperation"
+      },
+      {
+        "column": 10,
+        "detail": "db.transaction",
+        "effectIds": [
+          "effect.db.admin-operation-lease"
+        ],
+        "kind": "db-transaction",
+        "line": 463,
+        "path": "server/lib/admin/operations.ts",
+        "symbol": "settleNotificationOperation"
+      },
+      {
+        "column": 23,
+        "detail": "AdminOperationStatus.findOne",
+        "effectIds": [
+          "effect.db.admin-operation-lease"
+        ],
+        "kind": "db-read",
+        "line": 464,
+        "path": "server/lib/admin/operations.ts",
+        "symbol": "settleNotificationOperation > transaction callback"
+      },
+      {
+        "column": 11,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.admin-operation-lease"
+        ],
+        "kind": "db-write",
+        "line": 490,
+        "path": "server/lib/admin/operations.ts",
+        "symbol": "settleNotificationOperation > transaction callback"
       },
       {
         "column": 25,
@@ -7368,7 +7815,7 @@
           "effect.db.application-read"
         ],
         "kind": "db-read",
-        "line": 457,
+        "line": 510,
         "path": "server/lib/admin/operations.ts",
         "symbol": "getAdminOperationStates > map callback"
       },
@@ -7379,7 +7826,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 503,
+        "line": 556,
         "path": "server/lib/admin/operations.ts",
         "symbol": "runAdminOperation"
       },
@@ -7390,7 +7837,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 515,
+        "line": 581,
         "path": "server/lib/admin/operations.ts",
         "symbol": "runAdminOperation"
       },
@@ -7423,18 +7870,18 @@
           "effect.db.application-write"
         ],
         "kind": "db-transaction",
-        "line": 35,
+        "line": 36,
         "path": "server/lib/admin/users.ts",
         "symbol": "forceSignOutFerryUser"
       },
       {
-        "column": 7,
+        "column": 5,
         "detail": "UserSettings.findByPk",
         "effectIds": [
           "effect.db.application-read"
         ],
         "kind": "db-read",
-        "line": 121,
+        "line": 142,
         "path": "server/lib/admin/users.ts",
         "symbol": "lookupFerryUserSupportProfile"
       },
@@ -8088,37 +8535,81 @@
         "symbol": "save"
       },
       {
-        "column": 14,
-        "detail": "initializeApp",
+        "column": 20,
+        "detail": "request",
         "effectIds": [
           "effect.provider.fcm-send"
         ],
-        "kind": "external-sdk",
-        "line": 49,
-        "path": "server/lib/firebase.ts",
-        "symbol": "<module>"
-      },
-      {
-        "column": 17,
-        "detail": "cert",
-        "effectIds": [
-          "effect.provider.fcm-send"
-        ],
-        "kind": "external-sdk",
-        "line": 50,
-        "path": "server/lib/firebase.ts",
-        "symbol": "<module>"
+        "kind": "external-fetch",
+        "line": 53,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "openFirebaseRequest"
       },
       {
         "column": 5,
-        "detail": "getMessaging",
+        "detail": "clearTimeout",
+        "effectIds": [
+          "effect.timer.timeout-retry"
+        ],
+        "kind": "timer",
+        "line": 69,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "settle"
+      },
+      {
+        "column": 5,
+        "detail": "outgoing.destroy",
         "effectIds": [
           "effect.provider.fcm-send"
         ],
-        "kind": "external-sdk",
-        "line": 64,
-        "path": "server/lib/firebase.ts",
-        "symbol": "<module>"
+        "kind": "transport-close",
+        "line": 77,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "close"
+      },
+      {
+        "column": 11,
+        "detail": "setTimeout",
+        "effectIds": [
+          "effect.timer.timeout-retry"
+        ],
+        "kind": "timer",
+        "line": 139,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "openFirebaseRequest"
+      },
+      {
+        "column": 9,
+        "detail": "clearTimeout",
+        "effectIds": [
+          "effect.timer.timeout-retry"
+        ],
+        "kind": "timer",
+        "line": 158,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "send"
+      },
+      {
+        "column": 17,
+        "detail": "setTimeout",
+        "effectIds": [
+          "effect.timer.timeout-retry"
+        ],
+        "kind": "timer",
+        "line": 159,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "send"
+      },
+      {
+        "column": 11,
+        "detail": "outgoing.end",
+        "effectIds": [
+          "effect.provider.fcm-send"
+        ],
+        "kind": "transport-write",
+        "line": 163,
+        "path": "server/lib/firebaseTransport.ts",
+        "symbol": "send"
       },
       {
         "column": 5,
@@ -9750,102 +10241,14 @@
       },
       {
         "column": 11,
-        "detail": "settings.update",
+        "detail": "wait",
         "effectIds": [
-          "effect.db.application-write"
+          "effect.timer.timeout-retry"
         ],
-        "kind": "db-write",
-        "line": 42,
-        "path": "server/lib/push.ts",
-        "symbol": "clearRejectedToken"
-      },
-      {
-        "column": 13,
-        "detail": "firebaseMessaging.send",
-        "effectIds": [
-          "effect.provider.fcm-send"
-        ],
-        "kind": "provider-call",
-        "line": 70,
+        "kind": "timer",
+        "line": 467,
         "path": "server/lib/push.ts",
         "symbol": "submitPush"
-      },
-      {
-        "column": 9,
-        "detail": "console.warn",
-        "effectIds": [
-          "effect.telemetry.runtime"
-        ],
-        "kind": "telemetry",
-        "line": 81,
-        "path": "server/lib/push.ts",
-        "symbol": "submitPush"
-      },
-      {
-        "column": 7,
-        "detail": "console.warn",
-        "effectIds": [
-          "effect.telemetry.runtime"
-        ],
-        "kind": "telemetry",
-        "line": 85,
-        "path": "server/lib/push.ts",
-        "symbol": "submitPush"
-      },
-      {
-        "column": 11,
-        "detail": "user.update",
-        "effectIds": [
-          "effect.db.application-write"
-        ],
-        "kind": "db-write",
-        "line": 72,
-        "path": "server/lib/pushSubscriptions.ts",
-        "symbol": "normalizeUserSettings"
-      },
-      {
-        "column": 23,
-        "detail": "UserSettings.findAll",
-        "effectIds": [
-          "effect.db.application-read"
-        ],
-        "kind": "db-read",
-        "line": 87,
-        "path": "server/lib/pushSubscriptions.ts",
-        "symbol": "getSubscribedTerminalPushMessages"
-      },
-      {
-        "column": 7,
-        "detail": "console.warn",
-        "effectIds": [
-          "effect.telemetry.runtime"
-        ],
-        "kind": "telemetry",
-        "line": 108,
-        "path": "server/lib/pushSubscriptions.ts",
-        "symbol": "getSubscribedTerminalPushMessages"
-      },
-      {
-        "column": 23,
-        "detail": "UserSettings.findAll",
-        "effectIds": [
-          "effect.db.application-read"
-        ],
-        "kind": "db-read",
-        "line": 128,
-        "path": "server/lib/pushSubscriptions.ts",
-        "symbol": "removeCompletedOneTimeSailingAlertRules"
-      },
-      {
-        "column": 11,
-        "detail": "user.update",
-        "effectIds": [
-          "effect.db.application-write"
-        ],
-        "kind": "db-write",
-        "line": 145,
-        "path": "server/lib/pushSubscriptions.ts",
-        "symbol": "removeCompletedOneTimeSailingAlertRules"
       },
       {
         "column": 26,
@@ -9882,48 +10285,15 @@
         "symbol": "safeScheduledTask > catch callback"
       },
       {
-        "column": 10,
-        "detail": "sentLifecycleEventsByKey.get",
-        "effectIds": [
-          "effect.cache.runtime-memory"
-        ],
-        "kind": "cache",
-        "line": 274,
-        "path": "server/lib/sailingLifecycleNotifications.ts",
-        "symbol": "hasSentEvent"
-      },
-      {
-        "column": 22,
-        "detail": "sentLifecycleEventsByKey.get",
-        "effectIds": [
-          "effect.cache.runtime-memory"
-        ],
-        "kind": "cache",
-        "line": 282,
-        "path": "server/lib/sailingLifecycleNotifications.ts",
-        "symbol": "markEventSent"
-      },
-      {
-        "column": 3,
+        "column": 37,
         "detail": "sentLifecycleEventsByKey.set",
         "effectIds": [
           "effect.cache.runtime-memory"
         ],
         "kind": "cache",
-        "line": 284,
+        "line": 697,
         "path": "server/lib/sailingLifecycleNotifications.ts",
-        "symbol": "markEventSent"
-      },
-      {
-        "column": 7,
-        "detail": "sentLifecycleEventsByKey.delete",
-        "effectIds": [
-          "effect.cache.runtime-memory"
-        ],
-        "kind": "cache",
-        "line": 379,
-        "path": "server/lib/sailingLifecycleNotifications.ts",
-        "symbol": "getSailingLifecycleNotificationEvents > forEach callback"
+        "symbol": "commit > forEach callback"
       },
       {
         "column": 7,
@@ -11027,12 +11397,23 @@
       },
       {
         "column": 5,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 61,
+        "path": "server/lib/wsf/index.ts",
+        "symbol": "captureNotificationSource"
+      },
+      {
+        "column": 5,
         "detail": "logger.info",
         "effectIds": [
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 59,
+        "line": 106,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshEstimatesBestEffort"
       },
@@ -11043,7 +11424,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 65,
+        "line": 112,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshEstimatesBestEffort"
       },
@@ -11054,7 +11435,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 72,
+        "line": 119,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshEstimatesBestEffort > catch callback"
       },
@@ -11065,7 +11446,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 87,
+        "line": 134,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshTideForecastsBestEffort"
       },
@@ -11076,7 +11457,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 98,
+        "line": 145,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshTideForecastsBestEffort"
       },
@@ -11087,7 +11468,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 106,
+        "line": 153,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshTideForecastsBestEffort > catch callback"
       },
@@ -11098,7 +11479,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 121,
+        "line": 168,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshWeatherForecastsBestEffort"
       },
@@ -11109,7 +11490,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 132,
+        "line": 179,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshWeatherForecastsBestEffort"
       },
@@ -11120,7 +11501,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 140,
+        "line": 187,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshWeatherForecastsBestEffort > catch callback"
       },
@@ -11131,7 +11512,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 176,
+        "line": 228,
         "path": "server/lib/wsf/index.ts",
         "symbol": "updateLong"
       },
@@ -11142,7 +11523,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 225,
+        "line": 275,
         "path": "server/lib/wsf/index.ts",
         "symbol": "runShortRefreshWithOverlapGuard"
       },
@@ -11153,7 +11534,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 256,
+        "line": 308,
         "path": "server/lib/wsf/index.ts",
         "symbol": "refreshWsfInBackground > catch callback"
       },
@@ -11869,7 +12250,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 40,
+        "line": 61,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -11880,7 +12261,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 43,
+        "line": 64,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -11891,7 +12272,18 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 49,
+        "line": 70,
+        "path": "server/lib/wsf/updateTerminals.ts",
+        "symbol": "updateTerminals"
+      },
+      {
+        "column": 5,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 79,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -11902,7 +12294,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 143,
+        "line": 185,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -11913,7 +12305,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 145,
+        "line": 187,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -11924,7 +12316,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 150,
+        "line": 192,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals > forEach callback"
       },
@@ -11935,7 +12327,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 154,
+        "line": 196,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals > forEach callback"
       },
@@ -11946,7 +12338,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 161,
+        "line": 234,
         "path": "server/lib/wsf/updateTerminals.ts",
         "symbol": "updateTerminals"
       },
@@ -12078,7 +12470,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 332,
+        "line": 337,
         "path": "server/lib/wsf/updateVessels.ts",
         "symbol": "updateVesselStatus > forEach callback"
       },
@@ -12089,7 +12481,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 338,
+        "line": 343,
         "path": "server/lib/wsf/updateVessels.ts",
         "symbol": "updateVesselStatus > forEach callback"
       },
@@ -12100,7 +12492,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 350,
+        "line": 355,
         "path": "server/lib/wsf/updateVessels.ts",
         "symbol": "updateVesselStatus"
       },
@@ -12177,7 +12569,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 112,
+        "line": 111,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -12188,7 +12580,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 114,
+        "line": 113,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -12199,7 +12591,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 137,
+        "line": 136,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -12210,7 +12602,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 150,
+        "line": 149,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -12221,7 +12613,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 165,
+        "line": 164,
         "path": "server/models/Bulletin.ts",
         "symbol": "markInactiveForTerminal"
       },
@@ -12771,7 +13163,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 57,
+        "line": 59,
         "path": "server/server.ts",
         "symbol": "scheduleJob"
       },
@@ -12782,7 +13174,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 111,
+        "line": 113,
         "path": "server/server.ts",
         "symbol": "runAutomaticLeaderboardCleanup"
       },
@@ -12793,7 +13185,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 200,
+        "line": 207,
         "path": "server/server.ts",
         "symbol": "performOperationInBackground"
       },
@@ -12804,7 +13196,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 204,
+        "line": 211,
         "path": "server/server.ts",
         "symbol": "performOperationInBackground"
       },
@@ -12815,7 +13207,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 217,
+        "line": 224,
         "path": "server/server.ts",
         "symbol": "beginOperationInBackground > catch callback"
       },
@@ -12826,7 +13218,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 224,
+        "line": 231,
         "path": "server/server.ts",
         "symbol": "scheduleTodayFareCatalogWarmup"
       },
@@ -12837,7 +13229,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 233,
+        "line": 240,
         "path": "server/server.ts",
         "symbol": "scheduleAdExposureCleanup"
       },
@@ -12848,7 +13240,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 252,
+        "line": 259,
         "path": "server/server.ts",
         "symbol": "scheduleSupporterMaintenance"
       },
@@ -12859,7 +13251,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 258,
+        "line": 265,
         "path": "server/server.ts",
         "symbol": "scheduleSupporterMaintenance"
       },
@@ -12870,7 +13262,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 273,
+        "line": 280,
         "path": "server/server.ts",
         "symbol": "deferStartupMaintenance"
       },
@@ -12881,7 +13273,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 274,
+        "line": 281,
         "path": "server/server.ts",
         "symbol": "deferStartupMaintenance > setTimeout callback"
       },
@@ -12892,7 +13284,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 276,
+        "line": 283,
         "path": "server/server.ts",
         "symbol": "deferStartupMaintenance > catch callback"
       },
@@ -12903,7 +13295,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 290,
+        "line": 297,
         "path": "server/server.ts",
         "symbol": "scheduleAutomaticLeaderboardCleanup"
       },
@@ -12914,18 +13306,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 300,
-        "path": "server/server.ts",
-        "symbol": "startWsfCacheRefreshJobs"
-      },
-      {
-        "column": 3,
-        "detail": "scheduleJob",
-        "effectIds": [
-          "effect.timer.scheduler"
-        ],
-        "kind": "timer",
-        "line": 308,
+        "line": 307,
         "path": "server/server.ts",
         "symbol": "startWsfCacheRefreshJobs"
       },
@@ -12964,12 +13345,12 @@
       },
       {
         "column": 3,
-        "detail": "logger.info",
+        "detail": "scheduleJob",
         "effectIds": [
-          "effect.telemetry.runtime"
+          "effect.timer.scheduler"
         ],
-        "kind": "telemetry",
-        "line": 335,
+        "kind": "timer",
+        "line": 336,
         "path": "server/server.ts",
         "symbol": "startWsfCacheRefreshJobs"
       },
@@ -12980,7 +13361,18 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 343,
+        "line": 342,
+        "path": "server/server.ts",
+        "symbol": "startWsfCacheRefreshJobs"
+      },
+      {
+        "column": 3,
+        "detail": "logger.info",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 350,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -12991,7 +13383,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 359,
+        "line": 367,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13002,7 +13394,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 366,
+        "line": 374,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13013,7 +13405,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 373,
+        "line": 381,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13024,7 +13416,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 380,
+        "line": 388,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13035,7 +13427,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 387,
+        "line": 395,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13046,7 +13438,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 394,
+        "line": 402,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13057,7 +13449,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 401,
+        "line": 409,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13068,7 +13460,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 408,
+        "line": 416,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13079,7 +13471,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 415,
+        "line": 423,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13090,7 +13482,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 421,
+        "line": 429,
         "path": "server/server.ts",
         "symbol": "startScheduler"
       },
@@ -13101,7 +13493,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 430,
+        "line": 438,
         "path": "server/server.ts",
         "symbol": "scheduleBoatMaintenance"
       },
@@ -13112,7 +13504,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 444,
+        "line": 452,
         "path": "server/server.ts",
         "symbol": "scheduleBoatMaintenance"
       },
@@ -13123,7 +13515,7 @@
           "effect.timer.scheduler"
         ],
         "kind": "timer",
-        "line": 450,
+        "line": 458,
         "path": "server/server.ts",
         "symbol": "scheduleBoatMaintenance"
       },
@@ -13134,7 +13526,7 @@
           "effect.db.application-write"
         ],
         "kind": "raw-sql",
-        "line": 464,
+        "line": 472,
         "path": "server/server.ts",
         "symbol": "probe"
       },
@@ -13145,7 +13537,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 481,
+        "line": 489,
         "path": "server/server.ts",
         "symbol": "startServer > listen callback"
       },
@@ -13156,7 +13548,7 @@
           "effect.process.runtime-termination"
         ],
         "kind": "process-termination",
-        "line": 487,
+        "line": 495,
         "path": "server/server.ts",
         "symbol": "exit"
       },
@@ -13167,7 +13559,7 @@
           "effect.process.runtime-termination"
         ],
         "kind": "process-termination",
-        "line": 489,
+        "line": 497,
         "path": "server/server.ts",
         "symbol": "restart"
       },
@@ -13178,7 +13570,7 @@
           "effect.telemetry.runtime"
         ],
         "kind": "telemetry",
-        "line": 500,
+        "line": 508,
         "path": "server/server.ts",
         "symbol": "startServer"
       },
@@ -13588,6 +13980,1194 @@
         "line": 605,
         "path": "server/services/leaderboardVesselSnapshotIngestion.ts",
         "symbol": "reportBatchHealth"
+      },
+      {
+        "column": 30,
+        "detail": "NotificationCurrentTrip.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 136,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "installation.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 143,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 17,
+        "detail": "existing.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 160,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 31,
+        "detail": "NotificationCurrentTrip.count",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 175,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 15,
+        "detail": "existing.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 194,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 26,
+        "detail": "NotificationCurrentTrip.create",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 196,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "enrollNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "NotificationCurrentTrip.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 216,
+        "path": "server/services/notifications/currentTrip.ts",
+        "symbol": "stopNotificationTrip > withLockedInstallations callback"
+      },
+      {
+        "column": 3,
+        "detail": "NotificationDeliveryIntent.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 36,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "lockIntent"
+      },
+      {
+        "column": 29,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 48,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "readPhaseAuthority"
+      },
+      {
+        "column": 3,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 119,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "settleClaim"
+      },
+      {
+        "column": 10,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 139,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "settleBeforeTransport"
+      },
+      {
+        "column": 27,
+        "detail": "NotificationDeliveryIntent.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 160,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "deliverNotificationIntent"
+      },
+      {
+        "column": 13,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 213,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "deliverNotificationIntent > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 268,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "deliverNotificationIntent > withLockedInstallations callback"
+      },
+      {
+        "column": 17,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 330,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "deliverNotificationIntent > withLockedInstallations callback"
+      },
+      {
+        "column": 17,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 397,
+        "path": "server/services/notifications/delivery.ts",
+        "symbol": "deliverNotificationIntent > withLockedInstallations callback"
+      },
+      {
+        "column": 3,
+        "detail": "db.transaction",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-transaction",
+        "line": 50,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "withExpansionSubject"
+      },
+      {
+        "column": 11,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 51,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "withExpansionSubject > transaction callback"
+      },
+      {
+        "column": 24,
+        "detail": "NotificationDeliveryIntent.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 80,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "phaseIntent"
+      },
+      {
+        "column": 12,
+        "detail": "NotificationDeliveryIntent.create",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 88,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "phaseIntent"
+      },
+      {
+        "column": 11,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 101,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "phaseIntent"
+      },
+      {
+        "column": 11,
+        "detail": "intent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 110,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "phaseIntent"
+      },
+      {
+        "column": 10,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 136,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "candidateFollows"
+      },
+      {
+        "column": 3,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 194,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "missingDevices"
+      },
+      {
+        "column": 28,
+        "detail": "UserSettings.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 232,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 31,
+        "detail": "NotificationPhaseExpansion.findOrCreate",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 257,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 13,
+        "detail": "expansion.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 264,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 28,
+        "detail": "NotificationInstallation.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 291,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 30,
+        "detail": "NotificationDeliveryOrigin.findOrCreate",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 303,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 15,
+        "detail": "origin.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 311,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 11,
+        "detail": "expansion.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 317,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandFollow > withExpansionSubject callback"
+      },
+      {
+        "column": 11,
+        "detail": "trip.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 376,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "materializeAutomaticTrip"
+      },
+      {
+        "column": 11,
+        "detail": "trip.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 378,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "materializeAutomaticTrip"
+      },
+      {
+        "column": 23,
+        "detail": "NotificationDuePhase.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 392,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "preserveStagedArrival"
+      },
+      {
+        "column": 26,
+        "detail": "NotificationCurrentTrip.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 419,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "materializeAutomatic > withLockedInstallations callback"
+      },
+      {
+        "column": 28,
+        "detail": "NotificationCurrentTrip.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 435,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandAutomatic"
+      },
+      {
+        "column": 9,
+        "detail": "NotificationDuePhase.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 457,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandAutomatic"
+      },
+      {
+        "column": 24,
+        "detail": "NotificationDuePhase.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 494,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "expandNotificationPhases"
+      },
+      {
+        "column": 25,
+        "detail": "NotificationFollowRuleRevision.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 586,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 28,
+        "detail": "UserSettings.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 590,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 29,
+        "detail": "NotificationPhaseExpansion.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 598,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 13,
+        "detail": "expansion.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 614,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 31,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 630,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 13,
+        "detail": "settings.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 673,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRule > withExpansionSubject callback"
+      },
+      {
+        "column": 28,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 682,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRules"
+      },
+      {
+        "column": 7,
+        "detail": "NotificationDuePhase.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 704,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRules"
+      },
+      {
+        "column": 7,
+        "detail": "NotificationFollowRuleRevision.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 708,
+        "path": "server/services/notifications/expansion.ts",
+        "symbol": "cleanupArrivedRules"
+      },
+      {
+        "column": 11,
+        "detail": "NotificationFollowRuleRevision.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 40,
+        "path": "server/services/notifications/followRules.ts",
+        "symbol": "updateNotificationFollowRuleRevisions"
+      },
+      {
+        "column": 11,
+        "detail": "NotificationFollowRuleRevision.bulkCreate",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 53,
+        "path": "server/services/notifications/followRules.ts",
+        "symbol": "updateNotificationFollowRuleRevisions"
+      },
+      {
+        "column": 3,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 110,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "rejectInstallationTarget"
+      },
+      {
+        "column": 20,
+        "detail": "db.transaction",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-transaction",
+        "line": 135,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "withLockedInstallations"
+      },
+      {
+        "column": 17,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 138,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "withLockedInstallations > transaction callback"
+      },
+      {
+        "column": 32,
+        "detail": "NotificationInstallation.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 149,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "withLockedInstallations > transaction callback"
+      },
+      {
+        "column": 30,
+        "detail": "NotificationInstallation.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 176,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "withLockedInstallations > transaction callback"
+      },
+      {
+        "column": 21,
+        "detail": "NotificationInstallation.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 207,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "getNotificationInstallation"
+      },
+      {
+        "column": 11,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 239,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "refreshNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 11,
+        "detail": "row.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 263,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "revokeNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 15,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 291,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "bindNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 27,
+        "detail": "NotificationInstallation.count",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 297,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "bindNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "UserSettings.findOrCreate",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 310,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "bindNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 316,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "bindNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 9,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 335,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "detachInstallation"
+      },
+      {
+        "column": 13,
+        "detail": "row.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 376,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "detachNotificationInstallation > withLockedInstallations callback"
+      },
+      {
+        "column": 3,
+        "detail": "NotificationInstallation.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 388,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "lockAccountInstallations"
+      },
+      {
+        "column": 11,
+        "detail": "device.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 416,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "retireAccountNotificationInstallations"
+      },
+      {
+        "column": 27,
+        "detail": "NotificationInstallation.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 423,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "sweepExpiredNotificationInstallations"
+      },
+      {
+        "column": 19,
+        "detail": "device.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 440,
+        "path": "server/services/notifications/installations.ts",
+        "symbol": "sweepExpiredNotificationInstallations > withLockedInstallations callback"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 65,
+        "path": "server/services/notifications/phaseObservation.ts",
+        "symbol": "stageNotificationPhases"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 69,
+        "path": "server/services/notifications/phaseObservation.ts",
+        "symbol": "stageNotificationPhases"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 131,
+        "path": "server/services/notifications/phaseObservation.ts",
+        "symbol": "projectCapturedTripSources"
+      },
+      {
+        "column": 27,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 135,
+        "path": "server/services/notifications/phaseObservation.ts",
+        "symbol": "projectCapturedTripSources"
+      },
+      {
+        "column": 28,
+        "detail": "fetch",
+        "effectIds": [
+          "effect.provider.fcm-send"
+        ],
+        "kind": "external-fetch",
+        "line": 40,
+        "path": "server/services/notifications/providerAuthorization.ts",
+        "symbol": "requestProviderAuthorization"
+      },
+      {
+        "column": 26,
+        "detail": "UserSettings.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 66,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "isAccountPushAuthorized"
+      },
+      {
+        "column": 27,
+        "detail": "NotificationFollowRuleRevision.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 83,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "isAccountPushAuthorized"
+      },
+      {
+        "column": 12,
+        "detail": "NotificationFollowRuleRevision.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 104,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "resolveFollowRuleRevision"
+      },
+      {
+        "column": 5,
+        "detail": "NotificationFollowRuleRevision.create",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 109,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "resolveFollowRuleRevision"
+      },
+      {
+        "column": 3,
+        "detail": "db.transaction",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-transaction",
+        "line": 118,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "followScope"
+      },
+      {
+        "column": 28,
+        "detail": "UserSettings.findByPk",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 120,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "followScope > transaction callback"
+      },
+      {
+        "column": 41,
+        "detail": "UserSettings.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 159,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "readyAccountPushes"
+      },
+      {
+        "column": 29,
+        "detail": "NotificationInstallation.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 187,
+        "path": "server/services/notifications/recipients.ts",
+        "symbol": "readyAccountPushes"
+      },
+      {
+        "column": 26,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 53,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "admitProofPrincipal"
+      },
+      {
+        "column": 27,
+        "detail": "NotificationRegistrationChallenge.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 120,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "getChallengeDisposition"
+      },
+      {
+        "column": 23,
+        "detail": "NotificationInstallation.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 143,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "getChallengeDisposition"
+      },
+      {
+        "column": 13,
+        "detail": "NotificationRegistrationChallenge.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 207,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "reserveRegistrationChallenge > withLockedInstallations callback"
+      },
+      {
+        "column": 30,
+        "detail": "NotificationRegistrationChallenge.findAll",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 212,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "reserveRegistrationChallenge > withLockedInstallations callback"
+      },
+      {
+        "column": 13,
+        "detail": "NotificationRegistrationChallenge.create",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 245,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "reserveRegistrationChallenge > withLockedInstallations callback"
+      },
+      {
+        "column": 11,
+        "detail": "NotificationRegistrationChallenge.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 311,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "startNotificationRegistration"
+      },
+      {
+        "column": 26,
+        "detail": "NotificationRegistrationChallenge.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 361,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration"
+      },
+      {
+        "column": 33,
+        "detail": "NotificationRegistrationChallenge.findOne",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "db-read",
+        "line": 379,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 17,
+        "detail": "targetOwner.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 421,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 32,
+        "detail": "prior.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 427,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 17,
+        "detail": "NotificationDeliveryIntent.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 438,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 19,
+        "detail": "prior.destroy",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 454,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 32,
+        "detail": "NotificationInstallation.create",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 456,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 15,
+        "detail": "challenge.update",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "db-write",
+        "line": 473,
+        "path": "server/services/notifications/registration.ts",
+        "symbol": "confirmNotificationRegistration > withLockedInstallations callback"
+      },
+      {
+        "column": 5,
+        "detail": "setInterval",
+        "effectIds": [
+          "effect.timer.scheduler"
+        ],
+        "kind": "timer",
+        "line": 57,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "configureCompatibilityNotificationRunner"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 102,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "sweepNotificationDeliveries"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 114,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "sweepNotificationDeliveries"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 124,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "sweepNotificationDeliveries"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 140,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "sweepNotificationDeliveries"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 153,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "sweepNotificationDeliveries"
+      },
+      {
+        "column": 18,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 252,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "wakePhaseDrain > catch callback"
+      },
+      {
+        "column": 18,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 306,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "wakeLegacyDrain > catch callback"
+      },
+      {
+        "column": 20,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 342,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "wakeCompatibilityRunner > catch callback"
+      },
+      {
+        "column": 20,
+        "detail": "logger.warn",
+        "effectIds": [
+          "effect.telemetry.runtime"
+        ],
+        "kind": "telemetry",
+        "line": 360,
+        "path": "server/services/notifications/runner.ts",
+        "symbol": "wakeCompatibilityRunner > catch callback"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 61,
+        "path": "server/services/notifications/tripSourceEvidence.ts",
+        "symbol": "stageTripSourceEvidence"
+      },
+      {
+        "column": 9,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-write"
+        ],
+        "kind": "raw-sql",
+        "line": 65,
+        "path": "server/services/notifications/tripSourceEvidence.ts",
+        "symbol": "stageTripSourceEvidence"
+      },
+      {
+        "column": 25,
+        "detail": "db.query",
+        "effectIds": [
+          "effect.db.application-read"
+        ],
+        "kind": "raw-sql",
+        "line": 89,
+        "path": "server/services/notifications/tripSourceEvidence.ts",
+        "symbol": "isTripSourceCurrent"
       },
       {
         "column": 27,

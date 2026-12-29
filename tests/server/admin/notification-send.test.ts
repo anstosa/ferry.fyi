@@ -1,59 +1,74 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.hoisted(() => ({ sendPush: vi.fn() }));
-const userSettings = vi.hoisted(() => ({ findAll: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  sendPush: vi.fn(),
+  readyAccountPushes: vi.fn()
+}));
+vi.mock("~/lib/push", () => ({ sendPush: mock.sendPush }));
+vi.mock("~/services/notifications/recipients", () => ({
+  readyAccountPushes: mock.readyAccountPushes
+}));
 
-vi.mock("~/lib/push", () => push);
-vi.mock("~/models/UserSettings", () => ({ UserSettings: userSettings }));
-
-import { sendAdminNotification } from "../../../server/lib/admin/notificationSend";
+import {
+  previewAdminNotification,
+  sendAdminNotification
+} from "../../../server/lib/admin/notificationSend";
 
 describe("admin notification sends", () => {
+  // provide two synthetic verified destinations without resolving live targets
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.BASE_URL = "https://ferry.fyi";
-    userSettings.findAll.mockResolvedValue([
-      {
-        appMetadata: {
-          alertRules: [{ channels: ["delays"], enabled: true, id: "commute" }],
-          fcmToken: "fcm-token",
-        },
-        subject: "auth0|owner",
-      },
+    vi.stubEnv("BASE_URL", "https://ferry.fyi");
+    mock.readyAccountPushes.mockImplementation(({ data }) => [
+      { data, kind: "account", installationId: "verified-first" },
+      { data, kind: "account", installationId: "verified-second" }
     ]);
-    push.sendPush.mockResolvedValue({ providerSubmission: "accepted" });
+    mock.sendPush.mockResolvedValue({ providerSubmission: "accepted" });
   });
 
-  it("sends test notices with foreground data and background display fields", async () => {
+  // share the device resolver between preview and provider submissions
+  it("counts all verified devices and represents uncertain acceptance separately", async () => {
+    await expect(
+      previewAdminNotification({ mode: "test", subject: "auth0|owner" })
+    ).resolves.toEqual({ recipientCount: 2 });
+    mock.sendPush.mockResolvedValueOnce({
+      providerSubmission: "unknown",
+      reason: "unavailable"
+    });
     await expect(
       sendAdminNotification({
         body: "This is a push test.",
         mode: "test",
         subject: "auth0|owner",
-        title: "Ferry FYI test",
+        title: "Ferry FYI test"
       })
     ).resolves.toEqual({
       acceptedCount: 1,
       delivery: "not-confirmed",
       notSubmittedCount: 0,
-      recipientCount: 1,
+      recipientCount: 2,
+      unknownCount: 1
     });
-
-    expect(push.sendPush).toHaveBeenCalledWith({
-      android: { priority: "high" },
+    expect(mock.sendPush).toHaveBeenCalledWith({
+      kind: "account",
+      installationId: "verified-first",
       data: {
         body: "This is a push test.",
         title: "Ferry FYI test",
         type: "admin-notice",
-        url: "https://ferry.fyi",
-        userId: "auth0|owner",
-      },
-      notification: {
-        body: "This is a push test.",
-        title: "Ferry FYI test",
-      },
-      token: "fcm-token",
-      webpush: { fcmOptions: { link: "https://ferry.fyi/" } },
+        url: "https://ferry.fyi"
+      }
     });
+    expect(mock.readyAccountPushes).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: "auth0|owner" })
+    );
+  });
+
+  // missing targeted input never switches to all devices
+  it("requires an explicit target for targeted and test modes", async () => {
+    await expect(
+      previewAdminNotification({ mode: "targeted" })
+    ).resolves.toEqual({ recipientCount: 0 });
+    expect(mock.readyAccountPushes).not.toHaveBeenCalled();
   });
 });

@@ -239,5 +239,7 @@ fn canonical_top_level_groups_match_source_mounts() {
         .filter_map(|bucket| bucket.mount.split('/').nth(2))
         .collect();
     assert_eq!(canonical, installed);
-    assert_eq!(installed.len(), 16);
+    // include the private notification device routes
+    assert!(installed.contains("notifications"));
+    assert_eq!(installed.len(), 17);
 }

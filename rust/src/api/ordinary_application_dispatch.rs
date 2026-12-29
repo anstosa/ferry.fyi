@@ -64,6 +64,7 @@ pub enum OrdinaryApplicationFamily {
     Leaderboard,
     OtaSchedule,
     DevelopmentAlert,
+    Notifications,
 }
 
 /// A selected application retains its original sealed request head and declaration.
@@ -319,6 +320,7 @@ pub fn select_ordinary_application<'resolution, 'head, 'request>(
             "api-leaderboards" => OrdinaryApplicationFamily::Leaderboard,
             "api-ota" | "api-schedule" => OrdinaryApplicationFamily::OtaSchedule,
             "api-debug" => OrdinaryApplicationFamily::DevelopmentAlert,
+            "api-notifications" => OrdinaryApplicationFamily::Notifications,
             "api-sailing-recommendations" => {
                 return OrdinaryApplicationSelection::PaidIngress(endpoint);
             }

@@ -32,8 +32,10 @@ import { SupporterCard } from "~/components/SupporterCard";
 import { SupporterUpgradeNudge } from "~/components/SupporterUpgradeNudge";
 import { ApiError } from "~/lib/api";
 import {
+  assertCurrentLogoutOwner,
   getConfiguredAuth0RedirectUri,
   getLogoutMode,
+  LogoutOwnerChanged,
   logoutWithAppFlow,
 } from "~/lib/auth";
 import { useRequiredAuth0 } from "~/lib/auth0";
@@ -315,6 +317,7 @@ export const Account = withAuthenticationRequired(
   (): ReactElement => {
     const {
       getAccessTokenSilently,
+      getIdTokenClaims,
       user: authUser,
       logout,
     } = useRequiredAuth0();
@@ -359,6 +362,12 @@ export const Account = withAuthenticationRequired(
     // track the current cleanup owner across asynchronous auth changes
     const subjectRef = useRef<string | null>(subject ?? null);
     subjectRef.current = subject ?? null;
+    const logoutOwner = {
+      expectedSubject: subject ?? null,
+      getIdTokenClaims,
+      // keep asynchronous teardown tied to the initiating account
+      isCurrent: () => subjectRef.current === (subject ?? null),
+    };
     const provider = getProviderLabel(subject);
     const accountId = email ?? subject;
 
@@ -366,6 +375,7 @@ export const Account = withAuthenticationRequired(
     const onLogout = async (): Promise<void> => {
       setLogoutError(null);
       try {
+        await assertCurrentLogoutOwner(logoutOwner);
         await disableAutomaticLeaderboardAccount(
           "identity_lost",
           subject ?? "",
@@ -377,7 +387,9 @@ export const Account = withAuthenticationRequired(
         // preserve authentication until local automatic data is purged
         console.error("Local pre-logout cleanup failed", error);
         setLogoutError(
-          "Ferry FYI could not clear automatic check-in data. Retry logout before changing accounts."
+          error instanceof LogoutOwnerChanged
+            ? "The active account changed. Reload before logging out."
+            : "Ferry FYI could not clear automatic check-in data. Retry logout before changing accounts."
         );
         return;
       }
@@ -388,6 +400,9 @@ export const Account = withAuthenticationRequired(
         },
       };
       const mode = getLogoutMode(Boolean(device?.isNativeMobile));
+      const notificationExit = {
+        subject: subject ?? undefined,
+      };
       try {
         // framed browser local logout
         if (mode === "iframe") {
@@ -396,26 +411,44 @@ export const Account = withAuthenticationRequired(
             beforeLogout: () => navigate("/", { replace: true }),
             framed: true,
             logout,
+            owner: logoutOwner,
             options,
+            notificationExit,
           });
           return;
         }
         // native browser logout
         if (mode === "native") {
-          await logout({
-            ...options,
-            // open one reviewed native auth url
-            openUrl: async (url) => {
-              await Browser.open({ url });
+          await logoutWithAppFlow({
+            framed: false,
+            logout,
+            owner: logoutOwner,
+            notificationExit,
+            options: {
+              ...options,
+              // open one reviewed native auth url
+              openUrl: async (url) => {
+                await Browser.open({ url });
+              },
             },
           });
         } else {
-          await logoutWithAppFlow({ framed: false, logout, options });
+          await logoutWithAppFlow({
+            framed: false,
+            logout,
+            owner: logoutOwner,
+            options,
+            notificationExit,
+          });
         }
       } catch (error) {
         // report auth teardown separately
         console.error("Logout failed", error);
-        setLogoutError("Ferry FYI could not log out. Try again.");
+        setLogoutError(
+          error instanceof LogoutOwnerChanged
+            ? "The active account changed. Reload before logging out."
+            : "Logout is incomplete. Reconnect and retry so Ferry FYI can disconnect this device from account alerts."
+        );
       }
     };
 
@@ -454,6 +487,7 @@ export const Account = withAuthenticationRequired(
       setDeletionError(null);
       setDeletionState("deleting");
       try {
+        await assertCurrentLogoutOwner(logoutOwner);
         await disableAutomaticLeaderboardAccount(
           "account_deleted",
           subject ?? "",
@@ -461,6 +495,7 @@ export const Account = withAuthenticationRequired(
           () => subjectRef.current,
           getAccessTokenSilently
         );
+        await assertCurrentLogoutOwner(logoutOwner);
         await deleteAccount(
           deletionConfirmation,
           continuingBillingAcknowledged
@@ -491,12 +526,24 @@ export const Account = withAuthenticationRequired(
       }
       clearCameraDetectionDebuggerAuthorization();
       try {
-        await logout({ openUrl: false });
+        // committed deletion already revoked the server-side installation
+        await logoutWithAppFlow({ framed: true, logout, owner: logoutOwner });
         navigate("/", { replace: true });
       } catch (error) {
+        // a stale deletion callback must not trigger a different owner's logout route
+        if (error instanceof LogoutOwnerChanged) {
+          navigate("/", { replace: true });
+          return;
+        }
         // completed deletion cleanup failure
         console.error("Local logout failed after account deletion", error);
-        navigate("/logout", { replace: true });
+        try {
+          // only retry for the same owner if the sdk failed asynchronously
+          await assertCurrentLogoutOwner(logoutOwner);
+          navigate("/logout", { replace: true });
+        } catch {
+          navigate("/", { replace: true });
+        }
       }
     };
 

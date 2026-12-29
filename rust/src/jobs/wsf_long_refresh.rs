@@ -514,7 +514,10 @@ mod tests {
         assert!(!state.is_in_flight());
         assert!(WSF_SOURCE.contains("await Promise.all([updateCameras(), updateVessels()]);"));
         assert!(WSF_SOURCE.contains("await updateRoutes();"));
-        assert!(WSF_SOURCE.contains("await updateTerminals();"));
+        // preserve terminal work with optional owner capture after routes
+        assert!(WSF_SOURCE.contains(
+            "await updateTerminals(notifications ? { notifications } : undefined);"
+        ));
         assert!(WSF_SOURCE.contains("setWsfCoreReady(true);"));
     }
 

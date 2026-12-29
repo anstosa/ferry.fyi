@@ -24,7 +24,7 @@ import {
 import { WSF } from "~/typings/wsf";
 
 import { wsfRequest } from "./api";
-import { wsfDateToTimestamp } from "./date";
+import { parseWsfSourceObservedAtMs, wsfDateToTimestamp } from "./date";
 
 const VESSELWATCH_BASE =
   "https://www.wsdot.com/ferries/vesselwatch/default.aspx?view=";
@@ -323,6 +323,11 @@ export const updateVesselStatus = async (): Promise<any> => {
       },
       mmsi: VesselData.Mmsi,
       speed: VesselData.Speed,
+      statusSourceObservedAtMs: parseWsfSourceObservedAtMs(
+        VesselData.TimeStamp
+      ),
+      statusDepartedAtSeconds: departedTime,
+      statusInService: VesselData.InService,
       statusUpdatedAt: receivedAtMs,
       info: {
         ...vessel.info,

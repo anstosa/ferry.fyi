@@ -629,5 +629,7 @@ final class FerryFYIBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginType(AutomaticLeaderboardCheckinsPlugin.self)
+        // expose the separate ferry notification installation store
+        bridge?.registerPluginType(NotificationDevicePlugin.self)
     }
 }

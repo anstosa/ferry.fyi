@@ -513,6 +513,7 @@ impl AdminUserSupportSqlTransport for SqlTransport {
             Some(AdminUserSupportSettingsRow {
                 app_metadata: metadata,
                 favorite_route_ids: vec!["7-3".into()],
+                has_ready_notification_device: true,
             }),
         ))
     }

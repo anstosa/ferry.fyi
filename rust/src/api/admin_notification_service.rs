@@ -9,7 +9,7 @@ use super::admin_notification_send::{
     AdminNotificationDelivery, AdminNotificationSendInput, AdminNotificationSendMode,
     AdminNotificationSendResult,
 };
-use crate::jobs::PushSendResult;
+use crate::jobs::{PushSendResult, push_queue_submit::AccountDevice};
 
 /// count-only preview input shared with owner preview routes
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -36,7 +36,6 @@ pub struct AdminNotificationAlertRule {
 pub struct AdminNotificationAppMetadata {
     pub alert_rules: Option<Vec<AdminNotificationAlertRule>>,
     pub alert_subscriptions: Option<Vec<Vec<String>>>,
-    pub fcm_token: Option<String>,
     pub subscribed_terminals: Option<Vec<String>>,
 }
 
@@ -44,6 +43,7 @@ pub struct AdminNotificationAppMetadata {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminNotificationUserSettings {
     pub app_metadata: Option<AdminNotificationAppMetadata>,
+    pub destination: AccountDevice,
     pub subject: String,
 }
 
@@ -92,7 +92,7 @@ pub struct AdminNotificationPushMessage {
     pub android_priority: Option<AdminNotificationAndroidPriority>,
     pub data: AdminNotificationPushData,
     pub notification: Option<AdminNotificationDisplay>,
-    pub token: String,
+    pub destination: AccountDevice,
     pub webpush_link: Option<String>,
 }
 
@@ -138,24 +138,28 @@ pub async fn send_admin_notification<E: AdminNotificationServiceEffects>(
     let recipients = recipients_for(input.mode, input.subject.as_deref(), effects).await?;
     let recipient_count = recipients.len();
     let mut accepted_count = 0_usize;
+    let mut unknown_count = 0_usize;
     // preserve the database row order and await each final queue result before the next
     for recipient in recipients {
         let message = message_for(&recipient, &input, effects);
         let result = effects.submit_push_queue(message).await?;
         // only provider acceptance contributes to the accepted aggregate
-        if result == PushSendResult::AcceptedByProvider {
-            accepted_count += 1;
+        match result {
+            PushSendResult::AcceptedByProvider => accepted_count += 1,
+            PushSendResult::Unknown => unknown_count += 1,
+            PushSendResult::NotSubmitted(_) => (),
         }
     }
     Ok(AdminNotificationSendResult {
         accepted_count: accepted_count as f64,
         delivery: AdminNotificationDelivery::NotConfirmed,
-        not_submitted_count: (recipient_count - accepted_count) as f64,
+        not_submitted_count: (recipient_count - accepted_count - unknown_count) as f64,
+        unknown_count: unknown_count as f64,
         recipient_count: recipient_count as f64,
     })
 }
 
-/// load and retain only current token-bearing users with explicit alert consent
+/// select verified account installations with explicit alert consent
 async fn recipients_for<E: AdminNotificationServiceEffects>(
     mode: AdminNotificationSendMode,
     subject: Option<&str>,
@@ -174,20 +178,16 @@ async fn recipients_for<E: AdminNotificationServiceEffects>(
     Ok(users.into_iter().filter(is_eligible_recipient).collect())
 }
 
-/// require a nonempty string token and one current consent source
+/// require current consent after device selection
 fn is_eligible_recipient(user: &AdminNotificationUserSettings) -> bool {
     let Some(metadata) = &user.app_metadata else {
         return false;
     };
-    // JavaScript accepts whitespace tokens because it checks only string length
-    if metadata.fcm_token.as_ref().is_none_or(String::is_empty) {
-        return false;
-    }
     has_consent(metadata)
 }
 
 /// preserve the ordered alert-rule, subscription, then terminal consent checks
-fn has_consent(metadata: &AdminNotificationAppMetadata) -> bool {
+pub fn has_consent(metadata: &AdminNotificationAppMetadata) -> bool {
     // an omitted enabled field remains enabled, while explicit false disables the rule
     if metadata.alert_rules.as_ref().is_some_and(|rules| {
         rules
@@ -216,15 +216,6 @@ fn message_for<E: AdminNotificationServiceEffects>(
     input: &AdminNotificationSendInput,
     effects: &E,
 ) -> AdminNotificationPushMessage {
-    let metadata = recipient
-        .app_metadata
-        .as_ref()
-        .expect("eligible recipient metadata missing");
-    let token = metadata
-        .fcm_token
-        .as_ref()
-        .expect("eligible recipient token missing")
-        .clone();
     let base_url = effects.base_url();
     let url = base_url.clone().unwrap_or_else(|| "/".into());
     let complete = !input.body.is_empty() && !input.title.is_empty() && !url.is_empty();
@@ -247,7 +238,7 @@ fn message_for<E: AdminNotificationServiceEffects>(
             user_id: recipient.subject.clone(),
         },
         notification,
-        token,
+        destination: recipient.destination.clone(),
         webpush_link,
     }
 }

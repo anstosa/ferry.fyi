@@ -14,6 +14,7 @@ const express = require("express");
 const { auth: installedAuth } = require("express-oauth2-jwt-bearer");
 const { rateLimit } = require("express-rate-limit");
 const ts = require("typescript");
+const { compileHttpSecurity } = require("./http_security_source_node_oracle.cjs");
 
 const root = path.resolve(__dirname, "../../..");
 const expressRequire = createRequire(require.resolve("express"));
@@ -387,6 +388,7 @@ function apiPolicy() {
     "asPositiveInteger",
     "normalizeApiPathname",
     "pathnameFor",
+    "isNotificationApi",
     "classifyApiRequest",
     "trustedOrigins",
     "API_CLIENT_ERRORS",
@@ -424,19 +426,9 @@ function apiPolicy() {
 
 // compile current global security and cache policies
 function earlyPolicies() {
-  const security = source("server/lib/httpSecurity.ts");
   const cache = source("server/lib/httpCachePolicy.ts");
   return {
-    ...compile(
-      [
-        "asReportUri",
-        "buildCspReportOnlyPolicy",
-        "createHttpSecurityMiddleware",
-      ]
-        .map((name) => declaration(security, name))
-        .join("\n"),
-      { process: { env: Object.freeze({}) } }
-    ),
+    ...compileHttpSecurity(source, declaration, compile),
     ...compile(
       [
         "DISCOVERY_CACHE_CONTROL",

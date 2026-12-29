@@ -11,7 +11,7 @@ mod notification_short_refresh_launch {
             ForecastWorkerPrivateCrossingObservation, ForecastWorkerPrivateCrossingPort,
             ForecastWorkerRawRouteId,
         },
-        push_queue_submit::PushSendResult,
+        push_queue_submit::{AccountDevice, PushSendResult},
         wsf_admitted_registry_dispatch::{
             WsfAdmittedManualRegistryDispatch, WsfAdmittedSchedulerRegistryDispatch,
             dispatch_admitted_scheduler_wsf_operation, dispatch_authorized_manual_wsf_run,
@@ -322,6 +322,19 @@ mod notification_short_refresh_launch {
         /// preserve the source absolute fixture URL.
         fn project_web_link(&mut self, url: &str) -> Option<String> {
             Some(url.to_owned())
+        }
+
+        /// resolve the test-owned device identities for this fixture
+        fn load_ready_devices<'a>(
+            &'a mut self,
+            _subject: &'a str,
+        ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+        {
+            std::future::ready(Ok(vec![AccountDevice {
+                installation_id: "synthetic-token".into(),
+                token_revision: 1,
+                binding_revision: 1,
+            }]))
         }
 
         /// a subscribed fixture always has a token.

@@ -45,7 +45,7 @@ pub struct WsfCancellationPreviousState {
 }
 
 /// Own process-local sailing state without relying on unordered cache iteration.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct WsfCancellationNotificationState {
     previous_by_key: HashMap<String, WsfCancellationPreviousState>,
 }
@@ -87,8 +87,10 @@ pub struct WsfNotificationTerminal {
     pub slug: String,
 }
 
-/// Supply only safe clock/format/cache lookups in addition to shared dispatch effects.
-pub trait WsfCancellationNotificationPort: WsfNotificationDispatchPort {
+/// Supply safe clock, format and cache lookups for cancellation projection.
+pub trait WsfCancellationProjectionPort {
+    type Error;
+
     /// Resolve the source's current 03:00-boundary service date for this candidate.
     fn current_service_date(&mut self) -> Result<String, Self::Error>;
 
@@ -139,7 +141,7 @@ pub fn get_wsf_cancellation_notification_events<'a, P, I>(
     port: &mut P,
 ) -> Result<Vec<WsfCancellationNotificationEvent>, WsfCancellationNotificationError<P::Error>>
 where
-    P: WsfCancellationNotificationPort,
+    P: WsfCancellationProjectionPort,
     I: IntoIterator<Item = &'a WsfPublicScheduleRecord>,
 {
     let mut active_keys = HashSet::new();
@@ -185,9 +187,13 @@ pub async fn send_wsf_cancellation_notifications<'a, P, I>(
     state: &mut WsfCancellationNotificationState,
     schedules: I,
     port: &mut P,
-) -> Result<WsfCancellationNotificationReport, WsfCancellationNotificationError<P::Error>>
+) -> Result<
+    WsfCancellationNotificationReport,
+    WsfCancellationNotificationError<<P as WsfCancellationProjectionPort>::Error>,
+>
 where
-    P: WsfCancellationNotificationPort,
+    P: WsfCancellationProjectionPort
+        + WsfNotificationDispatchPort<Error = <P as WsfCancellationProjectionPort>::Error>,
     I: IntoIterator<Item = &'a WsfPublicScheduleRecord>,
 {
     let events = get_wsf_cancellation_notification_events(state, schedules, port)?;
@@ -195,23 +201,8 @@ where
     let mut messages_awaited = 0;
     // source dispatches each complete event before formatting or querying the next
     for event in events {
-        let Some(content) = cancellation_content(&event, port)? else {
+        let Some(request) = project_wsf_cancellation_request(event, port)? else {
             continue;
-        };
-        let date = port.now_epoch_ms().div_euclid(1_000).to_string();
-        let request = WsfNotificationDispatchRequest::Cancellation {
-            data: WsfNotificationData {
-                body: content.body,
-                date,
-                terminal_id: event.terminal_id.clone(),
-                title: content.title,
-                url: content.url,
-            },
-            route: WsfNotificationRoute {
-                departure_terminal_id: event.terminal_id.clone(),
-                departure_times: vec![event.time],
-                terminal_ids: vec![event.terminal_id, event.mate_id],
-            },
         };
         let WsfNotificationDispatchReport {
             messages_awaited: awaited,
@@ -227,8 +218,32 @@ where
     })
 }
 
+/// Format one inert cancellation candidate with the installed source clock.
+pub fn project_wsf_cancellation_request<P: WsfCancellationProjectionPort>(
+    event: WsfCancellationNotificationEvent,
+    port: &mut P,
+) -> Result<Option<WsfNotificationDispatchRequest>, WsfCancellationNotificationError<P::Error>> {
+    let Some(content) = cancellation_content(&event, port)? else {
+        return Ok(None);
+    };
+    Ok(Some(WsfNotificationDispatchRequest::Cancellation {
+        data: WsfNotificationData {
+            body: content.body,
+            date: port.now_epoch_ms().div_euclid(1_000).to_string(),
+            terminal_id: event.terminal_id.clone(),
+            title: content.title,
+            url: content.url,
+        },
+        route: WsfNotificationRoute {
+            departure_terminal_id: event.terminal_id.clone(),
+            departure_times: vec![event.time],
+            terminal_ids: vec![event.terminal_id, event.mate_id],
+        },
+    }))
+}
+
 /// Build one candidate from the exact retained slot and prior local state.
-fn cancellation_candidate<P: WsfCancellationNotificationPort>(
+fn cancellation_candidate<P: WsfCancellationProjectionPort>(
     state: &WsfCancellationNotificationState,
     schedule: &WsfPublicScheduleRecord,
     slot: &WsfPublicScheduleSlot,
@@ -382,7 +397,7 @@ struct CancellationContent {
 }
 
 /// Format exact content after resolving both held terminal records and the sailing label.
-fn cancellation_content<P: WsfCancellationNotificationPort>(
+fn cancellation_content<P: WsfCancellationProjectionPort>(
     event: &WsfCancellationNotificationEvent,
     port: &mut P,
 ) -> Result<Option<CancellationContent>, WsfCancellationNotificationError<P::Error>> {
@@ -488,7 +503,8 @@ mod tests {
         }
     }
 
-    impl WsfCancellationNotificationPort for Port {
+    impl WsfCancellationProjectionPort for Port {
+        type Error = <Self as WsfNotificationDispatchPort>::Error;
         /// Return the fixture's current service date.
         fn current_service_date(&mut self) -> Result<String, Self::Error> {
             Ok(self.current_date.clone())
@@ -637,12 +653,14 @@ mod tests {
     /// Pin the actual source boundaries represented by the held state and dispatch fixtures.
     #[test]
     fn source_fixture_retains_transition_and_serial_dispatch_contracts() {
-        assert!(CANCELLATION_SOURCE.contains("previousCancellationStateByKey.set(candidate.key"));
+        assert!(CANCELLATION_SOURCE.contains("state.set(candidate.key"));
+        assert!(CANCELLATION_SOURCE.contains("new Map(previousCancellationStateByKey)"));
+        assert!(CANCELLATION_SOURCE.contains("return { events, commit }"));
         assert!(CANCELLATION_SOURCE.contains("removeRisksWithConfirmedCancellations(events)"));
         assert!(CANCELLATION_SOURCE.contains("date: String(Math.floor(Date.now() / 1000))"));
         assert!(CANCELLATION_SOURCE.contains("for (const event of events)"));
-        assert!(CANCELLATION_SOURCE.contains("for (const message of messages)"));
-        assert!(CANCELLATION_SOURCE.contains("await sendPush(message)"));
+        assert!(CANCELLATION_SOURCE.contains("for await (const message of getSubscribedRouteMessages("));
+        assert!(CANCELLATION_SOURCE.contains("await sendPush({ ...message, stillOwned })"));
     }
 
     /// Re-emit an unchanged cancellation when its sailing rolls onto the current service day.

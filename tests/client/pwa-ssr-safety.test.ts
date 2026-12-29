@@ -33,12 +33,25 @@ class TestNetworkOnly {
 }
 
 describe("installed PWA SSR safety", () => {
-  it("initializes Firebase messaging only in supported service workers", async () => {
+  it("guards unsupported workers and installs the first push receiver synchronously", async () => {
     const source = await readRepoFile("client/service-worker.ts");
-
-    expect(source).toContain("isSupported()");
-    expect(source.indexOf("isSupported()")).toBeLessThan(
-      source.indexOf("getMessaging(firebaseApp)")
+    const messaging = source.indexOf("getMessaging(firebaseApp)");
+    expect(messaging).toBeGreaterThan(-1);
+    // capability guards and the click handler must precede firebase setup
+    for (const prerequisite of [
+      'typeof indexedDB === "undefined"',
+      'typeof PushManager === "undefined"',
+      'typeof Notification === "undefined"',
+      'typeof self.registration.showNotification !== "function"',
+      'self.addEventListener("push"',
+      'self.addEventListener("notificationclick"'
+    ]) {
+      expect(source.indexOf(prerequisite)).toBeGreaterThan(-1);
+      expect(source.indexOf(prerequisite)).toBeLessThan(messaging);
+    }
+    expect(source).not.toContain("isSupported()");
+    expect(source.indexOf("onBackgroundMessage(messaging")).toBeGreaterThan(
+      messaging
     );
   });
 

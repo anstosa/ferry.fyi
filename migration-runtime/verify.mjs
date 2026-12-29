@@ -20,7 +20,7 @@ const migrationPackage = JSON.parse(
 );
 const inventory = JSON.parse(
   fs.readFileSync(
-    path.join(root, "docs/backend-inventory/persistence.json"),
+    path.join(root, "docs/backend-inventory/persistence-current.json"),
     "utf8"
   )
 );

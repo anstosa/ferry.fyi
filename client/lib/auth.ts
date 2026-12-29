@@ -114,6 +114,42 @@ type LogoutWithAppFlowOptions = {
   framed?: boolean;
   logout: (options?: LogoutOptions) => Promise<void>;
   options?: LogoutOptions;
+  owner: LogoutOwner;
+  notificationExit?: {
+    subject?: string;
+    forced?: boolean;
+  };
+};
+
+type LogoutOwner = Pick<Auth0ContextInterface, "getIdTokenClaims"> & {
+  expectedSubject: string | null;
+  isCurrent?: () => boolean;
+};
+
+export class LogoutOwnerChanged extends Error {
+  // preserve the active shared session on a mismatched or unreadable cache
+  constructor() {
+    super("The active account changed during logout");
+  }
+}
+
+// check the shared sdk cache without refreshing auth or trusting react state alone
+export const assertCurrentLogoutOwner = async ({
+  expectedSubject,
+  getIdTokenClaims,
+  isCurrent,
+}: LogoutOwner): Promise<void> => {
+  const claims = await getIdTokenClaims().catch(() => {
+    // keep the current session if ownership cannot be read
+    throw new LogoutOwnerChanged();
+  });
+  // missing claims represent a signed-out sdk session
+  if (
+    (claims ? claims.sub : null) !== expectedSubject ||
+    isCurrent?.() === false
+  ) {
+    throw new LogoutOwnerChanged();
+  }
 };
 
 type LogoutWithAppFlowResult = "local" | "redirecting";
@@ -187,22 +223,45 @@ export const loginWithAppFlow = async ({
   await loginWithRedirect(options);
 };
 
+// complete notification account custody before any voluntary auth teardown
+export const prepareNotificationAccountExit = async (
+  subject?: string,
+  forced = false
+): Promise<void> => {
+  const { detachDeviceNotifications } = await import("~/lib/push");
+  try {
+    await detachDeviceNotifications(subject, forced);
+  } catch (error) {
+    // forced auth recovery can continue if local storage is inaccessible
+    if (!forced) {
+      throw error;
+    }
+  }
+};
+
 // frame-aware logout route
 export const logoutWithAppFlow = async ({
   beforeLogout,
   framed = isWindowFramed(),
   logout,
   options,
+  owner,
+  notificationExit,
 }: LogoutWithAppFlowOptions): Promise<LogoutWithAppFlowResult> => {
+  // bind teardown to the account that started this action
+  if (notificationExit) {
+    await assertCurrentLogoutOwner(owner);
+    await prepareNotificationAccountExit(
+      notificationExit.subject,
+      notificationExit.forced
+    );
+  }
   // iframe redirect guard
   if (framed) {
     beforeLogout?.();
-    await logout({
-      ...options,
-      openUrl: false,
-    });
-    return "local";
   }
-  await logout(options);
-  return "redirecting";
+  // a different account may have signed in before local sdk teardown
+  await assertCurrentLogoutOwner(owner);
+  await logout(framed ? { ...options, openUrl: false } : options);
+  return framed ? "local" : "redirecting";
 };

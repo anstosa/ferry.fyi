@@ -64,6 +64,10 @@ const pathnameFor = (request: Pick<Request, "originalUrl" | "path">) => {
   return normalizeApiPathname(source.split("?", 1)[0]);
 };
 
+// match the capability scoped notification API
+const isNotificationApi = (path: string): boolean =>
+  path === "/notifications" || path.startsWith("/notifications/");
+
 export const AUTOMATIC_NATIVE_RATE_LIMITS = Object.freeze({
   "enrollment-burst": {
     limit: 30,
@@ -140,6 +144,10 @@ export const classifyApiRequest = ({
   }
   // classify migrations
   if (path === "/ios-migration" || path.startsWith("/ios-migration/")) {
+    return "sensitive-lookup";
+  }
+  // bound notification registration and capability lookups
+  if (isNotificationApi(path)) {
     return "sensitive-lookup";
   }
   // destructive account action
@@ -343,6 +351,26 @@ export const denyUntrustedPaidProviderOrigin: RequestHandler = (
       method: request.method,
       pathname: pathnameFor(request),
     }) === "paid-provider" &&
+    origin &&
+    origin !== requestOrigin(request) &&
+    !trustedOrigins().has(origin)
+  ) {
+    sendApiError(request, response, 403, "origin_not_allowed");
+    return;
+  }
+  next();
+};
+
+// enforce the same sensitive origin policy on actual device requests
+export const denyUntrustedNotificationOrigin: RequestHandler = (
+  request,
+  response,
+  next
+) => {
+  const origin = request.get("origin");
+  // keep originless native transport and known web origins available
+  if (
+    isNotificationApi(pathnameFor(request)) &&
     origin &&
     origin !== requestOrigin(request) &&
     !trustedOrigins().has(origin)

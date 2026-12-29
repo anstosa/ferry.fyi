@@ -36,7 +36,7 @@ describe("native ticket import development proxy", () => {
   });
 
   // account deletion and wallet bootstrap must follow the mail owner together
-  it("routes only exact account mail and parser paths with verified tls", () => {
+  it("routes only exact account, mail, device notification and PDF paths with verified TLS", () => {
     vi.spyOn(fs, "readFileSync").mockReturnValue(Buffer.from("test public ca"));
     const rules = ticketImportDevProxy({
       BASE_URL: "https://dev.ferry.fyi",
@@ -57,6 +57,11 @@ describe("native ticket import development proxy", () => {
       "/api/user/tickets",
       "/api/integrations/ticket-email",
       "/api/integrations/ticket-email/erase",
+      "/api/notifications",
+      "/api/notifications?fixture=1",
+      "/API/Notifications/registration-challenges/confirm",
+      "/api/notifications/account",
+      "/api/notifications/current-trip",
     ]) {
       expect(match.test(path)).toBe(true);
     }
@@ -68,6 +73,8 @@ describe("native ticket import development proxy", () => {
       "/api/tickets/parse-pdf-extra",
       "/api/admin/content",
       "/api/integrations/ticket-email-other",
+      "/api/notifications-other",
+      "/api/notifications%2Faccount",
     ]) {
       expect(match.test(path)).toBe(false);
     }

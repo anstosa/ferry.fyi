@@ -15,6 +15,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackgroundLocationFeasibilityPlugin.class);
         // register the default-off secure automatic-checkin bridge
         registerPlugin(AutomaticLeaderboardCheckinsPluginV1.class);
+        // register the installation store before the webview starts
+        registerPlugin(NotificationDevicePlugin.class);
         super.onCreate(savedInstanceState);
 
         // enable edge-to-edge on older Android versions

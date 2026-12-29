@@ -324,7 +324,11 @@ impl AdminHttp {
                     )),
                 })
             };
-            let mut support_sql_owner = self.users.owner();
+            let project = push_runtime::Runtime::configured_registration_project(
+                effects.push,
+                environment == OrdinaryRuntimeEnvironment::Development,
+            );
+            let mut support_sql_owner = self.users.owner(project);
             return execute_ordinary_admin_user_read_terminal(
                 OrdinaryParsedDispatch::Admitted(request),
                 environment,
@@ -993,7 +997,7 @@ impl AdminNotificationPolicyEffects for Effects<'_> {
         &self,
         input: AdminNotificationPreviewInput,
     ) -> impl Future<Output = Result<AdminNotificationPreview, Self::ServiceError>> + Send {
-        self.notifications.preview(input)
+        self.notifications.preview(input, self.push.and_then(|push| push.deliveries().project()))
     }
 }
 
@@ -1034,7 +1038,7 @@ impl AdminNotificationServiceEffects for NotificationService<'_> {
     ) -> impl Future<Output = Result<Vec<AdminNotificationUserSettings>, Self::Error>> + Send {
         async move {
             self.database
-                .recipients(query)
+                .recipients(query, self.push.deliveries().project())
                 .await
                 .map_err(|_| EffectsError::Database)
         }

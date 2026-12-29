@@ -123,7 +123,7 @@ pub struct WsfDelayNotificationReport {
 }
 
 /// Retain the module-level route thresholds owned by the installed sender.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct WsfDelayNotifications {
     notified_threshold_by_route_key: HashMap<String, i32>,
 }
@@ -218,23 +218,11 @@ impl WsfDelayNotifications {
                 continue;
             };
             let route = event.route();
-            let request = WsfNotificationDispatchRequest::Delay {
-                data: WsfNotificationData {
-                    body: content.body,
-                    date: effects
-                        .delay_notification_now_millis()
-                        .div_euclid(1_000)
-                        .to_string(),
-                    terminal_id: route.terminal_id.clone(),
-                    title: content.title,
-                    url: content.url,
-                },
-                route: WsfNotificationRoute {
-                    departure_terminal_id: route.terminal_id.clone(),
-                    departure_times: route.departure_times.clone(),
-                    terminal_ids: vec![route.terminal_id.clone(), route.mate_id.clone()],
-                },
-            };
+            let request = project_wsf_delay_request(
+                route,
+                content,
+                effects.delay_notification_now_millis(),
+            );
             let report = dispatch_wsf_notification(&request, effects)
                 .await
                 .map_err(|source| WsfDelayNotificationError::Dispatch {
@@ -248,6 +236,28 @@ impl WsfDelayNotifications {
             events_skipped_missing_route: skipped,
             dispatches,
         })
+    }
+}
+
+/// Translate previously projected delay content into an inert dispatch candidate.
+pub fn project_wsf_delay_request(
+    route: &WsfRouteDelayState,
+    content: WsfDelayNotificationContent,
+    now_millis: i64,
+) -> WsfNotificationDispatchRequest {
+    WsfNotificationDispatchRequest::Delay {
+        data: WsfNotificationData {
+            body: content.body,
+            date: now_millis.div_euclid(1_000).to_string(),
+            terminal_id: route.terminal_id.clone(),
+            title: content.title,
+            url: content.url,
+        },
+        route: WsfNotificationRoute {
+            departure_terminal_id: route.terminal_id.clone(),
+            departure_times: route.departure_times.clone(),
+            terminal_ids: vec![route.terminal_id.clone(), route.mate_id.clone()],
+        },
     }
 }
 

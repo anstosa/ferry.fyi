@@ -9,6 +9,7 @@ use native_checkin_policy::{AUTOMATIC_CHECKIN_MAX_BODY_BYTES, AutomaticCheckinOu
 pub enum BodyProfile {
     AdReportJson,
     AdsJson,
+    NotificationsJson,
     CommonJson,
     NativeCandidate,
     RevenueCatRaw,
@@ -20,6 +21,9 @@ impl BodyProfile {
         match self {
             Self::AdReportJson => 4 * 1024,
             Self::AdsJson => 2 * 1024,
+            Self::NotificationsJson => {
+                crate::contract::generated_notifications::NOTIFICATION_MAX_BODY_BYTES as usize
+            }
             Self::CommonJson => 100 * 1024,
             Self::NativeCandidate => AUTOMATIC_CHECKIN_MAX_BODY_BYTES,
             Self::RevenueCatRaw => 256 * 1024,
@@ -260,7 +264,9 @@ pub fn admit(profile: BodyProfile, meta: BodyMeta<'_>) -> Result<BodyAdmission, 
         return Err(BodyRefusal::UnsupportedCharset);
     }
     // ordinarily selected parsers still reject unsupported codings before decoding
-    if meta.coding == ContentCoding::Unsupported {
+    if meta.coding == ContentCoding::Unsupported
+        || (profile == BodyProfile::NotificationsJson && meta.coding != ContentCoding::Identity)
+    {
         return Err(BodyRefusal::UnsupportedEncoding);
     }
     // compressed content-length is wire length, not the decoded budget

@@ -107,6 +107,9 @@ const deleteFerryUserDataInTransaction = async (
   }
   // commit revocation with deletion
   await revokeApplicationTokens(subject, new Date(), transaction);
+  const { retireAccountNotificationInstallations } =
+    await import("~/services/notifications/installations");
+  await retireAccountNotificationInstallations(subject, transaction);
   await detachSupporterCustomer(subject, transaction);
   await anonymizeLeaderboardAccount(subject, transaction, policy);
 

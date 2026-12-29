@@ -13,7 +13,7 @@ use crate::jobs::{
     alert_subscription_rules::{
         AlertRuleCurrentTime, AlertRulePacificClock, AlertRulePacificTime, AlertSubscriptionChannel,
     },
-    push_queue_submit::PushSendResult,
+    push_queue_submit::{AccountDevice, PushSendResult},
     wsf_notification_dispatch::{
         WsfArrivedOneTimeCleanup, WsfCompletedOneTimeSailing, WsfNotificationChannel,
         WsfNotificationData, WsfNotificationDispatchError, WsfNotificationDispatchPort,
@@ -37,6 +37,7 @@ struct Port {
     fail_write_subject: Option<String>,
     local_clock_calls: usize,
     rows: Vec<(String, Option<AlertMetadataJsonObject>)>,
+    devices: Vec<(String, AccountDevice)>,
     route_groups: Vec<Vec<String>>,
     submissions: Vec<String>,
 }
@@ -129,6 +130,21 @@ impl WsfNotificationRecipientsPort for Port {
     fn project_web_link(&mut self, url: &str) -> Option<String> {
         url.strip_prefix('/')
             .map(|path| format!("https://fixture.invalid/{path}"))
+    }
+
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+    {
+        let devices = self
+            .devices
+            .iter()
+            .filter(|(owner, _)| owner == subject)
+            .map(|(_, device)| device.clone())
+            .collect();
+        std::future::ready(Ok(devices))
     }
 
     /// Record only the synthetic subject, never a token or metadata body.
@@ -303,8 +319,18 @@ fn fixture_port() -> Port {
             ("fixture-3".to_owned(), Some(third)),
             ("fixture-4".to_owned(), Some(fourth)),
         ],
+        devices: vec![("fixture-1".to_owned(), fixture_device("fixture-device"))],
         route_groups: vec![vec!["16".to_owned(), "21".to_owned()]],
         submissions: Vec::new(),
+    }
+}
+
+/// create a verified destination independently from settings
+fn fixture_device(id: &str) -> AccountDevice {
+    AccountDevice {
+        installation_id: id.to_owned(),
+        token_revision: 2,
+        binding_revision: 3,
     }
 }
 
@@ -352,7 +378,7 @@ fn source_recipient_trace() {
     assert_eq!(lifecycle.len(), 1);
     let message = &lifecycle[0];
     assert_eq!(message.data().user_id, "fixture-1");
-    assert_eq!(message.token(), "fixture-token");
+    assert_eq!(message.destination(), &fixture_device("fixture-device"));
     assert_eq!(
         message.notification().expect("display payload"),
         &crate::jobs::wsf_notification_recipients::WsfRecipientDisplayNotification {
@@ -365,13 +391,11 @@ fn source_recipient_trace() {
         message.webpush_link(),
         Some("https://fixture.invalid/fixture/alerts")
     );
-    let normalized = stringify_app_metadata(
-        recipients.port().rows[0]
-            .1
-            .as_ref()
-            .expect("normalized row"),
+    assert!(stringify_app_metadata(
+        recipients.port().rows[0].1.as_ref().expect("normalized row")
     )
-    .expect("normalized JSON");
+    .expect("normalized JSON")
+    .contains("\"routeKey\":\"16:21\""));
 
     let delays = block_on(recipients.query_recipients(query(
         WsfNotificationChannel::Delays,
@@ -423,23 +447,67 @@ fn source_recipient_trace() {
         ]
     );
 
-    let remaining = recipients
-        .port()
-        .rows
-        .iter()
-        .map(|(_, metadata)| {
-            stringify_app_metadata(metadata.as_ref().expect("remaining metadata"))
-                .expect("remaining JSON")
-        })
-        .collect::<Vec<_>>();
-    println!("\nTRACE [\"normalized\",{normalized}]");
-    println!(
-        "TRACE [\"messages\",[{{\"data\":{{\"body\":\"Fixture sailing update.\",\"date\":\"1795550400\",\"terminalId\":\"16\",\"title\":\"Fixture title\",\"url\":\"/fixture/alerts\",\"userId\":\"fixture-1\"}},\"token\":\"fixture-token\",\"notification\":{{\"body\":\"Fixture sailing update.\",\"title\":\"Fixture title\"}},\"android\":{{\"priority\":\"high\"}},\"webpush\":{{\"fcmOptions\":{{\"link\":\"https://fixture.invalid/fixture/alerts\"}}}}}}]]"
+    // exercise verified work, direction, and stale metadata on the current seam
+    let mut port = fixture_port();
+    port.rows[0].1 = Some(object(vec![(
+        "alertRules",
+        AlertMetadataJsonValue::Array(vec![raw_rule("ride", false)]),
+    )]));
+    port.devices = vec![
+        ("fixture-1".to_owned(), fixture_device("fixture-device")),
+        ("fixture-1".to_owned(), fixture_device("fixture-device-2")),
+        ("fixture-3".to_owned(), fixture_device("disabled-device")),
+    ];
+    let mut current = WsfNotificationRecipients::new(port);
+    let mut make_query = query(
+        WsfNotificationChannel::SailingLifecycle,
+        true,
+        &data,
+        &departure_times,
+        &terminal_ids,
     );
-    println!(
-        "TRACE [\"effects\",[\"scan\",\"write:fixture-1\",\"write:fixture-2\",\"write:fixture-3\",\"write:fixture-4\",\"scan\",\"warn:fixture-2\",\"scan\",\"write:fixture-1\",\"write:fixture-3\",\"scan\"]]"
-    );
-    println!("TRACE [\"remaining\",[{}]]", remaining.join(","));
+    let work = block_on(current.query_recipients(make_query)).expect("verified work");
+    assert_eq!(work.len(), 2);
+    let rows = work.iter().map(current_recipient_row).collect::<Vec<_>>();
+    make_query.departure_terminal_id = "21";
+    let reverse = block_on(current.query_recipients(make_query)).expect("reverse scan");
+    assert!(reverse.is_empty());
+    let mut legacy = fixture_port();
+    legacy.devices.clear();
+    let no_devices = block_on(WsfNotificationRecipients::new(legacy).query_recipients(query(
+        WsfNotificationChannel::SailingLifecycle,
+        true,
+        &data,
+        &departure_times,
+        &terminal_ids,
+    )))
+    .expect("legacy settings scan");
+    assert!(no_devices.is_empty());
+    println!("\nCURRENT [\"verified-recipients\",{rows:?}]");
+    println!("CURRENT [\"reverse-direction\",{}]", reverse.len());
+    println!("CURRENT [\"legacy-only-settings\",{}]", no_devices.len());
+}
+
+/// emit actual selected work and common visible fields for source comparison
+fn current_recipient_row(message: &WsfRecipientPushMessage) -> Vec<String> {
+    let data = message.data();
+    let device = message.destination();
+    let display = message.notification().expect("display payload");
+    vec![
+        data.user_id.clone(),
+        device.installation_id.clone(),
+        device.token_revision.to_string(),
+        device.binding_revision.to_string(),
+        data.body.clone(),
+        data.date.clone(),
+        data.terminal_id.clone(),
+        data.title.clone(),
+        data.url.clone(),
+        display.title.clone(),
+        display.body.clone(),
+        message.android_high_priority().to_string(),
+        message.webpush_link().expect("absolute web link").to_owned(),
+    ]
 }
 
 /// Omit every display field when one required source string is empty.
@@ -647,13 +715,10 @@ fn general_query_supports_all_channels_and_omitted_url() {
             "subscribedTerminals",
             AlertMetadataJsonValue::Array(vec![AlertMetadataJsonValue::String("16".to_owned())]),
         ),
-        (
-            "fcmToken",
-            AlertMetadataJsonValue::String("general-token".to_owned()),
-        ),
     ]);
     let mut port = fixture_port();
     port.rows = vec![("general-user".to_owned(), Some(metadata))];
+    port.devices = vec![("general-user".to_owned(), fixture_device("general-device"))];
     let mut recipients = WsfNotificationRecipients::new(port);
     let data = NotificationRecipientData {
         body: "Synthetic body.".to_owned(),
@@ -687,7 +752,7 @@ fn general_query_supports_all_channels_and_omitted_url() {
         assert_eq!(messages.len(), 1);
         let message = &messages[0];
         assert_eq!(message.data().url, None);
-        assert_eq!(message.token(), "general-token");
+        assert_eq!(message.destination(), &fixture_device("general-device"));
         assert!(message.notification().is_none());
         assert!(!message.android_high_priority());
         assert_eq!(message.webpush_link(), None);

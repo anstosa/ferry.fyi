@@ -139,6 +139,11 @@ impl WsfLiveTerminalBatch {
         self.flush
     }
 
+    /// Identify a generation that may create bulletin candidates.
+    pub(super) const fn has_generation(&self) -> bool {
+        self.terminals.is_some()
+    }
+
     /// Transfer settled source values into the actor-local async adapter.
     pub(super) fn into_parts(self) -> (f64, WsfJsonStatus, Option<Vec<WsfVerboseTerminal>>) {
         (self.flush, self.status, self.terminals)
@@ -302,6 +307,8 @@ impl WsfLiveProvider {
         let terminals = if self.last_terminal_flush == Some(flush) && !force_bulletins {
             None
         } else {
+            // a fresh or forced generation must be re-read until handoff is definitive
+            self.last_terminal_flush = None;
             let completion = client
                 .fetch(
                     WsfJobJsonEndpoint::VerboseTerminals,
@@ -329,7 +336,7 @@ impl WsfLiveProvider {
         })
     }
 
-    /// Commit terminal unchanged suppression only after SQL and cache application succeed.
+    /// Promote unchanged suppression only after owner settlement and actor acknowledgement.
     pub(super) fn commit_terminal_flush(&mut self, flush: f64) {
         self.last_terminal_flush = Some(flush);
     }

@@ -6,6 +6,7 @@ umask 077
 test "${GITHUB_REF}" = refs/heads/production
 test "${BASE_URL}" = https://ferry.fyi
 mkdir -p "$DEPLOY_DIR"
+deployment_run="github-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 
 # fetch the exact production release, never infer it from a branch
 release() {
@@ -77,6 +78,178 @@ verify_identity() {
   ' "$1" >/dev/null
 }
 
+# hash normalized configuration without reflecting secret references in evidence
+task_spec_hash() {
+  jq -Sec '
+    def omit_defaults($defaults):
+      with_entries(. as $entry | select(($defaults | has($entry.key) | not) or .value != $defaults[$entry.key]));
+    omit_defaults({volumes: [], placementConstraints: [], tags: [], enableFaultInjection: false,
+      ephemeralStorage: {sizeInGiB: 20}}) |
+    .containerDefinitions |= map(
+      omit_defaults({cpu: 0, environment: [], mountPoints: [], portMappings: [], volumesFrom: [], systemControls: []})
+    ) |
+    if has("tags") then .tags |= sort_by(.key) else . end
+  ' "$@" | sha256sum | cut -d' ' -f1
+}
+
+# ensure deployment inputs still match the prepared recovery evidence
+require_prepared_configuration() {
+  web_spec_hash="$(jq -er '.preparedTaskSpecs.web' "$DEPLOY_DIR/recovery.json")"
+  migration_spec_hash="$(jq -er '.preparedTaskSpecs.migration' "$DEPLOY_DIR/recovery.json")"
+  test "$(task_spec_hash "$DEPLOY_DIR/web-task.json")" = "$web_spec_hash"
+  test "$(task_spec_hash "$DEPLOY_DIR/migration-task.json")" = "$migration_spec_hash"
+  test "$(sha256sum < "$DEPLOY_DIR/network.json" | cut -d' ' -f1)" = "$(jq -er '.preparedTaskSpecs.network' "$DEPLOY_DIR/recovery.json")"
+}
+
+# bind a later phase to the exact prepared release, images and owner
+load_recovery() {
+  jq -e --arg run "$deployment_run" --arg release "$GITHUB_SHA" --arg web "$WEB_IMAGE" --arg migration "$MIGRATION_IMAGE" \
+    --argjson attempt "$GITHUB_RUN_ATTEMPT" '
+    .deploymentRun == $run and .release == $release and
+    .targetWebImage == $web and .targetMigrationImage == $migration and
+    .alreadyServing == (.previousRelease == $release) and
+    (if .alreadyServing then .targetWebImage == .servingWebImage and
+      (.priorVerifiedAttempt | type == "number" and . >= 1 and . < $attempt)
+      else .priorVerifiedAttempt == null end)
+  ' "$DEPLOY_DIR/recovery.json" >/dev/null
+  old_task="$(jq -er '.oldTask' "$DEPLOY_DIR/recovery.json")"
+  old_definition="$(jq -er '.servingTaskDefinitionArn' "$DEPLOY_DIR/recovery.json")"
+  old_image="$(jq -er '.servingWebImage' "$DEPLOY_DIR/recovery.json")"
+  service_arn="$(jq -er '.serviceArn' "$DEPLOY_DIR/recovery.json")"
+  target_web_image="$(jq -er '.targetWebImage' "$DEPLOY_DIR/recovery.json")"
+  require_prepared_configuration
+}
+
+# fetch qualification from an earlier immutable artifact of this exact run
+find_prior_verified_attempt() {
+  local attempt evidence artifact
+  [[ "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || return 1
+  for ((attempt = GITHUB_RUN_ATTEMPT - 1; attempt >= 1; attempt--)); do
+    artifact="deployed-public-contracts-${GITHUB_SHA}-${attempt}"
+    evidence="$(mktemp -d "$DEPLOY_DIR/prior-attempt-${attempt}.XXXXXX")" || return 1
+    # accept files only after the exact named artifact is fetched from this run
+    if gh run download "$GITHUB_RUN_ID" --repo "${GITHUB_REPOSITORY:?}" --name "$artifact" --dir "$evidence" >/dev/null 2>&1 &&
+      jq -e --arg repository "$GITHUB_REPOSITORY" --arg run "github-${GITHUB_RUN_ID}-${attempt}" --arg release "$GITHUB_SHA" \
+        --arg service "$service_arn" --arg definition "$old_definition" --arg task "$old_task" --arg image "$old_image" \
+        --arg web "$web_spec_hash" --arg network "$network_hash" '
+          .repository == $repository and .deploymentRun == $run and .release == $release and .serviceArn == $service and
+          .taskDefinition == $definition and .task == $task and .image == $image and
+          .servingConfiguration == {web: $web, network: $network} and
+          .scheduler == "active" and .publicContracts == "passed" and .migration == "passed"
+        ' "$evidence/deployment-receipt.json" >/dev/null 2>&1; then
+      printf '%s\n' "$attempt"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# require the same service, task definition, rollout and network at each boundary
+require_service() {
+  local count="$1"
+  describe_service "$DEPLOY_DIR/service-recheck.json"
+  jq -e --arg arn "$service_arn" --arg definition "$old_definition" --argjson count "$count" --slurpfile network "$DEPLOY_DIR/network.json" '
+    .services[0] | .serviceArn == $arn and .status == "ACTIVE" and
+    .taskDefinition == $definition and .networkConfiguration == $network[0] and
+    .desiredCount == $count and .runningCount == $count and .pendingCount == 0 and
+    (.deployments | length) == 1 and
+    (.deployments[0] | .status == "PRIMARY" and .taskDefinition == $definition and
+      .rolloutState == "COMPLETED" and .desiredCount == $count and .runningCount == $count and .pendingCount == 0) and
+    .deploymentConfiguration.maximumPercent == 100 and .deploymentConfiguration.minimumHealthyPercent == 0 and
+    .deploymentConfiguration.deploymentCircuitBreaker.enable == true and
+    .deploymentConfiguration.deploymentCircuitBreaker.rollback == false
+  ' "$DEPLOY_DIR/service-recheck.json" >/dev/null
+}
+
+# reobserve the exact healthy singleton before any attempt to stop it
+require_running_owner() {
+  require_service 1
+  test "$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')" = "$old_task"
+  describe_task "$old_task" "$DEPLOY_DIR/old-task-recheck.json"
+  jq -e --arg task "$old_task" '.tasks[0].taskArn == $task' "$DEPLOY_DIR/old-task-recheck.json" >/dev/null
+  require_task "$old_definition" "${old_image#*@}" "$DEPLOY_DIR/old-task-recheck.json"
+}
+
+# require clean shutdown of the prepared owner and the unchanged service at zero
+require_drained_owner() {
+  describe_task "$old_task" "$DEPLOY_DIR/stopped-task.json"
+  jq -e --arg task "$old_task" --arg definition "$old_definition" --arg digest "${old_image#*@}" '
+    .tasks[0] | .taskArn == $task and .taskDefinitionArn == $definition and .lastStatus == "STOPPED" and
+    any(.containers[]; .name == "web" and .lastStatus == "STOPPED" and .imageDigest == $digest and .exitCode == 0)
+  ' "$DEPLOY_DIR/stopped-task.json" >/dev/null
+  require_service 0
+  running_tasks | jq -e '.taskArns == []' >/dev/null
+}
+
+# retain only the run and immutable identities from the proven drain
+drain_evidence() {
+  jq '{deploymentRun, release, serviceArn, oldTask, servingTaskDefinitionArn, servingWebImage,
+    targetWebImage, targetMigrationImage, preparedTaskSpecs, outcome: "stopped-cleanly"}' "$DEPLOY_DIR/recovery.json"
+}
+
+# verify both the retained drain result and the live zero boundary
+require_drain_proof() {
+  drain_evidence | cmp -s - "$DEPLOY_DIR/drain-receipt.json"
+  require_drained_owner
+}
+
+# reobserve the exact previously verified owner without initiating migrations or service updates
+require_qualified_owner() {
+  test "$(release)" = "$GITHUB_SHA"
+  require_running_owner
+  require_registered_definition "$old_definition" "$web_spec_hash"
+}
+
+# bind registered revisions to the intended run so retries cannot recreate them
+load_migration_attempt() {
+  jq -e --arg run "$deployment_run" --arg release "$GITHUB_SHA" --arg task "$old_task" --arg image "$MIGRATION_IMAGE" \
+    --slurpfile recovery "$DEPLOY_DIR/recovery.json" '
+    .deploymentRun == $run and .release == $release and .oldTask == $task and .migrationImage == $image and
+    .preparedTaskSpecs == $recovery[0].preparedTaskSpecs
+  ' "$DEPLOY_DIR/migration-attempt.json" >/dev/null
+  migration_definition="$(jq -er '.migrationDefinition' "$DEPLOY_DIR/migration-attempt.json")"
+  web_definition="$(jq -er '.webDefinition' "$DEPLOY_DIR/migration-attempt.json")"
+  [[ "$migration_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY-migration:"* ]]
+  [[ "$web_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY:"* ]]
+}
+
+# compare the registered definition to the prepared specification
+require_registered_definition() {
+  local definition="$1" expected_hash="$2" actual_hash
+  actual_hash="$(
+    aws ecs describe-task-definition --task-definition "$definition" --include TAGS |
+      jq -e --arg arn "$definition" '
+        . as $response |
+        .taskDefinition | select(.taskDefinitionArn == $arn and .status == "ACTIVE") |
+        del(.taskDefinitionArn, .status, .revision, .requiresAttributes, .compatibilities,
+          .registeredAt, .registeredBy, .deregisteredAt) |
+        # describe returns requested tags alongside the task definition
+        if $response | has("tags") then .tags = $response.tags else . end
+      ' | task_spec_hash
+  )"
+  test "$actual_hash" = "$expected_hash"
+}
+
+# prove the same run started the exact migration revision and it exited cleanly
+require_migration_task() {
+  describe_task "$migration_task" "$DEPLOY_DIR/migration-result.json"
+  jq -e --arg task "$migration_task" --arg run "$deployment_run" --arg definition "$migration_definition" --arg digest "${MIGRATION_IMAGE#*@}" '
+    .tasks[0] | .taskArn == $task and .startedBy == $run and .lastStatus == "STOPPED" and .taskDefinitionArn == $definition and
+    (.containers | length) == 1 and .containers[0].name == "migration" and
+    .containers[0].imageDigest == $digest and .containers[0].exitCode == 0
+  ' "$DEPLOY_DIR/migration-result.json" >/dev/null
+}
+
+# bind successful migration evidence to the task and both registered revisions
+migration_evidence() {
+  jq --arg task "$migration_task" '. + {migrationTask: $task, outcome: "passed"}' "$DEPLOY_DIR/migration-attempt.json"
+}
+
+# recover only the run-task result recorded by this deployment attempt
+load_migration_task() {
+  migration_task="$(jq -er 'select(.failures == [] and (.tasks | length) == 1) | .tasks[0].taskArn' "$DEPLOY_DIR/migration-run.json")"
+}
+
 case "${1:?deployment phase required}" in
   prepare)
     previous="$(release)"
@@ -96,6 +269,14 @@ case "${1:?deployment phase required}" in
     old_definition="$(jq -er '.services[0].taskDefinition' "$DEPLOY_DIR/service.json")"
     aws ecs describe-task-definition --task-definition "$old_definition" --include TAGS > "$DEPLOY_DIR/task.json"
     verify_identity "$DEPLOY_DIR/task.json"
+    # require exact image continuity rather than treating a rebuilt sha as equivalent
+    if [[ "$previous" == "$GITHUB_SHA" ]]; then
+      serving_image="$(jq -er '.taskDefinition.containerDefinitions[] | select(.name == "web") | .image' "$DEPLOY_DIR/task.json")"
+      if [[ "$serving_image" != "$WEB_IMAGE" ]]; then
+        echo "Serving release $previous at $old_definition uses a different image from this attempt. Hold deployment and OTA. Reuse the exact verified image or arrange authorized forward recovery." >&2
+        exit 1
+      fi
+    fi
     node scripts/prepare-rust-deployment.mjs --family "$WEB_TASK_DEFINITION_FAMILY" \
       --migration-image "$MIGRATION_IMAGE" --web-image "$WEB_IMAGE" \
       --service "$DEPLOY_DIR/service.json" --task "$DEPLOY_DIR/task.json" --output-dir "$DEPLOY_DIR"
@@ -105,77 +286,117 @@ case "${1:?deployment phase required}" in
     require_task "$old_definition" "${old_image#*@}" "$DEPLOY_DIR/old-task.json"
     jq -e '.services[0].networkConfiguration' "$DEPLOY_DIR/service.json" > "$DEPLOY_DIR/network.json"
     # record only redacted identifiers before any production mutation
-    jq --arg oldTask "$old_task" --arg previous "$previous" --arg release "$GITHUB_SHA" \
-      '. + {oldTask: $oldTask, previousRelease: $previous, release: $release,
-        alreadyServing: ($previous == $release and .servingWebImage == .targetWebImage)}' "$DEPLOY_DIR/recovery.json" > "$DEPLOY_DIR/recovery.next.json"
+    web_spec_hash="$(task_spec_hash "$DEPLOY_DIR/web-task.json")"
+    migration_spec_hash="$(task_spec_hash "$DEPLOY_DIR/migration-task.json")"
+    network_hash="$(sha256sum < "$DEPLOY_DIR/network.json" | cut -d' ' -f1)"
+    prior_attempt=null
+    # health alone cannot qualify a deployment already serving the requested release
+    if [[ "$previous" == "$GITHUB_SHA" ]]; then
+      service_arn="$(jq -er '.serviceArn' "$DEPLOY_DIR/recovery.json")"
+      if ! prior_attempt="$(find_prior_verified_attempt)"; then
+        echo "Serving release $previous at $old_definition lacks matching verified evidence from an earlier attempt of run $GITHUB_RUN_ID. Hold deployment and OTA. Reobserve service, scheduler, and effect custody for authorized forward recovery." >&2
+        exit 1
+      fi
+    fi
+    jq --arg oldTask "$old_task" --arg previous "$previous" --arg release "$GITHUB_SHA" --arg run "$deployment_run" \
+      --argjson prior "$prior_attempt" \
+      --arg webSpec "$web_spec_hash" --arg migrationSpec "$migration_spec_hash" --arg network "$network_hash" \
+      '. + {oldTask: $oldTask, previousRelease: $previous, release: $release, deploymentRun: $run,
+        priorVerifiedAttempt: $prior,
+        preparedTaskSpecs: {web: $webSpec, migration: $migrationSpec, network: $network},
+        alreadyServing: ($previous == $release)}' "$DEPLOY_DIR/recovery.json" > "$DEPLOY_DIR/recovery.next.json"
     mv "$DEPLOY_DIR/recovery.next.json" "$DEPLOY_DIR/recovery.json"
     # verify scheduler evidence read access before any mutation
     aws logs get-log-events --log-group-name "/ecs/$ECS_CLUSTER/web" --log-stream-name "ecs/web/${old_task##*/}" --limit 1 --query 'events[].timestamp' >/dev/null
     ;;
   migrate)
-    # register exact revisions before the service is touched
-    migration_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/migration-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
-    # a retry of the same serving release and digest must not replace its owner
+    load_recovery
+    # the prior qualified owner already serves the migrated schema
     if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
-      web_definition="$(jq -er '.servingTaskDefinitionArn' "$DEPLOY_DIR/recovery.json")"
-    else
-      web_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/web-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
-    fi
-    [[ "$migration_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY-migration:"* ]]
-    [[ "$web_definition" == *":task-definition/$WEB_TASK_DEFINITION_FAMILY:"* ]]
-    printf '%s\n' "$web_definition" > "$DEPLOY_DIR/web-definition"
-    aws ecs run-task --cluster "$ECS_CLUSTER" --task-definition "$migration_definition" \
-      --launch-type FARGATE --network-configuration "file://$DEPLOY_DIR/network.json" \
-      --started-by "github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --count 1 > "$DEPLOY_DIR/migration-run.json"
-    migration_task="$(jq -er 'select(.failures == [] and (.tasks | length) == 1) | .tasks[0].taskArn' "$DEPLOY_DIR/migration-run.json")"
-    aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$migration_task"
-    describe_task "$migration_task" "$DEPLOY_DIR/migration-result.json"
-    jq -e --arg definition "$migration_definition" --arg digest "${MIGRATION_IMAGE#*@}" '
-      .tasks[0] | .lastStatus == "STOPPED" and .taskDefinitionArn == $definition and
-      (.containers | length) == 1 and .containers[0].name == "migration" and
-      .containers[0].imageDigest == $digest and .containers[0].exitCode == 0
-    ' "$DEPLOY_DIR/migration-result.json" >/dev/null
-    ;;
-  deploy)
-    old_task="$(jq -er '.oldTask' "$DEPLOY_DIR/recovery.json")"
-    old_definition="$(jq -er '.servingTaskDefinitionArn' "$DEPLOY_DIR/recovery.json")"
-    old_image="$(jq -er '.servingWebImage' "$DEPLOY_DIR/recovery.json")"
-    web_definition="$(cat "$DEPLOY_DIR/web-definition")"
-    # fail closed if the live service changed after preparation
-    describe_service "$DEPLOY_DIR/service-before-stop.json"
-    jq -e --arg definition "$old_definition" '
-      .services[0] | .taskDefinition == $definition and .desiredCount == 1 and .runningCount == 1 and
-      .pendingCount == 0 and (.deployments | length) == 1 and .deployments[0].rolloutState == "COMPLETED" and
-      .deploymentConfiguration.maximumPercent == 100 and .deploymentConfiguration.minimumHealthyPercent == 0 and
-      .deploymentConfiguration.deploymentCircuitBreaker.enable and (.deploymentConfiguration.deploymentCircuitBreaker.rollback | not)
-    ' "$DEPLOY_DIR/service-before-stop.json" >/dev/null
-    test "$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')" = "$old_task"
-    describe_task "$old_task" "$DEPLOY_DIR/old-task-recheck.json"
-    require_task "$old_definition" "${old_image#*@}" "$DEPLOY_DIR/old-task-recheck.json"
-    # no service mutation is necessary when this exact digest already serves the release
-    if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
-      test "$old_definition" = "$web_definition"
-      test "$old_image" = "$WEB_IMAGE"
-      echo "The intended release and digest are already serving; skipping replacement."
+      require_qualified_owner
+      printf '%s\n' "$old_definition" > "$DEPLOY_DIR/web-definition"
       exit 0
     fi
-    # drain the old owner; never automatically restart on ambiguous shutdown
-    aws ecs update-service --cluster "$ECS_CLUSTER" --service "$WEB_SERVICE" --desired-count 0 >/dev/null
-    aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$WEB_SERVICE"
-    aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$old_task"
-    describe_task "$old_task" "$DEPLOY_DIR/stopped-task.json"
-    jq -e '.tasks[0] | .lastStatus == "STOPPED" and any(.containers[]; .name == "web" and .exitCode == 0)' "$DEPLOY_DIR/stopped-task.json" >/dev/null
-    describe_service "$DEPLOY_DIR/drained-service.json"
-    jq -e '.services[0] | .desiredCount == 0 and .runningCount == 0 and .pendingCount == 0' "$DEPLOY_DIR/drained-service.json" >/dev/null
-    running_tasks | jq -e '.taskArns == []' >/dev/null
+    # close legacy admission before any migration task can start
+    if [[ -e "$DEPLOY_DIR/drain-receipt.json" ]]; then
+      require_drain_proof
+    else
+      require_running_owner
+      aws ecs update-service --cluster "$ECS_CLUSTER" --service "$WEB_SERVICE" --desired-count 0 >/dev/null
+      aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$WEB_SERVICE"
+      aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$old_task"
+      require_drained_owner
+      drain_evidence > "$DEPLOY_DIR/drain-receipt.next.json"
+      mv "$DEPLOY_DIR/drain-receipt.next.json" "$DEPLOY_DIR/drain-receipt.json"
+    fi
+    # a recorded attempt can only reobserve its original task
+    if [[ -e "$DEPLOY_DIR/migration-attempt.json" ]]; then
+      load_migration_attempt
+      load_migration_task
+    else
+      test ! -e "$DEPLOY_DIR/migration-run.json"
+      test ! -e "$DEPLOY_DIR/migration-receipt.json"
+      migration_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/migration-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
+      web_definition="$(aws ecs register-task-definition --cli-input-json "file://$DEPLOY_DIR/web-task.json" --query 'taskDefinition.taskDefinitionArn' --output text)"
+      jq -n --arg run "$deployment_run" --arg release "$GITHUB_SHA" --arg oldTask "$old_task" --arg image "$MIGRATION_IMAGE" \
+        --arg migration "$migration_definition" --arg web "$web_definition" --slurpfile recovery "$DEPLOY_DIR/recovery.json" \
+        '{deploymentRun: $run, release: $release, oldTask: $oldTask, migrationImage: $image,
+          migrationDefinition: $migration, webDefinition: $web, preparedTaskSpecs: $recovery[0].preparedTaskSpecs}' > "$DEPLOY_DIR/migration-attempt.next.json"
+      mv "$DEPLOY_DIR/migration-attempt.next.json" "$DEPLOY_DIR/migration-attempt.json"
+      load_migration_attempt
+      require_registered_definition "$migration_definition" "$migration_spec_hash"
+      require_registered_definition "$web_definition" "$web_spec_hash"
+      # registration is separate from rechecking custody immediately before launch
+      require_drain_proof
+      aws ecs run-task --cluster "$ECS_CLUSTER" --task-definition "$migration_definition" \
+        --launch-type FARGATE --network-configuration "file://$DEPLOY_DIR/network.json" \
+        --started-by "$deployment_run" --count 1 > "$DEPLOY_DIR/migration-run.json"
+      load_migration_task
+    fi
+    aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$migration_task"
+    require_migration_task
+    require_drain_proof
+    if [[ -e "$DEPLOY_DIR/migration-receipt.json" ]]; then
+      migration_evidence | cmp -s - "$DEPLOY_DIR/migration-receipt.json"
+    else
+      migration_evidence > "$DEPLOY_DIR/migration-receipt.next.json"
+      mv "$DEPLOY_DIR/migration-receipt.next.json" "$DEPLOY_DIR/migration-receipt.json"
+    fi
+    printf '%s\n' "$web_definition" > "$DEPLOY_DIR/web-definition"
+    ;;
+  deploy)
+    load_recovery
+    # a matched prior qualification keeps the same owner in place
+    if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+      test "$(cat "$DEPLOY_DIR/web-definition")" = "$old_definition"
+      require_qualified_owner
+      echo "The previously verified release and digest are still serving; skipping replacement."
+      exit 0
+    fi
+    load_migration_attempt
+    load_migration_task
+    migration_evidence | cmp -s - "$DEPLOY_DIR/migration-receipt.json"
+    test "$(cat "$DEPLOY_DIR/web-definition")" = "$web_definition"
+    require_migration_task
+    require_registered_definition "$migration_definition" "$migration_spec_hash"
+    require_registered_definition "$web_definition" "$web_spec_hash"
+    require_drain_proof
+    # record the intended revision before submission can change the zero boundary
+    test ! -e "$DEPLOY_DIR/activation-receipt.json"
+    jq --arg service "$service_arn" --arg image "$WEB_IMAGE" '
+      {deploymentRun, release, webDefinition, preparedTaskSpecs, serviceArn: $service,
+        webImage: $image, observation: "unknown"}
+    ' "$DEPLOY_DIR/migration-attempt.json" > "$DEPLOY_DIR/activation-receipt.next.json"
+    mv "$DEPLOY_DIR/activation-receipt.next.json" "$DEPLOY_DIR/activation-receipt.json"
     # native runtime starts passive and acquires the quarantined owner before scheduling
     aws ecs update-service --cluster "$ECS_CLUSTER" --service "$WEB_SERVICE" \
       --task-definition "$web_definition" --desired-count 1 >/dev/null
     aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$WEB_SERVICE"
     ;;
   verify)
+    load_recovery
     web_definition="$(cat "$DEPLOY_DIR/web-definition")"
-    new_task="$(wait_for_final_task "$web_definition" "${WEB_IMAGE#*@}")"
+    new_task="$(wait_for_final_task "$web_definition" "${target_web_image#*@}")"
     # verify ownership in the exact new task's log stream, not just readiness
     active=false
     for attempt in {1..30}; do
@@ -203,12 +424,29 @@ case "${1:?deployment phase required}" in
     node scripts/smoke-public-contracts.mjs --base-url "$BASE_URL" --phase final --output "$DEPLOY_DIR/deployed-public-contract-receipt.json"
     # ensure the same owner still serves after smoke, and describe the actual rollout path
     test "$(running_tasks | jq -er '.taskArns | select(length == 1) | .[0]')" = "$new_task"
+    # confirm activation only after ownership and public smoke succeed
+    if [[ -e "$DEPLOY_DIR/activation-receipt.json" ]]; then
+      jq -e --arg run "$deployment_run" --arg release "$served" --arg definition "$web_definition" --arg task "$new_task" '
+        select(.deploymentRun == $run and .release == $release and .webDefinition == $definition) |
+        . + {observation: "verified", webTask: $task}
+      ' "$DEPLOY_DIR/activation-receipt.json" > "$DEPLOY_DIR/activation-receipt.next.json"
+      mv "$DEPLOY_DIR/activation-receipt.next.json" "$DEPLOY_DIR/activation-receipt.json"
+    fi
     old_owner="stopped-cleanly"
-    if [[ -f "$DEPLOY_DIR/recovery.json" ]] && jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+    # recheck the exact serving task and configuration before qualifying the retry
+    if jq -e '.alreadyServing' "$DEPLOY_DIR/recovery.json" >/dev/null; then
+      test "$new_task" = "$old_task"
+      test "$web_definition" = "$old_definition"
+      require_qualified_owner
       old_owner="already-active"
     fi
-    jq -n --arg release "$served" --arg task "$new_task" --arg definition "$web_definition" --arg image "$WEB_IMAGE" --arg oldOwner "$old_owner" \
-      '{release:$release, task:$task, taskDefinition:$definition, image:$image, scheduler:"active", migration:"passed", oldOwner:$oldOwner, publicContracts:"passed"}' > "$DEPLOY_DIR/deployment-receipt.json"
+    jq -n --arg release "$served" --arg task "$new_task" --arg definition "$web_definition" --arg image "$target_web_image" --arg oldOwner "$old_owner" \
+      --arg repository "${GITHUB_REPOSITORY:?}" --slurpfile recovery "$DEPLOY_DIR/recovery.json" '
+      {release:$release, task:$task, taskDefinition:$definition, image:$image, scheduler:"active", migration:"passed",
+        oldOwner:$oldOwner, publicContracts:"passed", repository:$repository, deploymentRun:$recovery[0].deploymentRun,
+        serviceArn:$recovery[0].serviceArn,
+        priorVerifiedAttempt:$recovery[0].priorVerifiedAttempt, servingConfiguration:($recovery[0].preparedTaskSpecs | {web,network})}
+      ' > "$DEPLOY_DIR/deployment-receipt.json"
     ;;
   *) echo "Unknown deployment phase" >&2; exit 1 ;;
 esac

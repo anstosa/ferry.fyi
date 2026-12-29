@@ -4,6 +4,7 @@ import {
   scheduleJob as createScheduledJob,
   type Spec,
 } from "node-schedule";
+import { NOTIFICATION_MAX_BODY_BYTES } from "shared/contracts/notifications";
 
 import { apiRouter, automaticLeaderboardNativeRouter } from "~/controllers/api";
 import { revenueCatWebhookRouter } from "~/controllers/revenueCatWebhook";
@@ -48,6 +49,7 @@ import { initializeWsfSeed } from "~/lib/wsf";
 import { pruneExpiredLeaderboardAutomaticCandidateReceipts } from "~/services/leaderboardAutomaticCandidateReceipts";
 import { cleanupAutomaticEnrollments } from "~/services/leaderboardAutomaticEnrollment";
 import { pruneAutomaticTerminalConfigs } from "~/services/leaderboardAutomaticNativeConfig";
+import { configureCompatibilityNotificationRunner } from "~/services/notifications/runner";
 import { loadProductionSsrArtifacts } from "~/ssr/artifacts";
 import { createSsrRuntime } from "~/ssr/composition";
 
@@ -170,6 +172,11 @@ export function createApp({
   // isolate native parsing and policy before ordinary api middleware
   app.use("/api/leaderboards/native", nativeAutomaticHandler);
   app.use("/api/ads", express.json({ limit: "2kb" }));
+  // bound device setup payloads before the shared parser
+  app.use(
+    "/api/notifications",
+    express.json({ inflate: false, limit: NOTIFICATION_MAX_BODY_BYTES })
+  );
   app.use(express.json());
   // mount routes
   app.use("/api", apiHandler);
@@ -341,6 +348,7 @@ export function startWsfCacheRefreshJobs(): void {
 // start scheduler work
 export function startScheduler(): void {
   logger.info("Initializing WSF scheduler jobs");
+  configureCompatibilityNotificationRunner(serverBackgroundRegistry);
   // warm scheduler caches
   beginOperationInBackground("wsf-notifying-refresh");
   deferStartupMaintenance("fare catalog cache", () =>

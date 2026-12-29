@@ -42,6 +42,8 @@ const ASYNC_INITIATOR_NAMES = new Set([
   "refreshTideForecastsBestEffort",
   "refreshWeatherForecastsBestEffort",
   "scheduleJob",
+  "sendNotificationRegistrationProof",
+  "sendStagedNotificationIntent",
   "sendPush",
   "setImmediate",
   "warmFareCatalogInBackground",
@@ -241,6 +243,12 @@ const TOPOLOGY = {
     order: 660,
     prefix: "/api/leaderboards",
     surface: "api-leaderboards",
+  },
+  "server/controllers/api/notifications.ts#<module>": {
+    environment: "all",
+    order: 835,
+    prefix: "/api/notifications",
+    surface: "api-notifications"
   },
   "server/controllers/api/ota.ts#<module>": {
     environment: "all",
@@ -523,10 +531,11 @@ const JOB_DEFINITIONS = [
       "server/lib/admin/operations.ts:operationRegistry.wsf-daily-refresh",
   },
   {
-    effectIds: [EFFECT_IDS.wsfProvider, EFFECT_IDS.wsfCommit, EFFECT_IDS.cache],
+    effectIds: [EFFECT_IDS.wsfProvider, EFFECT_IDS.wsfCommit, EFFECT_IDS.cache,
+      EFFECT_IDS.applicationRead, EFFECT_IDS.applicationWrite, EFFECT_IDS.fcm],
     id: "job.wsf-long-refresh",
     lease: "shared WSF registry lease plus process-local overlap guard",
-    notifications: "none",
+    notifications: "captures bulletin candidates for post-settlement delivery by the notification owner",
     registryOperation: "wsf-long-refresh",
     retry: "no automatic retry",
     shutdown:
@@ -561,15 +570,17 @@ const JOB_DEFINITIONS = [
       EFFECT_IDS.weatherProvider,
       EFFECT_IDS.weatherCommit,
       EFFECT_IDS.fcm,
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite
     ],
     id: "job.wsf-short-notifying-refresh",
     lease:
       "shared WSF registry lease plus process-local short-refresh overlap guard",
     notifications:
-      "cancellation, delay, then sailing-lifecycle categories; each send reaches the final policy boundary",
+      "stages public crossing observations under the refresh lease; committed handoff wakes tracked notification expansion and submission",
     registryOperation: "wsf-short-notifying-refresh",
     retry:
-      "no job retry; FCM retries wait 2/4/8/16 seconds and stop after the 10-second threshold; acceptance is not delivery",
+      "no refresh retry; the independent delivery owner applies bounded retries only for known temporary rejections",
     shutdown:
       "outer registry invocation tracked; nested estimate/tide/weather work untracked",
     source:
@@ -604,12 +615,14 @@ const JOB_DEFINITIONS = [
       EFFECT_IDS.weatherProvider,
       EFFECT_IDS.weatherCommit,
       EFFECT_IDS.fcm,
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite
     ],
     id: "job.wsf-notifying-refresh",
     lease:
       "shared WSF registry lease; nested work retains its process-local guards",
     notifications:
-      "notification-capable short refresh; final policy checked before every FCM submission",
+      "captures bulletin and crossing work, with fixed public staging and exact lease settlement before notification dispatch",
     registryOperation: "wsf-notifying-refresh",
     retry: "no job retry; provider acceptance is not delivery",
     shutdown:
@@ -718,14 +731,14 @@ const JOB_DEFINITIONS = [
       EFFECT_IDS.timeoutRetry,
     ],
     id: "job.push-queue-submit",
-    lease: "one process-local serial queue; no durable queue lease",
+    lease: "one process-local serial turn per physical attempt; no durable queue lease",
     notifications:
       "final shared policy is checked before every Firebase submission; accepted means provider acceptance only",
     retry:
-      "temporary failures wait 2/4/8/16 seconds and then exceed the 10-second retry threshold; permanent token errors clear the stored token",
+      "retry known temporary rejections within the current custody and expiry bounds; verified rotation preserves live unsubmitted phase work; backoff releases the sender turn and keeps one logical receipt; interrupted provider handoffs remain unknown",
     shutdown:
-      "queue and draining promise are not registered with BackgroundRegistry; caller awaiting varies by category",
-    source: "server/lib/push.ts:sendPush/trySend/submitPush",
+      "BackgroundRegistry tracks separate bounded phase and ordered legacy drains sharing the sender; admitted provider requests finish within their bounded transport timeout",
+    source: "server/lib/push.ts:sendPush/sendNotificationRegistrationProof/sendStagedNotificationIntent/enqueuePush/queueTurn/trySend/submitPush"
   },
 ];
 
@@ -913,9 +926,9 @@ const MANUAL_INVOCATIONS = [
     environment: "all",
     id: "invoke.notification.bulletin-push",
     kind: "nested-notification",
-    mode: "unawaited-per-message",
+    mode: "tracked-after-refresh-settlement",
     operationId: "job.push-queue-submit",
-    source: "server/models/Bulletin.ts:Bulletin.sendPushes",
+    source: "server/lib/wsf/updateTerminals.ts:updateTerminals; server/services/notifications/runner.ts:drainLegacyBatches",
     timezone: "upstream refresh time",
   },
   {
@@ -924,9 +937,9 @@ const MANUAL_INVOCATIONS = [
     environment: "all",
     id: "invoke.notification.wsf-status-push",
     kind: "nested-notification",
-    mode: "awaited-per-message-and-category",
+    mode: "tracked-after-refresh-settlement",
     operationId: "job.push-queue-submit",
-    source: "server/lib/wsf/index.ts:runShortRefresh",
+    source: "server/lib/admin/operations.ts:settleNotificationOperation; server/services/notifications/runner.ts:drainPhases/drainLegacyBatches",
     timezone: "WSF short refresh time",
   },
   {
@@ -939,6 +952,16 @@ const MANUAL_INVOCATIONS = [
     source: "server/lib/admin/notificationSend.ts:sendAdminNotification",
     timezone: "request time",
   },
+  {
+    cadence: "one admitted fixed proof for a fresh registration challenge",
+    environment: "all",
+    id: "invoke.notification.registration-proof",
+    kind: "request-notification",
+    mode: "awaited-serial-provider-submission",
+    operationId: "job.push-queue-submit",
+    source: "server/services/notifications/registration.ts:startNotificationRegistration",
+    timezone: "request time"
+  }
 ];
 
 const SCHEDULE_LABELS = {
@@ -1047,8 +1070,10 @@ export const discoverSemanticSourceEvidence = (root) => {
   );
   const files = [
     ...serverFiles,
+    requireSourcePath(root, "shared/contracts/notifications.ts"),
     requireSourcePath(root, "shared/contracts/publicApiOperations.ts"),
-    requireSourcePath(root, "shared/lib/ssrRoutes.ts"),
+    requireSourcePath(root, "shared/lib/notificationContracts.ts"),
+    requireSourcePath(root, "shared/lib/ssrRoutes.ts")
   ];
   // retain stable repository-relative fingerprints
   return files.map((filePath) => ({
@@ -1418,6 +1443,26 @@ const policyFor = (surface, method, routePath) => {
       "no-store-page",
     ];
   }
+  // preserve parser and capability ordering for private device requests
+  if (surface === "api-notifications") {
+    return [
+      "telemetry",
+      "security",
+      "api-no-store",
+      "production-https",
+      "notification-json-8kb-before-common-json",
+      "api-cors",
+      "wsf-envelope",
+      "sensitive-preflight-origin",
+      "notification-origin",
+      "sensitive-lookup-rate-limit",
+      "notification-private-headers",
+      ...(method === "PUT" && routePath === "/api/notifications/account"
+        ? ["bearer-auth"]
+        : []),
+      "notification-installation-capability"
+    ];
+  }
   const policies = [
     "telemetry",
     "security",
@@ -1463,7 +1508,13 @@ const policyFor = (surface, method, routePath) => {
 };
 
 // choose the current auth boundary
-const authFor = (surface, routePath) => {
+const authFor = (surface, method, routePath) => {
+  // require account identity only when attaching a device
+  if (surface === "api-notifications") {
+    return method === "PUT" && routePath === "/api/notifications/account"
+      ? "bearer-and-notification-installation-capability"
+      : "notification-installation-capability";
+  }
   // owner-only surfaces
   if (surface.startsWith("api-admin")) {
     return "bearer-owner-admin";
@@ -1563,6 +1614,12 @@ const EFFECT_BINDING_PROFILES = {
     GET: [EFFECT_IDS.applicationRead],
     POST: [EFFECT_IDS.applicationRead, EFFECT_IDS.leaderboardCommit],
     PUT: [EFFECT_IDS.applicationRead, EFFECT_IDS.leaderboardCommit],
+  },
+  "api-notifications": {
+    DELETE: [EFFECT_IDS.applicationRead, EFFECT_IDS.applicationWrite],
+    GET: [EFFECT_IDS.applicationRead],
+    POST: [EFFECT_IDS.applicationRead, EFFECT_IDS.applicationWrite],
+    PUT: [EFFECT_IDS.applicationRead, EFFECT_IDS.applicationWrite]
   },
   "api-schedule": {
     POST: [EFFECT_IDS.applicationRead],
@@ -1768,6 +1825,17 @@ const REVIEWED_EFFECT_OPERATION_KEYS = {
     "POST /api/ios-migration/verification-email",
     "POST /api/ios-migration/link",
   ],
+  "api-notifications": [
+    "POST /api/notifications/registration-challenges",
+    "POST /api/notifications/registration-challenges/confirm",
+    "GET /api/notifications/installation",
+    "PUT /api/notifications/installation",
+    "DELETE /api/notifications/installation",
+    "PUT /api/notifications/account",
+    "DELETE /api/notifications/account",
+    "PUT /api/notifications/current-trip",
+    "DELETE /api/notifications/current-trip"
+  ],
   "api-supporter": [
     "GET /api/supporter",
     "POST /api/supporter/reconcile",
@@ -1801,6 +1869,51 @@ const DIAGNOSTIC_OWNER_PROBE_EVIDENCE = [
 ];
 
 const EXACT_EFFECT_BINDINGS = {
+  "POST /api/notifications/registration-challenges": {
+    effectIds: [
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite,
+      EFFECT_IDS.fcm
+    ],
+    evidence: [
+      {
+        path: "server/services/notifications/registration.ts",
+        markers: ["reserveRegistrationChallenge", "sendNotificationRegistrationProof"]
+      }
+    ],
+    handlerMarkers: ["startNotificationRegistration"]
+  },
+  "POST /api/notifications/registration-challenges/confirm": {
+    effectIds: [
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite
+    ],
+    evidence: [
+      {
+        path: "server/services/notifications/registration.ts",
+        markers: ["NotificationDeliveryIntent.update(", 'state: { [Op.in]: ["pending", "claimed"] }']
+      }
+    ],
+    handlerMarkers: ["confirmNotificationRegistration"]
+  },
+  "PUT /api/notifications/current-trip": {
+    effectIds: [
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite,
+      EFFECT_IDS.cache
+    ],
+    evidence: [
+      {
+        path: "server/services/notifications/currentTrip.ts",
+        markers: ["Vessel.getByIndex", "Schedule.getByIndex", "preserveStagedArrival(installation, existing, transaction)"]
+      },
+      {
+        path: "server/services/notifications/expansion.ts",
+        markers: ['phase: "arrived"', "materializeAutomaticTrip(phase, device, trip, transaction)"]
+      }
+    ],
+    handlerMarkers: ["enrollNotificationTrip"]
+  },
   "POST /api/ads/click": {
     effectIds: [EFFECT_IDS.applicationRead, "effect.db.ad-tracking-claim"],
     handlerMarkers: ["resolveAdClick"],
@@ -2838,7 +2951,7 @@ const CAMERA_ROUTE_GUARD_SOURCE_PINS = Object.freeze({
   "server/controllers/api/debug.ts":
     "0f072fa1bd0f8889c75154bbaaaeeb482062f8943dfcdeced0ad1531a739c49e",
   "server/controllers/api/index.ts":
-    "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+    "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
   "server/controllers/api/admin.ts":
     "ba2326057dc2f15352c4b79836760d8445c5517928793c2a10018a1a7cb8b248",
 });
@@ -2948,7 +3061,7 @@ const CAMERA_ROUTE_GUARD_REGISTRATIONS = Object.freeze([
       functionName: "<module>",
       handlerExpressionsSha256:
         "a59c365a58a5b1d62304b273e7e4b0032398b85bea7acf6f070ee152fe0c8b66",
-      line: 60,
+      line: 63,
       receiverKind: "router",
     },
   },
@@ -2965,7 +3078,7 @@ const CAMERA_ROUTE_GUARD_REGISTRATIONS = Object.freeze([
       functionName: "<module>",
       handlerExpressionsSha256:
         "04e20f51a1cf5eedf6955bd94598bf6ad91b03e08849346caa0d3843df7b573c",
-      line: 63,
+      line: 66,
       receiverKind: "router",
     },
   },
@@ -3173,7 +3286,7 @@ const buildHttpOperations = (root, publicAuthority, declarations, guard) => {
     const handlerChain = declaration.handlerExpressions.map(
       (expression) => `sha256:${sha256(expression)}`
     );
-    const auth = authFor(declaration.surface, declaration.path);
+    const auth = authFor(declaration.surface, declaration.method, declaration.path);
     const body =
       declaration.surface === "revenuecat-webhook"
         ? "raw application/json bytes, 256 KiB limit"
@@ -3182,7 +3295,9 @@ const buildHttpOperations = (root, publicAuthority, declarations, guard) => {
           ? "strict non-inflated application/json, 4,096 byte limit"
           : declaration.surface === "api-ads"
             ? "application/json, 2 KiB limit before common parser"
-            : declaration.surface === "ad-reports" &&
+            : declaration.surface === "api-notifications" && declaration.method !== "GET"
+              ? "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape"
+              : declaration.surface === "ad-reports" &&
                 declaration.method === "POST"
               ? "local application/json, 4 KiB limit"
               : ["GET", "HEAD"].includes(declaration.method)
@@ -3475,9 +3590,16 @@ const validateManualEvidence = (root) => {
     ["server/services/public/fares.ts", "warmFareCatalogInBackground"],
     ["server/services/public/fares.ts", "warmFareQuoteInBackground"],
     ["server/lib/serverLifecycle.ts", "APPLICATION_DRAIN_TIMEOUT_MS = 25_000"],
-    ["server/lib/push.ts", "retryTime *= 2"],
-    ["server/models/Bulletin.ts", "sendPush(message);"],
-    ["server/lib/admin/notificationSend.ts", "results.push(await sendPush"],
+    ["server/lib/push.ts", "Math.min(250 * 2 ** attempt, expiresAt.getTime() - Date.now())"],
+    ["server/lib/push.ts", 'queueTurn(work.kind === "intent", async () => {'],
+    ["server/lib/push.ts", "await queued.run();"],
+    ["server/services/notifications/delivery.ts", 'SELECT COALESCE((SELECT paused FROM "NotificationControls"'],
+    ["server/lib/wsf/updateTerminals.ts", "capture.deliveries.push("],
+    ["server/lib/admin/notificationSend.ts", "await sendPush(recipient)"],
+    ["server/lib/admin/operations.ts", "runner.commitNotificationRefresh(capture)"],
+    ["server/services/notifications/runner.ts", ".runAbortableTask(drainPhases)"],
+    ["server/services/notifications/runner.ts", ".runAbortableTask((signal) => drainLegacyBatches(owner, signal))"],
+    ["server/services/notifications/delivery.ts", "intent.expectedTokenRevision < device.tokenRevision"],
     [
       "server/controllers/api/admin/leaderboards.ts",
       'runAdminOperation("leaderboard-rebuild")',
@@ -3490,6 +3612,14 @@ const validateManualEvidence = (root) => {
     [
       "server/controllers/api/index.ts",
       'apiRouter.use("/user", requireAuth, userRouter);',
+    ],
+    [
+      "server/controllers/api/index.ts",
+      'apiRouter.use("/notifications", notificationsRouter);'
+    ],
+    [
+      "server/server.ts",
+      'express.json({ inflate: false, limit: NOTIFICATION_MAX_BODY_BYTES })'
     ],
   ];
   // verify every current semantic anchor
@@ -3723,7 +3853,7 @@ const buildOperationCoverageEntries = ({
 // bind boot eligibility to the source-reviewed launch and scheduler guards
 const BOOT_INVOCATION_KINDS = new Set(['startup','deferred-startup','scheduled']);
 const BOOT_ELIGIBILITY_SOURCE_PINS = {
-  "server/server.ts": "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+  "server/server.ts": "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
   "server/development.ts": "896824d9af005f6004bf006030a21e914b2ba4bd6c396dd99c3fe7be1b15de0b",
   "server/lib/serverRuntime.ts": "ceb21bfaa08eb8c01ab474f4fd8b9c3360571c19c77f5553a8ec1ac65923ab5f",
   "server/lib/openaiCameraSchedule.ts": "1bbec9021298392a6da86877aa63cee665088faa9f66b0eea057b9e2d1828046",
@@ -3882,7 +4012,7 @@ const BOOT_ELIGIBILITY_SELECTORS = {
   }
 };
 
-// accept only the reviewed validation script changes to the frozen package
+// accept only the reviewed package changes
 function matchesBootEvidence(name, bytes, expected) {
   // accept every unchanged source at its reviewed byte identity
   if (sha256(bytes) === expected) return true;
@@ -3890,6 +4020,7 @@ function matchesBootEvidence(name, bytes, expected) {
   if (name !== "package.json") return false;
   const source = bytes.toString("utf8");
   const suffix = " && NODE_ENV=production vite build --config server/vite.renderer.config.ts";
+  const pushDependency = '    "@capacitor/push-notifications": "8.1.4",\n';
   // require one occurrence of each reviewed byte block
   if (
     source.split(suffix).length !== 2 ||
@@ -3897,7 +4028,7 @@ function matchesBootEvidence(name, bytes, expected) {
   ) {
     return false;
   }
-  const withoutRenderer = source.replace(suffix, "");
+  const withoutRenderer = source.replace(suffix, "").replace(pushDependency, "");
   const projected = withoutRenderer.replace(
     TELEMETRY_OFF_SSR_SCRIPTS,
     FROZEN_SSR_SCRIPTS
@@ -3906,7 +4037,12 @@ function matchesBootEvidence(name, bytes, expected) {
   if (sha256(projected) !== expected) {
     return false;
   }
-  const active = JSON.parse(source).scripts;
+  const manifest = JSON.parse(source);
+  // require the approved push addition in runtime dependencies
+  if (source.includes(pushDependency) && manifest.dependencies?.["@capacitor/push-notifications"] !== "8.1.4") {
+    return false;
+  }
+  const active = manifest.scripts;
   const original = JSON.parse(projected).scripts;
   const expectedScripts = {
     ...original,
@@ -3950,7 +4086,7 @@ function applyBootEligibility(root, rows) {
   return result;
 }
 // discover operation semantics before reading case review evidence
-const discoverOperationFacts = (root) => {
+export const discoverOperationFacts = (root) => {
   // reject unsupported source paths before any direct authority reads
   const compositionSources = discoverSemanticSourceEvidence(root);
   validateManualEvidence(root);
@@ -4117,12 +4253,12 @@ const discoverOperationFacts = (root) => {
       acceptanceMeaning:
         "providerSubmission accepted means Firebase accepted submission, never recipient delivery",
       finalPolicy:
-        "notification policy is read immediately before every provider submission, including retries",
+        "notification policy is read immediately before each provider submission; phase policy and authority share one current snapshot",
       permanentTokenHandling:
-        "invalid, mismatched, or unregistered tokens are cleared before failed result",
-      queue: "one in-process serial queue",
+        "verified device rejection retires only the matching destination revision and setup proof rejection preserves existing installation authority",
+      queue: "separate phase and ordered legacy producers share one serial queue for physical turns and logical-send capacity",
       retry:
-        "retryTime starts at 1; failures wait 2, 4, 8, and 16 seconds; the next loop exits because retryTime exceeds the 10-second threshold",
+        "account and proof retries release the physical turn during bounded exponential backoff and recheck custody; durable intents commit admission before submission, preserve valid unsubmitted work after verified rotation, and quarantine interrupted handoffs"
     },
     publicApiEffectReferences,
     p1Compatibility: {

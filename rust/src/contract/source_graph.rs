@@ -22,6 +22,7 @@ pub use generated_camera_detection_config::{
 pub mod generated_camera_diagnostics;
 pub mod generated_ios_migration;
 pub mod generated_native_checkin_policy;
+pub mod generated_notifications;
 pub mod generated_observability;
 pub mod generated_ota;
 pub mod generated_public_api_operations;
@@ -57,13 +58,13 @@ mod backend_operation_values_tests {
             BACKEND_OPERATIONS_DISCOVERY
                 .node_case_review_receipt
                 .operation_count,
-            202
+            214
         );
         assert_eq!(
             BACKEND_OPERATIONS_DISCOVERY
                 .node_case_review_receipt
                 .reference_count,
-            231
+            258
         );
         assert_eq!(
             BACKEND_PUBLIC_SSR_ROUTE_MANIFEST.len(),

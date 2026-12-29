@@ -904,7 +904,7 @@ describe("Admin", () => {
     );
     expect(container.textContent).toContain("person@example.com");
     expect(container.textContent).toContain("Tickets saved: 0");
-    expect(container.textContent).toContain("Push token: none");
+    expect(container.textContent).toContain("Ready notification devices: none");
     expect(container.textContent).not.toContain("Leaderboard moderation");
     expect(api.get).not.toHaveBeenCalledWith(
       "/admin/leaderboards/metrics",

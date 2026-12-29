@@ -2,6 +2,19 @@ import { DateTime } from "luxon";
 import { isNull } from "shared/lib/identity";
 import { round } from "shared/lib/math";
 
+// preserve the upstream observation time without rounding
+export const parseWsfSourceObservedAtMs = (value: unknown): number | null => {
+  // reject malformed upstream timestamps
+  if (typeof value !== "string") {
+    return null;
+  }
+  const match = /^\/Date\((\d+)[+-]\d{4}\)\/$/u.exec(value);
+  const milliseconds = Number(match?.[1]);
+  return Number.isSafeInteger(milliseconds) && milliseconds > 0
+    ? milliseconds
+    : null;
+};
+
 /**
  * WSF datetime stamps are in the format "\/Date(1629413100000-0700)\/"
  * 1. Yes, that's a string literal "\/"

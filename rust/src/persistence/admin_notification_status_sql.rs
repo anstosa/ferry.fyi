@@ -288,6 +288,7 @@ impl<T: AdminNotificationStatusSqlTransport> AdminNotificationStatusSqlEffects<T
         let request_result = match row.request_result.as_deref() {
             None => None,
             Some("accepted") => Some(NotificationRequestResult::Accepted),
+            Some("unknown") => Some(NotificationRequestResult::Unknown),
             Some("failed") => Some(NotificationRequestResult::Failed),
             Some("paused") => Some(NotificationRequestResult::Paused),
             Some("unavailable") => Some(NotificationRequestResult::Unavailable),
@@ -325,6 +326,7 @@ fn timestamp(value: f64) -> Option<NotificationSqlTimestamp> {
 const fn result_text(value: NotificationRequestResult) -> &'static str {
     match value {
         NotificationRequestResult::Accepted => "accepted",
+        NotificationRequestResult::Unknown => "unknown",
         NotificationRequestResult::Failed => "failed",
         NotificationRequestResult::Paused => "paused",
         NotificationRequestResult::Unavailable => "unavailable",

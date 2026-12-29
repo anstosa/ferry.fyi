@@ -8,7 +8,7 @@ use super::{
     wsf_short_refresh_json::WsfOptionalNullable,
     wsf_vessel_metadata_refresh::{VesselMetadataRecord, WsfVesselMetadataNumber},
     wsf_vessel_status_projection::{
-        WsfCachedVesselStatus, WsfVesselStatusInfo, WsfVesselStatusUpdate,
+        WsfCachedVesselStatus, WsfRawVesselSourceStatus, WsfVesselStatusInfo, WsfVesselStatusUpdate,
     },
 };
 
@@ -30,6 +30,7 @@ pub struct WsfVesselStatusPublication {
     pub mmsi: WsfOptionalNullable<f64>,
     pub speed: WsfOptionalNullable<f64>,
     pub status_updated_at: WsfOptionalNullable<i64>,
+    pub raw_source_status: Option<WsfRawVesselSourceStatus>,
 }
 
 impl WsfVesselStatusPublication {
@@ -51,6 +52,7 @@ impl WsfVesselStatusPublication {
             mmsi: WsfOptionalNullable::Absent,
             speed: metadata_status_number(metadata.speed),
             status_updated_at: WsfOptionalNullable::Absent,
+            raw_source_status: None,
         }
     }
 
@@ -80,6 +82,7 @@ impl WsfVesselStatusPublication {
             mmsi: update.mmsi,
             speed: WsfOptionalNullable::Value(update.speed),
             status_updated_at: WsfOptionalNullable::Value(update.status_updated_at),
+            raw_source_status: update.raw_source_status,
         }
     }
 }

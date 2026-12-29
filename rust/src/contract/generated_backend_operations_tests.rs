@@ -8,12 +8,12 @@ use generated_backend_operations::*;
 // verify generated cardinalities and reviewed manifest identity
 #[test]
 fn preserves_reviewed_counts_and_manifest_identity() {
-    assert_eq!(BACKEND_HTTP_OPERATIONS.len(), 152);
-    assert_eq!(BACKEND_HTTP_OPERATION_COUNT, 152);
+    assert_eq!(BACKEND_HTTP_OPERATIONS.len(), 162);
+    assert_eq!(BACKEND_HTTP_OPERATION_COUNT, 162);
     assert_eq!(BACKEND_JOB_DEFINITIONS.len(), 29);
     assert_eq!(BACKEND_JOB_DEFINITION_COUNT, 29);
-    assert_eq!(BACKEND_JOB_INVOCATIONS.len(), 59);
-    assert_eq!(BACKEND_JOB_INVOCATION_COUNT, 59);
+    assert_eq!(BACKEND_JOB_INVOCATIONS.len(), 60);
+    assert_eq!(BACKEND_JOB_INVOCATION_COUNT, 60);
     assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCES.len(), 22);
     assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCE_COUNT, 22);
     assert_eq!(BACKEND_ROUTE_GUARDS.len(), 1);
@@ -74,7 +74,7 @@ fn preserves_discriminated_boot_selector_semantics() {
         }
     }
     assert_eq!(boot_count, 29);
-    assert_eq!(request_count, 30);
+    assert_eq!(request_count, 31);
     assert_eq!(startup_source_count, 1);
     assert_eq!(BACKEND_JOB_CONFIGURATION_SELECTORS.len(), 2);
     assert_eq!(BACKEND_JOB_ENTRYPOINT_SELECTORS.len(), 2);

@@ -2,12 +2,7 @@
 export default null;
 declare let self: ServiceWorkerGlobalScope;
 
-import {
-  getMessaging,
-  isSupported,
-  MessagePayload,
-  onBackgroundMessage,
-} from "firebase/messaging/sw";
+import { getMessaging, onBackgroundMessage } from "firebase/messaging/sw";
 import { clientsClaim } from "workbox-core";
 import { ExpirationPlugin } from "workbox-expiration";
 import * as googleAnalytics from "workbox-google-analytics";
@@ -24,96 +19,152 @@ import {
 } from "workbox-strategies";
 
 import { firebaseApp } from "./lib/firebase";
+import {
+  browserNotificationStorage,
+  claimNotificationDisplay,
+} from "./lib/notificationBrowserStorage";
+import {
+  notificationContent,
+  notificationPath,
+} from "./lib/notificationDisplay";
+import {
+  acceptNotificationSetupReceipt,
+  notificationProof,
+} from "./lib/notificationSetup";
 import { getServiceWorkerApiPolicy } from "./lib/serviceWorkerApiPolicy";
 import { registerNetworkOnlyNavigationRoute } from "./lib/serviceWorkerNavigation";
 
-interface Notification extends MessagePayload {
-  data: {
-    title: string;
-    body: string;
-    url: string;
-  };
-}
-
-const isNotification = (payload: MessagePayload): payload is Notification =>
-  Boolean(
-    payload.data &&
-    "title" in payload.data &&
-    "body" in payload.data &&
-    "url" in payload.data
-  );
-
-isSupported()
-  .then((supported) => {
-    if (!supported) {
-      return;
-    }
-    const messaging = getMessaging(firebaseApp);
-    onBackgroundMessage(messaging, (payload) => {
-      if (isNotification(payload)) {
-        // FCM automatically displays messages with a notification payload.
-        // Only data-only messages need a notification created here.
-        if (payload.notification) {
-          return;
-        }
-        console.log("Background notification: ", payload.data);
-        return self.registration.showNotification(payload.data.title, {
-          body: payload.data.body,
-          badge: "/static/images/notification-badge.png",
-          icon: "/static/images/icon-192x192.png",
-          data: {
-            url: payload.data.url,
-          },
-        });
-      }
-      console.warn("Unhandled background message: ", payload);
+// confirm proof while the worker is alive and refresh any open rider view
+const confirmSetupAndNotifyClients = async (data: unknown): Promise<void> => {
+  // only setup proof touches storage and failed confirmations leave display intact
+  const committed = await acceptNotificationSetupReceipt(
+    browserNotificationStorage,
+    data
+  ).catch(() => false);
+  // avoid waking the page for a stale or failed confirmation
+  if (committed) {
+    const windows = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
     });
-  })
-  .catch((error) => {
-    console.warn("Failed to initialize background messaging", error);
-  });
-
-// normalize notification target
-const getNotificationUrl = (event: NotificationEvent): string => {
-  const notificationData = event.notification.data as
-    | {
-        FCM_MSG?: {
-          data?: { url?: unknown };
-          fcmOptions?: { link?: unknown };
-        };
-        url?: unknown;
-      }
-    | undefined;
-  const rawUrl =
-    notificationData?.url ??
-    notificationData?.FCM_MSG?.fcmOptions?.link ??
-    notificationData?.FCM_MSG?.data?.url;
-  // missing url fallback
-  if (typeof rawUrl !== "string") {
-    return self.location.origin;
+    // publish readiness without targeting or proof data
+    for (const window of windows) {
+      window.postMessage({ type: "ferry-notification-ready" });
+    }
   }
-  return new URL(rawUrl, self.location.origin).href;
 };
 
-self.addEventListener("notificationclick", (event: NotificationEvent) => {
-  event.notification.close();
-  const url = getNotificationUrl(event);
+// own recognized ferry pushes before firebase can forward them to visible pages
+self.addEventListener("push", (event: PushEvent) => {
+  let envelope: { fcmMessageId?: unknown; data?: unknown } | null;
+  // leave unsupported envelopes to the sdk
+  try {
+    envelope = event.data?.json() ?? null;
+  } catch {
+    return;
+  }
+  const id = envelope?.fcmMessageId;
+  const data = envelope?.data;
+  const content = notificationContent(data, self.location.origin);
+  // consume only messages with bounded identity and vetted display fields
+  if (
+    typeof id !== "string" ||
+    !id ||
+    id.length > 256 ||
+    !content ||
+    typeof indexedDB === "undefined" ||
+    typeof self.registration.showNotification !== "function"
+  ) {
+    return;
+  }
+  event.stopImmediatePropagation();
   event.waitUntil(
-    self.clients
-      .matchAll({
-        type: "window",
-      })
-      .then((clientList) => {
-        // focus existing client
-        for (let index = 0; index < clientList.length; index++) {
-          const client = clientList[index];
-          client.navigate(url);
-          return client.focus();
-        }
-        return self.clients.openWindow(url);
-      })
+    Promise.all([
+      // the claim also fences replays once the page or worker restarts
+      claimNotificationDisplay(id)
+        .then(async (claimed) => {
+          // a replay still has no second display owner
+          if (claimed) {
+            await self.registration.showNotification(
+              content.title,
+              content.options
+            );
+          }
+        })
+        .catch(() => undefined),
+      // confirm setup independently from the display claim without relaying its nonce
+      notificationProof(data) ? confirmSetupAndNotifyClients(data) : undefined,
+    ])
   );
 });
+
+// install the validated click handler before firebase registers its own handler
+self.addEventListener("notificationclick", (event: NotificationEvent) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  const data = event.notification.data as {
+    FCM_MSG?: { data?: unknown; fcmOptions?: { link?: unknown } };
+    url?: unknown;
+  } | null;
+  const payload = data?.FCM_MSG?.data as { url?: unknown } | undefined;
+  const url = new URL(
+    notificationPath(
+      data?.url ?? payload?.url ?? data?.FCM_MSG?.fcmOptions?.link,
+      self.location.origin
+    ),
+    self.location.origin
+  );
+  event.waitUntil(
+    (async () => {
+      // start proof acknowledgement and tap navigation together
+      const acknowledgement = confirmSetupAndNotifyClients(payload);
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const existing = clients[0];
+      // reuse a matching application window if it can be navigated
+      if (existing) {
+        const navigated = await existing.navigate(url.href).catch(() => null);
+        if (navigated) {
+          await navigated.focus();
+          await acknowledgement;
+          return;
+        }
+      }
+      await self.clients.openWindow(url.href);
+      await acknowledgement;
+    })()
+  );
+});
+
+// retain firebase subscription renewal and unmatched message handling
+try {
+  // reject absent worker APIs without delaying supported cold event binding
+  if (
+    typeof indexedDB === "undefined" ||
+    typeof PushManager === "undefined" ||
+    typeof Notification === "undefined" ||
+    typeof self.registration.showNotification !== "function"
+  ) {
+    throw new Error("Push is unavailable");
+  }
+  const messaging = getMessaging(firebaseApp);
+  onBackgroundMessage(messaging, async (payload) => {
+    await confirmSetupAndNotifyClients(payload.data);
+    // firebase already owns visible notification-payload display in background
+    if (payload.notification) {
+      return;
+    }
+    const content = notificationContent(payload.data, self.location.origin);
+    // support legacy data-only notifications through the same display API
+    if (content) {
+      await self.registration.showNotification(content.title, content.options);
+    }
+  });
+} catch {
+  console.warn("Background notifications unavailable");
+}
 
 self.skipWaiting();
 clientsClaim();

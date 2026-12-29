@@ -26,6 +26,7 @@ vi.mock("../../client/lib/device", () => ({
 
 import {
   getCurrentLocation,
+  hasFreshForegroundLocation,
   hasGeoPermissions,
   requestCurrentLocation,
   requestForegroundLocation,
@@ -48,6 +49,7 @@ describe("getCurrentLocation", () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("gets the browser position without invoking native permission APIs", async () => {
@@ -73,7 +75,7 @@ describe("getCurrentLocation", () => {
     expect(browserGeolocation.getCurrentPosition).toHaveBeenCalledOnce();
     expect(browserGeolocation.getCurrentPosition.mock.calls[0][2]).toEqual({
       enableHighAccuracy: false,
-      maximumAge: 5 * 60 * 1000,
+      maximumAge: 60_000,
       timeout: 30 * 1000,
     });
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
@@ -88,6 +90,22 @@ describe("getCurrentLocation", () => {
     expect(browserPermissions.query).toHaveBeenCalledWith({
       name: "geolocation",
     });
+  });
+
+  it("acquires a fresh foreground position when the browser cache is too old for enrollment", async () => {
+    const cachedAt = Date.now() - 120_000;
+    const documentState = { visibilityState: "visible" };
+    vi.stubGlobal("document", documentState);
+    // model browser cache reuse according to the requested maximum age
+    browserGeolocation.getCurrentPosition.mockImplementation((success, _error, options) =>
+      success({
+        coords: { latitude: 47.6, longitude: -122.3 },
+        timestamp: Date.now() - cachedAt <= options.maximumAge ? cachedAt : Date.now()
+      })
+    );
+    expect(hasFreshForegroundLocation(await getCurrentLocation())).toBe(true);
+    documentState.visibilityState = "hidden";
+    expect(hasFreshForegroundLocation(await getCurrentLocation())).toBe(false);
   });
 
   it("falls back when a browser cannot query geolocation permission", async () => {
@@ -161,7 +179,7 @@ describe("getCurrentLocation", () => {
 
     expect(geolocation.getCurrentPosition).toHaveBeenCalledWith({
       enableHighAccuracy: false,
-      maximumAge: 5 * 60 * 1000,
+      maximumAge: 60_000,
       timeout: 30 * 1000,
     });
     expect(geolocation.then).not.toHaveBeenCalled();

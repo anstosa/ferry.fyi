@@ -324,8 +324,8 @@ fn checked_safe_sum(values: &[i64]) -> Result<i64, LeaderboardVesselSnapshotPoli
     Ok(total)
 }
 
-/// Parse the anchored source timestamp with an exact four-digit offset.
-fn parse_wsf_source_observed_at_ms(value: &str) -> Option<i64> {
+/// parse the anchored upstream wsf timestamp with an exact offset
+pub fn parse_wsf_source_observed_at_ms(value: &str) -> Option<i64> {
     let inner = value.strip_prefix("/Date(")?.strip_suffix(")/")?;
     // require one sign and exactly four offset digits
     if inner.len() < 6 || !inner.is_ascii() {

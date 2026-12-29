@@ -5,6 +5,14 @@ use std::collections::VecDeque;
 pub const PUSH_MAX_RETRY_TIME_MS: u64 = 10 * 1_000;
 pub const PUSH_INITIAL_RETRY_TIME_MS: u64 = 1;
 
+/// carry only the verified account destination identity and its revisions
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AccountDevice {
+    pub installation_id: String,
+    pub token_revision: i32,
+    pub binding_revision: i32,
+}
+
 /// Preserve the current process-local ownership and delivery contract.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PushQueueSubmitJob {
@@ -55,6 +63,8 @@ impl PushProviderFailure {
 /// Preserve why no provider submission was accepted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PushNotSubmittedReason {
+    Expired,
+    Cancelled,
     Failed,
     Paused,
     Unavailable,
@@ -64,6 +74,7 @@ pub enum PushNotSubmittedReason {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PushSendResult {
     AcceptedByProvider,
+    Unknown,
     NotSubmitted(PushNotSubmittedReason),
 }
 
@@ -71,6 +82,7 @@ pub enum PushSendResult {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PushNotificationFinishedStatus {
     Accepted,
+    Unknown,
     Failed,
     Paused,
     Unavailable,
@@ -81,15 +93,18 @@ impl PushSendResult {
     pub const fn finished_status(self) -> PushNotificationFinishedStatus {
         match self {
             Self::AcceptedByProvider => PushNotificationFinishedStatus::Accepted,
+            Self::Unknown => PushNotificationFinishedStatus::Unknown,
             Self::NotSubmitted(PushNotSubmittedReason::Failed) => {
                 PushNotificationFinishedStatus::Failed
             }
             Self::NotSubmitted(PushNotSubmittedReason::Paused) => {
                 PushNotificationFinishedStatus::Paused
             }
-            Self::NotSubmitted(PushNotSubmittedReason::Unavailable) => {
-                PushNotificationFinishedStatus::Unavailable
-            }
+            Self::NotSubmitted(
+                PushNotSubmittedReason::Unavailable
+                | PushNotSubmittedReason::Expired
+                | PushNotSubmittedReason::Cancelled,
+            ) => PushNotificationFinishedStatus::Unavailable,
         }
     }
 }
@@ -339,8 +354,6 @@ mod tests {
     const CANONICAL_OPERATIONS: &str =
         include_str!("../../../shared/contracts/backendOperations.ts");
     const PUSH_SOURCE: &str = include_str!("../../../server/lib/push.ts");
-    const PUSH_TEST_SOURCE: &str =
-        include_str!("../../../tests/server/push-notification-policy.test.ts");
 
     #[derive(Clone, Debug, Eq, PartialEq)]
     struct Message {
@@ -471,16 +484,32 @@ mod tests {
         Message { id, user_id }
     }
 
-    /// Bind final policy, retry, queue, and accepted-not-delivered semantics to sources.
+    /// bind per-attempt queue custody and provider acceptance to the source
     #[test]
     fn metadata_matches_current_operation_and_source() {
         assert!(CANONICAL_OPERATIONS.contains("id: \"job.push-queue-submit\""));
         assert!(CANONICAL_OPERATIONS.contains(
             "final shared policy is checked before every Firebase submission; accepted means provider acceptance only"
         ));
-        assert!(PUSH_SOURCE.contains("const pushQueue: QueuedPush[] = [];"));
+        assert!(CANONICAL_OPERATIONS.contains("one process-local serial turn per physical attempt; no durable queue lease"));
+        assert!(CANONICAL_OPERATIONS.contains("backoff releases the sender turn and keeps one logical receipt"));
+        assert!(PUSH_SOURCE.contains("const pushQueue: QueuedTurn[] = [];"));
         assert!(PUSH_SOURCE.contains("let draining = false;"));
-        assert!(PUSH_SOURCE.contains("await firebaseMessaging.send(message);"));
+        // the drainer waits for a physical turn and then advances the queue
+        let (_, drain) = PUSH_SOURCE.split_once("const trySend = async").unwrap();
+        let (drain, _) = drain.split_once("\n};").unwrap();
+        assert!(drain.contains("await queued.run();"));
+        assert!(!drain.contains("await wait("));
+        // proof and account attempts return their turn before any retry delay
+        let (_, attempt) = PUSH_SOURCE.split_once("const result = await turn(() =>").unwrap();
+        let (attempt, settlement) = attempt.split_once("\n    );").unwrap();
+        let (settlement, _) = settlement.split_once("\n};").unwrap();
+        assert!(attempt.contains("submitRegistrationProofAttempt(work.proof, authorization)"));
+        assert!(attempt.contains("submitAccountAttempt(work, authorization)"));
+        assert!(!attempt.contains("await wait("));
+        assert!(settlement.find("result.providerSubmission !== \"retry\"").unwrap()
+            < settlement.find("await wait(").unwrap());
+        assert!(PUSH_SOURCE.contains("fcm.googleapis.com/v1/projects/"));
         assert!(PUSH_SOURCE.contains("providerSubmission: \"accepted\""));
         assert_eq!(PUSH_MAX_RETRY_TIME_MS, 10_000);
     }
@@ -519,7 +548,6 @@ mod tests {
                 Call::Finished(PushNotificationFinishedStatus::Paused),
             ]
         );
-        assert!(PUSH_TEST_SOURCE.contains("rechecks the pause policy before retrying"));
     }
 
     /// Fail closed on unreadable policy without exposing the provider boundary.
@@ -626,8 +654,6 @@ mod tests {
             15
         );
         assert_eq!(effects.calls.last(), Some(&Call::RetryExhausted));
-        assert!(PUSH_SOURCE.contains("retryTime *= 2;"));
-        assert!(PUSH_SOURCE.contains("await delay(retryTime);"));
     }
 
     /// Drain one FIFO serially while every status write remains best effort.

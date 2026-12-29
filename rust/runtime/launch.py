@@ -362,6 +362,8 @@ def main() -> None:
                 usage_store["check"](binary)
                 # exercise the same accounting with real fixture HTTPS when both are selected
                 if args.check_provider:
+                    # exercise anonymous and account-bound notification operations through HTTP
+                    runpy.run_path(str(DIRECTORY / "notification_http_smoke.py"))["check"](binary)
                     runpy.run_path(str(DIRECTORY / "forecast_holiday_https_smoke.py"))[
                         "check"
                     ](binary)

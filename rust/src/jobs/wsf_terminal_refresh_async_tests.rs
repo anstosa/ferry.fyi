@@ -10,6 +10,30 @@ use super::*;
 
 type Trace = Rc<RefCell<Vec<String>>>;
 
+/// Retry the same source generation after a tentative cursor is discarded.
+#[test]
+fn discarded_terminal_receipt_leaves_same_flush_repeatable() {
+    let trace = Trace::default();
+    let mut state = WsfTerminalRefreshState::new();
+    let fresh = state.freshness_view();
+    let mut effects = AsyncEffects::new(trace.clone(), Some(vec![terminal(7, vec![bulletin("one")])]));
+    let mut cache = Cache::new(trace.clone());
+    let (first, _unacknowledged) =
+        block_on_ready(stage_wsf_terminals_async(&state, false, &mut effects, &mut cache)).unwrap();
+    assert!(matches!(first, WsfTerminalRefreshResult::Refreshed { .. }));
+    assert_eq!(state.last_flush_date(), None);
+    assert_eq!(fresh.bulletin_source_updated_at(), None);
+
+    let mut effects = AsyncEffects::new(trace.clone(), Some(vec![terminal(7, vec![bulletin("one")])]));
+    let mut cache = Cache::new(trace);
+    let (second, admitted) =
+        block_on_ready(stage_wsf_terminals_async(&state, false, &mut effects, &mut cache)).unwrap();
+    assert_eq!(first, second);
+    admitted.unwrap().commit(&mut state);
+    assert_eq!(state.last_flush_date(), Some(100.0));
+    assert_eq!(fresh.bulletin_source_updated_at(), Some(2345.678));
+}
+
 /// Drive a fixture future until it settles without an async runtime dependency.
 fn block_on_ready<F: Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);

@@ -78,6 +78,7 @@ fn short_status() -> WsfVesselStatusUpdate {
         mmsi: Null,
         speed: 0.0,
         status_updated_at: 123,
+        raw_source_status: None,
     }
 }
 

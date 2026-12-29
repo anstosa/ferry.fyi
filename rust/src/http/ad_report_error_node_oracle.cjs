@@ -11,6 +11,7 @@ const { Readable } = require("node:stream");
 const { compileFunction } = require("node:vm");
 const express = require("express");
 const ts = require("typescript");
+const { compileHttpSecurity } = require("./http_security_source_node_oracle.cjs");
 
 const root = path.resolve(__dirname, "../../..");
 const expressRequire = createRequire(require.resolve("express"));
@@ -129,7 +130,6 @@ function fixtureRateLimit(options) {
 function application(trace) {
   const reports = source("server/controllers/static/adReports.ts");
   const campaigns = source("server/lib/admin/adCampaigns.ts");
-  const security = source("server/lib/httpSecurity.ts");
   const cache = source("server/lib/httpCachePolicy.ts");
   const objects = source("shared/lib/objects.ts");
   const objectExports = compile(
@@ -178,12 +178,7 @@ function application(trace) {
       rateLimit: fixtureRateLimit,
     }
   );
-  const securityExports = compile(
-    ["asReportUri", "buildCspReportOnlyPolicy", "createHttpSecurityMiddleware"]
-      .map((name) => declaration(security, name))
-      .join("\n"),
-    { process: { env: Object.freeze({}) } }
-  );
+  const securityExports = compileHttpSecurity(source, declaration, compile);
   const cacheExports = compile(
     [
       "DISCOVERY_CACHE_CONTROL",

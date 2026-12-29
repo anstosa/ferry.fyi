@@ -5,6 +5,7 @@ import {
   apiNotFound,
   createApiCorsMiddleware,
   createApiRateLimitMiddleware,
+  denyUntrustedNotificationOrigin,
   denyUntrustedPaidProviderOrigin,
   denyUntrustedSensitivePreflight,
   wrapApiResponse,
@@ -21,6 +22,7 @@ import { featureRouter } from "./features";
 import { iosMigrationRouter } from "./iosMigration";
 import { automaticLeaderboardNativeRouter } from "./leaderboardAutomaticNative";
 import { leaderboardRouter } from "./leaderboards";
+import { notificationsRouter } from "./notifications";
 import { otaRouter } from "./ota";
 import { sailingRecommendationRouter } from "./sailingRecommendations";
 import { scheduleRouter } from "./schedule";
@@ -40,6 +42,7 @@ apiRouter.use("/ota", otaRouter);
 apiRouter.use(wrapApiResponse);
 apiRouter.use(denyUntrustedSensitivePreflight);
 apiRouter.use(denyUntrustedPaidProviderOrigin);
+apiRouter.use(denyUntrustedNotificationOrigin);
 apiRouter.use(createApiRateLimitMiddleware());
 
 apiRouter.use("/cameras", cameraRouter);
@@ -62,6 +65,8 @@ if (process.env.NODE_ENV === "development") {
 
 apiRouter.use("/admin", preventAdminCaching, requireAuth, adminRouter);
 apiRouter.use("/ios-migration", requireAuth, iosMigrationRouter);
+// keep anonymous device operations under their own capability authority
+apiRouter.use("/notifications", notificationsRouter);
 apiRouter.use("/user", requireAuth, userRouter);
 apiRouter.use("/supporter", requireAuth, supporterRouter);
 

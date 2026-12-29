@@ -6,7 +6,7 @@ use super::{
     alert_subscription_rules::{AlertRuleCurrentTime, AlertRuleSourceTime},
     push_queue_submit::PushSendResult,
     wsf_cancellation_notifications::{
-        WsfCancellationNotificationError, WsfCancellationNotificationPort,
+        WsfCancellationNotificationError, WsfCancellationProjectionPort,
         WsfCancellationNotificationReport, WsfCancellationNotificationState,
         WsfNotificationTerminal, send_wsf_cancellation_notifications,
     },
@@ -326,11 +326,13 @@ where
     }
 }
 
-impl<S, P> WsfCancellationNotificationPort for CancellationEffects<'_, S, P>
+impl<S, P> WsfCancellationProjectionPort for CancellationEffects<'_, S, P>
 where
     S: WsfNotificationCategorySource,
     P: WsfNotificationRecipientsPort,
 {
+    type Error = <Self as WsfNotificationDispatchPort>::Error;
+
     /// preserve a typed source service-date failure.
     fn current_service_date(&mut self) -> Result<String, Self::Error> {
         self.source

@@ -542,7 +542,6 @@ fn source_contracts_pin_standalone_long_and_daily_work() {
     assert!(WSF_SOURCE.contains("export const updateLong = async"));
     assert!(WSF_SOURCE.contains("await Promise.all([updateCameras(), updateVessels()]);"));
     assert!(WSF_SOURCE.contains("await updateRoutes();"));
-    assert!(WSF_SOURCE.contains("await updateTerminals();"));
 }
 
 /// prove the actual long barrier owns one lease through fenced success

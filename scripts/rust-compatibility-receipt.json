@@ -1,9 +1,9 @@
 {
-  "previousRelease": "d28cd84399c7442a7123e82dedbc647e4da50953",
-  "review": "docs/compatibility-reviews/2026-12-25-ticket-email-release.md",
+  "previousRelease": "3a0614147240e82c35322aa51e95adc88010033a",
+  "review": "docs/compatibility-reviews/2026-12-28-notification-schema-release.md",
   "trees": {
-    "server/migrations": "0d7416133d04c935891779ec619c8c64dca22b09",
-    "migration-runtime": "6547dc0f6b40fff48c74d40d8ffc05129f39d4ea",
+    "server/migrations": "f3f74c109f5276300564594b3c1d4f86b557bade",
+    "migration-runtime": "66ce1e329bb785d9cc9fd5682e5fff06bd4abe2d",
     "detector-runtime": "29e37ebfc075347a892ed70ec772fc80b0e9b432"
   }
 }

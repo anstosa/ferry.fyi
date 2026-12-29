@@ -1,4 +1,3 @@
-import { Message } from "firebase-admin/messaging";
 import { values } from "shared/lib/objects";
 import { getProjectedTiming } from "shared/lib/projectedTiming";
 
@@ -194,7 +193,8 @@ const getNextNotifiedThreshold = (
 
 // delay events
 export const getDelayNotificationEvents = (
-  schedules: Schedule[] = values(Schedule.getAll())
+  schedules: Schedule[] = values(Schedule.getAll()),
+  state = notifiedThresholdByRouteKey
 ): DelayNotificationEvent[] => {
   const activeKeys = new Set<string>();
   const events: DelayNotificationEvent[] = [];
@@ -206,22 +206,22 @@ export const getDelayNotificationEvents = (
       return;
     }
     const routeState = getRouteDelayState(schedule, candidates);
-    const previousThreshold = notifiedThresholdByRouteKey.get(routeState.key);
+    const previousThreshold = state.get(routeState.key);
     const event = getDelayNotificationEvent(routeState, previousThreshold);
     activeKeys.add(routeState.key);
     // event guard
     if (event) {
       events.push(event);
     }
-    notifiedThresholdByRouteKey.set(
+    state.set(
       routeState.key,
       getNextNotifiedThreshold(event, previousThreshold, routeState)
     );
   });
-  notifiedThresholdByRouteKey.forEach((_, key) => {
+  state.forEach((_, key) => {
     // stale state guard
     if (!activeKeys.has(key)) {
-      notifiedThresholdByRouteKey.delete(key);
+      state.delete(key);
     }
   });
   return events;
@@ -271,10 +271,12 @@ export const formatDelayNotification = (
 // subscribed route messages
 const getSubscribedRouteMessages = (
   event: DelayNotificationEvent,
-  content: DelayNotificationContent
-): Promise<Message[]> => {
+  content: DelayNotificationContent,
+  expiresAt: Date
+) => {
   return getSubscribedTerminalPushMessages({
     channel: "delays",
+    expiresAt,
     data: {
       body: content.body,
       date: String(Math.floor(Date.now() / 1000)),
@@ -288,20 +290,42 @@ const getSubscribedRouteMessages = (
   });
 };
 
-// send delay notifications
-export const sendDelayNotifications = async (): Promise<void> => {
-  const events = getDelayNotificationEvents();
-  // event queue
+// capture delay events and commit markers only after batch transfer
+export const captureDelayNotifications = () => {
+  const state = new Map(notifiedThresholdByRouteKey);
+  const events = getDelayNotificationEvents(undefined, state);
+  // apply the evaluated snapshot after source settlement
+  const commit = () => {
+    notifiedThresholdByRouteKey.clear();
+    state.forEach((value, key) => notifiedThresholdByRouteKey.set(key, value));
+  };
+  return { events, commit };
+};
+
+// send delay work under the existing runner's admission lifetime
+export const sendDelayNotifications = async (
+  events: DelayNotificationEvent[],
+  expiresAt: Date,
+  stillOwned: () => boolean
+): Promise<void> => {
+  // retain source order
   for (const event of events) {
     const content = formatDelayNotification(event);
-    // content guard
-    if (!content) {
+    // skip missing public content
+    if (!content || !stillOwned()) {
       continue;
     }
-    const messages = await getSubscribedRouteMessages(event, content);
-    // message queue
-    for (const message of messages) {
-      await sendPush(message);
+    // page verified account devices outside the refresh lease
+    for await (const message of getSubscribedRouteMessages(
+      event,
+      content,
+      expiresAt
+    )) {
+      // shutdown suppresses both new queue entries and provider admission
+      if (!stillOwned()) {
+        return;
+      }
+      await sendPush({ ...message, stillOwned });
     }
   }
 };

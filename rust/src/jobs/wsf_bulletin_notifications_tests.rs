@@ -11,11 +11,12 @@ use crate::jobs::{
         AlertMetadataJsonObject, AlertMetadataJsonValue, normalize_app_metadata,
     },
     alert_subscription_rules::{AlertRulePacificClock, AlertRulePacificTime},
-    push_queue_submit::PushSendResult,
+    push_queue_submit::{AccountDevice, PushSendResult},
     wsf_bulletin_notifications::{
         WsfBulletinDetachedPushCustody, WsfBulletinLevel, WsfBulletinNotification,
         WsfBulletinNotificationError, WsfBulletinNotificationPort, WsfBulletinNotificationReport,
-        WsfBulletinNotificationSkip, is_wait_time_bulletin, send_wsf_bulletin_pushes,
+        WsfBulletinNotificationSkip, is_wait_time_bulletin, project_wsf_bulletin,
+        send_wsf_bulletin_pushes,
     },
     wsf_notification_recipients::{
         NotificationRecipientPushMessage, WsfNotificationRecipients, WsfNotificationRecipientsPort,
@@ -101,6 +102,31 @@ impl WsfNotificationRecipientsPort for Port {
     fn project_web_link(&mut self, url: &str) -> Option<String> {
         url.strip_prefix('/')
             .map(|path| format!("https://fixture.invalid/{path}"))
+    }
+
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+    {
+        let stored = self
+            .rows
+            .iter()
+            .find(|(owner, _)| owner == subject)
+            .map(|(_, metadata)| metadata)
+            .and_then(|metadata| metadata.get("fcmToken"));
+        let devices = match stored {
+            Some(AlertMetadataJsonValue::String(label)) if !label.is_empty() => {
+                vec![AccountDevice {
+                    installation_id: label.clone(),
+                    token_revision: 1,
+                    binding_revision: 1,
+                }]
+            }
+            _ => Vec::new(),
+        };
+        std::future::ready(Ok(devices))
     }
 
     /// Reject an unexpected missing-token warning in this synthetic fixture.
@@ -263,7 +289,7 @@ fn trace_message(message: &NotificationRecipientPushMessage) -> String {
         data.date,
         data.terminal_id,
         data.user_id,
-        message.token(),
+        message.destination().installation_id,
     )
 }
 
@@ -361,6 +387,27 @@ fn source_bulletin_notification_trace() {
         trace_message(&messages[0]),
         trace_message(&messages[1]),
     );
+    let candidates = [&old, &low, &ignored, &wait, &service]
+        .into_iter()
+        .map(current_candidate_trace)
+        .collect::<Vec<_>>()
+        .join(",");
+    println!("CURRENT [\"bulletin-candidates\",[{candidates}]]");
+}
+
+/// serialize actual bulletin source fields including omitted links
+fn current_candidate_trace(bulletin: &WsfBulletinNotification) -> String {
+    // skipped source rows carry no candidate fields
+    let Ok((channel, data)) = project_wsf_bulletin(bulletin, STARTUP_SECONDS)
+        .expect("fixture candidate date")
+    else {
+        return "null".to_owned();
+    };
+    let url = trace_optional(data.url.as_deref());
+    format!(
+        "[{:?},{:?},{:?},{:?},{:?},{url}]",
+        channel.as_str(), data.title, data.body, data.date, data.terminal_id
+    )
 }
 
 /// Use omitted currentTime through the runtime-local civil seam, not Pacific hour fields.

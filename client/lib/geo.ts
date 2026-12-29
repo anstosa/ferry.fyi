@@ -16,6 +16,8 @@ export interface ForegroundLocation extends Point {
 }
 
 const EARTH_RADIUS = 3956;
+const FOREGROUND_LOCATION_LIFETIME_MS = 90_000;
+const LOCATION_REFRESH_MS = 30_000;
 const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;
 let locationRequest: Promise<Point | null> | undefined;
 let lastNativeLocation: Point | null = null;
@@ -50,7 +52,7 @@ const handleLocationVisibilityChange = (): void => {
     refreshSharedLocation();
     locationRefreshInterval = window.setInterval(
       refreshSharedLocation,
-      30 * 1000
+      LOCATION_REFRESH_MS
     );
   }
 };
@@ -94,9 +96,34 @@ export const getDistance = (a: Point, b: Point): number => {
   return c * EARTH_RADIUS;
 };
 
+const foregroundFixTimes = new WeakMap<Point, number>();
+
+// recognize a recent real foreground fix without adding coordinates to storage
+export const hasFreshForegroundLocation = (point: Point | null): boolean => {
+  const observed = point ? foregroundFixTimes.get(point) : undefined;
+  return (
+    observed !== undefined &&
+    observed <= Date.now() &&
+    Date.now() - observed <= FOREGROUND_LOCATION_LIFETIME_MS
+  );
+};
+
+// mark only real fixes received while the existing page is visible
+const recordForegroundFix = (point: Point, observedAt: number): Point => {
+  if (
+    typeof document !== "undefined" &&
+    document.visibilityState === "visible" &&
+    Number.isFinite(observedAt)
+  ) {
+    foregroundFixTimes.set(point, observedAt);
+  }
+  return point;
+};
+
 const LOCATION_OPTIONS = {
   enableHighAccuracy: false,
-  maximumAge: 5 * 60 * 1000,
+  // leave one refresh interval of eligibility for a cached foreground fix
+  maximumAge: FOREGROUND_LOCATION_LIFETIME_MS - LOCATION_REFRESH_MS,
   timeout: 30 * 1000,
 };
 
@@ -108,8 +135,9 @@ const fetchNativeLocation = async (): Promise<Point | null> => {
     const { Geolocation } = await import("@capacitor/geolocation");
     const {
       coords: { latitude, longitude },
+      timestamp,
     } = await Geolocation.getCurrentPosition(LOCATION_OPTIONS);
-    return { latitude, longitude };
+    return recordForegroundFix({ latitude, longitude }, timestamp);
   } catch {
     return null;
   }
@@ -122,7 +150,8 @@ const fetchBrowserLocation = (): Promise<Point | null> =>
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      ({ coords: { latitude, longitude } }) => resolve({ latitude, longitude }),
+      ({ coords: { latitude, longitude }, timestamp }) =>
+        resolve(recordForegroundFix({ latitude, longitude }, timestamp)),
       () => resolve(null),
       LOCATION_OPTIONS
     );

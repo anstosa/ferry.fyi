@@ -374,6 +374,11 @@ impl RevocationWriteEffects for HeldTransaction {
 }
 
 impl AdminForceSignOutTransaction for HeldTransaction {
+    /// reject unreachable installation cleanup on the inert transaction
+    fn detach_notification_installations(&mut self, _: &str) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        ready(Err(()))
+    }
+
     /// reject any unreachable lock request from the inert transaction fixture.
     fn acquire_subject_authorization_lock(
         &mut self,

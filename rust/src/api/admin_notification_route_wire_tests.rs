@@ -137,7 +137,8 @@ fn fixture(name: &str) -> AdminNotificationWireResponse {
                     accepted_count: 1.0,
                     delivery: AdminNotificationDelivery::NotConfirmed,
                     not_submitted_count: 1.0,
-                    recipient_count: 2.0,
+                    unknown_count: 1.0,
+                    recipient_count: 3.0,
                 }),
                 wsf_status: STATUS,
             },
@@ -362,6 +363,7 @@ impl AdminNotificationSendEffects for Effects {
             accepted_count: 1.0,
             delivery: AdminNotificationDelivery::NotConfirmed,
             not_submitted_count: 1.0,
+            unknown_count: 0.0,
             recipient_count: 2.0,
         }))
     }

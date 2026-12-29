@@ -12,7 +12,8 @@ export class NotificationRuntimeStatus extends Model {
   expiresAt!: Date | null;
   inFlightCount!: number;
   queuedCount!: number;
-  requestResult!: "accepted" | "failed" | "paused" | "unavailable" | null;
+  requestResult!:
+    "accepted" | "failed" | "paused" | "unavailable" | "unknown" | null;
 }
 
 NotificationRuntimeStatus.init(

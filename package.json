@@ -18,6 +18,7 @@
     "@capacitor/geolocation": "^8.2.4",
     "@capacitor/ios": "^8.5.3",
     "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/push-notifications": "8.1.4",
     "@capacitor/share": "^8.0.3",
     "@capawesome/capacitor-app-update": "8.1.1",
     "@capgo/capacitor-updater": "^8.53.1",

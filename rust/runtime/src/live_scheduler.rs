@@ -14,7 +14,9 @@ use super::{
     scheduler_work_queue::{Jobs, MailJob},
     terminal_actor::TerminalActor,
     tide_forecast_sql, weather_forecast_sql, wsf_https, wsf_live,
+    wsf_notification_observation::TransitionState,
     wsf_notification_port::WsfNotificationPort,
+    wsf_notification_runner::{BatchIngress, Runner},
     wsf_seed_input::WsfSeedInput,
 };
 use ferry_application::{
@@ -47,6 +49,10 @@ use ferry_application::{
     },
     ssr::pacific_projection,
 };
+#[path = "live_scheduler_notification_fixture.rs"]
+mod notification_fixture;
+pub(super) use notification_fixture::{launch_notification_flow_fixture, verify_disposable_wsf_notifications};
+
 use futures_util::future::{Either, join_all, select};
 use ring::rand::{SecureRandom, SystemRandom};
 use rustls::RootCertStore;
@@ -130,10 +136,16 @@ pub(super) struct LiveSchedulerConfig {
     cadence: Duration,
     development: bool,
     mail_fixture_only: bool,
+    notification_fixture: Option<Arc<NotificationFixture>>,
     idle_poll: Duration,
     noaa_application: String,
     quarantine: Duration,
     wsf_cadence: Duration,
+}
+
+struct NotificationFixture {
+    reject_terminal_settlement: AtomicBool,
+    short_completions: AtomicU64,
 }
 
 impl LiveSchedulerConfig {
@@ -164,6 +176,7 @@ impl LiveSchedulerConfig {
             cadence: ENVIRONMENT_CADENCE,
             development: false,
             mail_fixture_only: false,
+            notification_fixture: None,
             idle_poll: QUARANTINE_POLL,
             noaa_application: noaa_application.to_owned(),
             quarantine: TAKEOVER_QUARANTINE,
@@ -178,6 +191,7 @@ impl LiveSchedulerConfig {
             cadence: Duration::from_secs(60),
             development: false,
             mail_fixture_only: false,
+            notification_fixture: None,
             idle_poll: Duration::from_millis(50),
             noaa_application: "ferry_fyi/test".to_owned(),
             quarantine: Duration::ZERO,
@@ -192,6 +206,7 @@ impl LiveSchedulerConfig {
             cadence: ENVIRONMENT_CADENCE,
             development: true,
             mail_fixture_only: false,
+            notification_fixture: None,
             idle_poll: QUARANTINE_POLL,
             noaa_application: "ferry_fyi_dev".to_owned(),
             quarantine: TAKEOVER_QUARANTINE,
@@ -213,6 +228,15 @@ impl LiveSchedulerConfig {
                     | AdminOperationName::WeatherForecastRefresh
                     | AdminOperationName::CameraLineDetectionRefresh
             )
+    }
+
+    /// Accelerate the same recurring short path only in the marked SQL fixture.
+    fn next_short_delay(&self) -> Result<Duration, LiveSchedulerError> {
+        // production cadence remains aligned to the next full local minute
+        if self.notification_fixture.is_some() {
+            return Ok(Duration::from_millis(240));
+        }
+        duration_to_next_wall(Duration::from_secs(60))
     }
 
     /// Pick the notification-free startup identity in development.
@@ -245,6 +269,7 @@ pub(super) enum LiveSchedulerError {
     ActivationGate,
     Configuration,
     Database,
+    NotificationDeferred,
     Ownership,
     Provider,
     Runtime,
@@ -608,9 +633,40 @@ struct Runtime {
 struct WsfRuntime {
     actor: Arc<TerminalActor>,
     bulletins: Arc<BulletinPublication>,
+    notifications: Option<NotificationWork>,
     provider: wsf_live::WsfLiveProvider,
     short_access_code: String,
     short_transport: wsf_https::Transport,
+}
+
+struct NotificationWork {
+    base_url: WsfSailingLifecycleBaseUrl,
+    startup_time_seconds: f64,
+    push: Arc<push_runtime::Runtime>,
+    ingress: BatchIngress,
+    runner: Option<Runner>,
+    transitions: TransitionState,
+}
+
+impl NotificationWork {
+    /// Capture finite queue admission and the separate public stage lane.
+    fn new(
+        database: &ReadinessDatabase,
+        push: Arc<push_runtime::Runtime>,
+        base_url: WsfSailingLifecycleBaseUrl,
+        startup_time_seconds: f64,
+    ) -> Self {
+        let port = WsfNotificationPort::new(database, Arc::clone(&push));
+        let (ingress, runner) = Runner::new(port, Arc::clone(&push));
+        Self {
+            base_url,
+            startup_time_seconds,
+            push,
+            ingress,
+            runner: Some(runner),
+            transitions: TransitionState::default(),
+        }
+    }
 }
 
 struct CameraRuntime {
@@ -703,11 +759,7 @@ pub(super) fn launch(
     let notification_base = WsfSailingLifecycleBaseUrl::new(&base_url)
         .map_err(|_| LiveSchedulerError::Configuration)?;
     let startup_time_seconds = system_now_millis()? as f64 / 1_000.0;
-    let notification_port = WsfNotificationPort::new(database, push);
-    // active scheduling cannot begin unless the actor owns persistent notification state
-    if !actor.install_notifications(notification_port, notification_base, startup_time_seconds) {
-        return Err(LiveSchedulerError::Runtime);
-    }
+    let notifications = NotificationWork::new(database, push, notification_base, startup_time_seconds);
     let demand_mode = std::env::var("FORECAST_DEMAND_SHOCK_MODE").ok();
     let capacity_gate = std::env::var("FORECAST_CAPACITY_REPORTING_GATE").ok();
     let forecast = forecast_runtime::Runtime::production(
@@ -753,6 +805,7 @@ pub(super) fn launch(
         Some(WsfRuntime {
             actor,
             bulletins,
+            notifications: Some(notifications),
             provider,
             short_access_code,
             short_transport,
@@ -807,6 +860,7 @@ pub(super) async fn launch_development(
         Some(WsfRuntime {
             actor,
             bulletins,
+            notifications: None,
             provider,
             short_access_code: wsdot_access_code,
             short_transport,
@@ -1193,6 +1247,18 @@ impl Runtime {
         let ownership = RefCell::new(ownership);
         let stopping = shutdown.clone();
         let mut jobs = Jobs::new(self.config.alerts || self.config.development);
+        // capture one dedicated notification job under the scheduler generation
+        if let Some(wsf) = &self.wsf
+            && let Some(worker) = wsf.lock().await.notifications.as_mut()
+                .and_then(|work| work.runner.take())
+        {
+            let admitted = self.admissions.admit().ok_or(LiveSchedulerError::Ownership)?;
+            jobs.notifications(worker.run(
+                admitted,
+                self.admissions.render_cancelled.subscribe(),
+                self.config.alerts,
+            ));
+        }
         // keep task custody separate from wall-clock registration
         macro_rules! schedule {
             ($operation:expr) => {
@@ -1207,9 +1273,10 @@ impl Runtime {
             (self.wsf.is_none() && !self.config.mail_fixture_only).then(Instant::now);
         let mut last_environment_starts = [None, None];
         let mut next_wsf_startup = self.wsf.as_ref().map(|_| Instant::now());
-        let mut next_wsf_long = self
-            .wsf
-            .as_ref()
+        // the fixture advances short cadences and requests terminal generations explicitly
+        let periodic_wsf = self.wsf.as_ref()
+            .filter(|_| self.config.notification_fixture.is_none());
+        let mut next_wsf_long = periodic_wsf
             .map(|_| {
                 duration_to_next_wall(self.config.wsf_cadence).map(|delay| Instant::now() + delay)
             })
@@ -1218,12 +1285,10 @@ impl Runtime {
             .wsf
             .as_ref()
             .map(|_| {
-                duration_to_next_wall(Duration::from_secs(60)).map(|delay| Instant::now() + delay)
+                self.config.next_short_delay().map(|delay| Instant::now() + delay)
             })
             .transpose()?;
-        let mut next_schedule = self
-            .wsf
-            .as_ref()
+        let mut next_schedule = periodic_wsf
             .map(|_| {
                 duration_to_next_wall_offset(
                     Duration::from_secs(86_400),
@@ -1232,18 +1297,14 @@ impl Runtime {
                 .map(|delay| Instant::now() + delay)
             })
             .transpose()?;
-        let mut next_wsf_purge = self
-            .wsf
-            .as_ref()
+        let mut next_wsf_purge = periodic_wsf
             .filter(|_| !self.config.development)
             .map(|_| {
                 duration_to_next_wall_offset(Duration::from_secs(86_400), 4 * 3_600 * 1_000)
                     .map(|delay| Instant::now() + delay)
             })
             .transpose()?;
-        let mut next_wsf_daily = self
-            .wsf
-            .as_ref()
+        let mut next_wsf_daily = periodic_wsf
             .map(|_| {
                 duration_to_next_wall_offset(
                     Duration::from_secs(86_400),
@@ -1406,7 +1467,7 @@ impl Runtime {
                 if next_wsf_short.is_some_and(|deadline| Instant::now() >= deadline) {
                     schedule!(self.config.wsf_short());
                     next_wsf_short =
-                        Some(Instant::now() + duration_to_next_wall(Duration::from_secs(60))?);
+                        Some(Instant::now() + self.config.next_short_delay()?);
                 }
                 // the daily server-local 04:05 job owns one schedule generation
                 if next_schedule.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -2821,12 +2882,15 @@ impl Runtime {
         run: &mut AdminOperationRun,
         send_notifications: bool,
     ) -> Result<(), LiveSchedulerError> {
-        self.run_wsf_metadata(session, ownership, shutdown, run)
-            .await?;
+        let metadata = self.run_wsf_metadata(session, ownership, shutdown, run).await;
+        // terminal backpressure cannot suppress the independent short phase stage
+        if !matches!(metadata, Ok(()) | Err(LiveSchedulerError::NotificationDeferred)) {
+            return metadata;
+        }
         self.run_wsf_short(session, ownership, shutdown, run, send_notifications)
             .await?;
-        self.run_wsf_schedules(session, ownership, shutdown, run)
-            .await
+        self.run_wsf_schedules(session, ownership, shutdown, run).await?;
+        metadata
     }
 
     /// Run vessel status and capacity under the shared WSF physical and token fences.
@@ -2840,13 +2904,21 @@ impl Runtime {
     ) -> Result<(), LiveSchedulerError> {
         let wsf = self.wsf.as_ref().ok_or(LiveSchedulerError::Verification)?;
         // the provider's flush state remains private to the current shared-lease work
-        let wsf = wsf.lock().await;
+        let mut wsf = wsf.lock().await;
         let outcome = self
-            .run_wsf_short_inner(&wsf, session, ownership, shutdown, run, send_notifications)
+            .run_wsf_short_inner(&mut wsf, session, ownership, shutdown, run, send_notifications)
             .await;
         // the source finally path requests weather and tides even when short data failed
-        if !*shutdown.borrow() && ownership.borrow().state() == SchedulerState::SchedulerActive {
+        if !*shutdown.borrow() && ownership.borrow().state() == SchedulerState::SchedulerActive
+            && self.config.notification_fixture.is_none()
+        {
             self.environment_requested.set(true);
+        }
+        // count completed source staging independently of any queued transport
+        if outcome.is_ok() && send_notifications
+            && let Some(fixture) = &self.config.notification_fixture
+        {
+            fixture.short_completions.fetch_add(1, Ordering::Release);
         }
         outcome
     }
@@ -2854,7 +2926,7 @@ impl Runtime {
     /// Monitor owner and lease state while the actor owns provider, SQL, and cache custody.
     async fn run_wsf_short_inner(
         &self,
-        wsf: &WsfRuntime,
+        wsf: &mut WsfRuntime,
         session: PhysicalOwnerSession,
         ownership: &RefCell<SchedulerOwnership>,
         shutdown: &watch::Receiver<bool>,
@@ -2871,6 +2943,8 @@ impl Runtime {
             wsf.actor.mark_live_wsf_lost();
             return Err(LiveSchedulerError::Ownership);
         }
+        let transitions = wsf.notifications.as_ref().filter(|_| send_notifications)
+            .map(|work| (work.base_url.clone(), work.transitions.clone()));
         let result = self
             .drive_leased_effect(
                 session,
@@ -2882,13 +2956,12 @@ impl Runtime {
                     wsf.short_transport.clone(),
                     wsf.short_access_code.clone(),
                     Arc::clone(&admitted),
-                    send_notifications,
+                    transitions,
                 ),
             )
             .await?;
-        admitted.store(false, Ordering::Release);
         let result = result.ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(result)?;
+        require_online_wsf_result(result.result)?;
         // post-commit cache publication is claimable only under both current fences
         if !self.settle_write_fence(session, ownership, shutdown, run)? {
             wsf.actor.mark_live_wsf_lost();
@@ -2897,6 +2970,40 @@ impl Runtime {
                 .fetch_add(1, Ordering::Relaxed);
             return Err(LiveSchedulerError::Ownership);
         }
+        // public staging holds no sender or recipient locks
+        if let Some(observed) = result.observations
+            && let Some(work) = &mut wsf.notifications
+        {
+            let staged = self.drive_leased_effect(
+                session,
+                ownership,
+                shutdown,
+                run,
+                &admitted,
+                work.push.deliveries().stage(
+                    &observed.phases, &observed.vessels, &observed.cancelled, &admitted,
+                ),
+            ).await?;
+            staged.map_err(|_| LiveSchedulerError::Database)?;
+            // legacy transition markers advance only with the bounded handoff
+            if self.settle_write_fence(session, ownership, shutdown, run)? {
+                let legacy = observed.legacy.ok_or(LiveSchedulerError::NotificationDeferred)
+                    .and_then(|candidates| work.ingress.commit_legacy(candidates, &admitted));
+                match legacy {
+                    Ok(()) => work.transitions = observed.transitions,
+                    Err(LiveSchedulerError::NotificationDeferred) => {
+                        // fixed diagnostics omit rule and destination identities
+                        if self.config.alerts {
+                            eprintln!("ferry scheduler job=push-queue-submit outcome=short-batch-deferred");
+                        }
+                    },
+                    Err(error) => return Err(error),
+                }
+            } else {
+                return Err(LiveSchedulerError::Ownership);
+            }
+        }
+        admitted.store(false, Ordering::Release);
         Ok(())
     }
 
@@ -3213,32 +3320,9 @@ impl Runtime {
             .fetch_terminals(Arc::clone(&admitted))
             .await
             .map_err(|result| report_wsf_stage("terminal fetch", classify_wsf_refresh(result)))?;
-        let terminal_flush = terminal_batch.flush();
-        // terminal cache and SQL work begin only after provider settlement and renewal
-        if !self.effect_fence(session, ownership, shutdown, run)? {
-            admitted.store(false, Ordering::Release);
-            wsf.actor.mark_live_wsf_lost();
-            return Err(LiveSchedulerError::Ownership);
-        }
-        let terminals = wsf
-            .actor
-            .apply_live_terminals(terminal_batch, false, Arc::clone(&admitted))
+        self.apply_wsf_terminal_generation(wsf, session, ownership, shutdown, run, admitted, terminal_batch)
             .await
-            .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(terminals)
-            .map_err(|error| report_wsf_stage("terminal", error))?;
-        wsf.provider.commit_terminal_flush(terminal_flush);
-        admitted.store(false, Ordering::Release);
-        // terminal cache and bulletin writes require a final physical and token observation
-        if !self.settle_write_fence(session, ownership, shutdown, run)? {
-            wsf.actor.mark_live_wsf_lost();
-            self.evidence
-                .unknown_write_operations
-                .fetch_add(1, Ordering::Relaxed);
-            return Err(LiveSchedulerError::Ownership);
-        }
-        wsf.bulletins.publish_now();
-        Ok(())
+            .map_err(|error| report_wsf_stage("terminal", error))
     }
 
     /// Run only the public vessel-status refresh behind the shared WSF physical lease.
@@ -3334,29 +3418,70 @@ impl Runtime {
             .fetch_terminals_forced(Arc::clone(&admitted))
             .await
             .map_err(classify_wsf_refresh)?;
-        let terminal_flush = terminal_batch.flush();
-        // no forced terminal mutation starts without renewing both owner authorities
+        self.apply_wsf_terminal_generation(wsf, session, ownership, shutdown, run, admitted, terminal_batch)
+            .await
+    }
+
+    /// Apply either terminal entry point through one reserved and settled handoff.
+    #[expect(clippy::too_many_arguments, reason = "physical and logical fences remain explicit")]
+    async fn apply_wsf_terminal_generation(
+        &self,
+        wsf: &mut WsfRuntime,
+        session: PhysicalOwnerSession,
+        ownership: &RefCell<SchedulerOwnership>,
+        shutdown: &watch::Receiver<bool>,
+        run: &mut AdminOperationRun,
+        admitted: Arc<AtomicBool>,
+        batch: wsf_live::WsfLiveTerminalBatch,
+    ) -> Result<(), LiveSchedulerError> {
+        let flush = batch.flush();
+        // unchanged generations cannot produce candidates or consume slots
+        let reservation = wsf.notifications.as_ref().filter(|_| batch.has_generation())
+            .map(|work| work.ingress.reserve()).transpose()?;
+        let startup = reservation.as_ref().and_then(|_| {
+            wsf.notifications.as_ref().map(|work| work.startup_time_seconds)
+        });
+        // no terminal cache or bulletin SQL mutation begins without both authorities
         if !self.effect_fence(session, ownership, shutdown, run)? {
             admitted.store(false, Ordering::Release);
             wsf.actor.mark_live_wsf_lost();
             return Err(LiveSchedulerError::Ownership);
         }
-        let terminals = wsf
-            .actor
-            .apply_live_terminals(terminal_batch, true, Arc::clone(&admitted))
-            .await
-            .ok_or(LiveSchedulerError::Runtime)?;
-        require_online_wsf_result(terminals)?;
-        wsf.provider.commit_terminal_flush(terminal_flush);
-        admitted.store(false, Ordering::Release);
-        // the public freshness marker represents only a definitive after-commit observation
-        if !self.settle_write_fence(session, ownership, shutdown, run)? {
+        let applied = self.drive_leased_effect(
+            session,
+            ownership,
+            shutdown,
+            run,
+            &admitted,
+            wsf.actor.apply_live_terminals(batch, startup, Arc::clone(&admitted)),
+        ).await?.ok_or(LiveSchedulerError::Runtime)?;
+        require_online_wsf_result(applied.result)?;
+        // failed settlement drops the inert batch and both tentative cursor promotions
+        if !self.settle_write_fence(session, ownership, shutdown, run)?
+            || self.config.notification_fixture.as_ref().is_some_and(|fixture| {
+                fixture.reject_terminal_settlement.swap(false, Ordering::AcqRel)
+            })
+        {
+            admitted.store(false, Ordering::Release);
             wsf.actor.mark_live_wsf_lost();
-            self.evidence
-                .unknown_write_operations
-                .fetch_add(1, Ordering::Relaxed);
+            self.evidence.unknown_write_operations.fetch_add(1, Ordering::Relaxed);
             return Err(LiveSchedulerError::Ownership);
         }
+        // transfer and admit source-ordered work only under definitive refresh custody
+        if let (Some(slot), Some(work)) = (reservation, &mut wsf.notifications) {
+            work.ingress.commit_bulletins(
+                slot, applied.notifications, work.startup_time_seconds, &admitted, SystemTime::now,
+            )?;
+        }
+        // an ambiguous actor acknowledgement forces provider re-observation under admission dedupe
+        if let Some(commit) = applied.commit {
+            // failed actor handoff cannot promote the provider's suppression cursor
+            if !wsf.actor.commit_live_terminals(commit).await {
+                return Err(LiveSchedulerError::Runtime);
+            }
+            wsf.provider.commit_terminal_flush(flush);
+        }
+        admitted.store(false, Ordering::Release);
         wsf.bulletins.publish_now();
         Ok(())
     }

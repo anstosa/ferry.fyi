@@ -25,6 +25,7 @@ const MAX_NOTIFICATION_SUBJECT_UTF16: usize = 300;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NotificationRequestResult {
     Accepted,
+    Unknown,
     Failed,
     Paused,
     Unavailable,
@@ -35,6 +36,7 @@ impl NotificationRequestResult {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Accepted => "accepted",
+            Self::Unknown => "unknown",
             Self::Failed => "failed",
             Self::Paused => "paused",
             Self::Unavailable => "unavailable",

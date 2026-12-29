@@ -69,10 +69,6 @@ const sanitizeAppMetadata = (input: unknown): AppMetadata | undefined => {
   if (subscribedTerminals) {
     metadata.subscribedTerminals = subscribedTerminals;
   }
-  // fcm token allow-list
-  if (typeof input.fcmToken === "string" || input.fcmToken === null) {
-    metadata.fcmToken = input.fcmToken;
-  }
   const normalizedMetadata = normalizeAppMetadata(metadata);
   // empty metadata guard
   if (Object.keys(normalizedMetadata).length === 0) {
@@ -136,8 +132,10 @@ const serializeUserSettings = (
   appMetadata: AppMetadata,
   supporter: CurrentUser["supporter"]
 ): CurrentUser => {
+  const publicMetadata = { ...appMetadata };
+  delete publicMetadata.fcmToken;
   return {
-    app_metadata: appMetadata,
+    app_metadata: publicMetadata,
     favoriteRouteIds: normalizeFavoriteRouteIds(settings.favoriteRouteIds),
     supporter,
     user_id: settings.subject,
@@ -223,10 +221,24 @@ userRouter.post("/", async (request, response) => {
       update.app_metadata?.tickets !== undefined,
       async (transaction) => {
         const settings = await getUserSettings(subject, transaction);
+        const previousMetadata = normalizeAppMetadata(
+          settings.appMetadata ?? {}
+        );
         const appMetadata = normalizeAppMetadata({
-          ...normalizeAppMetadata(settings.appMetadata ?? {}),
+          ...previousMetadata,
           ...(update.app_metadata ?? {}),
         });
+        // retire explicit origins during the same authorized rule mutation
+        if (update.app_metadata?.alertRules !== undefined) {
+          const { updateNotificationFollowRuleRevisions } =
+            await import("~/services/notifications/followRules");
+          await updateNotificationFollowRuleRevisions(
+            subject,
+            previousMetadata.alertRules ?? [],
+            appMetadata.alertRules ?? [],
+            transaction
+          );
+        }
         const changes = {
           appMetadata,
           ...(update.favoriteRouteIds

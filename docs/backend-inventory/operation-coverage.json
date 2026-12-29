@@ -1,7 +1,7 @@
 {
-  "coverageHash": "2e6cea41747d53de31d01fb758e38e88a61a61ec29fc3006d32f9c164899ac01",
+  "coverageHash": "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591",
+  "manifestVersion": "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {
@@ -861,7 +861,7 @@
         "handlerChain": [
           "async (request, response) => { const subject = response.locals.user.sub; // keep implicit read-side writes behind the same authorization fence try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, false, async (transaction) => { const settings = await getUserSettings(subject, transaction); const appMetadata = await getNormalizedAppMetadata( settings, transaction ); return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { // do not recreate settings from a revoked in-flight request if (ticketWalletErrorStatus(error) === 401) { return response.status(401).send({ error: \"unauthorized\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@148"
+        "source": "server/controllers/api/user.ts:<module>@146"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -909,7 +909,7 @@
             "user API",
             "returns the current DB-backed app metadata"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "An authenticated GET returns the composed app metadata from the mocked account state."
         }
       ]
@@ -917,9 +917,9 @@
     "updateCurrentUser": {
       "currentImplementation": {
         "handlerChain": [
-          "async (request, response) => { const update = sanitizeUserUpdate(request.body); const subject = response.locals.user.sub; // preserve the existing account deletion transaction boundary try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, update.app_metadata?.tickets !== undefined, async (transaction) => { const settings = await getUserSettings(subject, transaction); const appMetadata = normalizeAppMetadata({ ...normalizeAppMetadata(settings.appMetadata ?? {}), ...(update.app_metadata ?? {}), }); const changes = { appMetadata, ...(update.favoriteRouteIds ? { favoriteRouteIds: update.favoriteRouteIds } : {}), }; // force explicit legacy list writes through the locked guard if (update.app_metadata?.tickets) { settings.changed(\"appMetadata\", true); } await settings.update(changes, { fields: Object.keys(changes), transaction, }); // prune only the list committed by this authorized transaction if (update.app_metadata?.tickets) { await deleteUnsavedUserTickets( subject, (appMetadata.tickets ?? []).map(getSavedTicketLookupId), transaction ); } return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { const status = ticketWalletErrorStatus(error); // reject stale sessions without leaking account state if (status === 401) { return response.status(401).send({ error: \"unauthorized\" }); } // tell old clients to refresh rather than discard imported tickets if (status === 409) { return response.status(409).send({ error: \"ticket_wallet_changed\" }); } throw error; } }"
+          "async (request, response) => { const update = sanitizeUserUpdate(request.body); const subject = response.locals.user.sub; // preserve the existing account deletion transaction boundary try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, update.app_metadata?.tickets !== undefined, async (transaction) => { const settings = await getUserSettings(subject, transaction); const previousMetadata = normalizeAppMetadata( settings.appMetadata ?? {} ); const appMetadata = normalizeAppMetadata({ ...previousMetadata, ...(update.app_metadata ?? {}), }); // retire explicit origins during the same authorized rule mutation if (update.app_metadata?.alertRules !== undefined) { const { updateNotificationFollowRuleRevisions } = await import(\"~/services/notifications/followRules\"); await updateNotificationFollowRuleRevisions( subject, previousMetadata.alertRules ?? [], appMetadata.alertRules ?? [], transaction ); } const changes = { appMetadata, ...(update.favoriteRouteIds ? { favoriteRouteIds: update.favoriteRouteIds } : {}), }; // force explicit legacy list writes through the locked guard if (update.app_metadata?.tickets) { settings.changed(\"appMetadata\", true); } await settings.update(changes, { fields: Object.keys(changes), transaction, }); // prune only the list committed by this authorized transaction if (update.app_metadata?.tickets) { await deleteUnsavedUserTickets( subject, (appMetadata.tickets ?? []).map(getSavedTicketLookupId), transaction ); } return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { const status = ticketWalletErrorStatus(error); // reject stale sessions without leaking account state if (status === 401) { return response.status(401).send({ error: \"unauthorized\" }); } // tell old clients to refresh rather than discard imported tickets if (status === 409) { return response.status(409).send({ error: \"ticket_wallet_changed\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@215"
+        "source": "server/controllers/api/user.ts:<module>@213"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -967,7 +967,7 @@
             "user API",
             "updates only allowed app metadata fields in the DB"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "The authenticated update persists normalized allowlisted metadata and discards privileged fields."
         }
       ]
@@ -977,7 +977,7 @@
         "handlerChain": [
           "async (request, response) => { response.set(\"Cache-Control\", \"no-store\"); // destructive confirmation guard if (request.body?.confirmation !== ACCOUNT_DELETION_CONFIRMATION) { return response.status(400).send({ error: \"confirmation_required\" }); } // isolate continuing billing acknowledgement try { return response.send( await deleteFerryUserAccount( response.locals.user.sub, request.body?.continuingBillingAcknowledged === true ) ); } catch (error) { // billing acknowledgement guard if (error instanceof ContinuingBillingAcknowledgementRequiredError) { return response.status(409).send({ error: \"continuing_billing_acknowledgement_required\", }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@273"
+        "source": "server/controllers/api/user.ts:<module>@285"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -1026,7 +1026,7 @@
             "user API",
             "permanently deletes only the authenticated account after confirmation"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "Confirmed DELETE returns the exact completion payload, sets no-store and calls the mocked deletion service for the authenticated subject."
         },
         {
@@ -1035,7 +1035,7 @@
             "user API",
             "requires exact destructive confirmation before deleting an account"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "Lowercase confirmation is rejected with 400 without calling account deletion."
         }
       ]
@@ -7718,6 +7718,15 @@
       "targetRustImplementationPath": "rust/backend/src/http/api_admin_notifications.rs",
       "currentNodeCases": [
         {
+          "file": "tests/server/admin/notification-send.test.ts",
+          "titles": [
+            "admin notification sends",
+            "counts all verified devices and represents uncertain acceptance separately"
+          ],
+          "sourceSha256": "2e750c40ee6dd526836d878ee0aaf2733194ab32bea4ad5c7456f980946544fd",
+          "behavior": "The admin send service counts verified device outcomes and reports uncertain provider acceptance separately."
+        },
+        {
           "file": "tests/server/admin/notifications-route.test.ts",
           "titles": [
             "owner notification controls",
@@ -10699,17 +10708,673 @@
         }
       ]
     },
+    "http.api-notifications.post.api-notifications-registration-challenges": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:99839a9f9ec880a5cb61a8a6980a4eec70352f47139cb4737d71b57d8ed99add"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@101"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@101",
+        "server/controllers/api/notifications.ts",
+        "server/services/notifications/registration.ts#reserveRegistrationChallenge+sendNotificationRegistrationProof"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_post_api_notifications_registration_challenges.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write",
+        "effect.provider.fcm-send"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.post.api-notifications-registration-challenges",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "POST"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/registration-challenges",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:101",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_post_api_notifications_registration_challenges_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "rejects foreign origins, compressed bodies and oversized setup before service work"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Foreign origins, gzip bodies and oversized JSON are rejected before the proof service."
+        },
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "starts and confirms registration with the installation capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Returns a private pending envelope and delegates a validated destination and attempt under the device capability digest."
+        }
+      ]
+    },
+    "http.api-notifications.post.api-notifications-registration-challenges-confirm": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:50cedbc64e2f3f69db14428a610f4f2e87587e3ab96710ad4290f8a2fc40f485"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@116"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@116",
+        "server/controllers/api/notifications.ts",
+        "server/services/notifications/registration.ts#NotificationDeliveryIntent.update(+state: { [Op.in]: [\"pending\", \"claimed\"] }"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_post_api_notifications_registration_challenges_confirm.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.post.api-notifications-registration-challenges-confirm",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "POST"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/registration-challenges/confirm",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:116",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_post_api_notifications_registration_challenges_confirm_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "starts and confirms registration with the installation capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Passes the proof attempt and nonce with the installation capability digest and returns a ready envelope."
+        }
+      ]
+    },
+    "http.api-notifications.get.api-notifications-installation": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:f0b33646f1d482eeabde97b02c6352c542826e74ed854c2df7446b16cf78ba32"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@129"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@129",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_get_api_notifications_installation.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.get.api-notifications-installation",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "no request body; registered handler owns path/query parsing",
+        "effectiveMethods": [
+          "GET",
+          "HEAD"
+        ],
+        "environment": "all",
+        "implicitHead": true,
+        "path": "/api/notifications/installation",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:129",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_get_api_notifications_installation_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Without a capability the service is untouched; a valid capability returns private readiness."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-installation": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:79b8715b58b0d21f27e95a7b7e97ad4c489f5e3b967c807bca3580b56f386073"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@137"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@137",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_put_api_notifications_installation.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.put.api-notifications-installation",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "PUT"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/installation",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:137",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_put_api_notifications_installation_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "A valid capability delegates the target, exact installation ID and token revision to renewal."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-installation": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:f16964f0fd7c8e40de4404dc3f496ea0115515a95c3043580617f36c3f105b97"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@150"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@150",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_delete_api_notifications_installation.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.delete.api-notifications-installation",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "DELETE"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/installation",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:150",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_delete_api_notifications_installation_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "A valid capability delegates the exact installation ID and token revision and returns 204."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-account": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:31caf546d3f7e1cbe88c53dac0c80f76d8026692534bca1fa463722e5535e9ec",
+          "sha256:406b09f00142c85af7dd6f1bd36de357db348527c886d736e4cca0e4d86127d9"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@162"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@162",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_put_api_notifications_account.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.put.api-notifications-account",
+      "inputDescriptor": {
+        "auth": "bearer-and-notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "PUT"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/account",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "bearer-auth",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:162",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_put_api_notifications_account_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "requires an account only when attaching an installation"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Binding requires bearer authority and a device capability and passes the exact installation ID, binding revision, authenticated subject and issuance time."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-account": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:2990f61d60cd4da702e48edc77d2acee90b9adc3c019616591c7f7242368301e"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@179"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@179",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_delete_api_notifications_account.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.delete.api-notifications-account",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "DELETE"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/account",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:179",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_delete_api_notifications_account_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "requires an account only when attaching an installation"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Detaches under device authority with an exact installation ID and binding revision and returns 204 without an account token."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-current-trip": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:d3033f0e3d25344ec11b8575a1dfb1e63beee3b587aefe5ae6148141ca4b62b7"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@191"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@191",
+        "server/controllers/api/notifications.ts",
+        "server/services/notifications/currentTrip.ts#Vessel.getByIndex+Schedule.getByIndex+preserveStagedArrival(installation, existing, transaction)",
+        "server/services/notifications/expansion.ts#phase: \"arrived\"+materializeAutomaticTrip(phase, device, trip, transaction)"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_put_api_notifications_current_trip.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.cache.runtime-memory",
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.put.api-notifications-current-trip",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "PUT"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/current-trip",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:191",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_put_api_notifications_current_trip_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "enrolls and stops a device trip with public identity fields only"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Rejects location fields before service work and delegates an exact installation ID and public directed crossing identity under device authority."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-current-trip": {
+      "currentImplementation": {
+        "handlerChain": [
+          "sha256:a2c899618443b4fb1f5c97aa943b1cae4e146556246e819faa85248340a80b66"
+        ],
+        "source": "server/controllers/api/notifications.ts:<module>@204"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/notifications.ts:<module>@204",
+        "server/controllers/api/notifications.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/http_api_notifications_delete_api_notifications_current_trip.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "http.api-notifications.delete.api-notifications-current-trip",
+      "inputDescriptor": {
+        "auth": "notification-installation-capability",
+        "bodyParser": "strict non-inflated application/json, 8,192 byte limit before common parser; closed request shape",
+        "effectiveMethods": [
+          "DELETE"
+        ],
+        "environment": "all",
+        "implicitHead": false,
+        "path": "/api/notifications/current-trip",
+        "policy": [
+          "telemetry",
+          "security",
+          "api-no-store",
+          "production-https",
+          "notification-json-8kb-before-common-json",
+          "api-cors",
+          "wsf-envelope",
+          "sensitive-preflight-origin",
+          "notification-origin",
+          "sensitive-lookup-rate-limit",
+          "notification-private-headers",
+          "notification-installation-capability"
+        ]
+      },
+      "kind": "http",
+      "outputDescriptor": {
+        "boundary": "status, headers, and body emitted by the registered api-notifications handler chain at server/controllers/api/notifications.ts:204",
+        "surface": "api-notifications"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/http_api_notifications_delete_api_notifications_current_trip_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "api_notifications",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/api_notifications.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "enrolls and stops a device trip with public identity fields only"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Delegates the exact trip ID under device authority and returns 204."
+        }
+      ]
+    },
     "http.api-user.post.api-user-tickets": {
       "currentImplementation": {
         "handlerChain": [
           "sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685"
         ],
-        "source": "server/controllers/api/user.ts:<module>@179"
+        "source": "server/controllers/api/user.ts:<module>@177"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/user.ts:<module>@179",
+        "server/controllers/api/user.ts:<module>@177",
         "server/controllers/api/user.ts"
       ],
       "differentialFixture": {
@@ -10747,7 +11412,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:179",
+        "boundary": "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:177",
         "surface": "api-user"
       },
       "plannedRustTest": {
@@ -10764,7 +11429,7 @@
             "user API",
             "does not recreate a wallet when account deletion wins"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "A wallet command that loses to account deletion returns 401 and does not recreate the settings row."
         },
         {
@@ -10773,7 +11438,7 @@
             "user API",
             "uses the token subject for one idempotent ticket command"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "A valid wallet command mutates only the bearer subject's wallet and returns 204 without accepting a supplied subject."
         }
       ]
@@ -12371,7 +13036,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.capacity-observation-retention",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@430",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@438",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -12465,7 +13130,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.google-routes-usage-export",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@444",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@452",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "google-monitoring-all-three-truthy"
@@ -12477,7 +13142,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.google-routes-usage-export",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@450",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@458",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "google-monitoring-all-three-truthy"
@@ -12594,7 +13259,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.camera-line-detection-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@394",
+            "source": "server/server.ts:startScheduler:scheduleJob@402",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -12700,7 +13365,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.openai-camera-line-detection-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@401",
+            "source": "server/server.ts:startScheduler:scheduleJob@409",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -12806,7 +13471,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.clear-wsf-memory-cache",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@336",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -12818,7 +13483,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.clear-wsf-memory-cache",
-            "source": "server/server.ts:startScheduler:scheduleJob@408",
+            "source": "server/server.ts:startScheduler:scheduleJob@416",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -12934,7 +13599,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.demand-events-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@415",
+            "source": "server/server.ts:startScheduler:scheduleJob@423",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13063,7 +13728,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.fare-catalog-refresh",
-            "source": "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@224",
+            "source": "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@231",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13075,7 +13740,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.fare-catalog-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@366",
+            "source": "server/server.ts:startScheduler:scheduleJob@374",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13290,7 +13955,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.schedule-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@308",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13302,7 +13967,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.schedule-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@373",
+            "source": "server/server.ts:startScheduler:scheduleJob@381",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13383,7 +14048,7 @@
             "WSF refresh",
             "refreshes schedules as a background cache warmup"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The job's actual schedule-cache function delegates once to the mocked schedule refresh."
         }
       ]
@@ -13408,7 +14073,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.supporter-entitlement-reconcile",
-            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@252",
+            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@259",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -13504,7 +14169,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.supporter-provider-action-window-cleanup",
-            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@258",
+            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@265",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -13778,7 +14443,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-daily-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@359",
+            "source": "server/server.ts:startScheduler:scheduleJob@367",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13848,7 +14513,7 @@
             "WSF refresh",
             "updates normal route vessel assignments during daily refresh"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The daily job body invokes normal-route vessel assignment inference."
         }
       ]
@@ -13873,7 +14538,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.wsf-long-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13885,7 +14550,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-long-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@380",
+            "source": "server/server.ts:startScheduler:scheduleJob@388",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13906,6 +14571,9 @@
         "effect.provider.wsf-read",
         "effect.db.wsf-refresh-commit",
         "effect.cache.runtime-memory",
+        "effect.db.application-read",
+        "effect.db.application-write",
+        "effect.provider.fcm-send",
         "effect.db.admin-operation-lease",
         "effect.timer.scheduler"
       ],
@@ -13948,7 +14616,7 @@
       "kind": "job",
       "outputDescriptor": {
         "lease": "shared WSF registry lease plus process-local overlap guard",
-        "notifications": "none",
+        "notifications": "captures bulletin candidates for post-settlement delivery by the notification owner",
         "retry": "no automatic retry",
         "shutdown": "tracked only when invoked through the server background registry"
       },
@@ -13961,12 +14629,21 @@
       "targetRustImplementationPath": "rust/backend/src/jobs/wsf_long_refresh.rs",
       "currentNodeCases": [
         {
+          "file": "tests/server/bulletin-persistence.test.ts",
+          "titles": [
+            "bulletin persistence",
+            "keeps an admitted bulletin deduplicated through later forced refreshes"
+          ],
+          "sourceSha256": "70c442cbc99a5df6d5a8171f096c460f0c18b2fe2bdb048be99343f1700710fa",
+          "behavior": "A committed identical bulletin revision stays deduplicated across forced refreshes after its former retention window; an expired batch skips recipient lookup."
+        },
+        {
           "file": "tests/server/wsf-refresh.test.ts",
           "titles": [
             "WSF refresh",
             "clears warming state when long refresh fails"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The long refresh makes warming state recoverable when its camera phase fails."
         }
       ]
@@ -14079,7 +14756,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-short-notifying-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@387",
+            "source": "server/server.ts:startScheduler:scheduleJob@395",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14104,6 +14781,8 @@
         "effect.provider.weather-tide-demand-read",
         "effect.db.weather-tide-demand-commit",
         "effect.provider.fcm-send",
+        "effect.db.application-read",
+        "effect.db.application-write",
         "effect.db.admin-operation-lease",
         "effect.timer.scheduler"
       ],
@@ -14128,8 +14807,8 @@
       "kind": "job",
       "outputDescriptor": {
         "lease": "shared WSF registry lease plus process-local short-refresh overlap guard",
-        "notifications": "cancellation, delay, then sailing-lifecycle categories; each send reaches the final policy boundary",
-        "retry": "no job retry; FCM retries wait 2/4/8/16 seconds and stop after the 10-second threshold; acceptance is not delivery",
+        "notifications": "stages public crossing observations under the refresh lease; committed handoff wakes tracked notification expansion and submission",
+        "retry": "no refresh retry; the independent delivery owner applies bounded retries only for known temporary rejections",
         "shutdown": "outer registry invocation tracked; nested estimate/tide/weather work untracked"
       },
       "plannedRustTest": {
@@ -14150,12 +14829,48 @@
           "behavior": "A present manual lease blocks the scheduled notifying path before it invokes the short refresh."
         },
         {
+          "file": "tests/server/sailing-lifecycle-notifications.test.ts",
+          "titles": [
+            "sailing lifecycle notifications",
+            "anchors arrival only after fresh dock evidence with the same underway identity"
+          ],
+          "sourceSha256": "dc582b87cdde1ae11d9e1a550124c7a14bdb2dc75080fb4dd56557037e4deb5f",
+          "behavior": "Stale dock evidence leaves the shared key unreserved. Later matched dock evidence qualifies and repeated polls preserve the first deadline."
+        },
+        {
+          "file": "tests/server/sailing-lifecycle-notifications.test.ts",
+          "titles": [
+            "sailing lifecycle notifications",
+            "requires live source freshness and ETA for the inclusive disembark window"
+          ],
+          "sourceSha256": "dc582b87cdde1ae11d9e1a550124c7a14bdb2dc75080fb4dd56557037e4deb5f",
+          "behavior": "Stale or missing vessel data leaves the shared phase unreserved and a fresh ETA admits it inclusively."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "loads notification categories only for an owner-supplied capture"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "An owner-supplied capture loads three notification categories in source order and queues inert delivery callbacks without committing or sending."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "reopens the source refresh while an admitted legacy provider delivery is held"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "Committed delivery drains independently of the upstream refresh and a held provider leaves new source refreshes available."
+        },
+        {
           "file": "tests/server/wsf-refresh.test.ts",
           "titles": [
             "WSF refresh",
             "skips overlapping short refreshes"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The notifying short job body suppresses overlapping refresh work while the first capacity update is pending."
         }
       ]
@@ -14180,7 +14895,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.wsf-short-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14261,9 +14976,18 @@
           "file": "tests/server/wsf-refresh.test.ts",
           "titles": [
             "WSF refresh",
+            "loads notification categories only for an owner-supplied capture"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "A cold manual or fallback refresh updates vessels and capacity without initializing notification categories or capturing delivery work."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
             "refreshes user-facing status without sending notifications"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The short fallback's body refreshes vessel/capacity status without invoking any notification family."
         }
       ]
@@ -14303,6 +15027,8 @@
         "effect.provider.weather-tide-demand-read",
         "effect.db.weather-tide-demand-commit",
         "effect.provider.fcm-send",
+        "effect.db.application-read",
+        "effect.db.application-write",
         "effect.db.admin-operation-lease"
       ],
       "effectScope": "job body effects plus explicitly bound scheduler and lease infrastructure effects",
@@ -14326,7 +15052,7 @@
       "kind": "job",
       "outputDescriptor": {
         "lease": "shared WSF registry lease; nested work retains its process-local guards",
-        "notifications": "notification-capable short refresh; final policy checked before every FCM submission",
+        "notifications": "captures bulletin and crossing work, with fixed public staging and exact lease settlement before notification dispatch",
         "retry": "no job retry; provider acceptance is not delivery",
         "shutdown": "outer registry invocation tracked; nested estimate/tide/weather work untracked"
       },
@@ -14359,7 +15085,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.ad-exposure-cleanup",
-            "source": "server/server.ts:scheduleAdExposureCleanup:scheduleJob@233",
+            "source": "server/server.ts:scheduleAdExposureCleanup:scheduleJob@240",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -14428,7 +15154,7 @@
             "ad exposure cleanup registration",
             "limits continuously full cleanup to twenty batches per callback"
           ],
-          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "sourceSha256": "becdfab284d9e484e29e79d70d0a2af9ee0f2cff717b90f9ca6810a799ee899e",
           "behavior": "A callback never dispatches a twenty-first cleanup when all batches return 5,000."
         },
         {
@@ -14437,7 +15163,7 @@
             "ad exposure cleanup registration",
             "tracks hourly cleanup and stops after the first partial batch"
           ],
-          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "sourceSha256": "becdfab284d9e484e29e79d70d0a2af9ee0f2cff717b90f9ca6810a799ee899e",
           "behavior": "The pinned scheduling declaration registers at minute 45, tracks the callback and awaits each batch; a partial batch stops the loop."
         }
       ]
@@ -14464,7 +15190,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.automatic-leaderboard-cleanup",
-            "source": "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@290",
+            "source": "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@297",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -14686,7 +15412,7 @@
             "WSF refresh",
             "starts estimates without blocking short refresh and admits the next run at five minutes"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The short refresh returns while the injected estimate is pending, suppresses overlap and at 299,999 ms does not start; it dispatches again at 300,000 ms."
         }
       ]
@@ -15082,7 +15808,7 @@
             "WSF refresh",
             "marks WSF ready after seed hydration and never on hydrate failure"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The real startup wrapper calls the seed seam before marking core ready and propagates hydration failure without publishing readiness for that call."
         }
       ]
@@ -15095,9 +15821,9 @@
             "environment": "all",
             "id": "invoke.notification.bulletin-push",
             "kind": "nested-notification",
-            "mode": "unawaited-per-message",
+            "mode": "tracked-after-refresh-settlement",
             "operationId": "job.push-queue-submit",
-            "source": "server/models/Bulletin.ts:Bulletin.sendPushes",
+            "source": "server/lib/wsf/updateTerminals.ts:updateTerminals; server/services/notifications/runner.ts:drainLegacyBatches",
             "timezone": "upstream refresh time"
           },
           {
@@ -15105,9 +15831,9 @@
             "environment": "all",
             "id": "invoke.notification.wsf-status-push",
             "kind": "nested-notification",
-            "mode": "awaited-per-message-and-category",
+            "mode": "tracked-after-refresh-settlement",
             "operationId": "job.push-queue-submit",
-            "source": "server/lib/wsf/index.ts:runShortRefresh",
+            "source": "server/lib/admin/operations.ts:settleNotificationOperation; server/services/notifications/runner.ts:drainPhases/drainLegacyBatches",
             "timezone": "WSF short refresh time"
           },
           {
@@ -15119,14 +15845,24 @@
             "operationId": "job.push-queue-submit",
             "source": "server/lib/admin/notificationSend.ts:sendAdminNotification",
             "timezone": "request time"
+          },
+          {
+            "cadence": "one admitted fixed proof for a fresh registration challenge",
+            "environment": "all",
+            "id": "invoke.notification.registration-proof",
+            "kind": "request-notification",
+            "mode": "awaited-serial-provider-submission",
+            "operationId": "job.push-queue-submit",
+            "source": "server/services/notifications/registration.ts:startNotificationRegistration",
+            "timezone": "request time"
           }
         ],
-        "source": "server/lib/push.ts:sendPush/trySend/submitPush"
+        "source": "server/lib/push.ts:sendPush/sendNotificationRegistrationProof/sendStagedNotificationIntent/enqueuePush/queueTurn/trySend/submitPush"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/lib/push.ts:sendPush/trySend/submitPush"
+        "server/lib/push.ts:sendPush/sendNotificationRegistrationProof/sendStagedNotificationIntent/enqueuePush/queueTurn/trySend/submitPush"
       ],
       "differentialFixture": {
         "path": "tests/fixtures/backend-operations/differential/job_push_queue_submit.json",
@@ -15141,13 +15877,13 @@
       "effectScope": "job body effects plus explicitly bound scheduler and lease infrastructure effects",
       "id": "job.push-queue-submit",
       "inputDescriptor": {
-        "invocationCount": 3,
+        "invocationCount": 4,
         "invocations": [
           {
             "cadence": "eligible new high-priority WSF bulletin messages",
             "environment": "all",
             "kind": "nested-notification",
-            "mode": "unawaited-per-message",
+            "mode": "tracked-after-refresh-settlement",
             "operationId": "job.push-queue-submit",
             "timezone": "upstream refresh time"
           },
@@ -15155,12 +15891,20 @@
             "cadence": "cancellation, delay, and sailing-lifecycle notification categories after notifying short WSF refresh",
             "environment": "all",
             "kind": "nested-notification",
-            "mode": "awaited-per-message-and-category",
+            "mode": "tracked-after-refresh-settlement",
             "operationId": "job.push-queue-submit",
             "timezone": "WSF short refresh time"
           },
           {
             "cadence": "owner-admin previewed broadcast, targeted, or test send request",
+            "environment": "all",
+            "kind": "request-notification",
+            "mode": "awaited-serial-provider-submission",
+            "operationId": "job.push-queue-submit",
+            "timezone": "request time"
+          },
+          {
+            "cadence": "one admitted fixed proof for a fresh registration challenge",
             "environment": "all",
             "kind": "request-notification",
             "mode": "awaited-serial-provider-submission",
@@ -15172,10 +15916,10 @@
       },
       "kind": "job",
       "outputDescriptor": {
-        "lease": "one process-local serial queue; no durable queue lease",
+        "lease": "one process-local serial turn per physical attempt; no durable queue lease",
         "notifications": "final shared policy is checked before every Firebase submission; accepted means provider acceptance only",
-        "retry": "temporary failures wait 2/4/8/16 seconds and then exceed the 10-second retry threshold; permanent token errors clear the stored token",
-        "shutdown": "queue and draining promise are not registered with BackgroundRegistry; caller awaiting varies by category"
+        "retry": "retry known temporary rejections within the current custody and expiry bounds; verified rotation preserves live unsubmitted phase work; backoff releases the sender turn and keeps one logical receipt; interrupted provider handoffs remain unknown",
+        "shutdown": "BackgroundRegistry tracks separate bounded phase and ordered legacy drains sharing the sender; admitted provider requests finish within their bounded transport timeout"
       },
       "plannedRustTest": {
         "path": "rust/backend/tests/jobs/job_push_queue_submit_parity.rs",
@@ -15186,22 +15930,67 @@
       "targetRustImplementationPath": "rust/backend/src/jobs/push_queue_submit.rs",
       "currentNodeCases": [
         {
-          "file": "tests/server/push-notification-policy.test.ts",
+          "file": "tests/server/notification-provider-authorization.test.ts",
           "titles": [
-            "final push provider boundary",
-            "fails closed instead of sending when policy storage is unavailable"
+            "fixed notification OAuth preparation",
+            "signs a bounded Firebase scope assertion and explicitly refreshes a cached token"
           ],
-          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
-          "behavior": "A policy store failure prevents the simulated external send."
+          "sourceSha256": "8013adda0a40227272cbd7b67a0c009087f759c9151c6684df2e55c4cf74e46a",
+          "behavior": "The fixed OAuth exchange uses narrowly scoped credentials and a single explicit refresh path."
         },
         {
           "file": "tests/server/push-notification-policy.test.ts",
           "titles": [
             "final push provider boundary",
-            "rechecks the pause policy before retrying a failed provider submission"
+            "quarantines an exact permanent rejection and preserves a rotated target after a malformed request"
           ],
-          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
-          "behavior": "An initial provider failure followed by policy pause suppresses the retry and reports not submitted."
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "A structured permanent rejection quarantines the locked target, suppresses repeat attempts, and preserves the installation and its verified replacement. A malformed request does not quarantine the replacement."
+        },
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "rechecks pause immediately before retrying a definitive rejection"
+          ],
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "The final sender rechecks pause before retrying a known provider rejection."
+        },
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "suppresses attempts when paused, unreadable or unconfigured"
+          ],
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "The verified-device sender suppresses physical attempts under paused, unavailable, or unconfigured policy."
+        },
+        {
+          "file": "tests/server/push-notification-proof.test.ts",
+          "titles": [
+            "fixed notification proof at the final provider boundary",
+            "honors a pause before retrying a definitive rejection"
+          ],
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "The queue rechecks current notification policy before a proof retry after a definitive temporary rejection."
+        },
+        {
+          "file": "tests/server/push-notification-proof.test.ts",
+          "titles": [
+            "fixed notification proof at the final provider boundary",
+            "leaves an interrupted request unknown without resubmitting"
+          ],
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "An interrupted handoff records unknown after one physical request."
+        },
+        {
+          "file": "tests/server/push-notification-proof.test.ts",
+          "titles": [
+            "fixed notification proof at the final provider boundary",
+            "uses visible provider fields, one valid nonce and a bounded request"
+          ],
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "The guarded queue submits a fixed visible setup proof through a bounded HTTP v1 request."
         }
       ]
     }

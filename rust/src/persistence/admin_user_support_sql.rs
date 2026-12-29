@@ -4,8 +4,17 @@ use std::{future::Future, task::Poll};
 
 use crate::jobs::alert_metadata_normalization::AlertMetadataJsonObject;
 
-/// Preserve every installed `UserSettings.findByPk` projection column.
-pub const ADMIN_USER_SUPPORT_SETTINGS_SQL: &str = r#"SELECT "appMetadata", "favoriteRouteIds", "subject", "createdAt", "updatedAt" FROM "UserSettings" AS "UserSettings" WHERE "UserSettings"."subject" = $1;"#;
+/// Read settings and current notification readiness without exposing a destination.
+pub const ADMIN_USER_SUPPORT_SETTINGS_SQL: &str = r#"
+SELECT u."appMetadata", u."favoriteRouteIds", u.subject, u."createdAt", u."updatedAt",
+  EXISTS (
+    SELECT 1 FROM "NotificationInstallations" i
+    WHERE i.subject = u.subject AND i."providerProject" = $2
+      AND i."expiresAt" > statement_timestamp()
+      AND i."targetKind" = 'fcm-token' AND i."targetRejectedAt" IS NULL
+  ) AS "hasReadyNotificationDevice"
+FROM "UserSettings" u WHERE u.subject = $1;
+"#;
 
 /// Preserve every installed `LeaderboardProfile.findByPk` projection column.
 pub const ADMIN_USER_SUPPORT_PROFILE_SQL: &str = r#"SELECT "automaticCheckinsEnabled", "displayName", "notificationsEnabled", "optedOut", "supporterBadgePreferenceSet", "supporterBadgeVisible", "subject", "useFullName", "verboseNotificationsEnabled", "createdAt", "updatedAt" FROM "LeaderboardProfiles" AS "LeaderboardProfile" WHERE "LeaderboardProfile"."subject" = $1;"#;
@@ -33,6 +42,7 @@ pub struct AdminUserSupportSubjectBind {
 pub struct AdminUserSupportSettingsRow {
     pub app_metadata: AlertMetadataJsonObject,
     pub favorite_route_ids: Vec<String>,
+    pub has_ready_notification_device: bool,
 }
 
 /// Decode only source fields used by the support response.

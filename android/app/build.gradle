@@ -157,6 +157,8 @@ dependencies {
     implementation "com.google.guava:guava:33.7.2-android"
     // reuse one bounded geofence and one-shot location sdk
     implementation "com.google.android.gms:play-services-location:$playServicesLocationVersion"
+    // check the same default firebase app used by the capacitor push plugin
+    implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
 

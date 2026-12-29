@@ -1,9 +1,6 @@
-import { Message } from "firebase-admin/messaging";
+import { readyAccountPushes } from "~/services/notifications/recipients";
 
-import { PushSendResult, sendPush } from "~/lib/push";
-import { UserSettings } from "~/models/UserSettings";
-
-import { createPushMessage } from "../pushMessage";
+import { sendPush } from "../push";
 
 export type AdminNotificationMode = "broadcast" | "targeted" | "test";
 
@@ -18,73 +15,47 @@ export interface AdminNotificationPreview {
   recipientCount: number;
 }
 
-const hasConsent = (metadata: UserSettings["appMetadata"]): boolean => {
-  const rules = metadata?.alertRules ?? [];
-  if (
-    rules.some((rule) => rule.enabled !== false && rule.channels.length > 0)
-  ) {
-    return true;
-  }
-  if (
-    Object.values(metadata?.alertSubscriptions ?? {}).some(
-      (channels) => channels.length > 0
-    )
-  ) {
-    return true;
-  }
-  return (metadata?.subscribedTerminals?.length ?? 0) > 0;
-};
-
-/**
- * Only users who both supplied a current FCM token and opted into Ferry FYI
- * alerts are eligible. This is deliberately evaluated at send time, not
- * cached in a dashboard or an admin action record.
- */
-const recipientsFor = async ({
+// use the exact same verified device and consent filters for preview and send
+const recipientsFor = async function* ({
   mode,
   subject,
-}: Pick<AdminNotificationInput, "mode" | "subject">): Promise<
-  UserSettings[]
-> => {
-  if ((mode === "targeted" || mode === "test") && !subject) {
-    return [];
+  title,
+  body,
+}: AdminNotificationInput) {
+  // never turn a missing target into a broadcast
+  if (mode !== "broadcast" && !subject) {
+    return;
   }
-  const users = await UserSettings.findAll({
-    ...(mode === "broadcast" ? {} : { where: { subject } }),
-  });
-  return users.filter(
-    (user) =>
-      typeof user.appMetadata?.fcmToken === "string" &&
-      user.appMetadata.fcmToken.length > 0 &&
-      hasConsent(user.appMetadata)
-  );
-};
-
-export const previewAdminNotification = async (
-  input: Pick<AdminNotificationInput, "mode" | "subject">
-): Promise<AdminNotificationPreview> => ({
-  recipientCount: (await recipientsFor(input)).length,
-});
-
-const messageFor = (
-  user: UserSettings,
-  input: Pick<AdminNotificationInput, "body" | "title">
-): Message =>
-  createPushMessage({
+  yield* readyAccountPushes({
     data: {
-      body: input.body,
-      title: input.title,
+      body,
+      title,
       type: "admin-notice",
       url: process.env.BASE_URL ?? "/",
     },
-    token: user.appMetadata.fcmToken as string,
-    userId: user.subject,
+    expiresAt: new Date(Date.now() + 5 * 60_000),
+    subject: mode === "broadcast" ? undefined : subject,
   });
+};
 
-/**
- * Submits through the one final policy-aware provider gateway. A provider
- * acceptance is intentionally not represented as delivery confirmation.
- */
+// count ready destinations without exposing targets
+export const previewAdminNotification = async (
+  input: Pick<AdminNotificationInput, "mode" | "subject">
+): Promise<AdminNotificationPreview> => {
+  let recipientCount = 0;
+  const recipients = recipientsFor({ ...input, title: "", body: "" });
+  // count pages without composing a provider message
+  for (
+    let next = await recipients.next();
+    !next.done;
+    next = await recipients.next()
+  ) {
+    recipientCount += 1;
+  }
+  return { recipientCount };
+};
+
+// await each verified destination submission through final custody
 export const sendAdminNotification = async (
   input: AdminNotificationInput
 ): Promise<{
@@ -92,19 +63,32 @@ export const sendAdminNotification = async (
   delivery: "not-confirmed";
   notSubmittedCount: number;
   recipientCount: number;
+  unknownCount: number;
 }> => {
-  const recipients = await recipientsFor(input);
-  const results: PushSendResult[] = [];
-  for (const user of recipients) {
-    results.push(await sendPush(messageFor(user, input)));
+  let unknownCount = 0;
+  let notSubmittedCount = 0;
+  let acceptedCount = 0;
+  let recipientCount = 0;
+  // preserve bounded sequential fanout for owner notices
+  for await (const recipient of recipientsFor(input)) {
+    recipientCount += 1;
+    const result = await sendPush(recipient);
+    // firebase acceptance never asserts device receipt
+    if (result.providerSubmission === "accepted") {
+      acceptedCount += 1;
+    }
+    // a lost provider response cannot count as definitively unsubmitted
+    else if (result.providerSubmission === "unknown") {
+      unknownCount += 1;
+    } else {
+      notSubmittedCount += 1;
+    }
   }
-  const acceptedCount = results.filter(
-    (result) => result.providerSubmission === "accepted"
-  ).length;
   return {
     acceptedCount,
     delivery: "not-confirmed",
-    notSubmittedCount: results.length - acceptedCount,
-    recipientCount: recipients.length,
+    notSubmittedCount,
+    recipientCount,
+    unknownCount,
   };
 };

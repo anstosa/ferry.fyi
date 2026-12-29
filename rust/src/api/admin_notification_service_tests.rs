@@ -28,6 +28,7 @@ pub mod admin_notification_send {
         pub accepted_count: f64,
         pub delivery: AdminNotificationDelivery,
         pub not_submitted_count: f64,
+        pub unknown_count: f64,
         pub recipient_count: f64,
     }
 }
@@ -36,6 +37,7 @@ pub mod admin_notification_send {
 pub mod push_queue_submit;
 
 pub mod jobs {
+    pub use crate::push_queue_submit;
     pub use crate::push_queue_submit::PushSendResult;
 }
 
@@ -51,7 +53,7 @@ use admin_notification_service::{
     AdminNotificationPushMessage, AdminNotificationRecipientQuery, AdminNotificationServiceEffects,
     AdminNotificationUserSettings, preview_admin_notification, send_admin_notification,
 };
-use push_queue_submit::{PushNotSubmittedReason, PushSendResult};
+use push_queue_submit::{AccountDevice, PushNotSubmittedReason, PushSendResult};
 use std::collections::VecDeque;
 use std::future::{Future, ready};
 use std::pin::pin;
@@ -69,28 +71,36 @@ fn settle<T>(future: impl Future<Output = T>) -> T {
     }
 }
 
-/// build metadata with one selected consent source
+/// pair synthetic consent with an independently selected test device
 fn metadata(
-    token: Option<&str>,
+    device: Option<&str>,
     rules: Vec<AdminNotificationAlertRule>,
     subscriptions: Vec<Vec<String>>,
     terminals: Vec<String>,
-) -> AdminNotificationAppMetadata {
-    AdminNotificationAppMetadata {
+) -> (Option<&str>, AdminNotificationAppMetadata) {
+    let metadata = AdminNotificationAppMetadata {
         alert_rules: Some(rules),
         alert_subscriptions: Some(subscriptions),
-        fcm_token: token.map(String::from),
         subscribed_terminals: Some(terminals),
-    }
+    };
+    (device.filter(|id| !id.is_empty()), metadata)
 }
 
-/// build one persisted user-settings fixture
+/// build one recipient row from the fixture's ready-device join
 fn user(
     subject: &str,
-    metadata: Option<AdminNotificationAppMetadata>,
+    ready: Option<(Option<&str>, AdminNotificationAppMetadata)>,
 ) -> AdminNotificationUserSettings {
+    let (id, consent) = ready
+        .and_then(|(id, metadata)| id.map(|id| (id, metadata)))
+        .map_or(("no-device", None), |(id, metadata)| (id, Some(metadata)));
     AdminNotificationUserSettings {
-        app_metadata: metadata,
+        app_metadata: consent,
+        destination: AccountDevice {
+            installation_id: id.into(),
+            token_revision: 1,
+            binding_revision: 1,
+        },
         subject: subject.into(),
     }
 }
@@ -172,7 +182,7 @@ impl AdminNotificationServiceEffects for FixtureEffects {
 }
 
 #[test]
-fn preview_filters_tokens_and_all_three_consent_sources_in_row_order() {
+fn preview_filters_verified_devices_and_all_three_consent_sources_in_row_order() {
     let users = vec![
         user(
             "rule",
@@ -296,9 +306,7 @@ fn send_composes_messages_serially_and_aggregates_queue_outcomes() {
     effects.queue_results = VecDeque::from([
         Ok(PushSendResult::AcceptedByProvider),
         Ok(PushSendResult::NotSubmitted(PushNotSubmittedReason::Paused)),
-        Ok(PushSendResult::NotSubmitted(
-            PushNotSubmittedReason::Unavailable,
-        )),
+        Ok(PushSendResult::Unknown),
     ]);
     let result = settle(send_admin_notification(
         AdminNotificationSendInput {
@@ -315,7 +323,8 @@ fn send_composes_messages_serially_and_aggregates_queue_outcomes() {
         AdminNotificationSendResult {
             accepted_count: 1.0,
             delivery: AdminNotificationDelivery::NotConfirmed,
-            not_submitted_count: 2.0,
+            not_submitted_count: 1.0,
+            unknown_count: 1.0,
             recipient_count: 3.0,
         }
     );
@@ -342,7 +351,11 @@ fn send_composes_messages_serially_and_aggregates_queue_outcomes() {
                 body: "This is a push test.".into(),
                 title: "Ferry FYI test".into(),
             }),
-            token: "first-token".into(),
+            destination: AccountDevice {
+                installation_id: "first-token".into(),
+                token_revision: 1,
+                binding_revision: 1
+            },
             webpush_link: Some("https://ferry.fyi/".into()),
         }
     );

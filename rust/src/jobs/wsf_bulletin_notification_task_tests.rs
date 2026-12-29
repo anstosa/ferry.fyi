@@ -17,7 +17,8 @@ use crate::jobs::{
     },
     alert_subscription_rules::{AlertRulePacificClock, AlertRuleSourceTime},
     push_queue_submit::{
-        PushNotificationFinishedStatus, PushNotificationPolicy, PushProviderFailure, PushSendResult,
+        AccountDevice, PushNotificationFinishedStatus, PushNotificationPolicy, PushProviderFailure,
+        PushSendResult,
     },
     push_queue_submit_async::AsyncPushQueueEffects,
     wsf_bulletin_notifications::{
@@ -160,7 +161,7 @@ impl AsyncPushQueueEffects for QueueEffects {
         let WsfNotificationQueueMessage::Bulletin(message) = message else {
             panic!("bulletin task unexpectedly queued a WSF category message");
         };
-        assert_eq!(message.token(), "synthetic-token");
+        assert_eq!(message.destination().installation_id, "synthetic-token");
         self.trace.borrow_mut().push("provider-bulletin");
         ready(Ok(()))
     }
@@ -290,6 +291,19 @@ impl WsfNotificationRecipientsPort for RecipientPort {
     /// Preserve the already absolute fixture link.
     fn project_web_link(&mut self, url: &str) -> Option<String> {
         Some(url.to_owned())
+    }
+
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        _subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+    {
+        std::future::ready(Ok(vec![AccountDevice {
+            installation_id: "synthetic-token".into(),
+            token_revision: 1,
+            binding_revision: 1,
+        }]))
     }
 
     /// The normalized fixture always has a token.

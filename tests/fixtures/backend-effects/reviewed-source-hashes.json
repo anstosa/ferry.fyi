@@ -5,7 +5,7 @@
   "sourceHashes": [
     {
       "path": "server/contracts/backendEffects.ts",
-      "hash": "56f288775566786c2efe33778879c56943fe02f2f672326e75191a384f0f675c"
+      "hash": "dd45fbe924e4dfff9b09e33284e8b38ac1829f8b7ceec41726e8063f9cb4e821"
     },
     {
       "hash": "94c9600e1964479e6a28287bb1a4216b7344ff89cc7d7b6d64a50104275a27e1",
@@ -96,7 +96,7 @@
       "path": "server/controllers/api/features.ts"
     },
     {
-      "hash": "be083d95894c722193b3603fb0bbd48a1b5fefe562d00368cd41d2a73537742c",
+      "hash": "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
       "path": "server/controllers/api/index.ts"
     },
     {
@@ -110,6 +110,10 @@
     {
       "hash": "b496157fcd2824d59b57491b1165da0ad9be560008adc3a03c15f8d5310be216",
       "path": "server/controllers/api/leaderboards.ts"
+    },
+    {
+      "hash": "7f5e49744437d3a00e49da914b4ff23536e0281240a1edd5e3a511557adfe08e",
+      "path": "server/controllers/api/notifications.ts"
     },
     {
       "hash": "4f1f78e034248a8dde979621b9e25821b118415976fffa8f594cb41a162b9b6b",
@@ -136,7 +140,7 @@
       "path": "server/controllers/api/tickets.ts"
     },
     {
-      "hash": "cbf9d050dabdd15a62bffa930b1506313abbadb65c2857bcc47011f447dc63bb",
+      "hash": "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
       "path": "server/controllers/api/user.ts"
     },
     {
@@ -160,12 +164,12 @@
       "path": "server/controllers/static/index.ts"
     },
     {
-      "hash": "14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
-      "path": "server/devServer.ts"
-    },
-    {
       "hash": "896824d9af005f6004bf006030a21e914b2ba4bd6c396dd99c3fe7be1b15de0b",
       "path": "server/development.ts"
+    },
+    {
+      "hash": "14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
+      "path": "server/devServer.ts"
     },
     {
       "hash": "6e9a42cdfe9726ae8c54cb05cb6591385652c6d56f554d23527c4de12413c4cd",
@@ -176,12 +180,8 @@
       "path": "server/getSitemap.ts"
     },
     {
-      "hash": "93d1b654a2c249c950bd993f965c239cc60cf974ecdca3911fb1a191e9b31f1f",
+      "hash": "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
       "path": "server/lib/accountDeletion.ts"
-    },
-    {
-      "hash": "75d5d64c9790dc3e55ca79548c7bdc0b1f7c46f3deb326a33ae96522b4aa6366",
-      "path": "server/lib/adOrigin.ts"
     },
     {
       "hash": "8d11603aeeb726c96288d97037bf69ddd980351fddec4105951903c8d9f52d0f",
@@ -204,15 +204,15 @@
       "path": "server/lib/admin/notificationPolicy.ts"
     },
     {
-      "hash": "7998c39b9e31ade4666416572a31a1dc5494f8d6df69ff7eda2dac590b99ead2",
+      "hash": "2df258d0ac48d279f412cc9646b136e08642995031d5b40b1f6b5c29dbf8ffaf",
       "path": "server/lib/admin/notificationSend.ts"
     },
     {
-      "hash": "aea9ce9cacc36bf8a8df8af611e329d786c73e02790004573b7796feaa4edb39",
+      "hash": "2b94c5eb713f5598b64905f2ce90245c09463b89c932b068e8d5f6b3496854ff",
       "path": "server/lib/admin/notificationStatus.ts"
     },
     {
-      "hash": "fd9386510dd2e20ed0d872d188fe2fc0ceb8808ea81bcdfb63164b15163e9590",
+      "hash": "75c54a02b85b57d3498a7ed7ff51463aa44fb7e031a657d0e9bc2ef26e718d15",
       "path": "server/lib/admin/operations.ts"
     },
     {
@@ -220,8 +220,12 @@
       "path": "server/lib/admin/sessionRevocation.ts"
     },
     {
-      "hash": "eb2b6b27d5292dfe5820f41c4095feb933f5708542685a9f99fa7b6e32703a5b",
+      "hash": "c83cc29cef8803a427207563881cb6ad7509e76f230b49ae7d597bd7c6e224cc",
       "path": "server/lib/admin/users.ts"
+    },
+    {
+      "hash": "75d5d64c9790dc3e55ca79548c7bdc0b1f7c46f3deb326a33ae96522b4aa6366",
+      "path": "server/lib/adOrigin.ts"
     },
     {
       "hash": "80908b03d60c0af6d07d6f2c3dd61c1d091d27a16ac2a20221791c9e53ead8c7",
@@ -252,7 +256,7 @@
       "path": "server/lib/cameraLineDetection.ts"
     },
     {
-      "hash": "e66b1183eea55b7b5cd37217b49240067c52d7df2344ee906674853483d7817c",
+      "hash": "54561e344c7eb569ac1762b8349e9b57e725f02981adab2cdb880a5125cd77dd",
       "path": "server/lib/cancellationNotifications.ts"
     },
     {
@@ -268,7 +272,7 @@
       "path": "server/lib/db.ts"
     },
     {
-      "hash": "75d705d1f9894aac4b3e7daff276be7d4827c930f8228d4dce353e6b08715157",
+      "hash": "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f",
       "path": "server/lib/delayNotifications.ts"
     },
     {
@@ -304,8 +308,12 @@
       "path": "server/lib/fillTiming.ts"
     },
     {
-      "hash": "62f007f4d96beb916bcb59437a257b31a741fc78dc7a9cb15737cb807fa75d51",
+      "hash": "165dcc18359978e98f004bfaac537116379aa7d1b45c2c280298a8656fb6db98",
       "path": "server/lib/firebase.ts"
+    },
+    {
+      "hash": "d51daf272a7954500c54289791b5aacb457233cd93f7cc0a378764d377aa4336",
+      "path": "server/lib/firebaseTransport.ts"
     },
     {
       "hash": "6b2caf436f645e5c52d3058e7a70467a28d5c47e8d8a8da63f35f754eb763e77",
@@ -364,7 +372,7 @@
       "path": "server/lib/holidays.ts"
     },
     {
-      "hash": "f4f22e41f6f2bc8429f2d745108772bfddb873d2a2125531bf425b3af65d8419",
+      "hash": "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
       "path": "server/lib/httpApiPolicy.ts"
     },
     {
@@ -392,12 +400,12 @@
       "path": "server/lib/leaderboardPrivacy.ts"
     },
     {
-      "hash": "b88d381eb1c7c8c360f0811ae0d4ed9b85e15a790d7fc7551cee1c7746997e10",
-      "path": "server/lib/leaderboardSeo.ts"
-    },
-    {
       "hash": "1d468fe2d326eb86c4a9a91e10fe06de7142d7fc199dda058ee877faff9032cb",
       "path": "server/lib/leaderboards.ts"
+    },
+    {
+      "hash": "b88d381eb1c7c8c360f0811ae0d4ed9b85e15a790d7fc7551cee1c7746997e10",
+      "path": "server/lib/leaderboardSeo.ts"
     },
     {
       "hash": "a8aa8ac40e6df3e153bb14eb97dedc06f14a41f5561381c27d20e103b86b1158",
@@ -420,12 +428,12 @@
       "path": "server/lib/openaiCameraDiagnosticRuntime.ts"
     },
     {
-      "hash": "3a1a066b05f53989a1fec65c4fd2b5c97f650986c3b263bab7852661ccc93ce5",
-      "path": "server/lib/openaiCameraDiagnosticStore.ts"
-    },
-    {
       "hash": "1dadc312d91002c9e5207fd7cc1043e32ae6e9a49e4271e46f0b5aa488752bf4",
       "path": "server/lib/openaiCameraDiagnostics.ts"
+    },
+    {
+      "hash": "3a1a066b05f53989a1fec65c4fd2b5c97f650986c3b263bab7852661ccc93ce5",
+      "path": "server/lib/openaiCameraDiagnosticStore.ts"
     },
     {
       "hash": "8f15a6bdf411963049b26440fb3e5fbe399e403f128e7873ba302f4c94f07cee",
@@ -488,15 +496,15 @@
       "path": "server/lib/publicScheduleProjection.ts"
     },
     {
-      "hash": "4e0dba1ba9d18d8810c3eb1b9e33c04e4930a73940deb3dd0b73bea5f7ef7d1a",
+      "hash": "444de839591d73b834b02d2173471b3f95b9bc1fd21d05c4f2b1ea23dc27b748",
       "path": "server/lib/push.ts"
     },
     {
-      "hash": "9a663e13c1ed1faae6d7f4c5e3d632e2c089e389fc10c7c93e2c27f4c536e782",
+      "hash": "401baf565f6362bf139ade3cf76aedec74ca18f293350c941e73427b51220250",
       "path": "server/lib/pushMessage.ts"
     },
     {
-      "hash": "dae37438d63f77378a1d5c9d5b42955c0cacf76b9d656ee341c8f68adc4db3a8",
+      "hash": "675a624a88befb149253ab35aa589ee472efde3da35eb0897dd01a97f94931f3",
       "path": "server/lib/pushSubscriptions.ts"
     },
     {
@@ -512,7 +520,7 @@
       "path": "server/lib/sailingChance.ts"
     },
     {
-      "hash": "ca56799195527ce5a01341f250cf11940c834b1ad82aaf1ce70c671d5feea45c",
+      "hash": "4bed3da79e6a4021b1e94d228d6af81e3ba49d16f76f7540fac1b77cd79df29f",
       "path": "server/lib/sailingLifecycleNotifications.ts"
     },
     {
@@ -592,7 +600,7 @@
       "path": "server/lib/wsf/api.ts"
     },
     {
-      "hash": "327a6dc5c1582a6d8b3bc730a79e6ac3ea95fd219c67643f641b9ad7b3bcdca1",
+      "hash": "03707fff99e881d9fe5810011acbd6f4c203e7b4d7cfe209bb9b096b74ed9dda",
       "path": "server/lib/wsf/date.ts"
     },
     {
@@ -604,7 +612,7 @@
       "path": "server/lib/wsf/gpsDelay.ts"
     },
     {
-      "hash": "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
+      "hash": "a9ec197ae59f0a57a94786096bfefc4d77edeb6f5e55685015ab462f5bcf2d22",
       "path": "server/lib/wsf/index.ts"
     },
     {
@@ -652,11 +660,11 @@
       "path": "server/lib/wsf/updateSchedules.ts"
     },
     {
-      "hash": "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
+      "hash": "b4d07c365cc805143fa0bf185e2a92204494b2ab88f5924a2f10083ca8fbdfbd",
       "path": "server/lib/wsf/updateTerminals.ts"
     },
     {
-      "hash": "73ef0d38c888eab1a731502d6f23f284f9582eec47ad750d4ec12de6f45c3be4",
+      "hash": "61f59037a2ff9fb7448499f524570235c5acc12b6bdbca1cca42b9bbdb73d325",
       "path": "server/lib/wsf/updateVessels.ts"
     },
     {
@@ -680,6 +688,14 @@
       "path": "server/models/AdMeasurementExposure.ts"
     },
     {
+      "hash": "2aed0806a24f331df07fc23079a921c8afb7766af1701c05652af1fcc7b47678",
+      "path": "server/models/AdminOperationStatus.ts"
+    },
+    {
+      "hash": "5137d744f838853b1b5a914ba98637ebae0abed401b4a7b41e7690bb6af0f5d8",
+      "path": "server/models/AdminSessionRevocation.ts"
+    },
+    {
       "hash": "74cd56f2fe4292110993d5dabc82ff68db97f11cc66a7a71e8e5a9cefa9d2f96",
       "path": "server/models/AdPlacement.ts"
     },
@@ -696,19 +712,11 @@
       "path": "server/models/AdReportShare.ts"
     },
     {
-      "hash": "2aed0806a24f331df07fc23079a921c8afb7766af1701c05652af1fcc7b47678",
-      "path": "server/models/AdminOperationStatus.ts"
-    },
-    {
-      "hash": "5137d744f838853b1b5a914ba98637ebae0abed401b4a7b41e7690bb6af0f5d8",
-      "path": "server/models/AdminSessionRevocation.ts"
-    },
-    {
       "hash": "c0b040f6596e0d1c58b2f8a67b0a43a337cccbda6695b71a1ba3d15d46e0cab2",
       "path": "server/models/Announcement.ts"
     },
     {
-      "hash": "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
+      "hash": "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
       "path": "server/models/Bulletin.ts"
     },
     {
@@ -784,8 +792,12 @@
       "path": "server/models/NotificationControl.ts"
     },
     {
-      "hash": "af88017e64e634d87546a906acf08ed875e49bc9794583ee65541e1094a4c01a",
+      "hash": "1e265324bafee1c5ce917f425f98def1edf8a068b1af7abce1a2030eb6dce113",
       "path": "server/models/NotificationRuntimeStatus.ts"
+    },
+    {
+      "hash": "d69e5b48c726f72a8ea2dff569150de56855c22bb897fe045480d7b161134363",
+      "path": "server/models/Notifications.ts"
     },
     {
       "hash": "f71b9002dbe5e783a6b93bbb991bd1c64438343facde1f64b78839a4b5f24016",
@@ -884,7 +896,7 @@
       "path": "server/models/UserTicket.ts"
     },
     {
-      "hash": "3777624733295d6ca9e75432358a773156b4a55c212b8a0874ae28ed5c9949df",
+      "hash": "604055df999ee4c9bd70f03666b111dadbd5739ad63dbb0b1cbaf93d629c7f74",
       "path": "server/models/Vessel.ts"
     },
     {
@@ -948,7 +960,7 @@
       "path": "server/scripts/updateTideForecasts.ts"
     },
     {
-      "hash": "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+      "hash": "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
       "path": "server/server.ts"
     },
     {
@@ -970,6 +982,54 @@
     {
       "hash": "ee2431b6bf66855b4f83cd1dc708775fa6c3c30175d054a1ad82eb3cafb0cb86",
       "path": "server/services/leaderboardVesselSnapshotIngestion.ts"
+    },
+    {
+      "hash": "f59710f8fb54989ff929790b245cb8fe16f382cf90070385278a9c926f1338e6",
+      "path": "server/services/notifications/currentTrip.ts"
+    },
+    {
+      "hash": "6d04cc7a8e37b177bdbebdd6d7034811c9593ac8a28e6d36e5047bbfe7944286",
+      "path": "server/services/notifications/delivery.ts"
+    },
+    {
+      "hash": "72b333772dcef9eed7f90e14b0f80ed6dab413f8ba78396b785b5f43a76a8ca7",
+      "path": "server/services/notifications/errors.ts"
+    },
+    {
+      "hash": "d9d4ef1cd2197d7e4d7f51d9e4e05d9588f230794089b699f7a5cdd0bf69c2b7",
+      "path": "server/services/notifications/expansion.ts"
+    },
+    {
+      "hash": "5980245e06b845fc9ce8faeb6f9b0d11e0ca75d4e43877d744f91a67d736c192",
+      "path": "server/services/notifications/followRules.ts"
+    },
+    {
+      "hash": "f53859518be5243c73b0a8150ea7a575fa79519d753c596ceb10d4f8cd61e52b",
+      "path": "server/services/notifications/installations.ts"
+    },
+    {
+      "hash": "6763f127e54084188bc6114a7abd86f44c338a46ba865974fe7fb7fc9fc42d5e",
+      "path": "server/services/notifications/phaseObservation.ts"
+    },
+    {
+      "hash": "e9d76eb25f81cb74fd31988abaf028bb28c9859157551ca11fdb9a10b35f08f5",
+      "path": "server/services/notifications/providerAuthorization.ts"
+    },
+    {
+      "hash": "26e1e7898b8d47c54a2a0300e2e1390ca300b195ac02e86d535ca5f9bb47706d",
+      "path": "server/services/notifications/recipients.ts"
+    },
+    {
+      "hash": "f060a2e5ba7708626410c636c8b1eb510db38d912025abd3f3b05628dae94151",
+      "path": "server/services/notifications/registration.ts"
+    },
+    {
+      "hash": "78b4583a9b31744dbe900a88052fc9c0883109660612d91d10b8d65e555d3af0",
+      "path": "server/services/notifications/runner.ts"
+    },
+    {
+      "hash": "401e5e69b2494e31afdab0b337e85d256c1f66e428a7bc9f6f1acf0e6c6911f2",
+      "path": "server/services/notifications/tripSourceEvidence.ts"
     },
     {
       "hash": "889470730c366ffabc727e5d1664465ad70041cd3befaa916265e899f9079c2b",
@@ -1012,12 +1072,12 @@
       "path": "server/services/public/vessels.ts"
     },
     {
-      "hash": "18fdde5fa64b042607c96363f7204f808f92b952d9cda54cee85650bc044e06e",
-      "path": "server/ssr/artifactSmokeEntry.ts"
-    },
-    {
       "hash": "2e8cf4543b222760220293fe977757d34ed562757fe766829cb2ba0e106e58c2",
       "path": "server/ssr/artifacts.ts"
+    },
+    {
+      "hash": "18fdde5fa64b042607c96363f7204f808f92b952d9cda54cee85650bc044e06e",
+      "path": "server/ssr/artifactSmokeEntry.ts"
     },
     {
       "hash": "52e73477ee921e56e2ae98d144237653b7b7f998b92bfcd9fbbbb37c12d07cf7",
@@ -1105,7 +1165,7 @@
     },
     {
       "path": "shared/contracts/backendOperations.ts",
-      "hash": "692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5"
+      "hash": "b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d"
     },
     {
       "hash": "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
@@ -1138,6 +1198,10 @@
     {
       "hash": "194e4f8642ebe0f0513b406fd5cabe48fcb5f23bbec6b3caee01f2a4a4dbceea",
       "path": "shared/contracts/leaderboards.ts"
+    },
+    {
+      "hash": "7fde413b25cb345003b67591262e4b84973144126c2aba87e805bcd6c33e7329",
+      "path": "shared/contracts/notifications.ts"
     },
     {
       "hash": "403890b1e837359f6fe19ca6ee376520ced926ceea3112df8ae76e458e24673f",
@@ -1258,6 +1322,10 @@
     {
       "hash": "1e08cd95628614ed2bd8734faf6acc1f60b459782d3dadc322f45b93c4413570",
       "path": "shared/lib/math.ts"
+    },
+    {
+      "hash": "d49e8e32ac5947bee0067f489ed57700db45e790fa3a690490dc2efe699559bf",
+      "path": "shared/lib/notificationContracts.ts"
     },
     {
       "hash": "6d04f60652d641533e50b65ebcdf45f65dec556ebf85c0db4fbeea490effe36a",

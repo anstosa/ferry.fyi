@@ -36,8 +36,8 @@ use ferry_application::jobs::{
     },
     wsf_terminal_refresh::{
         TerminalBulletinRecord, TerminalCacheRecord, WsfTerminalRefreshAsyncEffects,
-        WsfTerminalRefreshCacheEffects, WsfTerminalRefreshResult, WsfTerminalRefreshState,
-        WsfVerboseTerminal, refresh_wsf_terminals_async,
+        WsfTerminalRefreshCacheEffects, WsfTerminalRefreshCommit, WsfTerminalRefreshResult,
+        WsfTerminalRefreshState, WsfVerboseTerminal, stage_wsf_terminals_async,
     },
     wsf_terminal_static_authority::WsfTerminalStaticAuthority,
 };
@@ -47,6 +47,7 @@ use ferry_application::persistence::wsf_bulletin_sql::{
 use std::{
     cmp::Ordering,
     convert::Infallible,
+    sync::atomic::{AtomicBool, Ordering as AtomicOrdering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -61,6 +62,7 @@ pub(super) type WsfSeedTerminalCache =
 /// Preserve each rejecting cache or generated seed authority boundary.
 #[derive(Debug, PartialEq)]
 pub(super) enum WsfSeedModelsError {
+    Revoked,
     TerminalBaseDefaults,
     Bulletin(WsfBulletinCacheError<SeedCatalogError>),
     BulletinDate(WsfBulletinDateError),
@@ -75,10 +77,10 @@ pub(super) enum WsfSeedModelsError {
     TerminalOrder(SeedCatalogError),
 }
 
-/// Preserve terminal refresh settlement together with every constructor-started bulletin.
+/// Preserve tentative terminal refresh settlement and its inert bulletin candidates.
 pub(super) struct LiveTerminalRefresh {
-    pub(super) notifications: Vec<WsfBulletinNotification>,
-    pub(super) result: Result<WsfTerminalRefreshResult, ()>,
+    pub(super) notifications: Vec<(String, WsfBulletinNotification)>,
+    pub(super) result: Result<(WsfTerminalRefreshResult, Option<WsfTerminalRefreshCommit>), ()>,
 }
 
 /// Expose the terminal read ports only after `initialize_wsf_seed` publishes readiness.
@@ -220,17 +222,21 @@ impl WsfSeedModels {
             })
     }
 
-    /// Apply settled terminals with serial real bulletin persistence on the cache owner.
+    /// Apply settled terminals under the cooperative refresh fence without promoting the cursor.
+    #[expect(clippy::too_many_arguments, reason = "the actor keeps apply and admission separate")]
     pub(super) async fn apply_live_terminals(
         &mut self,
-        state: &mut WsfTerminalRefreshState,
+        state: &WsfTerminalRefreshState,
         flush: f64,
-        force_bulletins: bool,
         terminals: Option<Vec<WsfVerboseTerminal>>,
         persistence: &mut wsf_bulletin_sql::Database,
         startup_time_seconds: Option<f64>,
+        fence: &AtomicBool,
     ) -> LiveTerminalRefresh {
+        // a verbose body is authoritative even after an ambiguous acknowledgement
+        let reobserve = terminals.is_some();
         let mut async_effects = LiveTerminalAsyncEffects {
+            fence,
             flush: Some(flush),
             persistence,
             terminals: Some(terminals),
@@ -241,13 +247,14 @@ impl WsfSeedModels {
             bulletins: &mut self.bulletins,
             cameras: &self.cameras,
             catalog: &mut self.catalog,
+            fence,
             notifications: &mut notifications,
             routes: &mut self.routes,
             startup_time_seconds,
             terminals: &mut self.terminals,
         };
         let result =
-            refresh_wsf_terminals_async(state, force_bulletins, &mut async_effects, &mut cache)
+            stage_wsf_terminals_async(state, reobserve, &mut async_effects, &mut cache)
                 .await
                 .map_err(|_| ());
         LiveTerminalRefresh {
@@ -614,6 +621,7 @@ impl WsfSeedEffects for WsfSeedModels {
 }
 
 struct LiveTerminalAsyncEffects<'a> {
+    fence: &'a AtomicBool,
     flush: Option<f64>,
     persistence: &'a mut wsf_bulletin_sql::Database,
     terminals: Option<Option<Vec<WsfVerboseTerminal>>>,
@@ -623,6 +631,7 @@ struct LiveTerminalAsyncEffects<'a> {
 enum LiveTerminalPersistenceError {
     Active,
     Inactive,
+    Revoked,
 }
 
 impl WsfTerminalRefreshAsyncEffects<WsfBulletinHandle> for LiveTerminalAsyncEffects<'_> {
@@ -631,6 +640,10 @@ impl WsfTerminalRefreshAsyncEffects<WsfBulletinHandle> for LiveTerminalAsyncEffe
 
     /// Return the already-settled cache marker exactly once.
     async fn fetch_cache_flush(&mut self) -> Result<f64, Self::ProviderError> {
+        // cooperative loss never enters the cache mutation flow
+        if !self.fence.load(AtomicOrdering::Acquire) {
+            return Err(());
+        }
         self.flush.take().ok_or(())
     }
 
@@ -647,10 +660,17 @@ impl WsfTerminalRefreshAsyncEffects<WsfBulletinHandle> for LiveTerminalAsyncEffe
         bulletin: &'a mut WsfBulletinHandle,
         seen_at_seconds: i64,
     ) -> Result<(), Self::PersistenceError> {
+        // a revoked acknowledgement cannot start the next statement or mutation
+        if !self.fence.load(AtomicOrdering::Acquire) {
+            return Err(LiveTerminalPersistenceError::Revoked);
+        }
         persist_wsf_terminal_bulletin(bulletin, seen_at_seconds as f64, self.persistence)
             .await
             .map(|_| ())
-            .map_err(|_| LiveTerminalPersistenceError::Active)
+            .map_err(|_| LiveTerminalPersistenceError::Active)?;
+        self.fence.load(AtomicOrdering::Acquire)
+            .then_some(())
+            .ok_or(LiveTerminalPersistenceError::Revoked)
     }
 
     /// Mark absent bulletin identities inactive after active persistence completes.
@@ -660,6 +680,10 @@ impl WsfTerminalRefreshAsyncEffects<WsfBulletinHandle> for LiveTerminalAsyncEffe
         active_ids: &'a [String],
         seen_at_seconds: i64,
     ) -> Result<(), Self::PersistenceError> {
+        // preserve statement custody and abort later work on revocation
+        if !self.fence.load(AtomicOrdering::Acquire) {
+            return Err(LiveTerminalPersistenceError::Revoked);
+        }
         mark_inactive_wsf_bulletins_for_terminal(
             self.persistence,
             terminal_id,
@@ -671,7 +695,10 @@ impl WsfTerminalRefreshAsyncEffects<WsfBulletinHandle> for LiveTerminalAsyncEffe
             |_: WsfBulletinMarkInactiveError<wsf_bulletin_sql::DatabaseError>| {
                 LiveTerminalPersistenceError::Inactive
             },
-        )
+        )?;
+        self.fence.load(AtomicOrdering::Acquire)
+            .then_some(())
+            .ok_or(LiveTerminalPersistenceError::Revoked)
     }
 }
 
@@ -680,10 +707,20 @@ struct LiveTerminalCacheEffects<'a> {
     bulletins: &'a mut WsfBulletinCache,
     cameras: &'a WsfCameraModelCache,
     catalog: &'a mut SeedCatalog,
-    notifications: &'a mut Vec<WsfBulletinNotification>,
+    fence: &'a AtomicBool,
+    notifications: &'a mut Vec<(String, WsfBulletinNotification)>,
     routes: &'a mut WsfRouteModelCache<WsfRouteStaticMetadata>,
     startup_time_seconds: Option<f64>,
     terminals: &'a mut WsfSeedTerminalCache,
+}
+
+impl LiveTerminalCacheEffects<'_> {
+    /// Require the cooperative refresh fence before a cache mutation.
+    fn require_owner(&self) -> Result<(), WsfSeedModelsError> {
+        self.fence.load(AtomicOrdering::Acquire)
+            .then_some(())
+            .ok_or(WsfSeedModelsError::Revoked)
+    }
 }
 
 impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
@@ -696,6 +733,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
 
     /// Purge only canonical retired terminal and route identities.
     fn purge_removed_terminal_data(&mut self) -> Result<(), Self::Error> {
+        self.require_owner()?;
         self.terminals.purge_removed();
         self.routes.purge_removed();
         Ok(())
@@ -727,6 +765,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
         &mut self,
         data: &TerminalBulletinRecord,
     ) -> Result<Self::Bulletin, Self::Error> {
+        self.require_owner()?;
         let update = self
             .bulletins
             .get_or_update(
@@ -741,16 +780,15 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
                 self.catalog,
             )
             .map_err(WsfSeedModelsError::Bulletin)?;
-        // a non-notifying runtime publishes the bulletin without preparing a send
-        if let (Some(creation), Some(startup_time_seconds)) =
-            (update.creation_notification, self.startup_time_seconds)
-        {
-            let preparation = creation
-                .prepare(startup_time_seconds, self.catalog)
+        // cache creation and admission deliberately use separate authorities
+        if let Some(startup_time_seconds) = self.startup_time_seconds {
+            let preparation = update.bulletin
+                .prepare_notification(startup_time_seconds, self.catalog)
                 .map_err(WsfSeedModelsError::BulletinDate)?;
-            // only the ready branch may reach recipient SQL or the final push queue
+            // re-observe still-eligible revisions from a failed earlier handoff
             if let WsfBulletinCreationPreparation::Ready(notification) = preparation {
-                self.notifications.push(notification);
+                let id = update.bulletin.publication().id.clone();
+                self.notifications.push((id, notification));
             }
         }
         Ok(update.bulletin)
@@ -784,6 +822,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
         &mut self,
         data: TerminalCacheRecord<Self::Bulletin, Self::Camera>,
     ) -> Result<Self::Terminal, Self::Error> {
+        self.require_owner()?;
         self.terminals
             .construct(data)
             .map_err(WsfSeedModelsError::Terminal)
@@ -795,6 +834,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
         terminal: &mut Self::Terminal,
         data: TerminalCacheRecord<Self::Bulletin, Self::Camera>,
     ) -> Result<(), Self::Error> {
+        self.require_owner()?;
         self.terminals
             .update::<Infallible>(terminal, data)
             .map_err(WsfSeedModelsError::Terminal)
@@ -802,6 +842,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
 
     /// Apply canonical static terminal overrides on every publication.
     fn save_terminal(&mut self, terminal: &mut Self::Terminal) -> Result<(), Self::Error> {
+        self.require_owner()?;
         self.terminals
             .save(terminal, &mut WsfTerminalStaticAuthority)
             .map_err(WsfSeedModelsError::Terminal)
@@ -841,6 +882,7 @@ impl WsfTerminalRefreshCacheEffects for LiveTerminalCacheEffects<'_> {
         mates: Self::Mates,
         routes: Self::Routes,
     ) -> Result<(), Self::Error> {
+        self.require_owner()?;
         self.terminals.link(terminal, mates, routes);
         Ok(())
     }
@@ -964,6 +1006,7 @@ mod tests {
             bulletins: &mut models.bulletins,
             cameras: &models.cameras,
             catalog: &mut models.catalog,
+            fence: &AtomicBool::new(true),
             notifications: &mut notifications,
             routes: &mut models.routes,
             startup_time_seconds: None,

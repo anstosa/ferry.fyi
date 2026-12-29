@@ -1,9 +1,11 @@
 //! Keep the live terminal model graph on a single process-local cache lane.
 
 use super::{
-    forecast_runtime, historical_schedule, historical_schedule_sql, terminal_dock_sql,
-    wsf_bulletin_sql, wsf_https, wsf_json, wsf_live, wsf_notification_clock,
-    wsf_notification_port::WsfNotificationPort,
+    forecast_runtime, historical_schedule, historical_schedule_sql,
+    notification_http::TripHint,
+    notification_sql::Crossing,
+    terminal_dock_sql, wsf_bulletin_sql, wsf_https, wsf_json, wsf_live,
+    wsf_notification_observation::{self, QualifiedTransitions, ShortObservation, TransitionState},
     wsf_schedule_live, wsf_schedule_sql,
     wsf_seed_catalog::SeedCatalog,
     wsf_seed_input::WsfSeedInput,
@@ -51,11 +53,7 @@ use ferry_application::{
         },
         openai_camera_round::OpenaiCameraRoundDeparture,
         public_schedule_live_refresh::PublicLiveScheduleWork,
-        wsf_bulletin_notification_task::{
-            WsfBulletinNotificationTaskOwner, WsfBulletinNotificationTaskTerminal,
-        },
         wsf_bulletin_notifications::WsfBulletinNotification,
-        wsf_bulletin_terminal_adapter::WsfBulletinNotificationTaskAuthority,
         wsf_capacity_async_cache::{WsfCapacityAsyncCache, WsfCapacityAsyncCachePort},
         wsf_capacity_projected_timing::{
             WsfCapacityProjectedTimingClock, wsf_capacity_projected_departure,
@@ -71,16 +69,13 @@ use ferry_application::{
             WsfNormalRouteDailyAuthority, WsfNormalRouteDailyProvider,
             WsfNormalRouteDailyRejection, refresh_wsf_normal_route_daily_actual,
         },
-        wsf_notification_actor_composition::WsfNotificationActorComposition,
-        wsf_notification_cache_source::WsfNotificationCacheSource,
-        wsf_notification_model_directory::WsfNotificationModelDirectory,
         wsf_public_schedule_cache::WsfPublicScheduleCache,
         wsf_public_schedule_record::WsfPublicScheduleRecord,
         wsf_sailing_lifecycle_notifications::WsfSailingLifecycleBaseUrl,
         wsf_schedule_pair_refresh::wsf_schedule_key,
         wsf_schedule_refresh::WsfSchedulePair,
         wsf_seed::{WsfSeedState, initialize_wsf_seed},
-        wsf_terminal_refresh::WsfTerminalCoordinatePresence,
+        wsf_terminal_refresh::{WsfTerminalCoordinatePresence, WsfTerminalRefreshCommit, WsfTerminalRefreshResult},
         wsf_vessel_model_cache::WsfVesselModelCache,
         wsf_vessel_status_async::{WsfVesselStatusAsync, WsfVesselStatusAsyncResult},
         wsf_vessel_status_cache_effects::{WsfVesselStatusCacheEffects, WsfVesselStatusClock},
@@ -173,6 +168,7 @@ enum Command {
         String,
         oneshot::Sender<Option<WsfPublicScheduleRecord>>,
     ),
+    NotificationCrossing(TripHint, oneshot::Sender<Option<Crossing>>),
     CameraDepartures(oneshot::Sender<Option<Vec<OpenaiCameraRoundDeparture>>>),
     LiveSchedulePairs(oneshot::Sender<Option<Vec<WsfSchedulePair>>>),
     ApplyLiveVessels(
@@ -189,10 +185,11 @@ enum Command {
     ),
     ApplyLiveTerminals(
         wsf_live::WsfLiveTerminalBatch,
-        bool,
+        Option<f64>,
         Arc<AtomicBool>,
-        oneshot::Sender<wsf_live::WsfLiveRefreshResult>,
+        oneshot::Sender<StagedTerminals>,
     ),
+    CommitLiveTerminals(WsfTerminalRefreshCommit, oneshot::Sender<()>),
     ApplyLiveSchedules(
         wsf_live::WsfLiveScheduleBatch,
         oneshot::Sender<wsf_live::WsfLiveRefreshResult>,
@@ -207,8 +204,8 @@ enum Command {
         wsf_https::Transport,
         String,
         Arc<AtomicBool>,
-        bool,
-        oneshot::Sender<wsf_live::WsfLiveRefreshResult>,
+        Option<(WsfSailingLifecycleBaseUrl, TransitionState)>,
+        oneshot::Sender<StagedShort>,
     ),
     ApplyLiveVesselStatus(
         wsf_https::Transport,
@@ -227,17 +224,20 @@ enum Command {
         oneshot::Sender<wsf_live::WsfLiveRefreshResult>,
     ),
     InstallForecast(Arc<forecast_runtime::Runtime>, wsf_https::Transport, String),
-    InstallNotifications(WsfNotificationPort, WsfSailingLifecycleBaseUrl, f64),
     LiveWsfLost,
 }
 
-/// Retain category transition state and its validated public URL on the model-owning thread.
-struct LiveNotifications {
-    base_url: WsfSailingLifecycleBaseUrl,
-    bulletins: WsfBulletinNotificationTaskOwner<WsfNotificationPort>,
-    composition: WsfNotificationActorComposition<WsfNotificationPort>,
-    root_port: WsfNotificationPort,
-    startup_time_seconds: f64,
+/// Return cache outcome, inert candidates and the unpublished refresh receipt.
+pub(super) struct StagedTerminals {
+    pub(super) result: wsf_live::WsfLiveRefreshResult,
+    pub(super) notifications: Vec<(String, WsfBulletinNotification)>,
+    pub(super) commit: Option<WsfTerminalRefreshCommit>,
+}
+
+/// Return short cache custody and captured observations together.
+pub(super) struct StagedShort {
+    pub(super) result: wsf_live::WsfLiveRefreshResult,
+    pub(super) observations: Option<ShortObservation>,
 }
 
 /// Retain the exact foreground compute and directed WSF provider owners on the actor lane.
@@ -605,6 +605,18 @@ impl TerminalActor {
         received.await.ok()
     }
 
+    /// resolve a public crossing on the actor that owns live status
+    pub(super) async fn notification_crossing(&self, hint: TripHint) -> Option<Crossing> {
+        let (reply, received) = oneshot::channel();
+        self.reads
+            .try_send(Command::NotificationCrossing(hint, reply))
+            .ok()?;
+        tokio::time::timeout(Duration::from_secs(2), received)
+            .await
+            .ok()?
+            .ok()?
+    }
+
     /// Project every retained current and carry-over sailing with the canonical delay authority.
     pub(super) async fn camera_departures(&self) -> Option<Vec<OpenaiCameraRoundDeparture>> {
         let (reply, received) = oneshot::channel();
@@ -661,19 +673,21 @@ impl TerminalActor {
     pub(super) async fn apply_live_terminals(
         &self,
         batch: wsf_live::WsfLiveTerminalBatch,
-        force_bulletins: bool,
+        startup_time_seconds: Option<f64>,
         fence: Arc<AtomicBool>,
-    ) -> Option<wsf_live::WsfLiveRefreshResult> {
+    ) -> Option<StagedTerminals> {
         let (reply, received) = oneshot::channel();
         self.reads
-            .try_send(Command::ApplyLiveTerminals(
-                batch,
-                force_bulletins,
-                fence,
-                reply,
-            ))
+            .try_send(Command::ApplyLiveTerminals(batch, startup_time_seconds, fence, reply))
             .ok()?;
         received.await.ok()
+    }
+
+    /// Promote the actor cursor only after the scheduler settles and hands off.
+    pub(super) async fn commit_live_terminals(&self, commit: WsfTerminalRefreshCommit) -> bool {
+        let (reply, received) = oneshot::channel();
+        self.reads.try_send(Command::CommitLiveTerminals(commit, reply)).is_ok()
+            && received.await.is_ok()
     }
 
     /// Install the active production forecast reader before scheduler admission opens.
@@ -685,22 +699,6 @@ impl TerminalActor {
     ) -> bool {
         self.reads
             .try_send(Command::InstallForecast(runtime, transport, access_code))
-            .is_ok()
-    }
-
-    /// Install the sole production notification owner before active scheduling begins.
-    pub(super) fn install_notifications(
-        &self,
-        port: WsfNotificationPort,
-        base_url: WsfSailingLifecycleBaseUrl,
-        startup_time_seconds: f64,
-    ) -> bool {
-        self.reads
-            .try_send(Command::InstallNotifications(
-                port,
-                base_url,
-                startup_time_seconds,
-            ))
             .is_ok()
     }
 
@@ -722,15 +720,15 @@ impl TerminalActor {
         transport: wsf_https::Transport,
         access_code: String,
         fence: Arc<AtomicBool>,
-        send_notifications: bool,
-    ) -> Option<wsf_live::WsfLiveRefreshResult> {
+        transition_state: Option<(WsfSailingLifecycleBaseUrl, TransitionState)>,
+    ) -> Option<StagedShort> {
         let (reply, received) = oneshot::channel();
         self.reads
             .try_send(Command::ApplyLiveShort(
                 transport,
                 access_code,
                 fence,
-                send_notifications,
+                transition_state,
                 reply,
             ))
             .ok()?;
@@ -857,10 +855,10 @@ fn run(
     let schedule_reads = Rc::new(PublicScheduleService::default());
     let mut short_provider = WsfJobJsonProvider::new();
     let mut vessel_status = WsfVesselStatusAsync::new();
+    let mut qualified_notifications = QualifiedTransitions::default();
     let mut forecast: Option<LiveForecast> = None;
     let mut scheduled_forecast = ForecastEstimateAsyncState::new();
     let mut scheduled_forecast_owner: Option<ExactPostgresForecastOwner> = None;
-    let mut notifications: Option<LiveNotifications> = None;
     let mut seed_flags = WsfJsonStatus::new();
     seed_flags.set_core_ready(true);
     let mut status = SeededStatus {
@@ -1088,6 +1086,11 @@ fn run(
                     let _ = reply.send(schedule);
                     continue;
                 }
+                Command::NotificationCrossing(hint, reply) => {
+                    // consult one coherent vessel and schedule publication
+                    let _ = reply.send(notification_crossing(&vessels, &schedules, hint));
+                    continue;
+                }
                 Command::CameraDepartures(reply) => {
                     // one actor turn observes a coherent set of schedule publications
                     let _ = reply.send(camera_departures(&schedules));
@@ -1157,62 +1160,36 @@ fn run(
                     let _ = reply.send(result);
                     continue;
                 }
-                Command::ApplyLiveTerminals(batch, force_bulletins, fence, reply) => {
+                Command::ApplyLiveTerminals(batch, startup_time_seconds, fence, reply) => {
                     let (flush, provider_status, terminals) = batch.into_parts();
-                    // every recipient or queue effect observes the same admitted generation
-                    if let Some(notifications) = notifications.as_mut() {
-                        notifications.root_port.set_fence(Arc::clone(&fence));
-                    }
-                    // bulletin SQL settles serially before terminal publication advances
-                    let LiveTerminalRefresh {
-                        notifications: bulletin_notifications,
-                        result: applied,
-                    } = models
+                    // apply public cache and bulletin SQL without admitting any send
+                    let LiveTerminalRefresh { notifications, result: applied } = models
                         .apply_live_terminals(
-                            &mut terminal_state,
+                            &terminal_state,
                             flush,
-                            force_bulletins,
                             terminals,
                             &mut bulletins,
-                            notifications
-                                .as_ref()
-                                .map(|runtime| runtime.startup_time_seconds),
+                            startup_time_seconds,
+                            &fence,
                         )
                         .await;
-                    let bulletin_notifications_ok = dispatch_bulletin_notifications(
-                        notifications.as_mut(),
-                        bulletin_notifications,
-                        &fence,
-                    )
-                    .await;
-                    let result = match applied {
-                        Ok(
-                            ferry_application::jobs::wsf_terminal_refresh::WsfTerminalRefreshResult::Refreshed {
-                                cached_terminals,
-                                refreshed_terminals,
-                            },
-                        ) => wsf_live::WsfLiveRefreshResult::Applied {
+                    let (result, commit) = match applied {
+                        Ok((WsfTerminalRefreshResult::Refreshed {
+                            cached_terminals,
+                            refreshed_terminals,
+                        }, commit)) => (wsf_live::WsfLiveRefreshResult::Applied {
                             entries: cached_terminals,
                             changed: refreshed_terminals > 0,
                             offline: provider_status.offline(),
-                        },
-                        Ok(
-                            ferry_application::jobs::wsf_terminal_refresh::WsfTerminalRefreshResult::SkippedUnchanged
-                            | ferry_application::jobs::wsf_terminal_refresh::WsfTerminalRefreshResult::SkippedNoTerminals,
-                        ) => wsf_live::WsfLiveRefreshResult::Applied {
-                            entries: models
-                                .ready_models()
-                                .map_or(0, |ready| ready.terminals.len()),
+                        }, commit),
+                        Ok((WsfTerminalRefreshResult::SkippedUnchanged
+                            | WsfTerminalRefreshResult::SkippedNoTerminals, None
+                        )) => (wsf_live::WsfLiveRefreshResult::Applied {
+                            entries: models.ready_models().map_or(0, |ready| ready.terminals.len()),
                             changed: false,
                             offline: provider_status.offline(),
-                        },
-                        Err(()) => wsf_live::WsfLiveRefreshResult::Failed,
-                    };
-                    // a rejected recipient or final queue handoff fails the enclosing generation
-                    let result = if bulletin_notifications_ok {
-                        result
-                    } else {
-                        wsf_live::WsfLiveRefreshResult::Failed
+                        }, None),
+                        _ => (wsf_live::WsfLiveRefreshResult::Failed, None),
                     };
                     status.flags = provider_status;
                     status.flags.set_core_ready(true);
@@ -1223,7 +1200,12 @@ fn run(
                     );
                     live_readiness.terminals = !status.passive_deployment;
                     live_readiness.publish(live_status);
-                    let _ = reply.send(result);
+                    let _ = reply.send(StagedTerminals { result, notifications, commit });
+                    continue;
+                }
+                Command::CommitLiveTerminals(commit, reply) => {
+                    commit.commit(&mut terminal_state);
+                    let _ = reply.send(());
                     continue;
                 }
                 Command::ApplyLiveSchedules(batch, reply) => {
@@ -1279,11 +1261,11 @@ fn run(
                     mut transport,
                     access_code,
                     fence,
-                    send_notifications,
+                    transition_state,
                     reply,
                 ) => {
                     // provider and physical writes share the same monitored operation fence
-                    let (mut result, vessel_online, capacity_online) = apply_live_short(
+                    let (result, vessel_online, capacity_online) = apply_live_short(
                         &mut short_provider,
                         &mut vessel_status,
                         &mut transport,
@@ -1312,26 +1294,23 @@ fn run(
                             );
                         }
                     }
-                    // source notifications run only after both short provider/cache phases settle
+                    // capture source evidence without recipient SQL or transport
+                    let mut observations = None;
                     if matches!(
                         result,
                         wsf_live::WsfLiveRefreshResult::Applied { offline: false, .. }
-                    ) && send_notifications
-                        && !dispatch_short_notifications(
-                            notifications.as_mut(),
-                            &models,
-                            &vessels,
-                            &schedules,
-                            &fence,
-                        )
-                    .await
+                    ) && fence.load(Ordering::Acquire)
+                        && let Some((base_url, transitions)) = transition_state
                     {
-                        result = wsf_live::WsfLiveRefreshResult::Failed;
+                        observations = Some(wsf_notification_observation::capture(
+                            &models, &vessels, &schedules, &base_url, transitions,
+                            &mut qualified_notifications
+                        ));
                     }
                     live_readiness.short_vessels = vessel_online;
                     live_readiness.capacity = capacity_online;
                     live_readiness.publish(live_status);
-                    let _ = reply.send(result);
+                    let _ = reply.send(StagedShort { result, observations });
                     continue;
                 }
                 Command::ApplyLiveVesselStatus(mut transport, access_code, fence, reply) => {
@@ -1382,24 +1361,6 @@ fn run(
                         wsf_live::WsfLiveRefreshResult::Revoked
                     };
                     let _ = reply.send(result);
-                    continue;
-                }
-                Command::InstallNotifications(port, base_url, startup_time_seconds) => {
-                    // the first installed runtime remains the sole transition-state authority
-                    if notifications.is_none() {
-                        let bulletins = WsfBulletinNotificationTaskOwner::new(
-                            startup_time_seconds,
-                            port.clone(),
-                        );
-                        let composition = WsfNotificationActorComposition::new(port.clone());
-                        notifications = Some(LiveNotifications {
-                            base_url,
-                            bulletins,
-                            composition,
-                            root_port: port,
-                            startup_time_seconds,
-                        });
-                    }
                     continue;
                 }
                 Command::InstallForecast(runtime, transport, access_code) => {
@@ -1456,10 +1417,6 @@ fn run(
         bulletins.close().await;
         schedule_crossings.close().await;
         short_persistence.close().await;
-        // drain every detached bulletin queue receipt before retiring recipient SQL.
-        if let Some(notifications) = notifications {
-            notifications.root_port.close().await;
-        }
         // close drivers on the runtime that originally owned these sessions
         if let Some(history) = history {
             history.close().await;
@@ -1667,100 +1624,6 @@ fn forecast_terminal_locations(
             )
         })
         .collect()
-}
-
-/// Run cancellation, delay, and lifecycle actors in the installed source order.
-async fn dispatch_short_notifications(
-    notifications: Option<&mut LiveNotifications>,
-    models: &WsfSeedModels,
-    vessels: &WsfVesselModelCache,
-    schedules: &WsfPublicScheduleCache,
-    fence: &Arc<AtomicBool>,
-) -> bool {
-    let Some(notifications) = notifications else {
-        return true;
-    };
-    notifications.root_port.set_fence(Arc::clone(fence));
-    // no category observes or mutates transition state after ownership revocation
-    if !fence.load(Ordering::Acquire) {
-        return false;
-    }
-    let directory =
-        WsfNotificationModelDirectory::new(models.terminal_cache(), vessels.read_view());
-    let mut clock = wsf_notification_clock::Clock::new();
-    let mut source = WsfNotificationCacheSource::new(
-        schedules,
-        &directory,
-        &mut clock,
-        notifications.base_url.clone(),
-    );
-    // a category rejection preserves prior actor state and fails this leased generation
-    if notifications
-        .composition
-        .send_cancellations(&mut source)
-        .await
-        .is_err()
-    {
-        return false;
-    }
-    // renew the cooperative fence before the independently observed delay snapshot
-    if !fence.load(Ordering::Acquire)
-        || notifications
-            .composition
-            .send_delays(&mut source)
-            .await
-            .is_err()
-    {
-        return false;
-    }
-    // lifecycle always remains the final notification category in the short refresh
-    fence.load(Ordering::Acquire)
-        && notifications
-            .composition
-            .send_sailing_lifecycle(&mut source)
-            .await
-            .is_ok()
-}
-
-/// Transfer prepared high-priority bulletin work through the shared recipient and push owners.
-async fn dispatch_bulletin_notifications(
-    notifications: Option<&mut LiveNotifications>,
-    bulletins: Vec<WsfBulletinNotification>,
-    fence: &Arc<AtomicBool>,
-) -> bool {
-    // a passive actor retains its historical no-notification behavior
-    let Some(notifications) = notifications else {
-        return true;
-    };
-    notifications.root_port.set_fence(Arc::clone(fence));
-    let task_count = bulletins.len();
-    // start every constructor task in source order before awaiting terminal reports
-    for bulletin in bulletins {
-        if !fence.load(Ordering::Acquire)
-            || notifications
-                .bulletins
-                .start_owned_bulletin_notification_task(bulletin)
-                .is_err()
-        {
-            return false;
-        }
-    }
-    // drive each retained task to a typed terminal without claiming provider delivery
-    for _ in 0..task_count {
-        let runtime = match notifications.bulletins.claim_runtime() {
-            Ok(runtime) => runtime,
-            Err(_) => return false,
-        };
-        let terminal = match runtime.await {
-            Ok((_, terminal)) => terminal,
-            Err(_) => return false,
-        };
-        // any recipient or detached-queue rejection fails the enclosing WSF generation
-        if !matches!(terminal, WsfBulletinNotificationTaskTerminal::Completed(_)) {
-            return false;
-        }
-    }
-    true
 }
 
 /// Run one source-ordered short refresh and report each independent readiness authority.
@@ -2212,6 +2075,112 @@ impl WsfCapacityProjectedTimingClock for CameraDepartureClock {
     }
 }
 
+/// validate the public trip hint against an exact fresh underway crossing
+fn notification_crossing(
+    vessels: &WsfVesselModelCache,
+    schedules: &WsfPublicScheduleCache,
+    hint: TripHint,
+) -> Option<Crossing> {
+    notification_crossing_at(
+        vessels,
+        schedules,
+        hint,
+        super::production_http::unix_time_milliseconds().ok()?,
+    )
+}
+
+/// resolve the exact directed slot against one observed wall clock
+pub(super) fn notification_crossing_at(
+    vessels: &WsfVesselModelCache,
+    schedules: &WsfPublicScheduleCache,
+    hint: TripHint,
+    now: i64,
+) -> Option<Crossing> {
+    let publication = vessels.get(&hint.vessel_id)?.publication();
+    let status = &publication.status;
+    let upstream = status.raw_source_status?;
+    let received = *status.status_updated_at.as_option()?;
+    let departure_id = hint.departure_terminal_id.parse::<i64>().ok()?;
+    let arrival_id = hint.arrival_terminal_id.parse::<i64>().ok()?;
+    // require actual source and receipt freshness for this exact underway vessel
+    if !upstream.in_service
+        || !publication.metadata.in_service
+        || publication.metadata.in_maintenance
+        || status.is_at_dock.as_option() != Some(&false)
+        || status.departing_terminal_id.as_option() != Some(&departure_id)
+        || status.arriving_terminal_id.as_option() != Some(&arrival_id)
+        || upstream.departed_seconds != hint.departed_at as f64
+        || received > now
+        || now.saturating_sub(received) > 180_000
+        || upstream.observed_at_ms > now
+        || now.saturating_sub(upstream.observed_at_ms) > 180_000
+        || upstream.observed_at_ms < i64::try_from(hint.departed_at).ok()?.checked_mul(1_000)?
+    {
+        return None;
+    }
+    let scheduled = *status.scheduled_departure_time.as_option()?;
+    // use the corrected slot identity from this status publication
+    if !scheduled.is_finite()
+        || scheduled.fract() != 0.0
+        || !(1.0..=253_402_300_799.0).contains(&scheduled)
+    {
+        return None;
+    }
+    let date = ForecastPacificCalendar::project_service_date(scheduled).ok()??;
+    notification_slot_matches(
+        schedules, &hint.departure_terminal_id, &hint.arrival_terminal_id, &date,
+        scheduled, &hint.vessel_id
+    )?;
+    Some(Crossing {
+        service_date: date,
+        departure: hint.departure_terminal_id,
+        arrival: hint.arrival_terminal_id,
+        vessel: hint.vessel_id,
+        scheduled_seconds: scheduled as u64,
+        departed_seconds: hint.departed_at,
+        source_millis: upstream.observed_at_ms.try_into().ok()?
+    })
+}
+
+/// confirm that captured vessel evidence still identifies one uncancelled directed slot
+pub(super) fn notification_slot_matches(
+    schedules: &WsfPublicScheduleCache,
+    departure: &str,
+    arrival: &str,
+    date: &str,
+    scheduled: f64,
+    vessel: &str
+) -> Option<()> {
+    use ferry_application::jobs::wsf_schedule_pair_refresh::WsfScheduleSlotVessel;
+    let schedule = schedules
+        .get(&wsf_schedule_key(departure, arrival, date))?
+        .snapshot();
+    // reject a mismatched schedule key
+    if schedule.date != date
+        || schedule.terminal_id != departure
+        || schedule.mate_id != arrival
+    {
+        return None;
+    }
+    let mut slots = schedule
+        .slots
+        .iter()
+        .filter(|slot| slot.time == scheduled && slot.mate_id == arrival);
+    let slot = slots.next()?;
+    let vessel_id = match &slot.vessel {
+        WsfScheduleSlotVessel::Cached(vessel) => &vessel.id,
+        WsfScheduleSlotVessel::Fallback { id, .. } => id,
+    };
+    // the unique directed slot must be uncancelled and assigned to the detected vessel
+    if slots.next().is_some()
+        || super::wsf_notification_observation::notification_slot_cancelled(slot)
+        || vessel_id != vessel
+    {
+        return None;
+    }
+    Some(())
+}
+
 /// Copy all cached schedule slots while retaining projection failures as unknown timestamps.
 fn camera_departures(
     schedules: &WsfPublicScheduleCache,
@@ -2522,5 +2491,202 @@ mod readiness_tests {
         clean
             .recv_timeout(Duration::from_secs(1))
             .expect("fixture worker stopped");
+    }
+}
+
+#[cfg(test)]
+mod notification_crossing_tests {
+    use super::*;
+    use ferry_application::{
+        contract::{CancellationReason, MapPoint},
+        jobs::{
+            wsf_owned_schedule_crossing::WsfOwnedScheduleCrossing,
+            wsf_schedule_pair_refresh::{
+                WsfSchedulePairData, WsfSchedulePairSlot, WsfScheduleSlotVessel,
+                wsf_date_to_timestamp,
+            },
+            wsf_short_refresh_json::WsfOptionalNullable,
+            wsf_vessel_metadata_refresh::{VesselMetadataRecord, WsfVesselMetadataNumber},
+            wsf_vessel_status_projection::{
+                WsfRawVesselSourceStatus, WsfVesselStatusInfo, WsfVesselStatusUpdate,
+            },
+        },
+    };
+
+    const NOW: i64 = 1_800_000_000_000;
+    const DEPARTED: u64 = 1_799_999_971;
+    const SCHEDULED: f64 = 1_799_999_940.0;
+
+    /// construct a live vessel with distinct source and receipt clocks
+    fn vessel_cache(source: i64, receipt: i64) -> WsfVesselModelCache {
+        let mut cache = WsfVesselModelCache::new();
+        let missing = WsfVesselMetadataNumber::Absent;
+        let vessel = cache
+            .get_or_create_metadata(VesselMetadataRecord {
+                abbreviation: "CHI".into(),
+                beam: String::new(),
+                class_id: "6".into(),
+                has_car_deck_restroom: true,
+                has_elevator: true,
+                has_galley: false,
+                has_restroom: true,
+                has_wifi: false,
+                horsepower: missing,
+                id: "74".into(),
+                in_maintenance: false,
+                in_service: true,
+                info_ada: None,
+                is_ada_accessible: true,
+                length: String::new(),
+                max_clearance: missing,
+                name: "Chimacum".into(),
+                passenger_capacity: missing,
+                speed: missing,
+                tall_vehicle_capacity: missing,
+                vessel_watch_url: String::new(),
+                vehicle_capacity: 144.0,
+                weight: missing,
+                year_built: missing,
+                year_rebuilt: missing,
+            })
+            .unwrap()
+            .vessel;
+        let departed = wsf_date_to_timestamp("/Date(1799999970765-0800)/");
+        cache
+            .update_status(
+                &vessel,
+                WsfVesselStatusUpdate {
+                    arriving_terminal_id: WsfOptionalNullable::Value(3),
+                    departing_terminal_id: 7,
+                    departed_time: WsfOptionalNullable::Value(departed),
+                    departure_delta: WsfOptionalNullable::Absent,
+                    scheduled_departure_time: SCHEDULED,
+                    gps_delay: WsfOptionalNullable::Absent,
+                    docked_time: WsfOptionalNullable::Absent,
+                    estimated_arrival_time: SCHEDULED + 1_800.0,
+                    heading: 100.0,
+                    id: "74".into(),
+                    is_at_dock: false,
+                    location: MapPoint {
+                        latitude: 47.6,
+                        longitude: -122.5,
+                    },
+                    mmsi: WsfOptionalNullable::Absent,
+                    speed: 15.0,
+                    status_updated_at: receipt,
+                    raw_source_status: Some(WsfRawVesselSourceStatus {
+                        observed_at_ms: source,
+                        departed_seconds: departed,
+                        in_service: true,
+                    }),
+                    info: WsfVesselStatusInfo {
+                        ada: WsfOptionalNullable::Absent,
+                        crossing: WsfOptionalNullable::Absent,
+                    },
+                },
+            )
+            .unwrap();
+        cache.save(&vessel).unwrap();
+        cache
+    }
+
+    /// publish a directed slot with optional cancellation or ambiguity
+    fn schedule_cache(date: String, cancelled: bool, duplicate: bool) -> WsfPublicScheduleCache {
+        let cache = WsfPublicScheduleCache::default();
+        let slot: WsfSchedulePairSlot<WsfOwnedScheduleCrossing, _> = WsfSchedulePairSlot {
+            allows_passengers: true,
+            allows_vehicles: true,
+            arrival_time: None,
+            cancellation_reason: cancelled.then_some(
+                ferry_application::jobs::wsf_schedule_pair_refresh::WsfScheduleCancellationReason::Tidal
+            ),
+            crossing: None,
+            has_passed: false,
+            mate_id: "3".into(),
+            time: SCHEDULED,
+            vessel: WsfScheduleSlotVessel::Fallback {
+                abbreviation: "CHI".into(),
+                id: "74".into(),
+                name: "Chimacum".into(),
+                speed: 15.0,
+                tall_vehicle_capacity: 30.0,
+                vehicle_capacity: 144.0,
+                vessel_watch_url: String::new(),
+            },
+            vessel_position: None,
+            wuid: "synthetic".into(),
+        };
+        let slots = if duplicate {
+            vec![slot.clone(), slot]
+        } else {
+            vec![slot]
+        };
+        cache.publish_owned(WsfSchedulePairData {
+            key: wsf_schedule_key("7", "3", &date),
+            date,
+            forecast_source_updated_at: None,
+            mate_id: "3".into(),
+            slots,
+            source_updated_at: NOW as f64,
+            terminal_id: "7".into(),
+            valid_range: None,
+        });
+        cache
+    }
+
+    /// map only a fresh exact departure and unique uncancelled sailing
+    #[test]
+    fn enrolls_only_the_fresh_directed_crossing() {
+        let hint = || TripHint {
+            vessel_id: "74".into(),
+            departure_terminal_id: "7".into(),
+            arrival_terminal_id: "3".into(),
+            departed_at: DEPARTED,
+        };
+        let vessels = vessel_cache(NOW - 2_000, NOW - 1_000);
+        let date = ForecastPacificCalendar::project_service_date(SCHEDULED)
+            .unwrap()
+            .unwrap();
+        let schedules = schedule_cache(date.clone(), false, false);
+        let accepted = notification_crossing_at(&vessels, &schedules, hint(), NOW).unwrap();
+        assert_eq!(accepted.service_date, date);
+        assert_eq!(accepted.departed_seconds, DEPARTED);
+        assert_eq!(accepted.scheduled_seconds, SCHEDULED as u64);
+        let stale = vessel_cache(NOW - 180_001, NOW - 1_000);
+        let future = vessel_cache(NOW + 1, NOW - 1_000);
+        let cancelled = schedule_cache(date.clone(), true, false);
+        let ambiguous = schedule_cache(date, false, true);
+        assert_eq!(
+            cancelled.ordered_handles()[0].snapshot().slots[0].cancellation_reason,
+            Some(CancellationReason::Tidal)
+        );
+        assert!(notification_crossing_at(&stale, &schedules, hint(), NOW).is_none());
+        assert!(notification_crossing_at(&future, &schedules, hint(), NOW).is_none());
+        assert!(notification_crossing_at(&vessels, &cancelled, hint(), NOW).is_none());
+        assert!(notification_crossing_at(&vessels, &ambiguous, hint(), NOW).is_none());
+        assert!(
+            notification_crossing_at(
+                &vessels,
+                &schedules,
+                TripHint {
+                    departed_at: DEPARTED - 1,
+                    ..hint()
+                },
+                NOW
+            )
+            .is_none()
+        );
+        assert!(
+            notification_crossing_at(
+                &vessels,
+                &schedules,
+                TripHint {
+                    arrival_terminal_id: "5".into(),
+                    ..hint()
+                },
+                NOW
+            )
+            .is_none()
+        );
     }
 }

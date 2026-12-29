@@ -1,0 +1,18 @@
+{
+  "migration": {
+    "path": "server/migrations/20261228000400-quarantine-rejected-notification-targets.js",
+    "sha256": "f4371a724343b6006b41815867c633f5b5786d164e978ea734488a35b3fe0ae0"
+  },
+  "migrationCount": 65,
+  "relationCount": 247,
+  "schemaFingerprint": "a88cc90def3b1fc9960f1897f1a32a640fb2fa98d8a961cbf80d897964d7df10",
+  "column": {
+    "table_name": "NotificationInstallations",
+    "column_name": "targetRejectedAt",
+    "ordinal_position": 14,
+    "data_type": "timestamp with time zone",
+    "udt_name": "timestamptz",
+    "is_nullable": "YES",
+    "column_default": null
+  }
+}

@@ -338,7 +338,7 @@ mod tests {
             .unwrap_or_else(|| panic!("missing {needle}"))
     }
 
-    /// Bind startup-only admission, common lease, and notification policy to sources.
+    /// bind startup admission, source settlement and final provider custody
     #[test]
     fn metadata_matches_registry_startup_and_final_push_boundary() {
         assert_eq!(WSF_NOTIFYING_REFRESH.lease_operation, "wsf-refresh");
@@ -356,24 +356,56 @@ mod tests {
         assert!(CANONICAL_OPERATIONS.contains("id: \"job.wsf-notifying-refresh\""));
         assert!(CANONICAL_OPERATIONS.contains("mode: \"scheduler-active\""));
         assert!(SERVER_SOURCE.contains("beginOperationInBackground(\"wsf-notifying-refresh\")"));
-        assert!(
-            WSF_SOURCE
-                .contains("await runShortRefreshWithOverlapGuard({ sendNotifications: true });")
-        );
+        // the notifying owner alone hands its capture into the short refresh
+        assert!(WSF_SOURCE.contains("await runShortRefreshWithOverlapGuard({ notifications });"));
+        let run_start = source_index(ADMIN_SOURCE, "export const runAdminOperation = async");
+        let run = &ADMIN_SOURCE[run_start..];
+        let capture = source_index(run, "runner?.reserveNotificationRefresh()");
+        let refresh = source_index(run, "await operationRegistry[operation].run(capture)");
+        let ownership = source_index(run, "outcome.status === \"succeeded\" && !leaseOwnershipLost");
+        let settle = source_index(run, "await settleNotificationOperation(");
+        let commit = source_index(run, "runner.commitNotificationRefresh(capture)");
+        assert!(capture < refresh && refresh < ownership && ownership < settle && settle < commit);
+
+        // source observations and release of the exact token share one transaction
+        let settle_start = source_index(ADMIN_SOURCE, "const settleNotificationOperation = async");
+        let settle = &ADMIN_SOURCE[settle_start..];
+        let transaction = source_index(settle, "return db.transaction(async (transaction) =>");
+        let token = source_index(settle, "where: { operation, leaseToken: token, status: \"running\" }");
+        let stage = source_index(settle, "await stageNotificationPhases(");
+        let release = source_index(settle, "await row.update(");
+        assert!(transaction < token && token < stage && stage < release);
         assert_eq!(
             PUSH_QUEUE_SUBMIT.notifications,
             "final shared policy is checked before every Firebase submission; accepted means provider acceptance only"
         );
-        assert!(PUSH_SOURCE.contains("await getNotificationPolicy()).paused"));
-        assert!(PUSH_SOURCE.contains("await firebaseMessaging.send(message)"));
+        // one final phase read supplies pause and current origin expiry
+        let physical_start = source_index(PUSH_SOURCE, "export const submitPhysicalPush = async");
+        let physical = &PUSH_SOURCE[physical_start..];
+        let (physical, _) = physical.split_once("\n};").unwrap();
+        let pause = source_index(physical, "await getNotificationPolicy()).paused");
+        let authority = source_index(physical, "const phase = await readPhaseAuthority();");
+        let phase_pause = source_index(physical, "if (phase.paused)");
+        let phase_scope = source_index(physical, "if (!phase.expiresAt)");
+        let expiry_cap = source_index(physical, "Math.min(expiresAt.getTime(), phase.expiresAt.getTime())");
+        let remaining = source_index(physical, "const remainingMs = expiresAt.getTime() - Date.now();");
+        let ownership = source_index(physical, "const owned = stillOwned();");
+        let custody = source_index(physical, "if (remainingMs < 1000 || !owned)");
+        let submit = source_index(physical, "const response = await fetch(");
+        let endpoint = source_index(physical, "https://fcm.googleapis.com/v1/projects/${providerProject}/messages:send");
+        assert!(pause < authority && authority < phase_pause && phase_pause < phase_scope);
+        assert!(phase_scope < expiry_cap && expiry_cap < remaining && remaining < ownership);
+        assert!(ownership < custody && custody < submit && submit < endpoint);
+        assert!(!physical[remaining..submit].contains("await "));
     }
 
     /// Prove source and Rust both await long, notifying short, then schedules.
     #[test]
     fn success_runs_children_once_in_source_order() {
         let notifying = &ADMIN_SOURCE[source_index(ADMIN_SOURCE, "\"wsf-notifying-refresh\": {")..];
-        let long = source_index(notifying, "await updateLong();");
-        let short = source_index(notifying, "await updateShort();");
+        let (notifying, _) = notifying.split_once("\n};").unwrap();
+        let long = source_index(notifying, "await updateLong(notifications);");
+        let short = source_index(notifying, "await updateShort(notifications);");
         let schedule = source_index(notifying, "await updateScheduleCache();");
         assert!(long < short && short < schedule);
 

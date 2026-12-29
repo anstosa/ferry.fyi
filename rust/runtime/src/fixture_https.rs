@@ -5,13 +5,15 @@ use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
 use hyper::{Request, StatusCode, Uri, body::Body, client::conn::http1};
 use hyper_util::rt::TokioIo;
 use rustls::{ClientConfig, RootCertStore, pki_types::ServerName};
-use std::{net::SocketAddr, sync::Arc};
+use std::{future::{Future, ready}, net::SocketAddr, sync::Arc};
 use tokio::{
     net::TcpStream,
     task::JoinHandle,
     time::{Instant, timeout_at},
 };
 use tokio_rustls::TlsConnector;
+
+pub(super) const FIREBASE_BODY_LIMIT: usize = 64 * 1024;
 
 #[derive(Clone, Copy)]
 pub(super) enum Authority {
@@ -141,16 +143,14 @@ impl HttpsClient {
         &self,
         project: &str,
         access_token: &str,
-        body: Vec<u8>,
         deadline: Instant,
-    ) -> Result<HttpsResponse, FixtureHttpsError> {
+        admitted_body: impl Future<Output = Option<Vec<u8>>>
+    ) -> Result<Option<HttpsResponse>, FixtureHttpsError> {
         if self.host != Authority::FirebaseFcm.host()
             || !valid_google_project(project)
             || access_token.is_empty()
             || access_token.len() > 4 * 1024
             || access_token.contains(['\r', '\n'])
-            || body.is_empty()
-            || body.len() > 64 * 1024
         {
             return Err(FixtureHttpsError::Configuration);
         }
@@ -162,9 +162,18 @@ impl HttpsClient {
             .header("accept", "application/json")
             .header("accept-encoding", "identity")
             .header("connection", "close")
-            .body(Full::new(Bytes::from(body)))
+            .body(())
             .map_err(|_| FixtureHttpsError::Configuration)?;
-        timeout_at(deadline, self.start(request))
+        // construct the physical body only after the owner admits this request
+        let admitted_request = async {
+            let Some(body) = admitted_body.await else { return Ok(None) };
+            // preserve the fixed provider body limit
+            if body.is_empty() || body.len() > FIREBASE_BODY_LIMIT {
+                return Err(FixtureHttpsError::Configuration);
+            }
+            Ok(Some(request.map(|()| Full::new(Bytes::from(body)))))
+        };
+        timeout_at(deadline, self.start_with_admission(admitted_request))
             .await
             .map_err(|_| FixtureHttpsError::HeaderTimeout)?
     }
@@ -1020,6 +1029,16 @@ impl HttpsClient {
         &self,
         request: Request<Full<Bytes>>,
     ) -> Result<HttpsResponse, FixtureHttpsError> {
+        self.start_with_admission(ready(Ok(Some(request))))
+            .await?
+            .ok_or(FixtureHttpsError::Configuration)
+    }
+
+    /// allow the firebase owner to recheck custody after the handshake and before http admission
+    async fn start_with_admission(
+        &self,
+        admitted_request: impl Future<Output = Result<Option<Request<Full<Bytes>>>, FixtureHttpsError>>
+    ) -> Result<Option<HttpsResponse>, FixtureHttpsError> {
         let socket = match self.fixture_tcp {
             Some(tcp) => TcpStream::connect(tcp).await,
             None => TcpStream::connect((self.host, 443)).await,
@@ -1034,6 +1053,10 @@ impl HttpsClient {
         let (mut sender, connection) = http1::handshake(TokioIo::new(tls))
             .await
             .map_err(|_| FixtureHttpsError::Network)?;
+        // an owner lost during connection setup never admits the request
+        let Some(request) = admitted_request.await? else {
+            return Ok(None);
+        };
         let driver = Driver(tokio::spawn(async move {
             // do not expose wire or URL diagnostics
             let _ = connection.await;
@@ -1042,7 +1065,7 @@ impl HttpsClient {
             .send_request(request)
             .await
             .map_err(|_| FixtureHttpsError::Network)?;
-        Ok(HttpsResponse(response, driver))
+        Ok(Some(HttpsResponse(response, driver)))
     }
 }
 

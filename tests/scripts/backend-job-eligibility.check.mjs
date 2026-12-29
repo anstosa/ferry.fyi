@@ -11,11 +11,11 @@ const DEFAULT_INPUT="shared/contracts/backendOperations.ts";
 const V2_SHA="4f6c57bbad28dc6e64804203bfca82ab9916398cffe44890b4e644dcf2b1ec19";
 const V4_SHA="4ebc43ec60beaaee11dcee82a84ac0c318d3b7568cc0e3cf4fc701021a459c84";
 // pin the current operation source without changing boot selectors or job rows
-const CURRENT_SHA="692e2953b0e28948e3b53ed7203410db685c97505cd6ccb4a6d3a01bf84732c5";
-const CURRENT_MANIFEST="p2-69305e233ee58f296f94582eee3c93b63f123deeef37ef093aa3574f49b91591";
+const CURRENT_SHA="b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d";
+const CURRENT_MANIFEST="p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
 const FILES={main:"server/server.ts",dev:"server/development.ts",runtime:"server/lib/serverRuntime.ts",camera:"server/lib/openaiCameraSchedule.ts"};
 const PINS={
-  [FILES.main]:"2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7",
+  [FILES.main]:"ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
   [FILES.dev]:"896824d9af005f6004bf006030a21e914b2ba4bd6c396dd99c3fe7be1b15de0b",
   [FILES.runtime]:"ceb21bfaa08eb8c01ab474f4fd8b9c3360571c19c77f5553a8ec1ac65923ab5f",
   [FILES.camera]:"1bbec9021298392a6da86877aa63cee665088faa9f66b0eea057b9e2d1828046",
@@ -39,27 +39,27 @@ const STARTUP_IDS=[
 
 // keep the twenty-one recurring registrations independent of candidate selectors
 const SCHEDULES=[
-  ["daily fare catalog warmup","invoke.schedule.scheduleTodayFareCatalogWarmup.daily-fare-catalog-warmup","always","job.fare-catalog-refresh",224,'{ hour: 0, minute: 5, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
-  ["expired ad exposure cleanup","invoke.schedule.scheduleAdExposureCleanup.expired-ad-exposure-cleanup","always","job.ad-exposure-cleanup",233,"{ minute: 45, second: 0 }","server local time"],
-  ["supporter reconciliation recovery","invoke.schedule.scheduleSupporterMaintenance.supporter-reconciliation-recovery","always","job.supporter-entitlement-reconcile",252,"{ second: 20 }","server local time"],
-  ["supporter action window cleanup","invoke.schedule.scheduleSupporterMaintenance.supporter-action-window-cleanup","always","job.supporter-provider-action-window-cleanup",258,"{ minute: 35, second: 30 }","server local time"],
-  ["automatic leaderboard cleanup","invoke.schedule.scheduleAutomaticLeaderboardCleanup.automatic-leaderboard-cleanup","always","job.automatic-leaderboard-cleanup",290,"{ hour: 3, minute: 30, second: 0 }","server local time"],
-  ["daily WSF schedule refresh","invoke.schedule.startWsfCacheRefreshJobs.daily-wsf-schedule-refresh","scheduler-fallback","job.schedule-refresh",308,"{ hour: 4, minute: 5, second: 0 }","server local time"],
-  ["long WSF refresh","invoke.schedule.startWsfCacheRefreshJobs.long-wsf-refresh","scheduler-fallback","job.wsf-long-refresh",315,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 0 }","server local time"],
-  ["short WSF cache refresh","invoke.schedule.startWsfCacheRefreshJobs.short-wsf-cache-refresh","scheduler-fallback","job.wsf-short-refresh",322,"{ second: 0 }","server local time"],
-  ["daily in-memory cache purge","invoke.schedule.startWsfCacheRefreshJobs.daily-in-memory-cache-purge","scheduler-fallback","job.clear-wsf-memory-cache",329,"{ hour: 4, minute: 0, second: 0 }","server local time"],
-  ["daily WSF route-vessel inference","invoke.schedule.startScheduler.daily-wsf-route-vessel-inference","scheduler-active","job.wsf-daily-refresh",359,"{ hour: 4, minute: 10, second: 0 }","server local time"],
-  ["hourly fare catalog cache refresh","invoke.schedule.startScheduler.hourly-fare-catalog-cache-refresh","scheduler-active","job.fare-catalog-refresh",366,"{ minute: 15, second: 0 }","server local time"],
-  ["daily WSF schedule refresh","invoke.schedule.startScheduler.daily-wsf-schedule-refresh","scheduler-active","job.schedule-refresh",373,"{ hour: 4, minute: 5, second: 0 }","server local time"],
-  ["long WSF refresh","invoke.schedule.startScheduler.long-wsf-refresh","scheduler-active","job.wsf-long-refresh",380,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 0 }","server local time"],
-  ["short WSF refresh","invoke.schedule.startScheduler.short-wsf-refresh","scheduler-active","job.wsf-short-notifying-refresh",387,"{ second: 0 }","server local time"],
-  ["camera line detection refresh","invoke.schedule.startScheduler.camera-line-detection-refresh","scheduler-active","job.camera-line-detection-refresh",394,"{ second: 30 }","server local time"],
-  ["OpenAI camera pipeline","invoke.schedule.startScheduler.openai-camera-pipeline","scheduler-active","job.openai-camera-line-detection-refresh",401,"{ minute: OPENAI_CAMERA_SCHEDULE_MINUTES, second: 0 }","server local time"],
-  ["daily in-memory cache purge","invoke.schedule.startScheduler.daily-in-memory-cache-purge","scheduler-active","job.clear-wsf-memory-cache",408,"{ hour: 4, minute: 0, second: 0 }","server local time"],
-  ["daily demand event refresh","invoke.schedule.startScheduler.daily-demand-event-refresh","scheduler-active","job.demand-events-refresh",415,"{ hour: 4, minute: 20, second: 0 }","server local time"],
-  ["capacity observation retention","invoke.schedule.scheduleBoatMaintenance.capacity-observation-retention","always","job.capacity-observation-retention",430,'{ hour: 4, minute: 35, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
-  ["Google Routes usage export","invoke.schedule.scheduleBoatMaintenance.google-routes-usage-export","always","job.google-routes-usage-export",444,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 15 }","server local time"],
-  ["Google Routes billing month reset","invoke.schedule.scheduleBoatMaintenance.google-routes-billing-month-reset","always","job.google-routes-usage-export",450,'{ hour: 0, minute: 0, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
+  ["daily fare catalog warmup","invoke.schedule.scheduleTodayFareCatalogWarmup.daily-fare-catalog-warmup","always","job.fare-catalog-refresh",231,'{ hour: 0, minute: 5, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
+  ["expired ad exposure cleanup","invoke.schedule.scheduleAdExposureCleanup.expired-ad-exposure-cleanup","always","job.ad-exposure-cleanup",240,"{ minute: 45, second: 0 }","server local time"],
+  ["supporter reconciliation recovery","invoke.schedule.scheduleSupporterMaintenance.supporter-reconciliation-recovery","always","job.supporter-entitlement-reconcile",259,"{ second: 20 }","server local time"],
+  ["supporter action window cleanup","invoke.schedule.scheduleSupporterMaintenance.supporter-action-window-cleanup","always","job.supporter-provider-action-window-cleanup",265,"{ minute: 35, second: 30 }","server local time"],
+  ["automatic leaderboard cleanup","invoke.schedule.scheduleAutomaticLeaderboardCleanup.automatic-leaderboard-cleanup","always","job.automatic-leaderboard-cleanup",297,"{ hour: 3, minute: 30, second: 0 }","server local time"],
+  ["daily WSF schedule refresh","invoke.schedule.startWsfCacheRefreshJobs.daily-wsf-schedule-refresh","scheduler-fallback","job.schedule-refresh",315,"{ hour: 4, minute: 5, second: 0 }","server local time"],
+  ["long WSF refresh","invoke.schedule.startWsfCacheRefreshJobs.long-wsf-refresh","scheduler-fallback","job.wsf-long-refresh",322,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 0 }","server local time"],
+  ["short WSF cache refresh","invoke.schedule.startWsfCacheRefreshJobs.short-wsf-cache-refresh","scheduler-fallback","job.wsf-short-refresh",329,"{ second: 0 }","server local time"],
+  ["daily in-memory cache purge","invoke.schedule.startWsfCacheRefreshJobs.daily-in-memory-cache-purge","scheduler-fallback","job.clear-wsf-memory-cache",336,"{ hour: 4, minute: 0, second: 0 }","server local time"],
+  ["daily WSF route-vessel inference","invoke.schedule.startScheduler.daily-wsf-route-vessel-inference","scheduler-active","job.wsf-daily-refresh",367,"{ hour: 4, minute: 10, second: 0 }","server local time"],
+  ["hourly fare catalog cache refresh","invoke.schedule.startScheduler.hourly-fare-catalog-cache-refresh","scheduler-active","job.fare-catalog-refresh",374,"{ minute: 15, second: 0 }","server local time"],
+  ["daily WSF schedule refresh","invoke.schedule.startScheduler.daily-wsf-schedule-refresh","scheduler-active","job.schedule-refresh",381,"{ hour: 4, minute: 5, second: 0 }","server local time"],
+  ["long WSF refresh","invoke.schedule.startScheduler.long-wsf-refresh","scheduler-active","job.wsf-long-refresh",388,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 0 }","server local time"],
+  ["short WSF refresh","invoke.schedule.startScheduler.short-wsf-refresh","scheduler-active","job.wsf-short-notifying-refresh",395,"{ second: 0 }","server local time"],
+  ["camera line detection refresh","invoke.schedule.startScheduler.camera-line-detection-refresh","scheduler-active","job.camera-line-detection-refresh",402,"{ second: 30 }","server local time"],
+  ["OpenAI camera pipeline","invoke.schedule.startScheduler.openai-camera-pipeline","scheduler-active","job.openai-camera-line-detection-refresh",409,"{ minute: OPENAI_CAMERA_SCHEDULE_MINUTES, second: 0 }","server local time"],
+  ["daily in-memory cache purge","invoke.schedule.startScheduler.daily-in-memory-cache-purge","scheduler-active","job.clear-wsf-memory-cache",416,"{ hour: 4, minute: 0, second: 0 }","server local time"],
+  ["daily demand event refresh","invoke.schedule.startScheduler.daily-demand-event-refresh","scheduler-active","job.demand-events-refresh",423,"{ hour: 4, minute: 20, second: 0 }","server local time"],
+  ["capacity observation retention","invoke.schedule.scheduleBoatMaintenance.capacity-observation-retention","always","job.capacity-observation-retention",438,'{ hour: 4, minute: 35, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
+  ["Google Routes usage export","invoke.schedule.scheduleBoatMaintenance.google-routes-usage-export","always","job.google-routes-usage-export",452,"{ minute: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], second: 15 }","server local time"],
+  ["Google Routes billing month reset","invoke.schedule.scheduleBoatMaintenance.google-routes-billing-month-reset","always","job.google-routes-usage-export",458,'{ hour: 0, minute: 0, second: 0, tz: "America/Los_Angeles" }',"America/Los_Angeles"],
 ].map(([label,id,mode,operationId,line,cadence,timezone])=>({label,id,mode,operationId,line,cadence,timezone,source:`server/server.ts:${id.split(".")[2]}:scheduleJob@${line}`}));
 
 const require=createRequire(path.resolve("package.json"));
@@ -72,15 +72,19 @@ function sha(bytes){return createHash("sha256").update(bytes).digest("hex");}
 function pinned(file){
   const bytes=readFileSync(file);
   const source=bytes.toString("utf8");
-  // remove only the reviewed renderer and telemetry validation changes
+  // remove only the reviewed package changes
   if(file==="package.json"&&sha(bytes)!==PINS[file]){
     const suffix=" && NODE_ENV=production vite build --config server/vite.renderer.config.ts";
     assert.equal(source.split(suffix).length,2,file);
     assert.equal(source.split(TELEMETRY_OFF_SSR_SCRIPTS).length,2,file);
-    const withoutRenderer=source.replace(suffix,"");
+    const pushDependency='    "@capacitor/push-notifications": "8.1.4",\n';
+    const manifest=JSON.parse(source);
+    // require the approved push addition in runtime dependencies
+    if(source.includes(pushDependency)) assert.equal(manifest.dependencies?.["@capacitor/push-notifications"],"8.1.4");
+    const withoutRenderer=source.replace(suffix,"").replace(pushDependency,"");
     const projected=withoutRenderer.replace(TELEMETRY_OFF_SSR_SCRIPTS,FROZEN_SSR_SCRIPTS);
     assert.equal(sha(projected),PINS[file],file);
-    const active=JSON.parse(source).scripts;
+    const active=manifest.scripts;
     const original=JSON.parse(projected).scripts;
     assert.deepEqual(active,{
       ...original,
@@ -205,6 +209,8 @@ async function observe(entrypoint,active,mask,{exact}={}){
     db:Object.freeze({query:forbidden,close:forbidden}),
     dbInit:{then(resolve,reject){order.push("db-wait");arrived.resolve();return db.promise.then(resolve,reject);}},
     serverBackgroundRegistry:{trackJob(job){assert.ok(pending.delete(job));tracked.add(job);return job;},trackTimer(timer){assert.ok(timer.unrefWitness);return timer;}},
+    // verify notification ownership follows the notifying scheduler only
+    configureCompatibilityNotificationRunner(owner){assert.equal(owner,context.serverBackgroundRegistry);order.push("notification-runner");},
     safeScheduledTask(label,callback){assert.equal(typeof callback,"function");const token=forbidden;labels.set(token,label);return token;},
     createScheduledJob(spec,token){
       const label=labels.get(token);
@@ -237,7 +243,7 @@ async function observe(entrypoint,active,mask,{exact}={}){
   db.resolve();
   await started;
   assert.equal(pending.size,0);assert.equal(tracked.size,recurring.length);
-  assert.deepEqual(order,["db-wait","seed","ready","inert-listen","inert-signals","owner-start"]);
+  assert.deepEqual(order,["db-wait","seed","ready","inert-listen","inert-signals",...(active?["notification-runner"]:[]),"owner-start"]);
   const observed=[...recurring,...deferred,...immediate];
   assert.equal(new Set(observed).size,observed.length);
   return {entrypoint,active,mask,recurring,deferred,immediate,observed:[...observed].sort()};
@@ -278,10 +284,10 @@ function validateContract(contract,profiles){
   assert.equal(contract.format,"ferry-fyi-backend-operations-v5");
   assert.equal(contract.manifest,CURRENT_MANIFEST);
   assert.deepEqual(contract.selectors,{configuration:{none:[],"google-monitoring-all-three-truthy":GOOGLE_KEYS},entrypoint:{"all-web-entrypoints":["production","development"],"production-entrypoint":["production"]}});
-  assert.equal(contract.rows.length,59);
+  assert.equal(contract.rows.length,60);
   const boot=contract.rows.filter(row=>BOOT_KINDS.has(row.kind));
   const excluded=contract.rows.filter(row=>!BOOT_KINDS.has(row.kind));
-  assert.equal(boot.length,29);assert.equal(excluded.length,30);
+  assert.equal(boot.length,29);assert.equal(excluded.length,31);
   assert.deepEqual([...new Set(boot.map(row=>row.id))].sort(),[...STARTUP_IDS,...SCHEDULES.map(row=>row.id)].sort());
   assert.ok(excluded.every(row=>NON_BOOT_KINDS.has(row.kind)&&!("entrypointSelector" in row)&&!("configurationSelector" in row)&&!("startupSources" in row)));
   assert.ok(boot.every(row=>["all-web-entrypoints","production-entrypoint"].includes(row.entrypointSelector)&&["none","google-monitoring-all-three-truthy"].includes(row.configurationSelector)));
@@ -369,5 +375,5 @@ if(args.has("--expect-red")){
   const frozenV4Rejection=args.has("--stdin")&&frozenSha===V4_SHA
     ? rejection(()=>validateContract(parseContract(frozen),profiles))
     : null;
-  console.log(JSON.stringify({schema:"ferry-p2-operations-v5-canonical-test-v1",mode:args.has("--stdin")?"detached-transition-or-current":"canonical",input_sha256:CURRENT_SHA,frozen_sha256:frozenSha,frozen_v4_rejection:frozenV4Rejection,...result,selector_excluded_rows:30,google_keys:GOOGLE_KEYS,seed_sources:SEED_SOURCES,deferred_cadence:DEFERRED_CADENCE,mutations:{equal_count_wrong_ids:equalCountWrongIds,missing_google_guard:missingGoogleGuard,missing_selector_field:missingSelectorField},node_env_controls:2,raw_presence_controls:2,source_pins:PINS,execution_model:"selected declarations in an inert vm",no_effects:true}));
+  console.log(JSON.stringify({schema:"ferry-p2-operations-v5-canonical-test-v1",mode:args.has("--stdin")?"detached-transition-or-current":"canonical",input_sha256:CURRENT_SHA,frozen_sha256:frozenSha,frozen_v4_rejection:frozenV4Rejection,...result,selector_excluded_rows:31,google_keys:GOOGLE_KEYS,seed_sources:SEED_SOURCES,deferred_cadence:DEFERRED_CADENCE,mutations:{equal_count_wrong_ids:equalCountWrongIds,missing_google_guard:missingGoogleGuard,missing_selector_field:missingSelectorField},node_env_controls:2,raw_presence_controls:2,source_pins:PINS,execution_model:"selected declarations in an inert vm",no_effects:true}));
 }

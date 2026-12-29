@@ -1,11 +1,18 @@
+import { DateTime } from "luxon";
 import { getStaticPublicSsrTerminalSlug } from "shared/lib/ssrRouteMatch";
 
 import logger from "~/lib/logger";
 import { formatLogBlock, formatTerminalList } from "~/lib/logging";
+import { sendPush } from "~/lib/push";
+import {
+  getSubscribedTerminalPushMessages,
+  type SubscribedTerminalPushInput,
+} from "~/lib/pushSubscriptions";
 import { Bulletin } from "~/models/Bulletin";
 import { Camera } from "~/models/Camera";
 import { Route } from "~/models/Route";
 import { Terminal } from "~/models/Terminal";
+import type { NotificationRefreshCapture } from "~/services/notifications/runner";
 import { WSF } from "~/typings/wsf";
 
 import { wsfRequest } from "./api";
@@ -22,6 +29,9 @@ export const API_TERMINALS =
 const API_CACHE = `${API_TERMINALS}/cacheflushdate`;
 const API_VERBOSE = `${API_TERMINALS}/terminalverbose`;
 
+const MAX_NOTIFICATION_BULLETIN_BYTES = 2 * 1024 * 1024;
+const notifiedBulletins = new Set<string>();
+let admittedNotificationFlush: number | null = null;
 let lastFlushDate: number | null = null;
 let lastBulletinSourceUpdatedAt: number | null = null;
 
@@ -30,13 +40,24 @@ export const getBulletinSourceUpdatedAt = (): number | null =>
 
 // fetch terminal context with canonical bulletin landing links
 export const updateTerminals = async (
-  options: { forceBulletins?: boolean } = {}
+  options: {
+    forceBulletins?: boolean;
+    notifications?: NotificationRefreshCapture;
+  } = {}
 ): Promise<boolean> => {
+  const capture = options.notifications;
+  // defer notifying generation before cache or flush mutation on full capacity
+  if (capture && !capture.batchAllowed) {
+    return false;
+  }
   const cacheFlushDate = wsfDateToTimestamp(
     await wsfRequest<string>(API_CACHE)
   );
   // fresh cache guard
-  if (cacheFlushDate === lastFlushDate && !options.forceBulletins) {
+  if (
+    cacheFlushDate === (capture ? admittedNotificationFlush : lastFlushDate) &&
+    !options.forceBulletins
+  ) {
     logger.info("Skipped terminal update; cache flush unchanged");
     return false;
   } else {
@@ -49,9 +70,19 @@ export const updateTerminals = async (
     logger.info("Skipped terminal update; WSF returned no terminals");
     return false;
   }
+  // bound total notifying candidate input before mutating public state
+  if (
+    capture &&
+    Buffer.byteLength(JSON.stringify(terminals)) >
+      MAX_NOTIFICATION_BULLETIN_BYTES
+  ) {
+    logger.warn("Terminal notification generation deferred");
+    return false;
+  }
   purgeRemovedTerminalData();
   const seenAt = Math.floor(Date.now() / 1000);
   const refreshedTerminals: Terminal[] = [];
+  const notificationCandidates = new Map<string, SubscribedTerminalPushInput>();
   // terminal refresh
   for (const TerminalData of terminals.filter(
     ({ TerminalID }) => !isRemovedTerminalId(String(TerminalID))
@@ -78,6 +109,17 @@ export const updateTerminals = async (
         data
       );
       await bulletin.persistActive(seenAt);
+      // public cache creation does not consume notification admission dedupe
+      if (capture && !notifiedBulletins.has(bulletin.id)) {
+        const candidate = bulletin.notificationCandidate();
+        // keep only eligible bounded provider content
+        if (candidate) {
+          notificationCandidates.set(bulletin.id, {
+            ...candidate,
+            currentTime: DateTime.fromSeconds(seenAt),
+          });
+        }
+      }
       bulletins.push(bulletin);
     }
     await Bulletin.markInactiveForTerminal(
@@ -153,6 +195,37 @@ export const updateTerminals = async (
     });
     terminal.save();
   });
+  // hand off the still-inert batch only after the refresh operation settles
+  if (capture) {
+    capture.markers.push(() => {
+      admittedNotificationFlush = cacheFlushDate;
+      // retain admitted identities through later cache refreshes
+      notificationCandidates.forEach((_, id) => notifiedBulletins.add(id));
+    });
+    // preserve the exact source order and page account devices on the runner
+    if (notificationCandidates.size) {
+      capture.deliveries.push(async (expiresAt, stillOwned) => {
+        // consecutive source bulletins remain ordered within the reservation
+        for (const candidate of notificationCandidates.values()) {
+          // stop admitting work at ownership loss or expiry
+          if (!stillOwned() || expiresAt <= new Date()) {
+            return;
+          }
+          // page recipients without multiplying the reserved batch size
+          for await (const message of getSubscribedTerminalPushMessages({
+            ...candidate,
+            expiresAt,
+          })) {
+            // no new enqueue after shutdown
+            if (!stillOwned()) {
+              return;
+            }
+            await sendPush({ ...message, stillOwned });
+          }
+        }
+      });
+    }
+  }
   // commit after persistence
   // eslint-disable-next-line require-atomic-updates
   lastFlushDate = cacheFlushDate;

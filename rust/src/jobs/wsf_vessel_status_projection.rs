@@ -3,6 +3,7 @@
 use crate::contract::{GpsDelayDetails, MapPoint};
 
 use super::{
+    leaderboard_vessel_snapshot_row::parse_wsf_source_observed_at_ms,
     wsf_corrected_departure::{
         CorrectedDepartureEffects, CorrectedDepartureError, CorrectedDepartureSummary,
         StartedCorrectedDeparture, corrected_departure_input, start_corrected_departure,
@@ -39,6 +40,14 @@ pub struct WsfVesselStatusInfo {
     pub crossing: WsfOptionalNullable<String>,
 }
 
+/// retain public source evidence on the server's private vessel publication
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WsfRawVesselSourceStatus {
+    pub observed_at_ms: i64,
+    pub departed_seconds: f64,
+    pub in_service: bool,
+}
+
 /// Carry every field explicitly assigned by `vessel.update(data)`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WsfVesselStatusUpdate {
@@ -57,6 +66,7 @@ pub struct WsfVesselStatusUpdate {
     pub mmsi: WsfOptionalNullable<f64>,
     pub speed: f64,
     pub status_updated_at: i64,
+    pub raw_source_status: Option<WsfRawVesselSourceStatus>,
     pub info: WsfVesselStatusInfo,
 }
 
@@ -302,6 +312,12 @@ fn process_cached_wsf_vessel_location<E: WsfVesselStatusProjectionEffects>(
             .map_or(WsfOptionalNullable::Absent, WsfOptionalNullable::Value),
         speed: location.speed,
         status_updated_at: received_at_ms,
+        raw_source_status: parse_wsf_source_observed_at_ms(&location.time_stamp)
+            .map(|observed_at_ms| WsfRawVesselSourceStatus {
+                observed_at_ms,
+                departed_seconds: departed_time,
+                in_service: location.in_service,
+            }),
         info,
     };
     effects.update_cached_vessel(&mut vessel, update);

@@ -1,6 +1,7 @@
 import { getErrorMessage, getLogError } from "~/lib/errors";
 import logger from "~/lib/logger";
 import type { Schedule } from "~/models/Schedule";
+import type { NotificationRefreshCapture } from "~/services/notifications/runner";
 
 import { updateEstimatesIsolated } from "../forecastIsolation";
 import { updateTideForecasts } from "../tides/updateForecasts";
@@ -15,28 +16,74 @@ import { updateSchedules } from "./updateSchedules";
 import { updateTerminals } from "./updateTerminals";
 import { updateVessels, updateVesselStatus } from "./updateVessels";
 
+const MAX_LEGACY_EVENTS_PER_REFRESH = 512;
 const ESTIMATE_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const ENVIRONMENT_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 
 interface ShortRefreshOptions {
+  notifications?: NotificationRefreshCapture;
+}
+
+interface BackgroundRefreshOptions {
   sendNotifications?: boolean;
 }
 
-interface BackgroundRefreshOptions extends ShortRefreshOptions {}
-
-// load notification modules only when needed
-const loadNotificationSenders = async () => {
+// capture ordered source observations without resolving any recipients
+const captureNotificationSource = async (
+  capture: NotificationRefreshCapture
+): Promise<void> => {
   const [cancellation, delay, lifecycle] = await Promise.all([
     import("../cancellationNotifications"),
     import("../delayNotifications"),
     import("../sailingLifecycleNotifications"),
   ]);
-  return {
-    sendCancellationNotifications: cancellation.sendCancellationNotifications,
-    sendDelayNotifications: delay.sendDelayNotifications,
-    sendSailingLifecycleNotifications:
-      lifecycle.sendSailingLifecycleNotifications,
-  };
+  const cancellations = capture.batchAllowed
+    ? cancellation.captureCancellationNotifications()
+    : undefined;
+  const delays = capture.batchAllowed
+    ? delay.captureDelayNotifications()
+    : undefined;
+  const phases = lifecycle.captureSailingLifecycleNotifications(
+    new Date(),
+    capture.batchAllowed
+  );
+  capture.phases.push(...phases.due);
+  capture.trips.push(...phases.trips);
+  capture.vessels = lifecycle.capturePublicVesselStatuses();
+  // full or oversized legacy work keeps its process markers repeatable
+  if (!cancellations || !delays) {
+    return;
+  }
+  if (
+    cancellations.events.length + delays.events.length + phases.legacy.length >
+    MAX_LEGACY_EVENTS_PER_REFRESH
+  ) {
+    logger.warn("Legacy notification refresh capacity exceeded");
+    return;
+  }
+  capture.markers.push(cancellations.commit, delays.commit, phases.commit);
+  // keep cancellation before delay and boarding/departure
+  if (cancellations.events.length) {
+    capture.deliveries.push((until, owned) =>
+      cancellation.sendCancellationNotifications(
+        cancellations.events,
+        until,
+        owned
+      )
+    );
+  }
+  // keep delay before lifecycle candidates
+  if (delays.events.length) {
+    capture.deliveries.push((until, owned) =>
+      delay.sendDelayNotifications(delays.events, until, owned)
+    );
+  }
+  // boarding and departure follow all prior category candidates
+  if (phases.legacy.length) {
+    capture.deliveries.push((until, owned) =>
+      lifecycle.sendSailingLifecycleNotifications(phases.legacy, until, owned)
+    );
+  }
 };
 
 let estimateRefreshPromise: Promise<void> | null = null;
@@ -155,14 +202,16 @@ export const initializeWsfSeed = (): void => {
 };
 
 // run long refresh work
-const runLongRefresh = async (): Promise<void> => {
+const runLongRefresh = async (
+  notifications?: NotificationRefreshCapture
+): Promise<void> => {
   setWsfWarming(true);
   try {
     await Promise.all([updateCameras(), updateVessels()]);
     // routes relies on vessels
     await updateRoutes();
     // terminals relies on routes and cameras
-    await updateTerminals();
+    await updateTerminals(notifications ? { notifications } : undefined);
     setWsfCoreReady(true);
   } finally {
     // clear warming state
@@ -170,13 +219,16 @@ const runLongRefresh = async (): Promise<void> => {
   }
 };
 
-export const updateLong = async (): Promise<void> => {
+// warm long refresh caches under the current operation
+export const updateLong = async (
+  notifications?: NotificationRefreshCapture
+): Promise<void> => {
   // overlap guard
   if (longRefreshPromise) {
     logger.info("Skipped long WSF refresh; previous refresh is still running");
     return;
   }
-  longRefreshPromise = runLongRefresh().finally(() => {
+  longRefreshPromise = runLongRefresh(notifications).finally(() => {
     // clear in-flight guard
     longRefreshPromise = null;
   });
@@ -202,12 +254,9 @@ const runShortRefresh = async (
     await updateVesselStatus();
     const updatedSchedules = await updateCapacity();
     refreshEstimatesBestEffort(updatedSchedules);
-    // notification guard
-    if (options.sendNotifications !== false) {
-      const notificationSenders = await loadNotificationSenders();
-      await notificationSenders.sendCancellationNotifications();
-      await notificationSenders.sendDelayNotifications();
-      await notificationSenders.sendSailingLifecycleNotifications();
+    // capture is given only to the existing notifying operation
+    if (options.notifications) {
+      await captureNotificationSource(options.notifications);
     }
   } finally {
     // tide best-effort
@@ -217,6 +266,7 @@ const runShortRefresh = async (
   }
 };
 
+// serialize source refresh without provider or recipient work
 const runShortRefreshWithOverlapGuard = async (
   options: ShortRefreshOptions = {}
 ): Promise<void> => {
@@ -234,12 +284,14 @@ const runShortRefreshWithOverlapGuard = async (
 
 // refresh user caches
 export const updateUserFacingStatus = async (): Promise<void> => {
-  await runShortRefreshWithOverlapGuard({ sendNotifications: false });
+  await runShortRefreshWithOverlapGuard();
 };
 
 // refresh scheduler jobs
-export const updateShort = async (): Promise<void> => {
-  await runShortRefreshWithOverlapGuard({ sendNotifications: true });
+export const updateShort = async (
+  notifications?: NotificationRefreshCapture
+): Promise<void> => {
+  await runShortRefreshWithOverlapGuard({ notifications });
 };
 
 // run background refresh
@@ -250,7 +302,7 @@ export const refreshWsfInBackground = (
     options.sendNotifications === false ? updateUserFacingStatus : updateShort;
   // warm user-facing caches
   updateLong()
-    .then(shortRefresh)
+    .then(() => shortRefresh())
     .then(updateScheduleCache)
     .catch((error: Error) => {
       logger.error(`WSF background refresh failed: ${error.message}`, error);

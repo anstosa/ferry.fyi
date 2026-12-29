@@ -1,176 +1,241 @@
-import {
-  getMessaging,
-  getToken,
-  isSupported,
-  MessagePayload,
-  onMessage,
-} from "firebase/messaging";
-import { useEffect, useRef, useState } from "react";
+import { useAuth0 } from "@auth0/auth0-react";
+import { Capacitor } from "@capacitor/core";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
+import type { NotificationTripHint } from "shared/contracts/notifications";
 
-import { firebaseApp } from "./firebase";
-import { useUser } from "./user";
-import { getRegistration } from "./worker";
+import {
+  notificationHeaders,
+  type NotificationRequest,
+  notificationResponse,
+  requestBrowserNotification,
+} from "./notificationApi";
+import { notificationPath } from "./notificationDisplay";
+import {
+  createNotificationRuntime,
+  initialNotificationSnapshot,
+  type NotificationSnapshot,
+} from "./notificationRuntime";
 
-interface Notification extends MessagePayload {
-  data: {
-    title: string;
-    body: string;
-    url: string;
+type Runtime = ReturnType<typeof createNotificationRuntime>;
+let runtimePromise: Promise<Runtime> | undefined;
+let activeRuntime: Runtime | undefined;
+let latest = initialNotificationSnapshot;
+let navigateNotification: (path: string) => void = () => undefined;
+let readCurrentSubject: (() => Promise<string | null | undefined>) | undefined;
+const listeners = new Set<() => void>();
+
+// read only public readiness fields from the external store
+const readiness = () => latest;
+const serverReadiness = () => initialNotificationSnapshot;
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
   };
-}
-
-const isNotification = (payload: MessagePayload): payload is Notification =>
-  Boolean(
-    payload.data &&
-    "title" in payload.data &&
-    "body" in payload.data &&
-    "url" in payload.data
-  );
-
-type InitializePush = () => void;
-const INITIALIZE_PUSH_EVENT = "ferryfyi:initialize-push";
-
-/** Ask the app-level push owner to complete FCM setup after permission changes. */
-export const requestPushInitialization = (): void => {
-  window.dispatchEvent(new Event(INITIALIZE_PUSH_EVENT));
 };
 
-export const getNotificationPermission = (): NotificationPermission | null => {
-  if (typeof Notification === "undefined") {
-    return null;
-  }
-  return Notification.permission;
+// retain separator between the native api bridge and same-origin web requests
+const requestNativeNotification: NotificationRequest = async (
+  method,
+  route,
+  capability,
+  data,
+  token
+) => {
+  const { CapacitorHttp } = await import("@capacitor/core");
+  const targetOrigin = new URL(process.env.BASE_URL as string).origin;
+  const result = await CapacitorHttp.request({
+    method,
+    url: `${targetOrigin}${route}`,
+    headers: notificationHeaders(capability, token),
+    data,
+    disableRedirects: true,
+    connectTimeout: 5000,
+    readTimeout: 10000,
+  });
+  return notificationResponse(result.status, result.data);
 };
 
+// initialize exactly one platform receiver after the app mounts
+const runtime = (): Promise<Runtime> => {
+  runtimePromise ??= (async () => {
+    const native = Capacitor.isNativePlatform();
+    const [adapter, storage] = native
+      ? await Promise.all([
+          import("./pushNative").then(({ createNativeNotificationAdapter }) =>
+            createNativeNotificationAdapter()
+          ),
+          import("./notificationNativeStorage").then(
+            ({ nativeNotificationStorage }) => nativeNotificationStorage
+          ),
+        ])
+      : await Promise.all([
+          import("./pushBrowser").then(({ createBrowserNotificationAdapter }) =>
+            createBrowserNotificationAdapter()
+          ),
+          import("./notificationBrowserStorage").then(
+            ({ browserNotificationStorage }) => browserNotificationStorage
+          ),
+        ]);
+    activeRuntime = createNotificationRuntime({
+      adapter,
+      storage,
+      api: native ? requestNativeNotification : requestBrowserNotification,
+      currentSubject: () =>
+        readCurrentSubject?.() ?? Promise.resolve(undefined),
+      publish: (snapshot) => {
+        latest = snapshot;
+        listeners.forEach((listener) => listener());
+      },
+      openUrl: (value) => {
+        const origin = native
+          ? new URL(process.env.BASE_URL as string).origin
+          : window.location.origin;
+        navigateNotification(notificationPath(value, origin));
+      },
+    });
+    return activeRuntime;
+  })().catch((error) => {
+    runtimePromise = undefined;
+    throw error;
+  });
+  return runtimePromise;
+};
+
+// preserve the local browser permission check used by leaderboard notices
+export const getNotificationPermission = (): NotificationPermission | null =>
+  typeof Notification === "undefined" ? null : Notification.permission;
+
+// preserve the existing explicit browser gesture helper
 export const requestNotificationPermission = async (): Promise<boolean> => {
   const permission = getNotificationPermission();
-  if (permission === "granted") {
-    return true;
-  }
-  // Browsers do not show another permission prompt after the user has denied
-  // notifications. Calling requestPermission() again in that state only looks
-  // like a broken button, so recovery belongs in browser/app settings.
+  // blocked or unsupported browsers cannot be prompted again
   if (permission !== "default") {
-    return false;
+    return permission === "granted";
   }
   return (await Notification.requestPermission()) === "granted";
 };
 
-// supported messaging loader
-const getSupportedMessaging = async () => {
-  // browser support guard
-  if (!(await isSupported())) {
-    return null;
-  }
-  return getMessaging(firebaseApp);
+// start registration only after OS permission has been granted
+export const requestPushInitialization = (): void => {
+  runtime()
+    .then((service) => service.refresh())
+    .catch(() => undefined);
 };
 
-export const usePush = (requestPermission: boolean): InitializePush => {
-  const [{ user, isAuthenticated, fcmToken: savedFcmToken }, { updateUser }] =
-    useUser();
-  const [fcmToken, setFcmToken] = useState<string>("");
-  const [initializationRequest, setInitializationRequest] = useState(() =>
-    requestPermission || getNotificationPermission() === "granted" ? 1 : 0
+// let ferry UI explicitly request permission on the current platform
+export const enableDeviceNotifications = async (): Promise<boolean> => {
+  // web permission must be requested directly within the click gesture
+  if (!Capacitor.isNativePlatform()) {
+    const granted = await requestNotificationPermission();
+    requestPushInitialization();
+    return granted;
+  }
+  return (
+    activeRuntime?.requestPermission() ?? (await runtime()).requestPermission()
   );
-  const shouldRequestPermission = initializationRequest > 0;
-  const initialization = useRef<Promise<void> | null>(null);
+};
+
+// expose installation and account readiness without access to device credentials
+export const useNotificationReadiness = (): NotificationSnapshot =>
+  useSyncExternalStore(subscribe, readiness, serverReadiness);
+
+// await exact binding detach before clearing or switching authentication
+export const detachDeviceNotifications = async (
+  subject?: string,
+  forced = false
+): Promise<void> => {
+  await (await runtime()).detach(subject, forced);
+};
+
+// send only the validated public crossing hint
+export const enrollCurrentSailingNotifications = async (
+  hint: NotificationTripHint
+) => (await runtime()).enrollTrip(hint);
+
+// stop the existing local trip while retaining followed sailing notifications
+export const stopCurrentSailingNotifications = async (
+  tripId: string
+): Promise<void> => (await runtime()).stopTrip(tripId);
+
+// track runtime readiness on launch, visible resume and reconnect
+export const usePush = (): void => {
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const initialize = (): void =>
-      setInitializationRequest((current) => current + 1);
-    window.addEventListener(INITIALIZE_PUSH_EVENT, initialize);
-    return () => window.removeEventListener(INITIALIZE_PUSH_EVENT, initialize);
-  }, []);
-
-  useEffect(() => {
-    if (
-      shouldRequestPermission &&
-      fcmToken &&
-      isAuthenticated &&
-      fcmToken !== savedFcmToken
-    ) {
-      updateUser({
-        app_metadata: {
-          fcmToken,
-        },
-      });
-    }
-  }, [
-    fcmToken,
+  const {
+    user,
     isAuthenticated,
-    savedFcmToken,
-    shouldRequestPermission,
-    updateUser,
-    user?.user_id,
-  ]);
-
+    isLoading,
+    error,
+    getAccessTokenSilently,
+    getIdTokenClaims,
+  } = useAuth0();
+  const tokenRef = useRef(getAccessTokenSilently);
+  tokenRef.current = getAccessTokenSilently;
+  const subject = isAuthenticated ? user?.sub : undefined;
+  const authResolved =
+    !isLoading && (Boolean(subject) || (!isAuthenticated && !error));
   useEffect(() => {
-    // push initializer
-    const initialize = async () => {
-      try {
-        // Permission prompts must originate in a user gesture. Callers request
-        // permission in their button handlers; this effect only completes FCM
-        // setup after permission has already been granted.
-        if (getNotificationPermission() !== "granted") {
-          return;
-        }
-        const messaging = await getSupportedMessaging();
-
-        // unsupported browser guard
-        if (!messaging) {
-          return;
-        }
-
-        const serviceWorkerRegistration = await getRegistration();
-
-        // registration guard
-        if (!serviceWorkerRegistration) {
-          return;
-        }
-
-        const token = await getToken(messaging, {
-          vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-          serviceWorkerRegistration,
-        });
-
-        // token guard
-        if (!token) {
-          console.warn("Failed to get FCM Token");
-          return;
-        }
-        setFcmToken(token);
-        onMessage(messaging, (payload) => {
-          if (isNotification(payload)) {
-            console.log("Foreground notification: ", payload.data);
-            const notification = new Notification(payload.data.title, {
-              body: payload.data.body,
-              badge: "/static/images/notification-badge.png",
-              icon: "/static/images/icon-192x192.png",
-            });
-            notification.addEventListener("click", () => {
-              navigate(
-                payload.data.url.replace(process.env.BASE_URL as string, "")
-              );
-            });
-          } else {
-            console.warn("Unhandled foreground message: ", payload);
-          }
-        });
-      } catch (error) {
-        console.warn("Failed to get FCM Token: ", error);
+    navigateNotification = (path) => {
+      navigate(path);
+    };
+    // focus and visible events never request OS permission
+    const resume = () => {
+      if (document.visibilityState !== "hidden") {
+        requestPushInitialization();
       }
     };
-    if (!fcmToken && shouldRequestPermission && !initialization.current) {
-      const pending = initialize().finally(() => {
-        if (initialization.current === pending) {
-          initialization.current = null;
+    resume();
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [navigate]);
+  useEffect(() => {
+    let current = true;
+    // read the sdk's current shared session without refreshing credentials
+    const getCurrentSubject = async () => {
+      // loading and auth errors cannot authorize an automatic detach
+      if (!authResolved) {
+        return undefined;
+      }
+      const claims = await getIdTokenClaims();
+      const cachedSubject = claims ? claims.sub : null;
+      return current ? cachedSubject : undefined;
+    };
+    readCurrentSubject = getCurrentSubject;
+    runtime()
+      .then((service) => {
+        // ignore a superseded react auth observation
+        if (!current) {
+          return;
         }
-      });
-      initialization.current = pending;
-    }
-  }, [initializationRequest]);
-
-  return requestPushInitialization;
+        const desired = subject
+          ? {
+              subject,
+              token: () =>
+                tokenRef.current({
+                  authorizationParams: {
+                    audience: process.env.AUTH0_CLIENT_AUDIENCE,
+                    scope:
+                      "openid profile email read:current_user offline_access",
+                  },
+                }),
+            }
+          : null;
+        service.setAuth(authResolved ? desired : undefined);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+      // preserve the newer coordinator if it already subscribed
+      if (readCurrentSubject === getCurrentSubject) {
+        readCurrentSubject = undefined;
+      }
+    };
+  }, [authResolved, getIdTokenClaims, subject]);
 };

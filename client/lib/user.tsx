@@ -10,7 +10,11 @@ import { useLocation } from "react-router-dom";
 import type { CurrentUser } from "shared/contracts/user";
 
 import { ApiError, del, get, post } from "~/lib/api";
-import { getConfiguredAuth0RedirectUri, loginWithAppFlow } from "~/lib/auth";
+import {
+  getConfiguredAuth0RedirectUri,
+  loginWithAppFlow,
+  prepareNotificationAccountExit,
+} from "~/lib/auth";
 import { useRequiredAuth0 } from "~/lib/auth0";
 import {
   type AccessTokenOptions as GetAccessTokenOptions,
@@ -300,6 +304,11 @@ const _useUser = (): Response => {
         setUserError(null);
         isInteractiveAuthLaunchingRef.current = true;
         try {
+          // preserve a pending device detach during forced auth recovery
+          await prepareNotificationAccountExit(subject, true);
+          if (activeSubjectRef.current !== subject) {
+            return;
+          }
           await requestInteractiveAuth();
         } catch (redirectError) {
           setUserLoading(false);

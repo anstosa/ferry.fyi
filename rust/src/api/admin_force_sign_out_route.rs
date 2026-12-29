@@ -83,6 +83,12 @@ pub trait AdminForceSignOutTransaction: RevocationWriteEffects {
         second_key: i32,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send;
 
+    /// retire account notification bindings in the same watermark transaction
+    fn detach_notification_installations(
+        &mut self,
+        subject: &str,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send;
+
     /// commit the application watermark before any Auth0 effect
     fn commit(&mut self) -> impl Future<Output = Result<(), Self::Error>> + Send;
 
@@ -313,6 +319,11 @@ async fn commit_application_revocation<D: AdminForceSignOutDatabase>(
         rollback(&mut transaction).await;
         return None;
     };
+    // keep the application watermark and device detachment atomic
+    if transaction.detach_notification_installations(subject).await.is_err() {
+        rollback(&mut transaction).await;
+        return None;
+    }
     // never call Auth0 after an ambiguous application commit
     if transaction.commit().await.is_err() {
         let _ = transaction.discard_failed_commit().await;

@@ -42,6 +42,9 @@ vi.mock("~/lib/wsf/userTicketCache", () => ticketCache);
 vi.mock("~/lib/admin/sessionRevocation", () => revocation);
 vi.mock("~/lib/accountDeletion", () => accountDeletion);
 vi.mock("~/lib/supporter", () => supporter);
+vi.mock("~/services/notifications/followRules", () => ({
+  updateNotificationFollowRuleRevisions: vi.fn(),
+}));
 
 vi.mock("~/lib/wsf/api", () => ({
   getWsfStatus: () => {
@@ -314,7 +317,6 @@ describe("user API", () => {
               terminalIds: ["5", "14"],
             },
           ],
-          fcmToken: "token",
           tickets: ["abc"],
         },
         favoriteRouteIds: ["3", "9"],
@@ -347,7 +349,6 @@ describe("user API", () => {
             terminalIds: ["5", "14"],
           },
         ],
-        fcmToken: "token",
         tickets: ["abc"],
       },
       favoriteRouteIds: ["3", "9"],

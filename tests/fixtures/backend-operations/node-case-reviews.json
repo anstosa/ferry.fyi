@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "760ad27a5a39adcc30177db5a67eaa10b8fb9f7318f7a4dab65846ac17865aab",
+  "operationProjectionSha256": "0ec14434ce34f7dfbdf74632509f68a6cac0b4f5be5978d226bd362c155c9431",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
@@ -226,7 +226,7 @@
       ]
     },
     "getCurrentUser": {
-      "operationSha256": "b26a12ad31482b8e220ba84617d9e7e5ff95de863f0cd6a2a771a35565e551cf",
+      "operationSha256": "216296eb663430d313b6d29a14b48f3fe196c65fe0c753ad6679a26046b9b987",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -234,13 +234,13 @@
             "user API",
             "returns the current DB-backed app metadata"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "An authenticated GET returns the composed app metadata from the mocked account state."
         }
       ]
     },
     "updateCurrentUser": {
-      "operationSha256": "70150777a06267e68c7b3a7463405f3068fee3b91ce928c80c6bc148b0644c1e",
+      "operationSha256": "4855dab0a660dd437a64b0a9a5846ea049208d6804faa5f460bb43e82858a0e7",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -248,13 +248,13 @@
             "user API",
             "updates only allowed app metadata fields in the DB"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "The authenticated update persists normalized allowlisted metadata and discards privileged fields."
         }
       ]
     },
     "deleteCurrentUser": {
-      "operationSha256": "55f14b8507d0ba6893d0a419105fbfb903075a73f2c6d82d1b936fcd8a30622a",
+      "operationSha256": "1b8a37c02483d73fe05a16cc6bb6c57260c2abe0f3389d084f850c45f4a66b4d",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -262,7 +262,7 @@
             "user API",
             "permanently deletes only the authenticated account after confirmation"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "Confirmed DELETE returns the exact completion payload, sets no-store and calls the mocked deletion service for the authenticated subject."
         },
         {
@@ -271,7 +271,7 @@
             "user API",
             "requires exact destructive confirmation before deleting an account"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "Lowercase confirmation is rejected with 400 without calling account deletion."
         }
       ]
@@ -1693,6 +1693,15 @@
           ],
           "sourceSha256": "9a716a06adacf71fb4e665e8d52093df1087109194b748c86aadc1e051807792",
           "behavior": "Unconfirmed send never invokes submission; the confirmed response explicitly distinguishes acceptance from delivery."
+        },
+        {
+          "file": "tests/server/admin/notification-send.test.ts",
+          "titles": [
+            "admin notification sends",
+            "counts all verified devices and represents uncertain acceptance separately"
+          ],
+          "sourceSha256": "2e750c40ee6dd526836d878ee0aaf2733194ab32bea4ad5c7456f980946544fd",
+          "behavior": "The admin send service counts verified device outcomes and reports uncertain provider acceptance separately."
         }
       ]
     },
@@ -2651,7 +2660,7 @@
       ]
     },
     "job.capacity-observation-retention": {
-      "operationSha256": "d4552fbc0be3a1bbe0f68e5b231812b91f9c823ee55096fb53fd4a664a27cd26",
+      "operationSha256": "77f480500dbc1bd4a420a0cd70ba3bb8768ffe1a37e5e5f0e4a3c65e1e7d319e",
       "cases": [
         {
           "file": "tests/server/capacity-observations.test.ts",
@@ -2665,7 +2674,7 @@
       ]
     },
     "job.google-routes-usage-export": {
-      "operationSha256": "024ae41ff46970c1350f780fe2788f9e589589f395d9151cb028461484800451",
+      "operationSha256": "a043cdf9b9e6cc5dd1856543bb83f66cb3ebc850399c20da52d92c23f3bf32f2",
       "cases": [
         {
           "file": "tests/server/google-routes-monitoring-export.test.ts",
@@ -2679,7 +2688,7 @@
       ]
     },
     "job.camera-line-detection-refresh": {
-      "operationSha256": "9adcfb8c42308d31af370a2e49a924f26dc620a034bbddcb35fe52a6394dc8ee",
+      "operationSha256": "4c34a6fce60d5b107f250446f21215f85d8ea1ac8c21d93ce69ca1a52e31c78f",
       "cases": [
         {
           "file": "tests/server/camera-line-detection.test.ts",
@@ -2693,7 +2702,7 @@
       ]
     },
     "job.openai-camera-line-detection-refresh": {
-      "operationSha256": "2ddab39d9cd2a4c29797be81b2a257bf0bbfcd2066184d93d575f5e2ac556662",
+      "operationSha256": "9d65ca0140e7c5c3d163fc721f1eb00d87391a8a4eedc6bd87418974af457b66",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2716,7 +2725,7 @@
       ]
     },
     "job.clear-wsf-memory-cache": {
-      "operationSha256": "19390ad10d64fe76fc973356f8a188bac584379c3bbf6b8f715dda71b7fb8edc",
+      "operationSha256": "17a602fbce64f56a067a502b49cd920fb94b3e7cd30ab90c50e4de6b3e46756f",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2730,7 +2739,7 @@
       ]
     },
     "job.demand-events-refresh": {
-      "operationSha256": "0652cee0dea20a72a901cf8098cd9e0088cabacc84fce96a3b8de72759891776",
+      "operationSha256": "ac5a382f2741b4100a732af8e996874273ca42d23da652be7f9c76ad4f7f15e9",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2744,7 +2753,7 @@
       ]
     },
     "job.fare-catalog-refresh": {
-      "operationSha256": "c0ef9c45782e9e8cd100cb1df06ba5d9a00257eb42f37a2e3ab65447cb46db5b",
+      "operationSha256": "011bf88f2c5b0fe36f03db2788c20fd34edf42f4e4c14a54b9762df5ae943d52",
       "cases": [
         {
           "file": "tests/server/fare-cache-warmup.test.ts",
@@ -2772,7 +2781,7 @@
       ]
     },
     "job.schedule-refresh": {
-      "operationSha256": "2c8b81342f8e3455c50e4659154b54b2e6581910f754bfd83221c21909a6fa00",
+      "operationSha256": "bdc671fbef329b368b82584e8ff4b0cd9d744bae698cf7ca308eeac3f0f96161",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2780,13 +2789,13 @@
             "WSF refresh",
             "refreshes schedules as a background cache warmup"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The job's actual schedule-cache function delegates once to the mocked schedule refresh."
         }
       ]
     },
     "job.supporter-entitlement-reconcile": {
-      "operationSha256": "3c74c7778d25602cb82115f96aec06c39494a22f592b49c78d53baddab7c46f6",
+      "operationSha256": "c97a83dc5906b734db3ef31d3e388431d7a4abb5f9313bf47922f8039993a10e",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2800,7 +2809,7 @@
       ]
     },
     "job.supporter-provider-action-window-cleanup": {
-      "operationSha256": "ea5519a646dbec5440893e4187359224005e3c69534644b92d4ce4ac21c6cd2c",
+      "operationSha256": "9645cb3e9ac24d3c5e08232d947139e7740774ae295d02675ef371a2aeb7f1b3",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2842,7 +2851,7 @@
       ]
     },
     "job.wsf-daily-refresh": {
-      "operationSha256": "728a71d3082c69549ba765ab54faabfb8e6435377a718d588a3ab2ae7e84aa78",
+      "operationSha256": "a17d7fb259ad6582602da09aa7e1f0fd4810ca0cd6d114d5df2ce17fc7412fe6",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2850,13 +2859,13 @@
             "WSF refresh",
             "updates normal route vessel assignments during daily refresh"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The daily job body invokes normal-route vessel assignment inference."
         }
       ]
     },
     "job.wsf-long-refresh": {
-      "operationSha256": "56e3d2b2532a9b341d1b93d583ce4ca293214a3694245bb87d5a97a400bbe265",
+      "operationSha256": "0cdab9df33977765bea2ee8cd478bcf4fefa1c5ee8618de8034f11eca56574d1",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2864,8 +2873,17 @@
             "WSF refresh",
             "clears warming state when long refresh fails"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The long refresh makes warming state recoverable when its camera phase fails."
+        },
+        {
+          "file": "tests/server/bulletin-persistence.test.ts",
+          "titles": [
+            "bulletin persistence",
+            "keeps an admitted bulletin deduplicated through later forced refreshes"
+          ],
+          "sourceSha256": "70c442cbc99a5df6d5a8171f096c460f0c18b2fe2bdb048be99343f1700710fa",
+          "behavior": "A committed identical bulletin revision stays deduplicated across forced refreshes after its former retention window; an expired batch skips recipient lookup."
         }
       ]
     },
@@ -2884,7 +2902,7 @@
       ]
     },
     "job.wsf-short-notifying-refresh": {
-      "operationSha256": "1c59fb40df5c2f792feec75ac22fafd21428ba283efc4d4e38846ddb48495581",
+      "operationSha256": "d85a07c94342e1f8482c7f8da43808866b6892bee88806d7211f8bb1907576de",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2901,13 +2919,49 @@
             "WSF refresh",
             "skips overlapping short refreshes"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The notifying short job body suppresses overlapping refresh work while the first capacity update is pending."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "reopens the source refresh while an admitted legacy provider delivery is held"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "Committed delivery drains independently of the upstream refresh and a held provider leaves new source refreshes available."
+        },
+        {
+          "file": "tests/server/sailing-lifecycle-notifications.test.ts",
+          "titles": [
+            "sailing lifecycle notifications",
+            "requires live source freshness and ETA for the inclusive disembark window"
+          ],
+          "sourceSha256": "dc582b87cdde1ae11d9e1a550124c7a14bdb2dc75080fb4dd56557037e4deb5f",
+          "behavior": "Stale or missing vessel data leaves the shared phase unreserved and a fresh ETA admits it inclusively."
+        },
+        {
+          "file": "tests/server/sailing-lifecycle-notifications.test.ts",
+          "titles": [
+            "sailing lifecycle notifications",
+            "anchors arrival only after fresh dock evidence with the same underway identity"
+          ],
+          "sourceSha256": "dc582b87cdde1ae11d9e1a550124c7a14bdb2dc75080fb4dd56557037e4deb5f",
+          "behavior": "Stale dock evidence leaves the shared key unreserved. Later matched dock evidence qualifies and repeated polls preserve the first deadline."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "loads notification categories only for an owner-supplied capture"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "An owner-supplied capture loads three notification categories in source order and queues inert delivery callbacks without committing or sending."
         }
       ]
     },
     "job.wsf-short-refresh": {
-      "operationSha256": "bd2e94e5183823020fd04f1a9aab79e77c903b4138a9b31bd0952c3fe59ca0a4",
+      "operationSha256": "fbe51fc78d170dd083754c7af1ef0f5b1bcbb60bf2e4f765e4f564fcd3e28842",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2924,13 +2978,22 @@
             "WSF refresh",
             "refreshes user-facing status without sending notifications"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The short fallback's body refreshes vessel/capacity status without invoking any notification family."
+        },
+        {
+          "file": "tests/server/wsf-refresh.test.ts",
+          "titles": [
+            "WSF refresh",
+            "loads notification categories only for an owner-supplied capture"
+          ],
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
+          "behavior": "A cold manual or fallback refresh updates vessels and capacity without initializing notification categories or capturing delivery work."
         }
       ]
     },
     "job.wsf-notifying-refresh": {
-      "operationSha256": "69a034ea034df2543a022cab0bb099923f0e60c1fc1f9c8d73b3240242a6735e",
+      "operationSha256": "71ded08a38463003a9973eeb789dcb3eeee39326009d5c3dda3d02befd3356c5",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2944,7 +3007,7 @@
       ]
     },
     "job.ad-exposure-cleanup": {
-      "operationSha256": "b0d37f4cb7600e3ab5870329ee5f78b534a1d02de5331a072e2194a9fa98e647",
+      "operationSha256": "5f066241045cde0d027fa749feaafc57fddc5511f261e1ea8493cf4e60c8dcef",
       "cases": [
         {
           "file": "tests/server/ad-tracking-service.test.ts",
@@ -2961,7 +3024,7 @@
             "ad exposure cleanup registration",
             "limits continuously full cleanup to twenty batches per callback"
           ],
-          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "sourceSha256": "becdfab284d9e484e29e79d70d0a2af9ee0f2cff717b90f9ca6810a799ee899e",
           "behavior": "A callback never dispatches a twenty-first cleanup when all batches return 5,000."
         },
         {
@@ -2970,13 +3033,13 @@
             "ad exposure cleanup registration",
             "tracks hourly cleanup and stops after the first partial batch"
           ],
-          "sourceSha256": "af58d405844b46185853ffbcf0396cbdce91350200f8ba101c5981552ded752b",
+          "sourceSha256": "becdfab284d9e484e29e79d70d0a2af9ee0f2cff717b90f9ca6810a799ee899e",
           "behavior": "The pinned scheduling declaration registers at minute 45, tracks the callback and awaits each batch; a partial batch stops the loop."
         }
       ]
     },
     "job.automatic-leaderboard-cleanup": {
-      "operationSha256": "3c58e748f0c0ff3616af3d541ac18c9056d25221752834d2a557c3efe7fc8e74",
+      "operationSha256": "e756877886cdb1961a7fd16963b551335fdf9ffc3bd29d65f953693971afdbc3",
       "cases": [
         {
           "file": "tests/server/leaderboard-automatic-cleanup.test.ts",
@@ -3021,7 +3084,7 @@
             "WSF refresh",
             "starts estimates without blocking short refresh and admits the next run at five minutes"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The short refresh returns while the injected estimate is pending, suppresses overlap and at 299,999 ms does not start; it dispatches again at 300,000 ms."
         }
       ]
@@ -3100,36 +3163,81 @@
             "WSF refresh",
             "marks WSF ready after seed hydration and never on hydrate failure"
           ],
-          "sourceSha256": "237f3e5aa7d86601c8d66a5f646f0ef93053ce09b3f103ad1eabfd030bff814a",
+          "sourceSha256": "563d1021bf76841cb92978b35eaddeb9e5ce51333b6dc5b2df45d47aac51a292",
           "behavior": "The real startup wrapper calls the seed seam before marking core ready and propagates hydration failure without publishing readiness for that call."
         }
       ]
     },
     "job.push-queue-submit": {
-      "operationSha256": "2ca08f7a399f4b9001f7f6fbf2eb7a8956599fd1fa6b90ca48eb1ee6d34b73e5",
+      "operationSha256": "7d9162aac7ca71ce17ca94a7e511d4a785c05be22b650707bc06b3a25a2085ba",
       "cases": [
         {
-          "file": "tests/server/push-notification-policy.test.ts",
+          "file": "tests/server/push-notification-proof.test.ts",
           "titles": [
-            "final push provider boundary",
-            "fails closed instead of sending when policy storage is unavailable"
+            "fixed notification proof at the final provider boundary",
+            "uses visible provider fields, one valid nonce and a bounded request"
           ],
-          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
-          "behavior": "A policy store failure prevents the simulated external send."
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "The guarded queue submits a fixed visible setup proof through a bounded HTTP v1 request."
+        },
+        {
+          "file": "tests/server/push-notification-proof.test.ts",
+          "titles": [
+            "fixed notification proof at the final provider boundary",
+            "leaves an interrupted request unknown without resubmitting"
+          ],
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "An interrupted handoff records unknown after one physical request."
+        },
+        {
+          "file": "tests/server/push-notification-proof.test.ts",
+          "titles": [
+            "fixed notification proof at the final provider boundary",
+            "honors a pause before retrying a definitive rejection"
+          ],
+          "sourceSha256": "a3ea4b8f82149a07b0a6e9ca64de3546796eec48547a9e0cba6b13d140f2abb1",
+          "behavior": "The queue rechecks current notification policy before a proof retry after a definitive temporary rejection."
         },
         {
           "file": "tests/server/push-notification-policy.test.ts",
           "titles": [
             "final push provider boundary",
-            "rechecks the pause policy before retrying a failed provider submission"
+            "suppresses attempts when paused, unreadable or unconfigured"
           ],
-          "sourceSha256": "054f8d7c984ee5904c1aefecc19facde908964596f0db0d81a7863a10627e0b7",
-          "behavior": "An initial provider failure followed by policy pause suppresses the retry and reports not submitted."
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "The verified-device sender suppresses physical attempts under paused, unavailable, or unconfigured policy."
+        },
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "rechecks pause immediately before retrying a definitive rejection"
+          ],
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "The final sender rechecks pause before retrying a known provider rejection."
+        },
+        {
+          "file": "tests/server/push-notification-policy.test.ts",
+          "titles": [
+            "final push provider boundary",
+            "quarantines an exact permanent rejection and preserves a rotated target after a malformed request"
+          ],
+          "sourceSha256": "21ec55cd925b00dad8f86a53b38c1f79699a9fb277a3e1e98a85c02ae1fa3c15",
+          "behavior": "A structured permanent rejection quarantines the locked target, suppresses repeat attempts, and preserves the installation and its verified replacement. A malformed request does not quarantine the replacement."
+        },
+        {
+          "file": "tests/server/notification-provider-authorization.test.ts",
+          "titles": [
+            "fixed notification OAuth preparation",
+            "signs a bounded Firebase scope assertion and explicitly refreshes a cached token"
+          ],
+          "sourceSha256": "8013adda0a40227272cbd7b67a0c009087f759c9151c6684df2e55c4cf74e46a",
+          "behavior": "The fixed OAuth exchange uses narrowly scoped credentials and a single explicit refresh path."
         }
       ]
     },
     "http.api-user.post.api-user-tickets": {
-      "operationSha256": "921a9be88f361af156d2e31b034b7b76347c809e53001de6693928825a1562b6",
+      "operationSha256": "db1412bcaa6257af0dbf2a989389df8d79895b6c1aa2c6363db5e5d083ac5b65",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -3137,7 +3245,7 @@
             "user API",
             "uses the token subject for one idempotent ticket command"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "A valid wallet command mutates only the bearer subject's wallet and returns 204 without accepting a supplied subject."
         },
         {
@@ -3146,8 +3254,143 @@
             "user API",
             "does not recreate a wallet when account deletion wins"
           ],
-          "sourceSha256": "c5d0be076e31e7abecfa014ae72f6813e366cc18b2748a83ae62a048a1705f23",
+          "sourceSha256": "604c99d056ab3e4571f28784299fdbda683191303ce25cd566fd43d2c4b7385f",
           "behavior": "A wallet command that loses to account deletion returns 401 and does not recreate the settings row."
+        }
+      ]
+    },
+    "http.api-notifications.post.api-notifications-registration-challenges": {
+      "operationSha256": "b4eabd35f7e1a75020e85ca0e7386a3b8176dce39a59ab40ac8fd2597868c46d",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "starts and confirms registration with the installation capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Returns a private pending envelope and delegates a validated destination and attempt under the device capability digest."
+        },
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "rejects foreign origins, compressed bodies and oversized setup before service work"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Foreign origins, gzip bodies and oversized JSON are rejected before the proof service."
+        }
+      ]
+    },
+    "http.api-notifications.post.api-notifications-registration-challenges-confirm": {
+      "operationSha256": "a481ad582f4fd63161c8200f6d783eef41470327b4c60ea545ebb46425e3ba72",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "starts and confirms registration with the installation capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Passes the proof attempt and nonce with the installation capability digest and returns a ready envelope."
+        }
+      ]
+    },
+    "http.api-notifications.get.api-notifications-installation": {
+      "operationSha256": "52bc284b262546688944a422fb177692c3c207dce3746e8b1496f0e1d377d168",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Without a capability the service is untouched; a valid capability returns private readiness."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-installation": {
+      "operationSha256": "c9339bab48b5f02838f3bb94b9ca621ff8a0ca0ad068e4f20e1efbe17fdb45f6",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "A valid capability delegates the target, exact installation ID and token revision to renewal."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-installation": {
+      "operationSha256": "5eeea7a297e69bb0af56cd235f9d09c3a5bc0aa8613fa7f4dc7c53951791b7d7",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "protects installation lookup, renewal and revocation with a device capability"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "A valid capability delegates the exact installation ID and token revision and returns 204."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-account": {
+      "operationSha256": "faa497f8d2c4f2ebe5640ad47cb907e71da6bf889d2a43207ceb0cdf22ba0653",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "requires an account only when attaching an installation"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Binding requires bearer authority and a device capability and passes the exact installation ID, binding revision, authenticated subject and issuance time."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-account": {
+      "operationSha256": "1fc70246291d27ec938ed3ef3e2f0c116b47df6946f9557c1b96bc6ab3c22654",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "requires an account only when attaching an installation"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Detaches under device authority with an exact installation ID and binding revision and returns 204 without an account token."
+        }
+      ]
+    },
+    "http.api-notifications.put.api-notifications-current-trip": {
+      "operationSha256": "cc40e21c340aee18b01550596f17740da1eb41a82c5d10a3c2bf31530e15e585",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "enrolls and stops a device trip with public identity fields only"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Rejects location fields before service work and delegates an exact installation ID and public directed crossing identity under device authority."
+        }
+      ]
+    },
+    "http.api-notifications.delete.api-notifications-current-trip": {
+      "operationSha256": "9953b548b8448901c42e385da7bfe06cbe55bd5486f5951f683e81ccc9e0afc2",
+      "cases": [
+        {
+          "file": "tests/server/notification-device-route.test.ts",
+          "titles": [
+            "notification device routes",
+            "enrolls and stops a device trip with public identity fields only"
+          ],
+          "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
+          "behavior": "Delegates the exact trip ID under device authority and returns 204."
         }
       ]
     }

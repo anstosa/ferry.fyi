@@ -446,7 +446,7 @@ fn expected_user(mode: &str) -> CurrentUser {
         "complex" => {
             app_metadata = AppMetadata {
                 alert_rules: Some(vec![morning_rule(), route_rule()]),
-                fcm_token: Some(Some("token".into())),
+                fcm_token: Some(Some("old-token".into())),
                 tickets: Some(vec!["abc".into()]),
                 ..AppMetadata::default()
             };

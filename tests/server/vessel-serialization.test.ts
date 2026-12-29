@@ -26,6 +26,10 @@ describe("vessel serialization", () => {
       info: { ada: null, crossing: null },
       scheduledDepartureTime: null,
       yearRebuilt: null,
+      statusDepartedAtSeconds: 1_000,
+      statusInService: true,
+      statusSourceObservedAtMs: 1_002_000,
+      statusUpdatedAt: 1_003_000
     });
 
     const serialized = vessel.serialize();
@@ -36,6 +40,10 @@ describe("vessel serialization", () => {
     expect(jsonReady.info).not.toHaveProperty("crossing");
     expect(jsonReady).not.toHaveProperty("scheduledDepartureTime");
     expect(jsonReady).not.toHaveProperty("yearRebuilt");
+    expect(jsonReady).not.toHaveProperty("statusDepartedAtSeconds");
+    expect(jsonReady).not.toHaveProperty("statusInService");
+    expect(jsonReady).not.toHaveProperty("statusSourceObservedAtMs");
+    expect(jsonReady).not.toHaveProperty("statusUpdatedAt");
     expect(jsonReady.gpsDelay.signals).toMatchObject({
       dockDelaySeconds: null,
       etaDelaySeconds: null,

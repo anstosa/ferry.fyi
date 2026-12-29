@@ -204,17 +204,17 @@ test("generation is deterministic and covers every canonical row identity", () =
       assert.ok(output.includes(JSON.stringify(identity)), `${exportName}: missing ${identity}`);
     }
   }
-  assert.equal((output.match(/^ {4}BackendHttpOperation \{$/gm) ?? []).length, 152);
+  assert.equal((output.match(/^ {4}BackendHttpOperation \{$/gm) ?? []).length, 162);
   assert.equal((output.match(/^ {4}BackendJobDefinition \{$/gm) ?? []).length, 29);
-  assert.equal((output.match(/BackendJobInvocation::(?:Boot|Request)\(/g) ?? []).length, 59);
+  assert.equal((output.match(/BackendJobInvocation::(?:Boot|Request)\(/g) ?? []).length, 60);
   assert.equal(
     (output.match(/^ {4}BackendPublicApiEffectReference \{$/gm) ?? []).length,
     22
   );
   assert.equal((output.match(/= &\[BackendRouteGuard \{/g) ?? []).length, 1);
-  assert.equal((output.match(/effect_evidence: Some/g) ?? []).length, 146);
+  assert.equal((output.match(/effect_evidence: Some/g) ?? []).length, 156);
   assert.equal((output.match(/effect_evidence: None/g) ?? []).length, 6);
-  assert.equal((output.match(/handler_chain: Some/g) ?? []).length, 146);
+  assert.equal((output.match(/handler_chain: Some/g) ?? []).length, 156);
   assert.equal((output.match(/handler_chain: None/g) ?? []).length, 6);
   assert.equal((output.match(/registry_operation: Some/g) ?? []).length, 19);
   assert.equal((output.match(/registry_operation: None/g) ?? []).length, 10);
@@ -228,7 +228,7 @@ test("row count, shape, export, discriminator, and authority mutations fail clos
       generateBackendOperationsContract({
         sourceText: removeFirstArrayRow(canonical, "backendHttpOperations"),
       }),
-    /backendHttpOperations: expected 152 rows; received 151/
+    /backendHttpOperations: expected 162 rows; received 161/
   );
   assert.throws(
     () =>

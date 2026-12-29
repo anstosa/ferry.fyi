@@ -1,4 +1,3 @@
-import { Message } from "firebase-admin/messaging";
 import { DateTime } from "luxon";
 import type { Slot } from "shared/contracts/schedules";
 import { values } from "shared/lib/objects";
@@ -100,14 +99,15 @@ const getCancellationState = (
 // notification candidate
 const getCancellationCandidate = (
   schedule: Schedule,
-  slot: Slot
+  slot: Slot,
+  previousState: typeof previousCancellationStateByKey
 ): CancellationCandidate => {
   const key = getSailingKey(schedule, slot);
   return {
     isCurrentServiceDay: isCurrentServiceDay(schedule),
     key,
     mateId: schedule.mateId,
-    previous: previousCancellationStateByKey.get(key),
+    previous: previousState.get(key),
     state: getCancellationState(schedule, slot),
     terminalId: schedule.terminalId,
     time: slot.time,
@@ -194,7 +194,8 @@ const removeRisksWithConfirmedCancellations = (
 
 // cancellation events
 export const getCancellationNotificationEvents = (
-  schedules: Schedule[] = values(Schedule.getAll())
+  schedules: Schedule[] = values(Schedule.getAll()),
+  state = previousCancellationStateByKey
 ): CancellationNotificationEvent[] => {
   const activeKeys = new Set<string>();
   const events: CancellationNotificationEvent[] = [];
@@ -202,7 +203,7 @@ export const getCancellationNotificationEvents = (
   schedules.forEach((schedule) => {
     // slot scan
     schedule.slots.forEach((slot) => {
-      const candidate = getCancellationCandidate(schedule, slot);
+      const candidate = getCancellationCandidate(schedule, slot, state);
       activeKeys.add(candidate.key);
       const type = getCancellationEventType(candidate);
       const isRiskClearForPastSailing =
@@ -218,16 +219,16 @@ export const getCancellationNotificationEvents = (
       ) {
         events.push({ ...candidate, type });
       }
-      previousCancellationStateByKey.set(candidate.key, {
+      state.set(candidate.key, {
         isCurrentServiceDay: candidate.isCurrentServiceDay,
         state: candidate.state,
       });
     });
   });
-  previousCancellationStateByKey.forEach((_, key) => {
+  state.forEach((_, key) => {
     // stale state guard
     if (!activeKeys.has(key)) {
-      previousCancellationStateByKey.delete(key);
+      state.delete(key);
     }
   });
   return removeRisksWithConfirmedCancellations(events);
@@ -294,10 +295,12 @@ export const formatCancellationNotification = (
 // subscribed route messages
 const getSubscribedRouteMessages = (
   event: CancellationNotificationEvent,
-  content: CancellationNotificationContent
-): Promise<Message[]> => {
+  content: CancellationNotificationContent,
+  expiresAt: Date
+) => {
   return getSubscribedTerminalPushMessages({
     channel: "cancellations",
+    expiresAt,
     data: {
       body: content.body,
       date: String(Math.floor(Date.now() / 1000)),
@@ -311,20 +314,44 @@ const getSubscribedRouteMessages = (
   });
 };
 
-// send cancellation notifications
-export const sendCancellationNotifications = async (): Promise<void> => {
-  const events = getCancellationNotificationEvents();
-  // event queue
+// capture cancellation events and commit markers only after batch transfer
+export const captureCancellationNotifications = () => {
+  const state = new Map(previousCancellationStateByKey);
+  const events = getCancellationNotificationEvents(undefined, state);
+  // apply the evaluated snapshot after source settlement
+  const commit = () => {
+    previousCancellationStateByKey.clear();
+    state.forEach((value, key) =>
+      previousCancellationStateByKey.set(key, value)
+    );
+  };
+  return { events, commit };
+};
+
+// send cancellation work under the existing runner's admission lifetime
+export const sendCancellationNotifications = async (
+  events: CancellationNotificationEvent[],
+  expiresAt: Date,
+  stillOwned: () => boolean
+): Promise<void> => {
+  // retain source order
   for (const event of events) {
     const content = formatCancellationNotification(event);
-    // content guard
-    if (!content) {
+    // skip missing public content
+    if (!content || !stillOwned()) {
       continue;
     }
-    const messages = await getSubscribedRouteMessages(event, content);
-    // message queue
-    for (const message of messages) {
-      await sendPush(message);
+    // page verified account devices outside the refresh lease
+    for await (const message of getSubscribedRouteMessages(
+      event,
+      content,
+      expiresAt
+    )) {
+      // shutdown suppresses both new queue entries and provider admission
+      if (!stillOwned()) {
+        return;
+      }
+      await sendPush({ ...message, stillOwned });
     }
   }
 };

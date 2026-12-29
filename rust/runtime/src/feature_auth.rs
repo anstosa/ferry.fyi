@@ -58,7 +58,7 @@ const LEADERBOARD_ORIGIN: &str = "https://ferry.fyi/api/leaderboards/";
 const DEVELOPMENT_LEADERBOARD_ORIGIN: &str = "https://dev.ferry.fyi/api/leaderboards/";
 const IOS_MIGRATION_ORIGIN: &str = "https://ferry.fyi/api/ios-migration/";
 const ADMIN_ORIGIN: &str = "https://ferry.fyi";
-const FIXTURE_REVOCATION_SECRET: &[u8] = b"disposable-revocation-fixture-only";
+pub(super) const FIXTURE_REVOCATION_SECRET: &[u8] = b"disposable-revocation-fixture-only";
 const MAX_REVOCATION_SECRET_BYTES: usize = 16 * 1024;
 const MAX_USER_INFO_BYTES: usize = 16 * 1024;
 const MAX_MANAGEMENT_REVOCATION_ITEMS: usize = 128;
@@ -181,6 +181,19 @@ impl FeatureAuth {
         let target = self.browser_target(CURRENT_USER_TARGET, "https://dev.ferry.fyi/api/user");
         self.authorize_target(database, input, target, AuthMode::Required)
             .await
+    }
+
+    /// authorize only the device binding operation's exact proof target
+    pub(super) async fn authorize_notification_binding<'request>(
+        &self,
+        database: &ReadinessDatabase,
+        input: AuthInput<'request>,
+    ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
+        let target = self.browser_target(
+            "https://ferry.fyi/api/notifications/account",
+            "https://dev.ferry.fyi/api/notifications/account",
+        );
+        self.authorize_target(database, input, target, AuthMode::Required).await
     }
 
     /// Authorize only the exact installed wallet and mailbox proof targets.

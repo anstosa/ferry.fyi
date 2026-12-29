@@ -35,6 +35,7 @@ impl MailJob {
 enum Completion {
     Scheduled(&'static str, Result<(), LiveSchedulerError>),
     Mail(MailJob, Result<(), LiveSchedulerError>),
+    Notifications(Result<(), LiveSchedulerError>),
     Manual,
 }
 
@@ -43,6 +44,7 @@ pub(super) struct Jobs<'a> {
     scheduled: HashSet<&'static str>,
     manual: usize,
     mail: [bool; 2],
+    notifications: bool,
     diagnostics: bool,
 }
 
@@ -54,6 +56,7 @@ impl<'a> Jobs<'a> {
             scheduled: HashSet::default(),
             manual: 0,
             mail: [false; 2],
+            notifications: false,
             diagnostics,
         }
     }
@@ -96,6 +99,17 @@ impl<'a> Jobs<'a> {
         self.manual < MAX_MANUAL
     }
 
+    /// Capture the notification runner in its own owner-lifetime slot.
+    pub(super) fn notifications(
+        &mut self,
+        work: impl Future<Output = Result<(), LiveSchedulerError>> + 'a,
+    ) {
+        assert!(!self.notifications);
+        self.notifications = true;
+        self.pending
+            .push(Box::pin(async move { Completion::Notifications(work.await) }));
+    }
+
     /// Retain one admitted owner request and its sealed reply until completion.
     pub(super) fn owner_request(&mut self, work: impl Future<Output = ()> + 'a) {
         assert!(self.admits_owner_request());
@@ -122,6 +136,9 @@ impl<'a> Jobs<'a> {
             Some(Completion::Mail(lane, result)) => {
                 self.mail[lane.slot()] = false;
                 self.report(lane.name(), result);
+            }
+            Some(Completion::Notifications(result)) => {
+                self.report("push-queue-submit", result);
             }
             Some(Completion::Manual) => self.manual -= 1,
             None => std::future::pending::<()>().await,
@@ -201,6 +218,7 @@ mod tests {
             let render_starts = Cell::new(0);
             let maintenance_passes = Cell::new(0);
             let mut jobs = Jobs::new(false);
+            jobs.notifications(std::future::pending());
             // exhaust ordinary and manual capacities before scheduling mail
             for name in KEYS {
                 assert!(jobs.schedule(name, std::future::pending()));
@@ -220,7 +238,7 @@ mod tests {
                 maintenance_passes.set(1);
                 Ok(())
             }));
-            assert_eq!(jobs.len(), 34);
+            assert_eq!(jobs.len(), 35);
             timeout(Duration::from_secs(1), jobs.advance())
                 .await
                 .unwrap();
@@ -239,12 +257,12 @@ mod tests {
                 .unwrap();
             assert_eq!(maintenance_passes.get(), 2);
             assert_eq!(render_starts.get(), 1);
-            assert_eq!(jobs.len(), 33);
+            assert_eq!(jobs.len(), 34);
             release.send(()).unwrap();
             timeout(Duration::from_secs(1), jobs.advance())
                 .await
                 .unwrap();
-            assert_eq!(jobs.len(), 32);
+            assert_eq!(jobs.len(), 33);
             assert!(jobs.schedule_mail(MailJob::Render, async { Ok(()) }));
         });
     }

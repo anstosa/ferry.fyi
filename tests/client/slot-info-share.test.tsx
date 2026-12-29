@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => ({
   isAuthenticated: false,
   isLoading: false,
   isUserLoading: false,
-  requestNotificationPermission: vi.fn(() => Promise.resolve(false)),
+  enableDeviceNotifications: vi.fn(() => Promise.resolve(false)),
   requestPushInitialization: vi.fn(),
   trackUsefulEvent: vi.fn(),
   updateUser: vi.fn(() => Promise.resolve()),
@@ -68,8 +68,9 @@ vi.mock("~/lib/featureFlags", () => ({
 }));
 vi.mock("~/lib/generated/vesselAssets", () => ({ vesselAssets: {} }));
 vi.mock("~/lib/push", () => ({
-  requestNotificationPermission: mocks.requestNotificationPermission,
+  enableDeviceNotifications: mocks.enableDeviceNotifications,
   requestPushInitialization: mocks.requestPushInitialization,
+  useNotificationReadiness: () => ({ status: "ready", accountReady: true })
 }));
 vi.mock("~/lib/user", () => ({
   useUser: () => [
@@ -119,7 +120,7 @@ beforeEach(() => {
   mocks.isAuthenticated = false;
   mocks.isLoading = false;
   mocks.isUserLoading = false;
-  mocks.requestNotificationPermission.mockResolvedValue(false);
+  mocks.enableDeviceNotifications.mockResolvedValue(false);
   mocks.updateUser.mockResolvedValue(undefined);
   share.canShare.mockResolvedValue({ value: false });
   share.share.mockResolvedValue(undefined);
@@ -457,7 +458,7 @@ describe("one-time sailing alert analytics", () => {
   // push initialization remains separate
   it("initializes push separately after the same saved milestone", async () => {
     mocks.isAuthenticated = true;
-    mocks.requestNotificationPermission.mockResolvedValue(true);
+    mocks.enableDeviceNotifications.mockResolvedValue(true);
     const container = renderSlotInfo(undefined, "sailing");
     const button = container.querySelector<HTMLButtonElement>(
       '[aria-label="Add this sailing alert"]'

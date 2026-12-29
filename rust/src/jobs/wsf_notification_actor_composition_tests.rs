@@ -21,7 +21,7 @@ use crate::{
             SailingAlertRuleInput, create_full_day_alert_rule, create_one_time_sailing_alert_rule,
         },
         forecast_live_crossing::{ForecastLiveCrossing, LiveCrossingValue},
-        push_queue_submit::PushSendResult,
+        push_queue_submit::{AccountDevice, PushSendResult},
         wsf_capacity_projected_timing::WsfCapacityProjectedTimingClock,
         wsf_delay_notifications::{WsfDelayNotificationDirectory, WsfDelayNotificationTerminal},
         wsf_lifecycle_vessel_observation::WsfLifecycleVesselObservation,
@@ -357,6 +357,31 @@ impl WsfNotificationRecipientsPort for RecipientPort {
     /// project one source-relative link under the inert fixture origin.
     fn project_web_link(&mut self, url: &str) -> Option<String> {
         Some(url.to_owned())
+    }
+
+    /// resolve the test-owned device identities for this fixture
+    fn load_ready_devices<'a>(
+        &'a mut self,
+        subject: &'a str,
+    ) -> impl std::future::Future<Output = Result<Vec<AccountDevice>, Self::RuntimeError>> + 'a
+    {
+        let stored = self
+            .rows
+            .iter()
+            .find(|(owner, _)| owner == subject)
+            .and_then(|(_, metadata)| metadata.as_ref())
+            .and_then(|metadata| metadata.get("fcmToken"));
+        let devices = match stored {
+            Some(AlertMetadataJsonValue::String(label)) if !label.is_empty() => {
+                vec![AccountDevice {
+                    installation_id: label.clone(),
+                    token_revision: 1,
+                    binding_revision: 1,
+                }]
+            }
+            _ => Vec::new(),
+        };
+        std::future::ready(Ok(devices))
     }
 
     /// record a token warning without retaining its metadata.

@@ -55,7 +55,7 @@ describe("backend account boundary contracts", () => {
         favoriteRouteIds: "not-an-array",
         ignored: { nested: true },
       })
-    ).toEqual({ app_metadata: { fcmToken: "token" } });
+    ).toEqual({});
   });
 
   // distinguish ignored request extras from the exact response contract

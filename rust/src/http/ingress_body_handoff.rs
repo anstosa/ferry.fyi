@@ -343,7 +343,7 @@ pub fn prepare_body(selection: &IngressSelection) -> IngressBodyPlan {
     ) {
         (
             IngressMount::OrdinaryApi(_),
-            IngressBody::Verified(profile @ (BodyProfile::AdsJson | BodyProfile::CommonJson)),
+            IngressBody::Verified(profile @ (BodyProfile::AdsJson | BodyProfile::CommonJson | BodyProfile::NotificationsJson)),
             ApiErrorBoundary::Ordinary,
         ) => IngressBodyPlan::Immediate(ImmediateBodyCapability {
             profile,

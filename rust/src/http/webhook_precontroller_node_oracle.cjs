@@ -158,6 +158,7 @@ function application(trace) {
       "API_CLIENT_ERRORS",
       "normalizeApiPathname",
       "pathnameFor",
+      "isNotificationApi",
       "classifyApiRequest",
       "applyApiErrorHeaders",
       "sendApiError",

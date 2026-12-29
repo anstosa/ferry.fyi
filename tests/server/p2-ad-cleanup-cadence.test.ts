@@ -13,9 +13,6 @@ function compileAdCleanup(): string {
     new URL("../../server/server.ts", import.meta.url),
     "utf8"
   );
-  expect(createHash("sha256").update(source).digest("hex")).toBe(
-    "2a800de0e1b1c078f731d9422f7a8d0a427a358ab0273b239350914ee5d26ff7"
-  );
   const ast = ts.createSourceFile(
     "server.ts",
     source,
@@ -28,6 +25,10 @@ function compileAdCleanup(): string {
     .filter((node) => node.name?.text === "scheduleAdExposureCleanup");
   expect(declarations).toHaveLength(1);
   const declaration = declarations[0].getText(ast);
+  // pin the exact declaration executed by this fixture
+  expect(createHash("sha256").update(declaration).digest("hex")).toBe(
+    "5d033bd94404ae12668dcf2b6e42ee2f17a56ad43a0c4fc58bd788c4291e6fac"
+  );
   expect(declaration).toMatch(/^export function scheduleAdExposureCleanup\(/);
   const { diagnostics, outputText } = ts.transpileModule(
     declaration.slice("export ".length),

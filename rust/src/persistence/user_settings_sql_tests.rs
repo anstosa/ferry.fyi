@@ -632,6 +632,7 @@ fn structural_json_equality_skips_key_reordering_without_sampling_a_clock() {
             &mut stored,
             reordered,
             Some(&[]),
+            false,
         )),
         Ok(UserSettingsSaveOutcome::Noop)
     );
@@ -672,6 +673,7 @@ fn dirty_updates_match_actual_sql_and_bind_order() {
                 &mut stored,
                 metadata,
                 favorites.as_deref(),
+                name == "metadata",
             )),
             Ok(expected)
         );
@@ -719,6 +721,7 @@ fn dirty_updates_match_actual_sql_and_bind_order() {
             &mut noop_row,
             AlertMetadataJsonObject::default(),
             None,
+            false,
         )),
         Ok(UserSettingsSaveOutcome::Noop)
     );
@@ -738,6 +741,7 @@ fn failed_update_does_not_publish_new_instance_state() {
             &mut stored,
             object(vec![("tickets", strings(&["new"]))]),
             Some(&["route-a".to_owned()]),
+            true,
         )),
         Err(UserSettingsSqlError::Update("update"))
     );

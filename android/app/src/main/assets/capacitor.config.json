@@ -4,6 +4,7 @@
 	"webDir": "dist/client",
 	"bundledWebRuntime": false,
 	"backgroundColor": "#016f52",
+	"loggingBehavior": "none",
 	"ios": {
 		"scheme": "Ferry FYI"
 	},
@@ -14,6 +15,13 @@
 		"CapacitorUpdater": {
 			"autoUpdate": false,
 			"allowModifyUrl": true
+		},
+		"PushNotifications": {
+			"presentationOptions": [
+				"banner",
+				"list",
+				"sound"
+			]
 		}
 	}
 }

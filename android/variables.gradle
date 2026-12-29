@@ -12,5 +12,7 @@ ext {
     junitVersion = '4.13.2'
     // align app and capacitor geolocation
     playServicesLocationVersion = '21.4.0'
+    // align the availability check with the capacitor push plugin
+    firebaseMessagingVersion = '25.0.1'
     cordovaAndroidVersion = '14.0.1'
 }

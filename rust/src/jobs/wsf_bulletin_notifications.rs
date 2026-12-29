@@ -94,56 +94,11 @@ pub async fn send_wsf_bulletin_pushes<P>(
 where
     P: WsfBulletinNotificationPort,
 {
-    // the real captured startup clock is always a finite Luxon number
-    if !startup_time_seconds.is_finite() {
-        return Err(WsfBulletinNotificationError::Date(
-            WsfBulletinDateError::NonFiniteStartup,
-        ));
-    }
-    // old bulletins stop before recipient storage access
-    if bulletin.date < startup_time_seconds {
-        return Ok(WsfBulletinNotificationReport::Skipped(
-            WsfBulletinNotificationSkip::Old,
-        ));
-    }
-    // only the exact high level reaches subscription matching
-    if bulletin.level != WsfBulletinLevel::High {
-        return Ok(WsfBulletinNotificationReport::Skipped(
-            WsfBulletinNotificationSkip::NonHighPriority,
-        ));
-    }
-    // app-managed bulletins remain suppressed after the level guard
-    if bulletin.ignore_all {
-        return Ok(WsfBulletinNotificationReport::Skipped(
-            WsfBulletinNotificationSkip::AppManaged,
-        ));
-    }
-    // provider dates outside finite binary64 cannot be represented by the held formatter
-    if !bulletin.date.is_finite() {
-        return Err(WsfBulletinNotificationError::Date(
-            WsfBulletinDateError::NonFiniteDate,
-        ));
-    }
-    let date = js_number_text::number_to_string(bulletin.date)
-        .map_err(|_| WsfBulletinNotificationError::Date(WsfBulletinDateError::Projection))?;
-    // wait labels select the dedicated channel; every other bulletin uses service alerts
-    let channel = if is_wait_time_bulletin(bulletin) {
-        AlertSubscriptionChannel::WaitTimes
-    } else {
-        AlertSubscriptionChannel::ServiceAlerts
-    };
-    // the exact All label suppresses only the bracketed route prefix
-    let title_prefix = if bulletin.route_prefix == "All" {
-        String::new()
-    } else {
-        format!("[{}] ", bulletin.route_prefix)
-    };
-    let data = NotificationRecipientData {
-        body: bulletin.body_text.clone(),
-        date: date.as_str().to_owned(),
-        terminal_id: bulletin.terminal_id.clone(),
-        title: format!("{title_prefix}{}", bulletin.title),
-        url: bulletin.url.as_ref().filter(|url| !url.is_empty()).cloned(),
+    let (channel, data) = match project_wsf_bulletin(bulletin, startup_time_seconds)
+        .map_err(WsfBulletinNotificationError::Date)?
+    {
+        Ok(candidate) => candidate,
+        Err(reason) => return Ok(WsfBulletinNotificationReport::Skipped(reason)),
     };
     let terminal_ids = [bulletin.terminal_id.clone()];
     let messages = recipients
@@ -170,6 +125,58 @@ where
             })?;
     }
     Ok(WsfBulletinNotificationReport::DetachedQueueCustody { messages_started })
+}
+
+/// Project an inert candidate with the original bulletin guard and matching rules.
+pub fn project_wsf_bulletin(
+    bulletin: &WsfBulletinNotification,
+    startup_time_seconds: f64,
+) -> Result<
+    Result<(AlertSubscriptionChannel, NotificationRecipientData), WsfBulletinNotificationSkip>,
+    WsfBulletinDateError,
+> {
+    // the real captured startup clock is always a finite Luxon number
+    if !startup_time_seconds.is_finite() {
+        return Err(WsfBulletinDateError::NonFiniteStartup);
+    }
+    // old bulletins stop before recipient storage access
+    if bulletin.date < startup_time_seconds {
+        return Ok(Err(WsfBulletinNotificationSkip::Old));
+    }
+    // only the exact high level reaches subscription matching
+    if bulletin.level != WsfBulletinLevel::High {
+        return Ok(Err(WsfBulletinNotificationSkip::NonHighPriority));
+    }
+    // app-managed bulletins remain suppressed after the level guard
+    if bulletin.ignore_all {
+        return Ok(Err(WsfBulletinNotificationSkip::AppManaged));
+    }
+    // provider dates outside finite binary64 cannot be represented by the held formatter
+    if !bulletin.date.is_finite() {
+        return Err(WsfBulletinDateError::NonFiniteDate);
+    }
+    let date = js_number_text::number_to_string(bulletin.date)
+        .map_err(|_| WsfBulletinDateError::Projection)?;
+    // wait labels select the dedicated channel; every other bulletin uses service alerts
+    let channel = if is_wait_time_bulletin(bulletin) {
+        AlertSubscriptionChannel::WaitTimes
+    } else {
+        AlertSubscriptionChannel::ServiceAlerts
+    };
+    // the exact All label suppresses only the bracketed route prefix
+    let title_prefix = if bulletin.route_prefix == "All" {
+        String::new()
+    } else {
+        format!("[{}] ", bulletin.route_prefix)
+    };
+    let data = NotificationRecipientData {
+        body: bulletin.body_text.clone(),
+        date: date.as_str().to_owned(),
+        terminal_id: bulletin.terminal_id.clone(),
+        title: format!("{title_prefix}{}", bulletin.title),
+        url: bulletin.url.as_ref().filter(|url| !url.is_empty()).cloned(),
+    };
+    Ok(Ok((channel, data)))
 }
 
 /// Match the installed wait-time helper over title, body text, and stripped HTML chunks.

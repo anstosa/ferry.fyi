@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   alertRules: [] as unknown[],
   permission: false,
-  requestNotificationPermission: vi.fn(() => Promise.resolve(false)),
+  enableDeviceNotifications: vi.fn(() => Promise.resolve(false)),
   requestPushInitialization: vi.fn(),
   trackUsefulEvent: vi.fn(),
   updateUser: vi.fn(() => Promise.resolve()),
@@ -48,7 +48,7 @@ vi.mock("~/lib/auth", () => ({
 }));
 vi.mock("~/lib/device", () => ({ useDevice: () => null }));
 vi.mock("~/lib/push", () => ({
-  requestNotificationPermission: mocks.requestNotificationPermission,
+  enableDeviceNotifications: mocks.enableDeviceNotifications,
   requestPushInitialization: mocks.requestPushInitialization,
 }));
 vi.mock("~/lib/schedule", () => ({ getSchedule: vi.fn() }));
@@ -96,7 +96,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.alertRules = [];
   mocks.permission = false;
-  mocks.requestNotificationPermission.mockImplementation(() =>
+  mocks.enableDeviceNotifications.mockImplementation(() =>
     Promise.resolve(mocks.permission)
   );
   mocks.updateUser.mockResolvedValue(undefined);

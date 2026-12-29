@@ -260,15 +260,59 @@ suppressed. A provider call already in flight cannot be recalled.
 
 The dashboard is deliberately limited to:
 
-- global paused state;
-- cross-process aggregate queued and in-flight counts; and
-- the most recent aggregate request result (`accepted`, `failed`, `paused`, or
-  `unavailable`), retained for at most five minutes.
+- Global paused state.
+- Cross-process aggregate queued and in-flight counts.
+- Recent aggregate outcomes, including provider acceptance, failures, paused or
+  unavailable admission, and unknown settlements. The dashboard retains
+  aggregate activity for up to five minutes.
 
-It does not contain message payloads, recipients, provider credentials,
-delivery claims, or history. Both the policy and these short-lived aggregate
-dashboard values are stored in the database so any web process reads the same
-state; they expire after five minutes rather than forming a history.
+The persisted pause has no dashboard expiry. An unknown settlement can follow
+lost custody or an interrupted transport. An acceptance counts the Firebase
+request, so an owner needs independent device evidence to confirm OS display
+or a tap. The dashboard avoids recipient, message, credential, and proof data.
+
+Account alert rules and exact sailing follows fan out to every ready
+installation currently bound to the account, up to 20. OS permission allows
+setup. A device must also confirm receipt of the fixed setup notification
+within two minutes before it qualifies for delivery. Token rotation requires
+proof again. A permanent provider rejection immediately pauses delivery to that
+target. The installation can prove a replacement before its idle expiry and
+resume eligible, previously unsent notices within their original deadlines.
+Owner support reports whether the selected account has a currently ready device
+in the configured project. Existing alert rules survive migration from scalar tokens and
+take effect as devices complete the new setup. Signed-in users can manage
+rules before their device is ready.
+
+The current-sailing option works while signed out. A real foreground onboard
+match can enroll the detecting installation for disembark and arrival notices.
+The server resolves the crossing from fresh public WSF vessel, departure and
+terminal data. Enrollment sends those public identifiers and continues after
+the app closes. Automatic notices reach only the enrolled installation. When
+the same device follows that crossing, the two sources share one delivery per
+phase. A trip expires within four hours of departure. Notice lifetimes are
+bounded by phase freshness, and a fresh arrival can supersede an unsent
+disembark notice. Expired work is ineligible for retry.
+
+Verified installations renew from routine use while granted. Idle expiry is
+24 hours for anonymous installations and 90 days for account-bound ones.
+Sign-out reconciles account detach before voluntary completion. If
+authentication is lost offline, reconcile the pending detach on reconnect
+before attaching another account. A previously accepted notification can
+still display. Registration credentials and proof are private.
+
+Web and installed PWA presentations depend on browser support and permission.
+Apple mobile Web Push requires a Home Screen web app. Native builds require
+their platform FCM configuration and iOS also requires APNs provisioning.
+Ordinary suspension uses visible OS notification delivery. Physical lock,
+force-stop, force-quit and OS presentation behavior require device
+qualification for each provisioned platform.
+
+For a provisioned iOS build, place the operator-supplied Firebase configuration
+at the ignored path `ios/App/App/GoogleService-Info.plist`. The Ferry FYI app
+target validates plist syntax and copies the file into the bundle as part of
+the normal Xcode build. A malformed plist fails the build. An absent file
+clears any previous bundled copy and leaves native push unsupported. The
+runtime also checks the app's bundle ID before configuring Firebase.
 
 ## Public content and SEO controls
 

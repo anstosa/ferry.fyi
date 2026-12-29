@@ -81,6 +81,15 @@ const copiedInventoryRoot = (): string => {
   });
   mkdirSync(path.join(root, "shared/contracts"), { recursive: true });
   mkdirSync(path.join(root, "shared/lib"), { recursive: true });
+  // copy the shared parsers and request types used by private device operations
+  cpSync(
+    path.join(repositoryRoot, "shared/contracts/notifications.ts"),
+    path.join(root, "shared/contracts/notifications.ts")
+  );
+  cpSync(
+    path.join(repositoryRoot, "shared/lib/notificationContracts.ts"),
+    path.join(root, "shared/lib/notificationContracts.ts")
+  );
   cpSync(
     path.join(repositoryRoot, "shared/contracts/publicApiOperations.ts"),
     path.join(root, "shared/contracts/publicApiOperations.ts")
@@ -173,6 +182,22 @@ describe("backend operations inventory command", () => {
         "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:changed"
       )
     );
+    expect(() => buildInventory(root)).toThrow(
+      "job eligibility evidence drift: package.json"
+    );
+  });
+
+  // reject dependency changes beyond the reviewed push version
+  test("pins the approved native push dependency", () => {
+    const root = copiedInventoryRoot();
+    const packagePath = path.join(root, "package.json");
+    const source = readFileSync(packagePath, "utf8");
+    const changed = source.replace(
+      '"@capacitor/push-notifications": "8.1.4"',
+      '"@capacitor/push-notifications": "8.1.5"'
+    );
+    expect(changed).not.toBe(source);
+    writeFileSync(packagePath, changed);
     expect(() => buildInventory(root)).toThrow(
       "job eligibility evidence drift: package.json"
     );
@@ -496,8 +521,16 @@ describe("backend operations inventory command", () => {
     writeFileSync(path.join(root, "server/a.mts"), "export const a = 1;\n");
     writeFileSync(path.join(root, "server/b.cts"), "export const b = 2;\n");
     writeFileSync(
+      path.join(root, "shared/contracts/notifications.ts"),
+      "export const NOTIFICATION_MAX_BODY_BYTES = 8192;\n"
+    );
+    writeFileSync(
       path.join(root, "shared/contracts/publicApiOperations.ts"),
       "export const publicApiOperations = [];\n"
+    );
+    writeFileSync(
+      path.join(root, "shared/lib/notificationContracts.ts"),
+      "export const notificationParser = null;\n"
     );
     writeFileSync(
       path.join(root, "shared/lib/ssrRoutes.ts"),
@@ -511,7 +544,9 @@ describe("backend operations inventory command", () => {
     expect(original.map(({ path: sourcePath }) => sourcePath)).toEqual([
       "server/a.mts",
       "server/b.cts",
+      "shared/contracts/notifications.ts",
       "shared/contracts/publicApiOperations.ts",
+      "shared/lib/notificationContracts.ts",
       "shared/lib/ssrRoutes.ts",
     ]);
     expect(hashCanonical(original)).not.toBe(hashCanonical(mutated));

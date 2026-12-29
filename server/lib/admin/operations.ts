@@ -22,6 +22,7 @@ import {
 } from "~/lib/wsf";
 import { AdminOperationStatus } from "~/models/AdminOperationStatus";
 import { Schedule } from "~/models/Schedule";
+import type { NotificationRefreshCapture } from "~/services/notifications/runner";
 
 export const ADMIN_OPERATION_LEASE_MS = 15 * 60 * 1000;
 export const ADMIN_OPERATION_LEASE_RENEWAL_MS = ADMIN_OPERATION_LEASE_MS / 2;
@@ -71,7 +72,7 @@ type OperationDefinition = {
   destructive: boolean;
   // fixed deadlines never renew through the generic heartbeat
   fixedLeaseExpiresAt?: (now: Date) => Date;
-  run: () => Promise<void> | void;
+  run: (notifications?: NotificationRefreshCapture) => Promise<void> | void;
   trigger: string;
 };
 
@@ -283,9 +284,10 @@ const operationRegistry: Record<AdminOperationName, OperationDefinition> = {
     description:
       "Runs full WSF cache warming with notification-capable short refreshes.",
     destructive: false,
-    run: async () => {
-      await updateLong();
-      await updateShort();
+    // collect only inert notification candidates inside the refresh lease
+    run: async (notifications) => {
+      await updateLong(notifications);
+      await updateShort(notifications);
       await updateScheduleCache();
     },
     trigger: "At web server startup.",
@@ -447,6 +449,57 @@ const finishOperation = async (
   return toState(operation, row);
 };
 
+// commit public phase staging and release the exact operation token together
+const settleNotificationOperation = async (
+  operation: AdminOperationName,
+  token: string,
+  outcome: Pick<AdminOperationStatus, "error" | "result" | "status">,
+  capture: NotificationRefreshCapture
+): Promise<AdminOperationState | null> => {
+  const { stageNotificationPhases, projectCapturedTripSources } =
+    await import("~/services/notifications/phaseObservation");
+  const { stageTripSourceEvidence } =
+    await import("~/services/notifications/tripSourceEvidence");
+  return db.transaction(async (transaction) => {
+    const row = await AdminOperationStatus.findOne({
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+      where: { operation, leaseToken: token, status: "running" },
+    });
+    const now = new Date();
+    // a lost lease cannot commit phases or release the replacement owner's lease
+    if (!row?.leaseExpiresAt || row.leaseExpiresAt <= now) {
+      return null;
+    }
+    const captured = await projectCapturedTripSources(
+      capture.vessels,
+      capture.trips,
+      now,
+      transaction
+    );
+    await stageTripSourceEvidence(capture.trips, now, transaction);
+    await stageNotificationPhases(
+      [...capture.phases, ...captured],
+      transaction
+    );
+    const settledAt = new Date();
+    // roll back the public staging if the original lease expired during it
+    if (row.leaseExpiresAt <= settledAt) {
+      throw new Error("Notification refresh lease expired");
+    }
+    await row.update(
+      {
+        ...outcome,
+        endedAt: settledAt,
+        leaseExpiresAt: null,
+        leaseToken: null,
+      },
+      { transaction }
+    );
+    return toState(operation, row);
+  });
+};
+
 export const getAdminOperationStates = (): Promise<AdminOperationState[]> =>
   Promise.all(
     allNames.map(async (operation) => {
@@ -502,9 +555,22 @@ export const runAdminOperation = async (
     ? undefined
     : setInterval(renewLease, ADMIN_OPERATION_LEASE_RENEWAL_MS);
 
+  const notifying =
+    operation === "wsf-short-notifying-refresh" ||
+    operation === "wsf-notifying-refresh" ||
+    operation === "wsf-long-refresh";
+  const runner = notifying
+    ? await import("~/services/notifications/runner")
+    : undefined;
+  const capture = runner?.reserveNotificationRefresh();
   let outcome: Pick<AdminOperationStatus, "error" | "result" | "status">;
   try {
-    await operationRegistry[operation].run();
+    // ordinary operations receive their original invocation shape
+    if (capture) {
+      await operationRegistry[operation].run(capture);
+    } else {
+      await operationRegistry[operation].run();
+    }
     outcome = { error: null, result: "Completed", status: "succeeded" };
   } catch {
     outcome = { error: "Operation failed", result: null, status: "failed" };
@@ -517,6 +583,28 @@ export const runAdminOperation = async (
     await renewal;
   }
 
+  // transfer only after committed source staging and exact lease settlement
+  if (runner && capture) {
+    try {
+      // a failed or replaced refresh cannot transfer staged work
+      if (outcome.status === "succeeded" && !leaseOwnershipLost) {
+        const state = await settleNotificationOperation(
+          leaseOperation,
+          leaseToken,
+          outcome,
+          capture
+        );
+        // committed state is independent of the provider runner
+        if (state) {
+          runner.commitNotificationRefresh(capture);
+          return { started: true, operation: state };
+        }
+      }
+    } catch {
+      outcome = { error: "Operation failed", result: null, status: "failed" };
+    }
+    runner.discardNotificationRefresh(capture);
+  }
   return {
     // A lost lease is safe here: finishOperation's token condition leaves a
     // replacement owner's row untouched and returns its current state.
