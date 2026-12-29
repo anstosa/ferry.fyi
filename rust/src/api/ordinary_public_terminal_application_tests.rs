@@ -960,7 +960,8 @@ fn composition_preserves_unselected_preflight() {
 fn composition_preserves_unselected_admitted_route() {
     let graph = Graph(&[Item::Object(&[])]);
     let mut sink = Sink::default();
-    let result = execute(admitted("GET", "/api/cameras"), &graph, &mut sink).unwrap();
+    let dispatch = admitted("GET", "/api/cameras/frames?ids=9164");
+    let result = execute(dispatch, &graph, &mut sink).unwrap();
     assert!(result.remaining);
     assert_eq!(
         [

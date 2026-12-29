@@ -363,13 +363,22 @@ fn ota_parser_failure_keeps_raw_error_protocol() {
     assert!(response.headers.rate.is_none());
 }
 
-/// Admit a normal bodyless request through the actual ordinary parser and policy.
+/// admit a bodyless request with matching transport and runtime environments.
 fn admit_root_fixture(
     method: &'static str,
     target: &'static str,
+    environment: OrdinaryRuntimeEnvironment,
 ) -> BoundOrdinaryApplicationRequest<'static, String> {
+    let ingress = dispatch_bound(IngressRequest {
+        production: environment == OrdinaryRuntimeEnvironment::Production,
+        transport: PeerTransport::Direct { tls: true },
+        method,
+        target,
+        authority: Some("ferry.fyi"),
+        hostname: None,
+    });
     let OrdinaryBodyPreparation::Complete(complete) =
-        prepare_ordinary_request_body(bound(method, target), empty_meta(), no_codec)
+        prepare_ordinary_request_body(ingress, empty_meta(), no_codec)
     else {
         panic!("bodyless root fixture not admitted")
     };
@@ -399,7 +408,7 @@ fn ordinary_root_not_found_keeps_exact_wire() {
         OrdinaryTopLevelNotFound, finalize_ordinary_top_level_not_found,
     };
     let OrdinaryTopLevelNotFound::Terminal(get) = finalize_ordinary_top_level_not_found(
-        admit_root_fixture("GET", "/api"),
+        admit_root_fixture("GET", "/api", OrdinaryRuntimeEnvironment::Other),
         OrdinaryRuntimeEnvironment::Other,
         status,
     )
@@ -407,7 +416,7 @@ fn ordinary_root_not_found_keeps_exact_wire() {
         panic!("root not-found missing")
     };
     let OrdinaryTopLevelNotFound::Terminal(head) = finalize_ordinary_top_level_not_found(
-        admit_root_fixture("HEAD", "/api/"),
+        admit_root_fixture("HEAD", "/api/", OrdinaryRuntimeEnvironment::Other),
         OrdinaryRuntimeEnvironment::Other,
         status,
     )
@@ -438,7 +447,7 @@ fn ordinary_root_not_found_retains_child_owner() {
         OrdinaryTopLevelNotFound, finalize_ordinary_top_level_not_found,
     };
     let OrdinaryTopLevelNotFound::Other(request) = finalize_ordinary_top_level_not_found(
-        admit_root_fixture("GET", "/api/terminals"),
+        admit_root_fixture("GET", "/api/terminals", OrdinaryRuntimeEnvironment::Other),
         OrdinaryRuntimeEnvironment::Other,
         || panic!("child request sampled root status"),
     )
@@ -448,6 +457,84 @@ fn ordinary_root_not_found_retains_child_owner() {
     assert_eq!(request.ingress().request().target, "/api/terminals");
 }
 
+/// bare camera reads retain the ordinary not-found envelope and head semantics.
+#[test]
+fn bare_camera_reads_return_structured_not_found() {
+    use crate::api::ordinary_ingress_policy_wire::{
+        OrdinaryTopLevelNotFound, finalize_ordinary_top_level_not_found,
+    };
+    let expected = br#"{"body":{"error":"api_not_found"},"wsfStatus":{"coreReady":true,"offline":false,"warming":false}}"#;
+    // cover the retained environments and express path aliases
+    for environment in [
+        OrdinaryRuntimeEnvironment::Production,
+        OrdinaryRuntimeEnvironment::Development,
+        OrdinaryRuntimeEnvironment::Test,
+        OrdinaryRuntimeEnvironment::Other,
+    ] {
+        // retain query and optional trailing slash aliases
+        for target in ["/api/cameras", "/api/cameras/", "/API/CAMERAS/?ids=9164"] {
+            // preserve implicit head behavior
+            for method in ["GET", "HEAD"] {
+                let OrdinaryTopLevelNotFound::Terminal(reply) =
+                    finalize_ordinary_top_level_not_found(
+                        admit_root_fixture(method, target, environment),
+                        environment,
+                        status,
+                    )
+                    .unwrap()
+                else {
+                    panic!("bare camera read did not finalize: {environment:?} {method} {target}")
+                };
+                let response = reply.response;
+                assert_eq!(response.status, 404);
+                assert_eq!(response.headers.cache.cache_control, Some("no-store"));
+                assert_eq!(response.headers.access_control_allow_origin, Some("*"));
+                assert_eq!(
+                    response.headers.content_type,
+                    Some("application/json; charset=utf-8")
+                );
+                assert!(response.headers.rate.is_some());
+                assert_eq!(response.content_length, Some(expected.len()));
+                // head retains representation headers without sending the body
+                if method == "HEAD" {
+                    assert!(response.body.is_none());
+                } else {
+                    assert_eq!(response.body.as_deref(), Some(expected.as_slice()));
+                }
+            }
+        }
+    }
+}
+
+/// camera children and unrelated owners keep their existing dispatch.
+#[test]
+fn bare_camera_not_found_preserves_other_owners() {
+    use crate::api::ordinary_ingress_policy_wire::{
+        OrdinaryTopLevelNotFound, finalize_ordinary_top_level_not_found,
+    };
+    // restrict the new terminal to the bare public read
+    for (method, target) in [
+        ("GET", "/api/cameras/frames?ids=9164"),
+        ("GET", "/api/cameras/line-detection?ids=9164"),
+        ("GET", "/api/cameras/unknown"),
+        ("GET", "/api/cameras//"),
+        ("POST", "/api/cameras"),
+        ("GET", "/api/terminals"),
+        ("GET", "/api/user"),
+        ("GET", "/api/admin/users"),
+    ] {
+        let OrdinaryTopLevelNotFound::Other(request) = finalize_ordinary_top_level_not_found(
+            admit_root_fixture(method, target, OrdinaryRuntimeEnvironment::Production),
+            OrdinaryRuntimeEnvironment::Production,
+            || panic!("unselected owner sampled not-found status"),
+        )
+        .unwrap() else {
+            panic!("bare camera terminal consumed another owner")
+        };
+        assert_eq!(request.ingress().request().target, target);
+    }
+}
+
 /// An unmatched normal top-level group receives the existing ordinary not-found envelope.
 #[test]
 fn ordinary_unmatched_top_level_keeps_wire() {
@@ -455,7 +542,7 @@ fn ordinary_unmatched_top_level_keeps_wire() {
         OrdinaryTopLevelNotFound, finalize_ordinary_top_level_not_found,
     };
     let OrdinaryTopLevelNotFound::Terminal(reply) = finalize_ordinary_top_level_not_found(
-        admit_root_fixture("GET", "/api/fixture"),
+        admit_root_fixture("GET", "/api/fixture", OrdinaryRuntimeEnvironment::Other),
         OrdinaryRuntimeEnvironment::Other,
         status,
     )
@@ -482,7 +569,11 @@ fn intake_terminal_writes_root_without_consuming_child() {
     let mut sink = Sink::default();
     assert!(
         execute_ordinary_intake_terminal(
-            OrdinaryParsedDispatch::Admitted(admit_root_fixture("GET", "/api")),
+            OrdinaryParsedDispatch::Admitted(admit_root_fixture(
+                "GET",
+                "/api",
+                OrdinaryRuntimeEnvironment::Other,
+            )),
             OrdinaryRuntimeEnvironment::Other,
             status,
             &mut sink,
@@ -497,7 +588,11 @@ fn intake_terminal_writes_root_without_consuming_child() {
 
     let mut sink = Sink::default();
     let pending = execute_ordinary_intake_terminal(
-        OrdinaryParsedDispatch::Admitted(admit_root_fixture("GET", "/api/terminals")),
+        OrdinaryParsedDispatch::Admitted(admit_root_fixture(
+            "GET",
+            "/api/terminals",
+            OrdinaryRuntimeEnvironment::Other,
+        )),
         OrdinaryRuntimeEnvironment::Other,
         || panic!("unconsumed endpoint sampled status"),
         &mut sink,

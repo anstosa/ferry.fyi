@@ -119,8 +119,41 @@ def check_drain(server: subprocess.Popen, port: int) -> None:
         idle.close()
 
 
+def check_camera_mount(connection: http.client.HTTPConnection) -> None:
+    """check the bare camera error and child availability boundary."""
+    connection.request("GET", "/api/cameras")
+    response = connection.getresponse()
+    body = response.read()
+    assert response.status == 404, (response.status, body)
+    payload = json.loads(body)
+    assert payload["body"] == {"error": "api_not_found"}
+    assert isinstance(payload["wsfStatus"]["offline"], bool)
+    assert response.getheader("Content-Type") == "application/json; charset=utf-8"
+    assert response.getheader("Cache-Control") == "no-store"
+    assert response.getheader("Access-Control-Allow-Origin") == "*"
+    assert response.getheader("RateLimit")
+
+    connection.request("HEAD", "/api/cameras")
+    head = connection.getresponse()
+    assert head.status == 404 and head.read() == b""
+    assert head.getheader("Content-Length") == str(len(body))
+    assert head.getheader("Content-Type") == response.getheader("Content-Type")
+    assert head.getheader("Cache-Control") == "no-store"
+
+    # preserve public camera preflight
+    connection.request("OPTIONS", "/api/cameras")
+    options = connection.getresponse()
+    assert options.status == 204 and options.read() == b""
+    assert options.getheader("Access-Control-Allow-Origin") == "*"
+
+    # the cold listener has no configured line detection owner
+    connection.request("GET", "/api/cameras/line-detection")
+    child = connection.getresponse()
+    assert child.status == 503 and child.read() == b""
+
+
 def check(binary: Path) -> None:
-    """Check probes, automatic methods, refusal, keep-alive and controlled shutdown."""
+    """Check probes, automatic methods, route errors, and controlled shutdown."""
     with subprocess.Popen(
         [binary, "127.0.0.1:0"], env={"LC_ALL": "C"}, stdout=subprocess.PIPE, text=True
     ) as server:
@@ -162,6 +195,8 @@ def check(binary: Path) -> None:
                 connection.request("GET", "/api/features/me")
                 result = connection.getresponse()
                 assert result.status == 503 and result.read() == b""
+
+                check_camera_mount(connection)
 
                 connection.request("GET", "/.well-known/assetlinks.json")
                 result = connection.getresponse()
@@ -298,5 +333,5 @@ def check(binary: Path) -> None:
                 server.kill()
                 server.wait(timeout=5)
     print(
-        "Rust loopback HTTP smoke: framing, health-before-body, and graceful drain passed"
+        "Rust loopback HTTP smoke: camera mount, framing, health-before-body, and graceful drain passed"
     )

@@ -24,7 +24,7 @@ use crate::{
 };
 
 use super::{
-    operation_match::request_path,
+    operation_match::{request_path, route_path_matches},
     ordinary_api_dispatch::{
         OrdinaryApiResolutionKind, OrdinaryRuntimeEnvironment, ordinary_top_level_has_child,
     },
@@ -365,7 +365,7 @@ pub enum OrdinaryTopLevelNotFound<'request, T> {
     Other(BoundOrdinaryApplicationRequest<'request, T>),
 }
 
-/// Finalize only unmatched top-level requests with no installed child middleware to traverse.
+/// finalize unmatched top-level requests and bare camera reads after outer admission.
 pub fn finalize_ordinary_top_level_not_found<'request, T>(
     request: BoundOrdinaryApplicationRequest<'request, T>,
     environment: OrdinaryRuntimeEnvironment,
@@ -373,13 +373,16 @@ pub fn finalize_ordinary_top_level_not_found<'request, T>(
 ) -> Result<OrdinaryTopLevelNotFound<'request, T>, ScheduleWireError> {
     let resolution = request.resolution(environment);
     let head = request.ingress().request();
-    // canonical child mounts retain middleware and automatic options before api not-found
+    let path = request_path(head.target);
+    // the camera mount has no root get handler or inherited authentication
+    let bare_camera_read = matches!(head.method, "GET" | "HEAD")
+        && path.is_some_and(|path| route_path_matches("/api/cameras", path));
+    // other child mounts retain middleware and automatic options before api not-found
     if !matches!(
         resolution.kind(),
         OrdinaryApiResolutionKind::Unmatched | OrdinaryApiResolutionKind::Preflight
-    ) || request_path(head.target)
-        .and_then(|path| ordinary_top_level_has_child(path, environment))
-        != Some(false)
+    ) || (!bare_camera_read
+        && path.and_then(|path| ordinary_top_level_has_child(path, environment)) != Some(false))
     {
         return Ok(OrdinaryTopLevelNotFound::Other(request));
     }

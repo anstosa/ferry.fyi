@@ -45,7 +45,7 @@ Respect deployment-configurable rate limits. Anonymous reads, upstream-triggerin
 
 ### Route and terminal discovery
 
-- `GET /api/terminals` — Terminals keyed by id, route relationships, and public details. Public coordinates describe docks; private booth settings are not exposed.
+- `GET /api/terminals` — Terminals keyed by id, with `cameras[]` metadata and route relationships. Coordinates describe docks; private booth settings remain hidden.
 - `GET /api/terminals/:terminalId` — One terminal, including `body.bulletins` and `body.waitTimes`.
 - `GET /api/terminals/bulletins/freshness` — Latest bulletin source timestamp.
 - `GET /api/schedule/:departingId/:arrivingId` — Today's directional schedule.

@@ -49,6 +49,9 @@ TEST_INVENTORY = (
 )
 # record committed case changes after the historical inventory
 ADDED_APPLICATION_CASES = {
+    # cover bare camera not-found without consuming other route owners
+    "http::ordinary_request_body::tests::bare_camera_reads_return_structured_not_found: test",
+    "http::ordinary_request_body::tests::bare_camera_not_found_preserves_other_owners: test",
     "api::camera_ai_lifecycle_service::tests::selected_start_delegates_camera_to_the_same_tracked_lifecycle: test",
     "api::camera_ai_lifecycle_service_application::tests::delegates_selected_camera_to_native_lifecycle: test",
     "api::camera_ai_mutation::tests::invalid_selected_start_never_invokes_service: test",
