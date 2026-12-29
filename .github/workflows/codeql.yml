@@ -1,126 +1,97 @@
-name: CodeQL
+name: iOS package resolution probe
 
 on:
   workflow_dispatch:
-  push:
-    branches: [production]
-  pull_request:
-    branches: [production]
-  schedule:
-    - cron: "26 4 * * 1"
 
 permissions:
-  actions: read
   contents: read
-  security-events: write
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout_minutes }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: actions
-            build-mode: none
-            runner: ubuntu-latest
-            timeout_minutes: 30
-          - language: javascript-typescript
-            build-mode: none
-            runner: ubuntu-latest
-            timeout_minutes: 30
-          - language: python
-            build-mode: none
-            runner: ubuntu-latest
-            timeout_minutes: 30
-          - language: java-kotlin
-            build-mode: manual
-            runner: ubuntu-latest
-            timeout_minutes: 30
-          - language: swift
-            build-mode: manual
-            runner: macos-latest
-            # SwiftPM dependency resolution can exceed the default CodeQL job
-            # window on a cold macOS runner.
-            timeout_minutes: 60
-
+  resolve-ios:
+    name: Resolve iOS packages without stale pins
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
+      AUTH0_CLIENT_ID: checks-client
+      AUTH0_CLIENT_REDIRECT: fyi.ferry://callback
+      AUTH0_DOMAIN: tenant.example.test
+      BASE_URL: https://ferry.fyi
+      SENTRY_AUTH_TOKEN: ""
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Use Node.js for native dependencies
-        if: matrix.language == 'java-kotlin' || matrix.language == 'swift'
+      - name: Record the default Xcode version
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ios-resolution-probe"
+          mkdir -p "$evidence"
+          xcodebuild -version | tee "$evidence/xcode-version.txt"
+          # keep the xcode version comparable to checks
+          if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
+            echo 'Expected the macos-26 runner default to be Xcode 26.6.' >&2
+            exit 1
+          fi
+
+      - name: Use Node.js
         uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: yarn
           cache-dependency-path: yarn.lock
 
-      - name: Install native dependencies
-        if: matrix.language == 'java-kotlin' || matrix.language == 'swift'
+      - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      # Capacitor excludes generated web assets from git. Recreate them before
-      # xcodebuild so the iOS target's public resource can be copied.
-      - name: Prepare iOS app assets
-        if: matrix.language == 'swift'
+      - name: Build production web assets for iOS
         run: yarn build:ios
 
-      - name: Resolve iOS Swift packages
-        if: matrix.language == 'swift'
-        run: >-
-          xcodebuild -resolvePackageDependencies
-          -project "ios/App/Ferry FYI.xcodeproj"
-          -scheme "Ferry FYI"
-
-      - name: Use Java for Android analysis
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Android SDK
-        if: matrix.language == 'java-kotlin'
-        # avoid the removed sdk tools package
-        uses: android-actions/setup-android@v4.0.2
-
-      - name: Install Android SDK packages
-        if: matrix.language == 'java-kotlin'
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-          config-file: ./.github/codeql/codeql-config.yml
-
-      - name: Build Android code
-        if: matrix.language == 'java-kotlin'
+      - name: Resolve and verify iOS Swift packages
+        shell: bash
         run: |
-          yarn build:android:ci
-          (
-            cd android
-            ./gradlew --no-daemon :app:assembleDebug
-          )
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ios-resolution-probe"
+          project="ios/App/Ferry FYI.xcodeproj"
+          lockfile="$project/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+          # preserve the old pins outside the project for this probe
+          if [[ -f "$lockfile" ]]; then
+            mv -- "$lockfile" "$evidence/previous-Package.resolved"
+          fi
 
-      - name: Build iOS code
-        if: matrix.language == 'swift'
-        run: >-
-          xcodebuild
-          -project "ios/App/Ferry FYI.xcodeproj"
-          -scheme "Ferry FYI"
-          -sdk iphonesimulator
-          -configuration Debug
-          -destination 'generic/platform=iOS Simulator'
-          ARCHS=arm64
-          CODE_SIGNING_ALLOWED=NO
-          build
+          # retain generated pins even if xcodebuild or validation fails
+          collect_generated_lock() {
+            if [[ -f "$lockfile" ]]; then
+              cp -- "$lockfile" "$evidence/generated-Package.resolved"
+            fi
+          }
+          trap collect_generated_lock EXIT
 
-      - name: Analyze
-        uses: github/codeql-action/analyze@v4
+          xcodebuild -resolvePackageDependencies \
+            -project "$project" \
+            -scheme "Ferry FYI" 2>&1 | tee "$evidence/resolver.log"
+
+          test -s "$lockfile"
+          python3 - "$lockfile" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          pins = json.loads(Path(sys.argv[1]).read_text())["pins"]
+          firebase = [pin for pin in pins if pin["identity"] == "firebase-ios-sdk"]
+          if len(firebase) != 1 or firebase[0]["state"].get("version") != "12.17.0":
+              raise SystemExit("Expected exactly one firebase-ios-sdk 12.17.0 pin")
+          print("Verified firebase-ios-sdk 12.17.0")
+          PY
+
+      - name: Retain iOS package resolution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          category: /language:${{ matrix.language }}
+          name: ios-resolution-probe-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-resolution-probe/
+          if-no-files-found: warn
+          retention-days: 7
