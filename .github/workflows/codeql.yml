@@ -9,7 +9,7 @@ permissions:
 jobs:
   resolve-ios:
     name: Resolve iOS packages without stale pins
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 60
     env:
       AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
@@ -33,7 +33,7 @@ jobs:
           xcodebuild -version | tee "$evidence/xcode-version.txt"
           # keep the xcode version comparable to checks
           if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
-            echo 'Expected the macos-26 runner default to be Xcode 26.6.' >&2
+            echo 'Expected the macOS runner default to be Xcode 26.6.' >&2
             exit 1
           fi
 
