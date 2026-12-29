@@ -390,9 +390,12 @@ jobs:
   # define one native verification job
   ios-native:
     name: iOS simulator tests and unsigned Release archive
-    runs-on: macos-26
+    # use intel while hosted arm runners cannot be acquired
+    # restore arm after cold resolution and native qualification pass there
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
       AUTH0_CLIENT_ID: checks-client
       AUTH0_CLIENT_REDIRECT: fyi.ferry://callback
