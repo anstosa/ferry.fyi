@@ -92,7 +92,8 @@ final class NativePushRegistration: NSObject, MessagingDelegate {
 final class NotificationDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "NotificationDevicePlugin"
     let jsName = "NotificationDevice"
-    let pluginMethods = [
+    // expose concrete methods for the capacitor bridge contract
+    let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeState", returnType: CAPPluginReturnPromise),
