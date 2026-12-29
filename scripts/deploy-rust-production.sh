@@ -83,10 +83,23 @@ task_spec_hash() {
   jq -Sec '
     def omit_defaults($defaults):
       with_entries(. as $entry | select(($defaults | has($entry.key) | not) or .value != $defaults[$entry.key]));
+    # ecs can reorder named environment entries in its readback
+    def normalize_environment:
+      if has("environment") then
+        .environment |= (
+          if type != "array" or any(.[]; type != "object" or (.name | type) != "string") then
+            error("invalid task environment entries")
+          elif length != (unique_by(.name) | length) then
+            error("duplicate task environment names")
+          else sort_by(.name)
+          end
+        )
+      else . end;
     omit_defaults({volumes: [], placementConstraints: [], tags: [], enableFaultInjection: false,
       ephemeralStorage: {sizeInGiB: 20}}) |
     .containerDefinitions |= map(
-      omit_defaults({cpu: 0, environment: [], mountPoints: [], portMappings: [], volumesFrom: [], systemControls: []})
+      omit_defaults({cpu: 0, environment: [], mountPoints: [], portMappings: [], volumesFrom: [], systemControls: []}) |
+      normalize_environment
     ) |
     if has("tags") then .tags |= sort_by(.key) else . end
   ' "$@" | sha256sum | cut -d' ' -f1
@@ -94,10 +107,14 @@ task_spec_hash() {
 
 # ensure deployment inputs still match the prepared recovery evidence
 require_prepared_configuration() {
+  local actual_web_hash actual_migration_hash
   web_spec_hash="$(jq -er '.preparedTaskSpecs.web' "$DEPLOY_DIR/recovery.json")"
   migration_spec_hash="$(jq -er '.preparedTaskSpecs.migration' "$DEPLOY_DIR/recovery.json")"
-  test "$(task_spec_hash "$DEPLOY_DIR/web-task.json")" = "$web_spec_hash"
-  test "$(task_spec_hash "$DEPLOY_DIR/migration-task.json")" = "$migration_spec_hash"
+  # reject partial digests if canonicalization fails
+  actual_web_hash="$(task_spec_hash "$DEPLOY_DIR/web-task.json")" || return 1
+  actual_migration_hash="$(task_spec_hash "$DEPLOY_DIR/migration-task.json")" || return 1
+  test "$actual_web_hash" = "$web_spec_hash" || return 1
+  test "$actual_migration_hash" = "$migration_spec_hash" || return 1
   test "$(sha256sum < "$DEPLOY_DIR/network.json" | cut -d' ' -f1)" = "$(jq -er '.preparedTaskSpecs.network' "$DEPLOY_DIR/recovery.json")"
 }
 
@@ -216,7 +233,8 @@ load_migration_attempt() {
 # compare the registered definition to the prepared specification
 require_registered_definition() {
   local definition="$1" expected_hash="$2" actual_hash
-  actual_hash="$(
+  # fail with the revision only when aws omits valid configuration evidence
+  if ! actual_hash="$(
     aws ecs describe-task-definition --task-definition "$definition" --include TAGS |
       jq -e --arg arn "$definition" '
         . as $response |
@@ -226,8 +244,15 @@ require_registered_definition() {
         # describe returns requested tags alongside the task definition
         if $response | has("tags") then .tags = $response.tags else . end
       ' | task_spec_hash
-  )"
-  test "$actual_hash" = "$expected_hash"
+  )"; then
+    echo "Could not verify registered task configuration for ${definition##*/}." >&2
+    return 1
+  fi
+  # identify a configuration mismatch without printing the definition
+  if [[ "$actual_hash" != "$expected_hash" ]]; then
+    echo "Registered task configuration differs from preparation for ${definition##*/}." >&2
+    return 1
+  fi
 }
 
 # prove the same run started the exact migration revision and it exited cleanly

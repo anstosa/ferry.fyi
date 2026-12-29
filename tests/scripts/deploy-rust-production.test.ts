@@ -172,6 +172,7 @@ const rolloutFixture = (options: {
   wrongMigrationImage?: boolean
   wrongMigrationCommand?: boolean
   wrongMigrationDatabase?: boolean
+  wrongMigrationEnvironment?: "value" | "duplicate"
   wrongWebConfig?: boolean
   activationFailure?: "update" | "waiter" | "smoke"
   attempt?: string
@@ -341,6 +342,12 @@ switch (args[1]) {
     // keep image and arn unchanged while exercising execution drift
     if (migration && fixture.wrongMigrationCommand) container.command = ["fixture-no-op"];
     if (migration && fixture.wrongMigrationDatabase) container.secrets[0].valueFrom += "-wrong";
+    // reproduce ecs reversing the migration environment in its readback
+    if (migration) {
+      container.environment.reverse();
+      if (fixture.wrongMigrationEnvironment === "value") container.environment[0].value = "drift";
+      if (fixture.wrongMigrationEnvironment === "duplicate") container.environment.push(container.environment[0]);
+    }
     if (!migration && fixture.wrongWebConfig) container.environment[0].value = "wrong";
     const {tags, ...definition} = spec;
     print({tags: tags ?? [], taskDefinition: {
@@ -467,7 +474,7 @@ cp "$FIXTURE_PREVIOUS_ATTEMPT/deployment-receipt.json" "$9/"
 
 describe("Rust production drain and migration", () => {
   // verify shutdown and zero before migration and observe both again at activation
-  it("drains the exact owner before running the migration and starts the next owner after it", () => {
+  it("drains the owner and accepts reordered ECS environment entries before running the migration", () => {
     const fixture = rolloutFixture();
     expect(fixture.run("migrate").status).toBe(0);
     const beforeDeploy = fixture.trace();
@@ -509,11 +516,18 @@ describe("Rust production drain and migration", () => {
   });
 
   // a matching image cannot authorize changed migration runtime configuration
-  it.each([{ wrongMigrationCommand: true }, { wrongMigrationDatabase: true }])(
+  it.each([
+    { wrongMigrationCommand: true },
+    { wrongMigrationDatabase: true },
+    { wrongMigrationEnvironment: "value" as const },
+    { wrongMigrationEnvironment: "duplicate" as const }
+  ])(
     "refuses to run a same-image migration with changed configuration %j",
     (options) => {
       const fixture = rolloutFixture(options);
-      expect(fixture.run("migrate").status).not.toBe(0);
+      const result = fixture.run("migrate");
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toMatch(/(?:Could not verify registered task configuration for|Registered task configuration differs from preparation for) fixture-migration:3/);
       expect(fixture.trace()).toContain("migration:definition");
       expect(fixture.trace()).not.toContain("migration:run:0");
     }
@@ -530,6 +544,22 @@ describe("Rust production drain and migration", () => {
     expect(fixture.trace()).not.toContain("update:0");
     expect(fixture.trace()).not.toContain("migration:run:0");
   });
+
+  // a failed later json document cannot lend authority to a partial hash
+  it.each(["web-task.json", "migration-task.json"])(
+    "rejects a partial hash from %s before changing the serving service",
+    (file) => {
+      const fixture = rolloutFixture();
+      const entry = { name: "FIXTURE_DUPLICATE", value: "fixture" };
+      const invalid = { containerDefinitions: [{ environment: [entry, entry] }] };
+      fs.appendFileSync(path.join(fixture.directory, file), "\n" + JSON.stringify(invalid) + "\n");
+      const result = fixture.run("migrate");
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain("duplicate task environment names");
+      expect(fixture.trace().filter((line) => /^(update|register|migration:run):/.test(line))).toEqual([]);
+      expect(fixture.read("state.json").count).toBe(1);
+    }
+  );
 
   // recheck the actual registered web settings before candidate activation
   it("refuses same-image web configuration drift after migration", () => {
