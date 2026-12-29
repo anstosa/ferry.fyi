@@ -9,9 +9,11 @@ permissions:
 jobs:
   resolve-ios:
     name: Resolve iOS packages without stale pins
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
+      # hold the xcode build constant on the intel image
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       AUTH0_CLIENT_AUDIENCE: https://ferry.fyi/api
       AUTH0_CLIENT_ID: checks-client
       AUTH0_CLIENT_REDIRECT: fyi.ferry://callback
@@ -30,6 +32,7 @@ jobs:
           set -euo pipefail
           evidence="$RUNNER_TEMP/ios-resolution-probe"
           mkdir -p "$evidence"
+          uname -m | tee "$evidence/host-architecture.txt"
           xcodebuild -version | tee "$evidence/xcode-version.txt"
           # keep the xcode version comparable to checks
           if ! grep -Fxq 'Xcode 26.6' "$evidence/xcode-version.txt"; then
