@@ -1,0 +1,4 @@
+interface:
+  display_name: "Store Screenshots"
+  short_description: "Regenerate Apple and Google store screenshots"
+  default_prompt: "Use $store-screenshots to regenerate the Ferry FYI screenshots for the Apple App Store and Google Play."

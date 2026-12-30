@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "vitest";
 
@@ -10,6 +11,36 @@ const workflow = (name: string) =>
     path.resolve(__dirname, `../../.github/workflows/${name}`),
     "utf8"
   );
+
+// evaluate the checked-in boolean conditions with a workflow event fixture
+const selectedJobs = (
+  name: string,
+  event: string,
+  ref: string,
+  inputs: Record<string, string>
+) => {
+  const jobs = workflow(name)
+    .split("\njobs:\n")[1]
+    .split(/^ {2}([\w-]+):\n/mu);
+  const selected = [];
+  // evaluate each job's actual condition in the shared javascript subset
+  for (let index = 1; index < jobs.length; index += 2) {
+    const expression = jobs[index + 1].match(
+      /^ {4}if:\s*(?:>-\s*)?\$\{\{([\s\S]*?)\}\}/mu
+    )?.[1];
+    const context = {
+      github: { event_name: event, ref },
+      inputs,
+      // model the only github function used by these dispatch expressions
+      startsWith: (value: string, prefix: string) => value.startsWith(prefix)
+    };
+    // record paths that would actually run
+    if (!expression || runInNewContext(expression, context, { timeout: 100 })) {
+      selected.push(jobs[index]);
+    }
+  }
+  return selected;
+};
 
 describe("CI workflow contract", () => {
   // retain the lock-order proof while isolating simulator scheduling latency
@@ -112,6 +143,127 @@ describe("CI workflow contract", () => {
       expect(reusable).toContain(`    name: ${reusableJobName}\n`);
       expect(reusable).toContain(`      - name: ${target.step}\n`);
     }
+  });
+
+  // drive the actual parent and reusable job conditions for every release path
+  it.each([
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "ios",
+      "",
+      "",
+      ["publish-ios"],
+      ["publish"]
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "android",
+      "",
+      "",
+      ["publish-android"],
+      []
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "both",
+      "",
+      "",
+      ["publish-android", "publish-ios"],
+      ["publish"]
+    ],
+    ["push", "refs/tags/ios-v3.8", "", "", "", ["publish-ios"], ["publish"]],
+    ["push", "refs/tags/android-v3.8", "", "", "", ["publish-android"], []],
+    [
+      "workflow_dispatch",
+      "refs/heads/release/ios-3.8-testflight",
+      "ios",
+      "52810867331",
+      "263641819",
+      ["publish-ios"],
+      ["recover"]
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "ios",
+      "52810867331",
+      "",
+      ["reject-invalid-recovery"],
+      []
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "ios",
+      "",
+      "263641819",
+      ["reject-invalid-recovery"],
+      []
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "android",
+      "52810867331",
+      "263641819",
+      ["reject-invalid-recovery"],
+      []
+    ],
+    [
+      "workflow_dispatch",
+      "refs/heads/production",
+      "both",
+      "52810867331",
+      "263641819",
+      ["reject-invalid-recovery"],
+      []
+    ]
+  ] as const)(
+    "routes %s %s platform=%s recovery run=%s build=%s",
+    (
+      event,
+      ref,
+      platform,
+      recovery_run_id,
+      recovery_build_number,
+      expectedParent,
+      expectedIos
+    ) => {
+      const inputs = {
+        platform,
+        version_name: "3.8",
+        recovery_run_id,
+        recovery_build_number
+      };
+      const parent = selectedJobs("publish-apps.yml", event, ref, inputs);
+      expect(parent).toEqual(expectedParent);
+      const ios = parent.includes("publish-ios")
+        ? selectedJobs("publish-ios.yml", event, ref, inputs)
+        : [];
+      expect(ios).toEqual(expectedIos);
+    }
+  );
+
+  // retain the recovery attempt only after validating both providers
+  it("records the recovery attempt before uploading and after verification", () => {
+    const recovery = workflow("publish-ios.yml").split("\n  recover:\n")[1];
+    const offsets = [
+      "Verify source run and identify signed artifact",
+      "Download verified source artifact",
+      "Verify recovered IPA identity and signature",
+      "Check for an existing Apple build or upload",
+      "Retain recovery attempt before upload",
+      "Publish to TestFlight"
+    ].map((step) => recovery.indexOf(`- name: ${step}`));
+    expect(offsets[0]).toBeGreaterThanOrEqual(0);
+    expect(
+      offsets.every(
+        (offset, index) => index === 0 || offset > offsets[index - 1]
+      )
+    ).toBe(true);
   });
 
   // preserve channel state when a restricted S3 read fails

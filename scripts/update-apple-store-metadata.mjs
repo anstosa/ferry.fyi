@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 
+import console from "node:console";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve, sep } from "node:path";
+import { dirname, resolve } from "node:path";
+import process from "node:process";
 import { pathToFileURL } from "node:url";
 import {
-  createAppStoreConnectToken,
+  createAppStoreConnectTokenProvider,
+  findAppStoreApp,
   requestAppStoreConnect,
   updateAppStoreDescription
 } from "./update-app-store-description.mjs";
@@ -32,85 +35,184 @@ const textFile = async (path) => {
   return text;
 };
 
-// validate the complete local handoff before contacting apple
-export const loadAppleMetadata = async ({
-  root = resolve("store-metadata/apple"),
-  versionName
+const SCOPES = ["all", "listing", "testflight"];
+const REQUIRED_PROFILES = ["iphone", "ipad", "iphone-large"];
+const VERSION = /^\d+\.\d+(?:\.\d+)?$/u;
+const BUILD = /^\d+(?:\.\d+){0,2}$/u;
+const SHA256 = /^[a-f0-9]{64}$/u;
+
+// recognize portable paths from the native capture handoff
+const isRelativePath = (path) =>
+  typeof path === "string" &&
+  path
+    .split("/")
+    .every((part) => /^[\w.-]+$/u.test(part) && part !== "." && part !== "..");
+
+// resolve the workflow operation before it restores a private key
+export const resolveAppleMetadataOperation = ({
+  versionName,
+  buildNumber = "",
+  scope = "listing",
+  apply = false,
+  createVersionIfMissing = false,
+  repairProfile = false,
+  updateReleaseAssets = false,
+  profileEncryptionPublicKey = ""
 }) => {
-  // constrain version-derived file paths
-  if (!/^\d+\.\d+(?:\.\d+)?$/.test(versionName))
-    throw new Error("An exact numeric Apple version is required");
-  const [description, whatsNew, whatToTest, manifest] = await Promise.all([
+  // reject unrecognized input and conflicting operations
+  if (!VERSION.test(versionName) || !SCOPES.includes(scope)) {
+    throw new Error(
+      "Provide an exact numeric Apple version and valid metadata scope"
+    );
+  }
+  // restrict provisioning changes to explicit repair mode
+  if (repairProfile) {
+    // repair does not support read-only mode or release metadata inputs
+    if (
+      !apply ||
+      !profileEncryptionPublicKey.trim() ||
+      updateReleaseAssets ||
+      scope !== "listing" ||
+      buildNumber ||
+      createVersionIfMissing
+    ) {
+      throw new Error(
+        "Provisioning repair requires apply_changes and a public key with no release metadata inputs"
+      );
+    }
+    return "repair";
+  }
+  // avoid accepting repair-only inputs or ambiguous listing selectors
+  if (
+    profileEncryptionPublicKey ||
+    (scope !== "listing" && !updateReleaseAssets)
+  ) {
+    throw new Error(
+      "Select release assets for TestFlight scope and use a public key only for provisioning repair"
+    );
+  }
+  // bind beta operations to a build, and creation to a listing scope
+  if (
+    (scope === "listing" ? Boolean(buildNumber) : !BUILD.test(buildNumber)) ||
+    (scope === "testflight" && createVersionIfMissing)
+  ) {
+    throw new Error(
+      "Build numbers belong to TestFlight scope and version creation requires listing scope"
+    );
+  }
+  return updateReleaseAssets ? "release-assets" : "description";
+};
+
+// validate the reviewed listing handoff before contacting apple
+const loadAppleListing = async (root, versionName) => {
+  const [description, whatsNew, manifest] = await Promise.all([
     textFile(resolve(root, "en-US/description.txt")),
     textFile(resolve(root, "en-US/release-notes", `${versionName}.txt`)),
-    textFile(resolve(root, "en-US/testflight", `${versionName}.txt`)),
     readFile(resolve(root, "screenshot-manifest.json"), "utf8").then(JSON.parse)
   ]);
-  // require the reviewed english campaign
-  if (manifest.locale !== "en-US" || !Array.isArray(manifest.shots))
-    throw new Error("Invalid screenshot manifest");
+  // require the known three-slot campaign and its native source
+  if (
+    manifest.locale !== "en-US" ||
+    !/^[a-f0-9]{40}$/u.test(manifest.sourceRef ?? "") ||
+    !Array.isArray(manifest.shots) ||
+    !Array.isArray(manifest.requiredProfiles) ||
+    manifest.requiredProfiles.length !== REQUIRED_PROFILES.length ||
+    !REQUIRED_PROFILES.every((profile) =>
+      manifest.requiredProfiles.includes(profile)
+    ) ||
+    !Array.isArray(manifest.sourceRuns) ||
+    !manifest.sourceRuns.every(
+      (run) =>
+        isRelativePath(run) && run.startsWith("test-results/store-screenshots/")
+    ) ||
+    !manifest.sourceRuns.includes(manifest.sourceRun)
+  ) {
+    throw new Error(
+      "Invalid screenshot manifest profile or native source provenance"
+    );
+  }
   const screenshots = [];
   const seen = new Set();
-  // validate each original jpeg and its review declaration
+  // validate each original jpeg and its capture evidence
   for (const shot of manifest.shots) {
-    const path = resolve(root, shot.file);
     const identity = `${shot.profile}/${shot.shot}`;
-    // retain file reads within the metadata directory
-    if (!path.startsWith(resolve(root) + sep) || seen.has(identity))
-      throw new Error(`Unsafe or duplicate screenshot: ${identity}`);
-    const bytes = await readFile(path);
-    // require the original visual review before validating binary content
-    if (!shot.rawVisuallyReviewed || !shot.jpegVisuallyReviewed) {
+    const sourceRun = shot.sourceRun ?? manifest.sourceRun;
+    // require actual review flags and portable native capture records
+    if (
+      shot.rawVisuallyReviewed !== true ||
+      shot.jpegVisuallyReviewed !== true ||
+      !manifest.sourceRuns.includes(sourceRun) ||
+      !isRelativePath(shot.captureRecord) ||
+      !shot.captureRecord.endsWith(".capture.json") ||
+      !isRelativePath(shot.raw) ||
+      !isRelativePath(shot.receipt) ||
+      !SHA256.test(shot.rawSha256 ?? "") ||
+      !SHA256.test(shot.jpegSha256 ?? "") ||
+      typeof shot.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(shot.capturedAt))
+    ) {
       throw new Error(
-        `Screenshot provenance or dimensions mismatch: ${identity}`
+        `Screenshot native capture provenance mismatch: ${identity}`
       );
+    }
+    // retain file reads within the metadata directory
+    if (!isRelativePath(shot.file) || seen.has(identity)) {
+      throw new Error(`Unsafe or duplicate screenshot: ${identity}`);
     }
     seen.add(identity);
     screenshots.push({
       profile: shot.profile,
       shot: shot.shot,
       fileName: `${shot.profile}-${shot.shot}.jpg`,
-      bytes,
+      bytes: await readFile(resolve(root, shot.file)),
       sha256: shot.jpegSha256,
       width: shot.width,
-      height: shot.height,
-      altText: shot.altText
+      height: shot.height
     });
   }
-  validateAppStoreScreenshots(screenshots);
-  return {
-    description,
-    whatsNew,
-    whatToTest,
-    screenshots,
-    sourceRef: manifest.sourceRef
-  };
+  const groups = validateAppStoreScreenshots(screenshots);
+  // keep inherited store slots complete for the committed campaign
+  if (!REQUIRED_PROFILES.every((profile) => groups[profile]?.length === 6)) {
+    throw new Error(
+      "Expected six screenshots in each of the three App Store profiles"
+    );
+  }
+  return { description, whatsNew, screenshots, sourceRef: manifest.sourceRef };
+};
+
+// load only the requested store surfaces
+export const loadAppleMetadata = async ({
+  root = resolve("store-metadata/apple"),
+  versionName,
+  scope = "all"
+}) => {
+  // constrain version-derived file paths and requested surfaces
+  if (!VERSION.test(versionName))
+    throw new Error("An exact numeric Apple version is required");
+  // reject unrecognized metadata scopes
+  if (!SCOPES.includes(scope)) throw new Error("Invalid metadata scope");
+  const [listing, whatToTest] = await Promise.all([
+    scope !== "testflight" ? loadAppleListing(root, versionName) : null,
+    scope !== "listing"
+      ? textFile(resolve(root, "en-US/testflight", `${versionName}.txt`))
+      : null
+  ]);
+  return { ...listing, whatToTest };
 };
 
 // retain verified text results even if screenshot processing fails
 export const syncAppleListing = async ({
-  appId,
   bundleId,
   versionName,
   metadata,
   token,
-  before,
   report,
   createVersionIfMissing = false,
   fetchImplementation = globalThis.fetch,
   screenshotSync = syncAppStoreScreenshots
 }) => {
-  // send authenticated requests through the shared transport
-  const request = (path) =>
-    requestAppStoreConnect({ path, token, fetchImplementation });
-  // restrict listing updates to an editable draft
-  if (
-    before &&
-    (before.attributes?.appVersionState ?? before.attributes?.appStoreState) !==
-      "PREPARE_FOR_SUBMISSION"
-  )
-    throw new Error(`Version ${versionName} is not an editable draft`);
-  await updateAppStoreDescription({
+  const { appId, versionId, localizationId } = await updateAppStoreDescription({
+    apply: true,
     bundleId,
     versionName,
     locale: "en-US",
@@ -120,29 +222,18 @@ export const syncAppleListing = async ({
     whatsNew: metadata.whatsNew,
     createVersionIfMissing
   });
-  const after = await request(
-    `/v1/apps/${appId}/appStoreVersions?${new URLSearchParams({ "filter[platform]": "IOS", "filter[versionString]": versionName, limit: "10" })}`
-  );
-  const version = after.data[0];
-  const localizations = await request(
-    `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?${new URLSearchParams({ "filter[locale]": "en-US", limit: "10" })}`
-  );
-  const localization = localizations.data[0];
-  // verify both text fields before placing images
-  if (
-    localization?.attributes?.description !== metadata.description ||
-    localization?.attributes?.whatsNew !== metadata.whatsNew
-  )
-    throw new Error("Apple listing text read-back did not match");
   report.listing = {
-    versionId: version.id,
-    localizationId: localization.id,
+    versionId,
+    localizationId,
     descriptionVerified: true,
     whatsNewVerified: true
   };
   report.listing.screenshots = await screenshotSync({
     appId,
-    localizationId: localization.id,
+    bundleId,
+    versionId,
+    versionName,
+    localizationId,
     screenshots: metadata.screenshots,
     token,
     fetchImplementation,
@@ -154,59 +245,124 @@ export const syncAppleListing = async ({
   return report.listing;
 };
 
+// execute the requested surfaces and retain independent outcomes
+export const runAppleMetadata = async ({
+  apply = false,
+  buildNumber,
+  bundleId,
+  createVersionIfMissing = false,
+  fetchImplementation = globalThis.fetch,
+  metadata,
+  report,
+  scope = "listing",
+  token,
+  versionName
+}) => {
+  resolveAppleMetadataOperation({
+    versionName,
+    scope,
+    buildNumber: buildNumber ?? "",
+    apply,
+    createVersionIfMissing,
+    updateReleaseAssets: true
+  });
+  // isolate listing failures from the requested beta operation
+  if (scope !== "testflight") {
+    try {
+      // read exact draft readiness and existing placements without writing
+      if (!apply) {
+        report.listingReadiness = await updateAppStoreDescription({
+          bundleId,
+          versionName,
+          description: metadata.description,
+          token,
+          fetchImplementation,
+          createVersionIfMissing
+        });
+        const { localizationId } = report.listingReadiness;
+        // a pending version or locale has no placements to inspect
+        if (localizationId) {
+          report.placementInventory = await inspectAppStorePlacements({
+            localizationId,
+            token,
+            fetchImplementation
+          });
+        }
+      } else {
+        await syncAppleListing({
+          bundleId,
+          versionName,
+          metadata,
+          token,
+          report,
+          fetchImplementation,
+          createVersionIfMissing
+        });
+      }
+    } catch (error) {
+      report.listingError =
+        error instanceof Error ? error.message : String(error);
+    }
+  }
+  // keep beta operations independent of public listing agreements
+  if (scope !== "listing") {
+    // use the shared authenticated app lookup
+    const request = (path) =>
+      requestAppStoreConnect({ path, token, fetchImplementation });
+    const { id: appId } = await findAppStoreApp(request, bundleId);
+    report.testflight = await syncTestFlightMetadata({
+      appId,
+      apply,
+      versionName,
+      buildNumber,
+      whatsNew: metadata.whatToTest,
+      token,
+      fetchImplementation
+    });
+    // report incomplete processing, audience or compliance checks
+    if (report.testflight.blocker) {
+      throw new Error(
+        `TestFlight ${apply ? "distribution" : "preflight"} blocked: ${report.testflight.blocker}`
+      );
+    }
+  }
+  // surface listing failures after completing independent beta work
+  if (report.listingError) throw new Error(report.listingError);
+  report.completed = true;
+};
+
 // update only the confirmed version and internal test build
 const main = async () => {
   const versionName = required("APP_STORE_VERSION");
   const scope = process.env.APP_STORE_METADATA_SCOPE || "all";
-  // reject unknown surfaces
-  if (!["all", "listing", "testflight"].includes(scope))
-    throw new Error("Invalid metadata scope");
-  const buildNumber =
-    scope !== "listing" ? required("APP_STORE_BUILD_NUMBER") : null;
-  // reject invalid build identifiers before any provider write
-  if (buildNumber !== null && !/^\d+(?:\.\d+){0,2}$/.test(buildNumber)) {
-    throw new Error("An exact numeric TestFlight build number is required");
-  }
-  const metadata = await loadAppleMetadata({ versionName });
+  const buildNumber = process.env.APP_STORE_BUILD_NUMBER?.trim() || null;
+  const apply = process.env.APP_STORE_APPLY_CHANGES === "true";
+  const createVersionIfMissing =
+    process.env.APP_STORE_CREATE_VERSION_IF_MISSING === "true";
+  resolveAppleMetadataOperation({
+    versionName,
+    scope,
+    buildNumber: buildNumber ?? "",
+    apply,
+    createVersionIfMissing,
+    updateReleaseAssets: true
+  });
+  const metadata = await loadAppleMetadata({ versionName, scope });
   const privateKey = await readFile(
     required("APP_STORE_CONNECT_PRIVATE_KEY_PATH"),
     "utf8"
   );
-  const token = createAppStoreConnectToken({
+  const token = createAppStoreConnectTokenProvider({
     issuerId: required("APP_STORE_CONNECT_ISSUER_ID"),
     keyId: required("APP_STORE_CONNECT_API_KEY_ID"),
     privateKey
   });
-  // send authenticated json api requests
-  const request = (path) =>
-    requestAppStoreConnect({ path, token, fetchImplementation: fetch });
-  const bundleId = process.env.APP_STORE_BUNDLE_ID?.trim() || "fyi.ferry";
-  const apps = await request(
-    `/v1/apps?${new URLSearchParams({ "filter[bundleId]": bundleId, limit: "2" })}`
-  );
-  // resolve one exact app
-  if (apps?.data?.length !== 1)
-    throw new Error(`Expected one app for ${bundleId}`);
-  const appId = apps.data[0].id;
-  let before = null;
-  // keep beta operations independent of public listing agreements
-  if (scope !== "testflight") {
-    const versions = await request(
-      `/v1/apps/${appId}/appStoreVersions?${new URLSearchParams({ "filter[platform]": "IOS", "filter[versionString]": versionName, limit: "10" })}`
-    );
-    // reject ambiguous versions before listing changes
-    if (!Array.isArray(versions?.data) || versions.data.length > 1)
-      throw new Error("Invalid version response");
-    before = versions.data[0] ?? null;
-  }
-  const apply = process.env.APP_STORE_APPLY_CHANGES === "true";
   const report = {
     versionName,
     buildNumber,
     scope,
     apply,
-    sourceRef: metadata.sourceRef,
-    before
+    sourceRef: metadata.sourceRef ?? null
   };
   const reportPath = resolve(
     process.env.APP_STORE_METADATA_REPORT_PATH ||
@@ -215,62 +371,17 @@ const main = async () => {
   await mkdir(dirname(reportPath), { recursive: true });
   // retain the public audit even on a failed update
   try {
-    // inspect inherited slots during the read-only listing preflight
-    if (!apply && scope !== "testflight" && before) {
-      const localizations = await request(
-        `/v1/appStoreVersions/${before.id}/appStoreVersionLocalizations?${new URLSearchParams({ "filter[locale]": "en-US" })}`
-      );
-      const localization = localizations.data?.[0];
-      // require the exact english localization before inventorying media
-      if (!localization?.id)
-        throw new Error("Missing en-US listing localization");
-      report.placementInventory = await inspectAppStorePlacements({
-        localizationId: localization.id,
-        token
-      });
-    }
-    // isolate listing failures from the requested beta metadata update
-    if (apply && scope !== "testflight") {
-      try {
-        await syncAppleListing({
-          appId,
-          bundleId,
-          versionName,
-          metadata,
-          token,
-          before,
-          report,
-          createVersionIfMissing:
-            process.env.APP_STORE_CREATE_VERSION_IF_MISSING === "true"
-        });
-      } catch (error) {
-        report.listingError =
-          error instanceof Error ? error.message : String(error);
-      }
-    }
-    // update the exact uploaded build without external distribution
-    if (apply && scope !== "listing") {
-      report.testflight = await syncTestFlightMetadata({
-        appId,
-        versionName,
-        buildNumber,
-        whatsNew: metadata.whatToTest,
-        locale: "en-US",
-        token: createAppStoreConnectToken({
-          issuerId: required("APP_STORE_CONNECT_ISSUER_ID"),
-          keyId: required("APP_STORE_CONNECT_API_KEY_ID"),
-          privateKey
-        })
-      });
-      // expose saved notes separately from actual tester access
-      if (!report.testflight.distributed)
-        throw new Error(
-          `TestFlight distribution blocked: ${report.testflight.blocker}`
-        );
-    }
-    // surface listing failures after completing independent beta work
-    if (report.listingError) throw new Error(report.listingError);
-    report.completed = true;
+    await runAppleMetadata({
+      apply,
+      buildNumber,
+      bundleId: process.env.APP_STORE_BUNDLE_ID?.trim() || "fyi.ferry",
+      createVersionIfMissing,
+      metadata,
+      report,
+      scope,
+      token,
+      versionName
+    });
   } catch (error) {
     report.error = error instanceof Error ? error.message : String(error);
     throw error;
@@ -282,12 +393,33 @@ const main = async () => {
   );
 };
 
+// bind workflows to a single validated route before credentials are restored
+const resolveWorkflowOperation = async () => {
+  const operation = resolveAppleMetadataOperation({
+    versionName: required("APP_STORE_VERSION"),
+    scope: process.env.APP_STORE_METADATA_SCOPE,
+    buildNumber: process.env.APP_STORE_BUILD_NUMBER?.trim(),
+    apply: process.env.APP_STORE_APPLY_CHANGES === "true",
+    createVersionIfMissing:
+      process.env.APP_STORE_CREATE_VERSION_IF_MISSING === "true",
+    repairProfile: process.env.APP_STORE_REPAIR_PROFILE === "true",
+    updateReleaseAssets: process.env.APP_STORE_UPDATE_RELEASE_ASSETS === "true",
+    profileEncryptionPublicKey:
+      process.env.IOS_PROFILE_ENCRYPTION_PUBLIC_KEY_BASE64?.trim()
+  });
+  await writeFile(required("GITHUB_OUTPUT"), `operation=${operation}\n`, {
+    flag: "a"
+  });
+};
+
 // run only as a command line program
 if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 ) {
-  main().catch((error) => {
+  const run =
+    process.argv[2] === "--resolve-operation" ? resolveWorkflowOperation : main;
+  run().catch((error) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   });

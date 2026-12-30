@@ -1,10 +1,11 @@
 // @vitest-environment node
 
 import { Buffer } from "node:buffer";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { createAppStoreConnectTokenProvider } from "../../scripts/update-app-store-description.mjs";
 import {
   syncAppStoreScreenshots,
   validateAppStoreScreenshots
@@ -13,6 +14,8 @@ import {
 const apiOrigin = "https://api.appstoreconnect.apple.com";
 const placementPath =
   "/v1/appStoreVersionLocalizations/draft-english/placements";
+const draftId = "draft-ios";
+const versionName = "3.8";
 const profiles = [
   {
     profile: "iphone",
@@ -131,6 +134,8 @@ const mockApple = (
     limitedCatalog?: boolean;
     includeLargePhone?: boolean;
     activePlacements?: "ready" | "has-details";
+    draftChange?: "state" | "app-id" | "version-id" | "localization-id";
+    authorize?: (authorization: string | null) => boolean;
     placementOutcome?:
       "wait-iphone" | "stuck-iphone" | "fail-ipad" | "wrong-iphone-order";
   } = {}
@@ -149,6 +154,7 @@ const mockApple = (
   const imageLookups: string[] = [];
   const placementOrderRequests: string[][] = [];
   let firstScreenshotReads = 0;
+  let ipadPlacementFailed = false;
   const assets = new Map<
     string,
     {
@@ -229,11 +235,83 @@ const mockApple = (
         return new Response(null, { status: 200 });
       }
       expect(url.origin).toBe(apiOrigin);
-      expect(headers.get("Authorization")).toBe("Bearer fixture-token");
+      const authorization = headers.get("Authorization");
+      // model apple's rejection of expired authentication
+      if (options.authorize) {
+        // reject before recording any provider write
+        if (!options.authorize(authorization)) {
+          return Response.json({ errors: [] }, { status: 401 });
+        }
+      } else {
+        expect(authorization).toBe("Bearer fixture-token");
+      }
       const body = init.body ? JSON.parse(String(init.body)).data : undefined;
       // retain all mutations for side effect assertions
       if (method !== "GET") {
         writes.push({ method, path, body });
+      }
+      const draftChanged = imageLookups.length === screenshots.length;
+      const appId =
+        draftChanged && options.draftChange === "app-id"
+          ? "replaced-app"
+          : "ferry-app";
+      const versionId =
+        draftChanged && options.draftChange === "version-id"
+          ? "replaced-draft"
+          : draftId;
+      // resolve the same app before writing any placements
+      if (path === "/v1/apps") {
+        expect(method).toBe("GET");
+        expect(url.searchParams.get("filter[bundleId]")).toBe("fyi.ferry");
+        return Response.json({
+          data: [
+            { type: "apps", id: appId, attributes: { bundleId: "fyi.ferry" } }
+          ]
+        });
+      }
+      // model changes during image processing at the placement boundary
+      if (path === `/v1/apps/${appId}/appStoreVersions`) {
+        expect(method).toBe("GET");
+        expect(imageLookups).toHaveLength(screenshots.length);
+        expect(url.searchParams.get("filter[platform]")).toBe("IOS");
+        expect(url.searchParams.get("filter[versionString]")).toBe(versionName);
+        return Response.json({
+          data: [
+            {
+              id: versionId,
+              type: "appStoreVersions",
+              attributes: {
+                platform: "IOS",
+                versionString: versionName,
+                appStoreState: "PREPARE_FOR_SUBMISSION",
+                appVersionState:
+                  draftChanged && options.draftChange === "state"
+                    ? "WAITING_FOR_REVIEW"
+                    : "PREPARE_FOR_SUBMISSION"
+              }
+            }
+          ]
+        });
+      }
+      // return the current en-us localization of the resolved draft
+      if (
+        path ===
+        `/v1/appStoreVersions/${versionId}/appStoreVersionLocalizations`
+      ) {
+        expect(method).toBe("GET");
+        expect(url.searchParams.get("filter[locale]")).toBe("en-US");
+        return Response.json({
+          data: [
+            {
+              id:
+                draftChanged && options.draftChange === "localization-id"
+                  ? "replaced-localization"
+                  : "draft-english",
+              type: "appStoreVersionLocalizations",
+              attributes: { locale: "en-US" }
+            }
+          ]
+        });
       }
       // return the app's library id
       if (path === "/v1/apps/ferry-app/assetLibrary") {
@@ -362,16 +440,18 @@ const mockApple = (
         expect(body.relationships.appStoreVersionLocalization).toEqual({
           data: { type: "appStoreVersionLocalizations", id: "draft-english" }
         });
-        const entry = placement(
-          `placement-${body.relationships.image.data.id}`,
-          group,
-          body.relationships.image.data.id
-        );
-        // return a terminal failure while preserving image linkage
-        if (
-          options.placementOutcome === "fail-ipad" &&
-          entry.id === "placement-asset-11"
-        ) {
+        const imageId = body.relationships.image.data.id;
+        const canFail =
+          options.placementOutcome === "fail-ipad" && imageId === "asset-11";
+        // assign a different placement id on the retry
+        const id =
+          canFail && ipadPlacementFailed
+            ? "placement-asset-11-retry"
+            : `placement-${imageId}`;
+        const entry = placement(id, group, imageId);
+        // fail the first placement while retaining its processed image
+        if (canFail && !ipadPlacementFailed) {
+          ipadPlacementFailed = true;
           entry.attributes.state = "FAILED";
           entry.attributes.stateDetails = [
             { message: "screenshot placement rejected" }
@@ -388,7 +468,10 @@ const mockApple = (
         const id = path.split("/").at(-1);
         const index = placements.findIndex((item) => item.id === id);
         expect(index).toBeGreaterThanOrEqual(0);
-        expect(id).toMatch(/^old-(phone|ipad)/);
+        expect(placements[index].attributes.placementType).toBe(
+          "APP_SCREENSHOT"
+        );
+        expect(id).toMatch(/^(old-(phone|ipad).*|placement-asset-11)$/);
         placements.splice(index, 1);
         return new Response(null, { status: 204 });
       }
@@ -437,6 +520,9 @@ const mockApple = (
     fetchImplementation,
     options: {
       appId: "ferry-app",
+      bundleId: "fyi.ferry",
+      versionId: draftId,
+      versionName,
       localizationId: "draft-english",
       screenshots,
       token: "fixture-token",
@@ -448,10 +534,54 @@ const mockApple = (
 };
 
 describe("App Store screenshot asset updates", () => {
-  // replace both complete sets after processing and make reruns safe
+  // replace both sets without replaying writes when authentication refreshes
   it("uploads exact byte ranges, preserves previews and other sizes, and verifies order", async () => {
-    const apple = mockApple();
-    await expect(syncAppStoreScreenshots(apple.options)).resolves.toEqual([
+    const start = 1_700_000_000;
+    let time = start;
+    let denied = 0;
+    const issuedAt = new Set<number>();
+    const { privateKey } = generateKeyPairSync("ec", {
+      namedCurve: "prime256v1"
+    });
+    const token = createAppStoreConnectTokenProvider({
+      issuerId: "fixture-issuer",
+      keyId: "fixture-key",
+      privateKey,
+      now: () => time
+    });
+    const apple = mockApple({
+      // validate the token lifetime at the time of each api call
+      authorize: (authorization) => {
+        const encoded = authorization?.match(
+          /^Bearer [^.]+\.([^.]+)\.[^.]+$/
+        )?.[1];
+        // record requests that would have been rejected by apple
+        if (!encoded) {
+          denied++;
+          return false;
+        }
+        const { iat, exp } = JSON.parse(
+          Buffer.from(encoded, "base64url").toString()
+        );
+        issuedAt.add(iat);
+        const allowed = iat <= time && time < exp;
+        // catch refresh strategies that first send an expired token
+        if (!allowed) {
+          denied++;
+        }
+        return allowed;
+      }
+    });
+    const options = {
+      ...apple.options,
+      token,
+      // advance past the original token while apple processes the first asset
+      waitImplementation: () => {
+        time = start + 20 * 60;
+        return Promise.resolve();
+      }
+    };
+    await expect(syncAppStoreScreenshots(options)).resolves.toEqual([
       {
         profile: "iphone",
         placementGroup: "phone-group-from-catalog",
@@ -463,6 +593,9 @@ describe("App Store screenshot asset updates", () => {
         screenshotCount: 6
       }
     ]);
+    expect([...issuedAt]).toEqual([start, start + 20 * 60]);
+    expect(denied).toBe(0);
+    expect(apple.writes).toHaveLength(45);
     expect(apple.uploads).toHaveLength(24);
     // verify that each binary request carries only its signed headers
     for (const upload of apple.uploads) {
@@ -495,8 +628,9 @@ describe("App Store screenshot asset updates", () => {
       )
     ).toHaveLength(10);
     const completedWrites = apple.writes.length;
-    await syncAppStoreScreenshots(apple.options);
+    await syncAppStoreScreenshots(options);
     expect(apple.writes).toHaveLength(completedWrites);
+    expect(denied).toBe(0);
   });
 
   // replace the inherited set by its exact placement group and verify its order
@@ -573,21 +707,57 @@ describe("App Store screenshot asset updates", () => {
     expect(apple.fetchImplementation).not.toHaveBeenCalled();
   });
 
-  // accept the live provider state only with verified processed images and order
-  it("accepts clean ACTIVE placements in the exact draft groups", async () => {
-    const apple = mockApple({ activePlacements: "ready" });
-    const result = await syncAppStoreScreenshots(apple.options);
-    expect(result.map(({ screenshotCount }) => screenshotCount)).toEqual([
-      6, 6
-    ]);
-  });
-
   // reject active labels that still carry provider failure details
   it("rejects ACTIVE placements with state details", async () => {
     const apple = mockApple({ activePlacements: "has-details" });
     await expect(syncAppStoreScreenshots(apple.options)).rejects.toThrow(
       "Unexpected App Store screenshot placement state ACTIVE"
     );
+  });
+
+  // keep staged images and all placements when the editable target changes
+  it.each([
+    ["state", "not an editable iOS draft"],
+    ["app-id", "draft or en-US localization changed"],
+    ["version-id", "draft or en-US localization changed"],
+    ["localization-id", "draft or en-US localization changed"]
+  ] as const)(
+    "blocks changed draft %s after processing and before placement writes",
+    async (draftChange, error) => {
+      const apple = mockApple({ draftChange });
+      const original = structuredClone(apple.placements);
+      const onProgress = vi.fn();
+      await expect(
+        syncAppStoreScreenshots({ ...apple.options, onProgress })
+      ).rejects.toThrow(error);
+      expect(apple.uploads).toHaveLength(24);
+      expect(apple.writes).toHaveLength(24);
+      expect(
+        apple.writes.every(({ path }) =>
+          path.startsWith("/v1/appAssetLibraryImages")
+        )
+      ).toBe(true);
+      expect(apple.placements).toEqual(original);
+      expect(onProgress).toHaveBeenLastCalledWith([
+        expect.objectContaining({
+          phase: "blocked",
+          profile: "iphone",
+          appId: "ferry-app",
+          versionId: draftId,
+          localizationId: "draft-english",
+          error: expect.stringContaining(error)
+        })
+      ]);
+    }
+  );
+
+  // reject callers without the verified target identity before contacting apple
+  it("requires a verified draft identity before staging images", async () => {
+    const apple = mockApple();
+    await expect(
+      syncAppStoreScreenshots({ ...apple.options, versionId: "" })
+    ).rejects.toThrow("requires the exact app, iOS version, localization");
+    expect(apple.fetchImplementation).not.toHaveBeenCalled();
   });
 
   // wait for matching screenshot placements without checking preview readiness
@@ -599,9 +769,14 @@ describe("App Store screenshot asset updates", () => {
     expect(apple.options.waitImplementation).toHaveBeenCalledTimes(13);
   });
 
-  // show partial progress if a later placement fails after mutation
-  it("reports placement failures and retains an auditable partial result", async () => {
+  // show partial progress and replace only the failed placement on retry
+  it("reports a failed placement and reuses its image on an idempotent retry", async () => {
     const apple = mockApple({ placementOutcome: "fail-ipad" });
+    const { placementGroup } = profiles[1];
+    const preview = structuredClone(apple.placements[0]);
+    preview.id = "preview-ipad";
+    preview.attributes.placementGroup = placementGroup;
+    apple.placements.push(preview);
     const onProgress = vi.fn();
     await expect(
       syncAppStoreScreenshots({ ...apple.options, onProgress })
@@ -612,6 +787,7 @@ describe("App Store screenshot asset updates", () => {
         profile: "iphone",
         placementGroup: "phone-group-from-catalog",
         phase: "updating",
+        failedPlacementIds: [],
         previousPlacementIds: [
           "preview-phone-a",
           "preview-phone-b",
@@ -633,13 +809,60 @@ describe("App Store screenshot asset updates", () => {
         profile: "ipad",
         placementGroup: "tablet-group-from-catalog",
         phase: "updating",
-        previousPlacementIds: ["old-ipad"],
+        failedPlacementIds: [],
+        previousPlacementIds: ["old-ipad", "preview-ipad"],
         desiredImageIds: Array.from(
           { length: 6 },
           (_, index) => `asset-${index + 6}`
         )
       }
     ]);
+    const failedId = "placement-asset-11";
+    const replacementId = "placement-asset-11-retry";
+    const before = structuredClone(apple.placements);
+    const firstWriteCount = apple.writes.length;
+    const firstUploadCount = apple.uploads.length;
+    await expect(
+      syncAppStoreScreenshots({ ...apple.options, onProgress })
+    ).resolves.toHaveLength(2);
+    expect(apple.uploads).toHaveLength(firstUploadCount);
+    const { writes, placements } = apple;
+    expect(
+      writes.slice(firstWriteCount).map(({ method, path }) => [method, path])
+    ).toEqual([
+      ["DELETE", `/v1/appAssetLibraryPlacements/${failedId}`],
+      ["POST", "/v1/appAssetLibraryPlacements"],
+      ["POST", "/v1/appAssetLibraryPlacementOrderingRequests"]
+    ]);
+    expect(writes[firstWriteCount + 1].body).toMatchObject({
+      attributes: { placementGroup, placementType: "APP_SCREENSHOT" },
+      relationships: { image: { data: { id: "asset-11" } } }
+    });
+    expect(placements.filter(({ id }) => id !== replacementId)).toEqual(
+      before.filter(({ id }) => id !== failedId)
+    );
+    const expectedOrder = [
+      "preview-ipad",
+      ...Array.from(
+        { length: 5 },
+        (_, index) => `placement-asset-${index + 6}`
+      ),
+      replacementId
+    ];
+    expect(apple.placementOrderRequests.at(-1)).toEqual(expectedOrder);
+    expect(onProgress).toHaveBeenLastCalledWith([
+      expect.objectContaining({ profile: "iphone", phase: "verified" }),
+      expect.objectContaining({
+        profile: "ipad",
+        phase: "verified",
+        failedPlacementIds: [failedId],
+        verifiedPlacementIds: expectedOrder
+      })
+    ]);
+    const completedWrites = writes.length;
+    await syncAppStoreScreenshots(apple.options);
+    expect(writes).toHaveLength(completedWrites);
+    expect(apple.uploads).toHaveLength(firstUploadCount);
   });
 
   // enforce the poll limit and reject incorrect readback order

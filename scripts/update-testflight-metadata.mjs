@@ -139,15 +139,15 @@ const updateWhatToTest = async (request, buildId, locale, whatsNew) => {
   return verified.id;
 };
 
-// update one processed build and verify internal distribution
+// inspect or update one build for its existing internal audience
 export const syncTestFlightMetadata = async ({
   appId,
+  apply = false,
   versionName,
   buildNumber,
   whatsNew,
   token,
   locale = "en-US",
-  internalGroupIds = [],
   waitImplementation = wait,
   fetchImplementation = globalThis.fetch,
   pollAttempts = 24,
@@ -166,8 +166,6 @@ export const syncTestFlightMetadata = async ({
     !whatsNew.trim() ||
     !locale ||
     !token ||
-    !Array.isArray(internalGroupIds) ||
-    !internalGroupIds.every((id) => typeof id === "string" && id.length > 0) ||
     !Number.isInteger(pollAttempts) ||
     pollAttempts < 1
   ) {
@@ -193,8 +191,9 @@ export const syncTestFlightMetadata = async ({
   const getBuild = () =>
     readBuild(request, `/v1/builds?${buildQuery}`, buildNumber, versionName);
   let build;
-  // wait for apple processing with a bounded poll
-  for (let attempt = 0; attempt < pollAttempts; attempt += 1) {
+  const attempts = apply ? pollAttempts : 1;
+  // wait for processing only during an applied update
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     build = await getBuild();
     // wait until both build and beta details are available
     if (
@@ -204,36 +203,44 @@ export const syncTestFlightMetadata = async ({
     )
       break;
     // omit the delay after the last check
-    if (attempt + 1 < pollAttempts) await waitImplementation(pollIntervalMs);
+    if (attempt + 1 < attempts) await waitImplementation(pollIntervalMs);
   }
+  const result = {
+    buildId: build?.id ?? null,
+    buildNumber,
+    versionName,
+    locale,
+    localizationId: null,
+    processingState: build?.processingState ?? null,
+    internalBuildState: build?.internalBuildState ?? null,
+    internalGroupCount: 0,
+    distributed: false,
+    blocker: null
+  };
   // expose processing and availability failures without mutating another build
   if (
     build?.processingState !== "VALID" ||
     (!DISTRIBUTION_STATES.has(build.internalBuildState) &&
       !COMPLIANCE_STATES.has(build.internalBuildState))
   ) {
+    const blocker =
+      build?.internalBuildState ?? build?.processingState ?? "BUILD_NOT_FOUND";
+    // give preflight a snapshot without waiting or writing
+    if (!apply) return { ...result, blocker };
     throw new Error(
-      `App Store Connect has not made iOS ${versionName} (${buildNumber}) available: ${build?.internalBuildState ?? build?.processingState ?? "not found"}`
+      `App Store Connect has not made iOS ${versionName} (${buildNumber}) available: ${blocker}`
+    );
+  }
+  // save and verify the notes only during apply
+  if (apply) {
+    result.localizationId = await updateWhatToTest(
+      request,
+      build.id,
+      locale,
+      whatsNew.trim()
     );
   }
 
-  const localizationId = await updateWhatToTest(
-    request,
-    build.id,
-    locale,
-    whatsNew.trim()
-  );
-  const result = {
-    buildId: build.id,
-    buildNumber,
-    versionName,
-    locale,
-    localizationId,
-    internalBuildState: build.internalBuildState,
-    internalGroupCount: 0,
-    distributed: false,
-    blocker: null
-  };
   // leave export compliance answers to the app owner
   if (COMPLIANCE_STATES.has(build.internalBuildState)) {
     return { ...result, blocker: build.internalBuildState };
@@ -253,15 +260,8 @@ export const syncTestFlightMetadata = async ({
   const hasAccess = (group, currentBuild) =>
     group.attributes.hasAccessToAllBuilds === true ||
     currentBuild.groupIds.has(group.id);
-  const requested = new Set(internalGroupIds);
-  // reject group ids outside this app's internal audience
-  if ([...requested].some((id) => !groups.some((group) => group.id === id))) {
-    return { ...result, blocker: "REQUESTED_GROUP_IS_NOT_INTERNAL" };
-  }
-  const targetGroups = groups.filter((group) =>
-    requested.size
-      ? requested.has(group.id)
-      : groups.length === 1 || hasAccess(group, build)
+  const targetGroups = groups.filter(
+    (group) => groups.length === 1 || hasAccess(group, build)
   );
   // require a known audience when multiple manual groups exist
   if (!targetGroups.length) {
@@ -273,6 +273,16 @@ export const syncTestFlightMetadata = async ({
     };
   }
   const missing = targetGroups.filter((group) => !hasAccess(group, build));
+  // report existing access and what an apply would assign
+  if (!apply) {
+    return {
+      ...result,
+      internalGroupCount: targetGroups.length - missing.length,
+      targetInternalGroupCount: targetGroups.length,
+      distributed:
+        build.internalBuildState === "IN_BETA_TESTING" && missing.length === 0
+    };
+  }
   // assign only internal groups that need this build
   if (missing.length) {
     await request({

@@ -84,6 +84,50 @@ describe("published app version", () => {
     vi.restoreAllMocks();
   });
 
+  // preserve the observed recovery receipt and its skipped reusable sibling
+  it("resolves the canonical version of a successful recovered iOS upload", async () => {
+    const sourceRun = 52810867331;
+    const recoveryRun = 52815742999;
+    const acceptedAt = "2026-12-30T18:47:23.491Z";
+    const fetchImpl = githubFetch(
+      [
+        run(recoveryRun, "3.8", "2026-12-30T18:47:25Z", "ios"),
+        run(sourceRun, "3.8", "2026-12-30T18:33:42Z", "ios"),
+        run(1, "3.7", "2026-12-29T18:00:00Z", "ios")
+      ],
+      {
+        [recoveryRun]: [
+          { ...job(163488591199, "ios", acceptedAt), conclusion: "success" },
+          {
+            id: 163488594017,
+            name: IOS_JOB,
+            status: "completed",
+            conclusion: "skipped",
+            steps: []
+          },
+          {
+            id: 163488679699,
+            name: "publish-android",
+            status: "completed",
+            conclusion: "skipped",
+            steps: []
+          }
+        ],
+        [sourceRun]: [
+          job(163471984780, "ios", "2026-12-30T18:33:41Z", "skipped")
+        ],
+        1: [job(1, "ios", "2026-12-29T17:59:00Z")]
+      }
+    );
+    await expect(
+      getPublishedAppVersion({
+        fetchImpl,
+        repository: REPOSITORY,
+        token: TOKEN
+      })
+    ).resolves.toBe("3.8");
+  });
+
   // skip newer attempts that never completed a store publication
   it("uses the newest successful publish step instead of the newest run", async () => {
     const fetchImpl = githubFetch(

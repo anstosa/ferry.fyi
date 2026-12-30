@@ -9,14 +9,48 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createAppStoreConnectToken,
-  updateAppStoreDescription,
+  updateAppStoreDescription
 } from "../../scripts/update-app-store-description.mjs";
 
-/** Builds one JSON API response. */
-const jsonResponse = (body: unknown, status = 200): Response =>
-  new Response(JSON.stringify(body), {
-    headers: { "Content-Type": "application/json" },
-    status,
+const APP = {
+  id: "app-1",
+  type: "apps",
+  attributes: { bundleId: "fyi.ferry" }
+};
+const DRAFT = {
+  id: "version-36",
+  type: "appStoreVersions",
+  attributes: {
+    versionString: "3.6",
+    platform: "IOS",
+    appVersionState: "PREPARE_FOR_SUBMISSION"
+  }
+};
+const LOCALIZATION = {
+  id: "localization-en-us",
+  type: "appStoreVersionLocalizations",
+  attributes: {
+    locale: "en-US",
+    description: "Updated description",
+    whatsNew: "Changes since 3.7"
+  }
+};
+const SETTINGS = {
+  bundleId: "fyi.ferry",
+  description: LOCALIZATION.attributes.description,
+  locale: "en-US",
+  token: "signed-token",
+  versionName: "3.6"
+};
+
+// capture requests and reject calls outside the staged scenario
+const mockApple = (...payloads: unknown[]) =>
+  vi.fn<(url: string, options: RequestInit) => Response>(() => {
+    // keep fixture expectations strict even on retries
+    if (!payloads.length) {
+      throw new Error("Unexpected App Store Connect request");
+    }
+    return Response.json(payloads.shift());
   });
 
 describe("App Store description automation", () => {
@@ -44,13 +78,13 @@ describe("App Store description automation", () => {
   // create a standards-compliant api token
   it("signs App Store Connect tokens with ES256", () => {
     const { privateKey, publicKey } = generateKeyPairSync("ec", {
-      namedCurve: "P-256",
+      namedCurve: "P-256"
     });
     const token = createAppStoreConnectToken({
       issuerId: "issuer-id",
       keyId: "key-id",
       now: 1_800_000_000,
-      privateKey,
+      privateKey
     });
     const [header, payload, signature] = token.split(".");
 
@@ -59,7 +93,7 @@ describe("App Store description automation", () => {
     ).toEqual({
       alg: "ES256",
       kid: "key-id",
-      typ: "JWT",
+      typ: "JWT"
     });
     expect(
       JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))
@@ -67,7 +101,7 @@ describe("App Store description automation", () => {
       aud: "appstoreconnect-v1",
       exp: 1_800_001_140,
       iat: 1_800_000_000,
-      iss: "issuer-id",
+      iss: "issuer-id"
     });
     expect(
       verify(
@@ -81,52 +115,28 @@ describe("App Store description automation", () => {
 
   // update an existing localization
   it("patches the exact localized version description and release notes", async () => {
-    const responses = [
-      jsonResponse({ data: [{ id: "app-1", type: "apps" }] }),
-      jsonResponse({
-        data: [{ id: "version-36", type: "appStoreVersions" }],
-      }),
-      jsonResponse({
-        data: [
-          {
-            id: "localization-en-us",
-            type: "appStoreVersionLocalizations",
-          },
-        ],
-      }),
-      jsonResponse({
-        data: {
-          id: "localization-en-us",
-          type: "appStoreVersionLocalizations",
-        },
-      }),
-    ];
-    // return staged api responses
-    const fetchImplementation = vi.fn(() => {
-      const response = responses.shift();
-      // complete response guard
-      if (!response) {
-        throw new Error("Unexpected App Store Connect request");
-      }
-      return response;
-    });
-
+    const fetchImplementation = mockApple(
+      { data: [APP] },
+      { data: [DRAFT] },
+      { data: [LOCALIZATION] },
+      { data: LOCALIZATION },
+      { data: [LOCALIZATION] }
+    );
     const result = await updateAppStoreDescription({
-      bundleId: "fyi.ferry",
-      description: "Updated description",
-      whatsNew: "Changes since 3.7",
-      fetchImplementation,
-      locale: "en-US",
-      token: "signed-token",
-      versionName: "3.6",
+      ...SETTINGS,
+      apply: true,
+      whatsNew: LOCALIZATION.attributes.whatsNew,
+      fetchImplementation
     });
 
     expect(result).toEqual({
+      appId: APP.id,
       createdLocalization: false,
       createdVersion: false,
-      versionId: "version-36",
+      localizationId: LOCALIZATION.id,
+      versionId: DRAFT.id
     });
-    expect(fetchImplementation).toHaveBeenCalledTimes(4);
+    expect(fetchImplementation).toHaveBeenCalledTimes(5);
     expect(
       decodeURIComponent(String(fetchImplementation.mock.calls[1]?.[0]))
     ).toContain("filter[versionString]=3.6");
@@ -138,40 +148,25 @@ describe("App Store description automation", () => {
         data: {
           attributes: {
             description: "Updated description",
-            whatsNew: "Changes since 3.7",
+            whatsNew: "Changes since 3.7"
           },
           id: "localization-en-us",
-          type: "appStoreVersionLocalizations",
-        },
+          type: "appStoreVersionLocalizations"
+        }
       }),
-      method: "PATCH",
+      method: "PATCH"
     });
   });
 
   // fail closed on a mistyped version
   it("does not create a missing version unless explicitly enabled", async () => {
-    const responses = [
-      jsonResponse({ data: [{ id: "app-1", type: "apps" }] }),
-      jsonResponse({ data: [] }),
-    ];
-    // return staged api responses
-    const fetchImplementation = vi.fn(() => {
-      const response = responses.shift();
-      // complete response guard
-      if (!response) {
-        throw new Error("Unexpected App Store Connect request");
-      }
-      return response;
-    });
-
+    const fetchImplementation = mockApple({ data: [APP] }, { data: [] });
     await expect(
       updateAppStoreDescription({
-        bundleId: "fyi.ferry",
-        description: "Updated description",
+        ...SETTINGS,
+        apply: true,
         fetchImplementation,
-        locale: "en-US",
-        token: "signed-token",
-        versionName: "3.60",
+        versionName: "3.60"
       })
     ).rejects.toThrow(
       "App Store version 3.60 does not exist; create it or enable version creation"
@@ -181,60 +176,164 @@ describe("App Store description automation", () => {
 
   // create missing version metadata
   it("creates an explicitly allowed version and localization", async () => {
-    const responses = [
-      jsonResponse({ data: [{ id: "app-1", type: "apps" }] }),
-      jsonResponse({ data: [] }),
-      jsonResponse(
-        {
-          data: { id: "version-36", type: "appStoreVersions" },
-        },
-        201
-      ),
-      jsonResponse({ data: [] }),
-      jsonResponse(
-        {
-          data: {
-            id: "localization-en-us",
-            type: "appStoreVersionLocalizations",
-          },
-        },
-        201
-      ),
-    ];
-    // return staged api responses
-    const fetchImplementation = vi.fn(() => {
-      const response = responses.shift();
-      // complete response guard
-      if (!response) {
-        throw new Error("Unexpected App Store Connect request");
-      }
-      return response;
-    });
-
+    const fetchImplementation = mockApple(
+      { data: [APP] },
+      { data: [] },
+      { data: DRAFT },
+      { data: [] },
+      { data: LOCALIZATION },
+      { data: [LOCALIZATION] }
+    );
     const result = await updateAppStoreDescription({
-      bundleId: "fyi.ferry",
+      ...SETTINGS,
+      apply: true,
       createVersionIfMissing: true,
-      description: "Updated description",
-      fetchImplementation,
-      locale: "en-US",
-      token: "signed-token",
-      versionName: "3.6",
+      fetchImplementation
     });
 
     expect(result).toEqual({
+      appId: APP.id,
       createdLocalization: true,
       createdVersion: true,
-      versionId: "version-36",
+      localizationId: LOCALIZATION.id,
+      versionId: DRAFT.id
     });
-    expect(fetchImplementation).toHaveBeenCalledTimes(5);
+    expect(fetchImplementation).toHaveBeenCalledTimes(6);
     expect(fetchImplementation.mock.calls[2]?.[0]).toBe(
       "https://api.appstoreconnect.apple.com/v1/appStoreVersions"
     );
     expect(fetchImplementation.mock.calls[2]?.[1]).toMatchObject({
-      method: "POST",
+      method: "POST"
+    });
+    expect(
+      JSON.parse(String(fetchImplementation.mock.calls[2]?.[1]?.body))
+    ).toMatchObject({
+      data: {
+        attributes: {
+          platform: "IOS",
+          releaseType: "MANUAL",
+          versionString: "3.6"
+        }
+      }
     });
     expect(fetchImplementation.mock.calls[4]?.[0]).toBe(
       "https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations"
     );
+    expect(fetchImplementation.mock.calls[4]?.[1]).toMatchObject({
+      method: "POST"
+    });
+  });
+
+  // default preflight may report pending creation without writing
+  it("reports a missing draft with authorized creation as pending in preflight", async () => {
+    const fetchImplementation = mockApple({ data: [APP] }, { data: [] });
+    const result = await updateAppStoreDescription({
+      ...SETTINGS,
+      createVersionIfMissing: true,
+      fetchImplementation
+    });
+    expect(result).toMatchObject({ versionId: null, creationPending: true });
+    expect(
+      fetchImplementation.mock.calls.map(([, request]) => request.method)
+    ).toEqual(["GET", "GET"]);
+  });
+
+  // reject resource mismatches before changing listing text
+  it.each([
+    {
+      label: "ambiguous app",
+      responses: [{ data: [APP, { ...APP, id: "other" }] }],
+      message: "ambiguous apps"
+    },
+    {
+      label: "unrelated app",
+      responses: [
+        { data: [{ ...APP, attributes: { bundleId: "other.app" } }] }
+      ],
+      message: "ambiguous apps"
+    },
+    {
+      label: "ambiguous version",
+      responses: [
+        { data: [APP] },
+        { data: [DRAFT, { ...DRAFT, id: "other" }] }
+      ],
+      message: "ambiguous appStoreVersions"
+    },
+    {
+      label: "wrong locale",
+      responses: [
+        { data: [APP] },
+        { data: [DRAFT] },
+        { data: [{ ...LOCALIZATION, attributes: { locale: "fr-FR" } }] }
+      ],
+      message: "ambiguous appStoreVersionLocalizations"
+    }
+  ])("rejects $label before writing", async ({ responses, message }) => {
+    const fetchImplementation = mockApple(...responses);
+    await expect(
+      updateAppStoreDescription({
+        ...SETTINGS,
+        apply: true,
+        fetchImplementation
+      })
+    ).rejects.toThrow(message);
+    expect(
+      fetchImplementation.mock.calls.every(
+        ([, request]) => request.method === "GET"
+      )
+    ).toBe(true);
+  });
+
+  // use fresh editability evidence even after preflight succeeded
+  it("rejects a draft that became noneditable between preflight and apply", async () => {
+    const ready = {
+      ...DRAFT,
+      attributes: {
+        ...DRAFT.attributes,
+        appVersionState: "READY_FOR_DISTRIBUTION",
+        appStoreState: "PREPARE_FOR_SUBMISSION"
+      }
+    };
+    const fetchImplementation = mockApple(
+      { data: [APP] },
+      { data: [DRAFT] },
+      { data: [LOCALIZATION] },
+      { data: [APP] },
+      { data: [ready] }
+    );
+    await expect(
+      updateAppStoreDescription({ ...SETTINGS, fetchImplementation })
+    ).resolves.toMatchObject({ versionId: DRAFT.id });
+    await expect(
+      updateAppStoreDescription({
+        ...SETTINGS,
+        apply: true,
+        fetchImplementation
+      })
+    ).rejects.toThrow("not an editable iOS draft");
+    expect(
+      fetchImplementation.mock.calls.every(
+        ([, request]) => request.method === "GET"
+      )
+    ).toBe(true);
+  });
+
+  // verify writes against the same locale resource identity
+  it("rejects a read-back served by a different localization", async () => {
+    const fetchImplementation = mockApple(
+      { data: [APP] },
+      { data: [DRAFT] },
+      { data: [LOCALIZATION] },
+      { data: LOCALIZATION },
+      { data: [{ ...LOCALIZATION, id: "other" }] }
+    );
+    await expect(
+      updateAppStoreDescription({
+        ...SETTINGS,
+        apply: true,
+        fetchImplementation
+      })
+    ).rejects.toThrow("read-back did not match");
   });
 });

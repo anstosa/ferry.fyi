@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { Buffer } from "node:buffer";
+import { spawnSync } from "node:child_process";
 import {
   constants,
   createDecipheriv,
@@ -8,6 +9,10 @@ import {
   generateKeyPairSync,
   privateDecrypt
 } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -292,13 +297,72 @@ describe("iOS provisioning repair", () => {
   it("reports a bad read parameter without a response-body dump", async () => {
     const fetchImplementation = vi.fn(() =>
       Response.json(
-        { errors: [{ detail: "Unsupported public query parameter" }] },
+        { errors: [{ detail: "sensitive-provider-test-detail" }] },
         { status: 400 }
       )
     );
     await expect(
       repairIosProvisioningProfile({ ...options, fetchImplementation })
-    ).rejects.toThrow("HTTP 400 (Unsupported public query parameter)");
+    ).rejects.toThrow(
+      /^App Store Connect GET \/v1\/bundleIds failed with HTTP 400 \(query keys: filter\[identifier\]\)$/u
+    );
+  });
+
+  // keep raw provider text out of both durable and terminal diagnostics
+  it("omits Apple HTTP 400 detail from the repair audit and stderr", () => {
+    const sentinel = "sensitive-provider-test-detail";
+    const output = mkdtempSync(join(tmpdir(), "ferry-profile-diagnostic-"));
+    const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const { privateKey } = generateKeyPairSync("ec", {
+      namedCurve: "prime256v1"
+    });
+    const keyPath = join(output, "fixture-key.pem");
+    const shim = `
+      import cp from 'node:child_process';
+      import { syncBuiltinESMExports } from 'node:module';
+      cp.spawnSync = (command) => ({ status: 0, stdout: command === 'openssl' ? Buffer.from('plist') : ${JSON.stringify(JSON.stringify(decoded))} });
+      syncBuiltinESMExports();
+      globalThis.fetch = () => Promise.resolve(Response.json({errors:[{detail:${JSON.stringify(sentinel)}}]}, {status:400}));
+    `;
+    try {
+      writeFileSync(
+        keyPath,
+        privateKey.export({ type: "pkcs8", format: "pem" }),
+        { mode: 0o600 }
+      );
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          `data:text/javascript;base64,${Buffer.from(shim).toString("base64")}`,
+          "scripts/repair-ios-provisioning-profile.mjs"
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            APP_STORE_CONNECT_API_KEY_ID: "fixture-key-id",
+            APP_STORE_CONNECT_ISSUER_ID: "fixture-issuer",
+            APP_STORE_CONNECT_PRIVATE_KEY_PATH: keyPath,
+            IOS_DEVELOPMENT_TEAM_ID: teamId,
+            IOS_PROVISIONING_PROFILE_BASE64: profileContent,
+            IOS_PROFILE_ENCRYPTION_PUBLIC_KEY_BASE64: Buffer.from(
+              publicKey.export({ type: "spki", format: "pem" })
+            ).toString("base64"),
+            IOS_PROFILE_REPAIR_OUTPUT_PATH: join(output, "repair.json")
+          }
+        }
+      );
+      expect(result.status).toBe(1);
+      const audit = readFileSync(join(output, "report.json"), "utf8");
+      const expected =
+        "App Store Connect GET /v1/bundleIds failed with HTTP 400 (query keys: filter[identifier])";
+      expect(JSON.parse(audit)).toEqual({ error: expected });
+      expect(result.stderr.trim()).toBe(expected);
+      expect(audit + result.stderr + result.stdout).not.toContain(sentinel);
+    } finally {
+      rmSync(output, { recursive: true, force: true });
+    }
   });
 
   // retain a safe diagnostic for denied provisioning access

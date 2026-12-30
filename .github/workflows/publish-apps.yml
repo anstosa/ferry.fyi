@@ -35,14 +35,19 @@ permissions:
   contents: read
 
 jobs:
-  reject-non-ios-recovery:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.recovery_run_id || inputs.recovery_build_number) && inputs.platform != 'ios' }}
+  reject-invalid-recovery:
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' &&
+        (inputs.recovery_run_id || inputs.recovery_build_number) &&
+        (inputs.platform != 'ios' || !inputs.recovery_run_id || !inputs.recovery_build_number)
+      }}
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Reject recovery for another platform
+      - name: Reject invalid recovery inputs
         run: |
-          echo 'Signed artifact recovery requires platform=ios' >&2
+          echo 'Signed artifact recovery requires platform=ios and both recovery inputs' >&2
           exit 1
 
   publish-android:
@@ -62,8 +67,9 @@ jobs:
     if: >-
       ${{
         (github.event_name == 'workflow_dispatch' &&
-          (inputs.platform == 'ios' ||
-            (inputs.platform == 'both' && !inputs.recovery_run_id && !inputs.recovery_build_number))) ||
+          (((inputs.platform == 'ios' || inputs.platform == 'both') &&
+              !inputs.recovery_run_id && !inputs.recovery_build_number) ||
+            (inputs.platform == 'ios' && inputs.recovery_run_id && inputs.recovery_build_number))) ||
         (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ios-v'))
       }}
     uses: ./.github/workflows/publish-ios.yml

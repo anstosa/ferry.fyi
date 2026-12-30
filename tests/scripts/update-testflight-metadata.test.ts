@@ -6,6 +6,7 @@ import { syncTestFlightMetadata } from "../../scripts/update-testflight-metadata
 
 const settings = {
   appId: "ferry",
+  apply: true,
   versionName: "3.8",
   buildNumber: "263640349",
   whatsNew: "Open Tickets from each route tab.",
@@ -74,7 +75,9 @@ const group = (
 
 // stage apple responses and expose the actual requests
 const mockApple = (...payloads: unknown[]) => {
-  const fetchImplementation = vi.fn((_url: string, _options: RequestInit) => {
+  const fetchImplementation = vi.fn<
+    (url: string, options: RequestInit) => Response
+  >(() => {
     // guard against unexpected requests
     if (!payloads.length) {
       throw new Error("Unexpected App Store Connect request");
@@ -84,7 +87,7 @@ const mockApple = (...payloads: unknown[]) => {
       ? new Response(null, { status: 204 })
       : Response.json(next);
   });
-  const waitImplementation = vi.fn(async () => {});
+  const waitImplementation = vi.fn(() => Promise.resolve());
   // capture only state-changing requests
   const writes = () =>
     fetchImplementation.mock.calls.flatMap(([url, options]) =>
@@ -279,4 +282,61 @@ describe("TestFlight build metadata", () => {
       expect(api.writes()).toEqual([]);
     }
   );
+
+  // inspect the exact build and existing internal audience without writes
+  it("reports a ready sole internal group before it receives the build", async () => {
+    const api = mockApple(build(), {
+      data: [group("external", false), group("internal", true)]
+    });
+    const result = await syncTestFlightMetadata({
+      ...settings,
+      ...api,
+      apply: false
+    });
+    expect(result).toMatchObject({
+      buildId: "build-1",
+      processingState: "VALID",
+      internalGroupCount: 0,
+      targetInternalGroupCount: 1,
+      distributed: false,
+      blocker: null
+    });
+    expect(api.writes()).toEqual([]);
+    expect(api.waitImplementation).not.toHaveBeenCalled();
+  });
+
+  // surface exact-build and audience blockers before any writes
+  it.each([
+    { payloads: [{ data: [] }], blocker: "BUILD_NOT_FOUND" },
+    {
+      payloads: [build({ betaState: "MISSING_EXPORT_COMPLIANCE" })],
+      blocker: "MISSING_EXPORT_COMPLIANCE"
+    },
+    {
+      payloads: [
+        build(),
+        { data: [group("first", true), group("second", true)] }
+      ],
+      blocker: "INTERNAL_GROUP_SELECTION_REQUIRED"
+    }
+  ])(
+    "reports $blocker in preflight without writing",
+    async ({ payloads, blocker }) => {
+      const api = mockApple(...payloads);
+      await expect(
+        syncTestFlightMetadata({ ...settings, ...api, apply: false })
+      ).resolves.toMatchObject({ blocker, distributed: false });
+      expect(api.writes()).toEqual([]);
+      expect(api.waitImplementation).not.toHaveBeenCalled();
+    }
+  );
+
+  // reject a different release even when no mutation is requested
+  it("rejects a mismatched preflight build", async () => {
+    const api = mockApple(build({ versionName: "3.7" }));
+    await expect(
+      syncTestFlightMetadata({ ...settings, ...api, apply: false })
+    ).rejects.toThrow("exact iOS build");
+    expect(api.writes()).toEqual([]);
+  });
 });

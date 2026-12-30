@@ -27,6 +27,12 @@ const PUSH_CAPABILITY = "PUSH_NOTIFICATIONS";
 const CERTIFICATE_TYPES = ["DISTRIBUTION", "IOS_DISTRIBUTION"];
 const PROFILE_FIELDS =
   "profileType,profileState,profileContent,uuid,expirationDate";
+const SAFE_QUERY_KEYS = [
+  "filter[identifier]",
+  "filter[certificateType]",
+  "fields[certificates]",
+  "fields[profiles]"
+];
 
 const PROFILE_PLIST_READER = `
 import hashlib, json, plistlib, sys
@@ -66,7 +72,7 @@ const decodeBase64 = (value, label) => {
 };
 
 // inspect only the necessary signing properties in memory
-export const decodeIosProvisioningProfile = (profileContent) => {
+const decodeIosProvisioningProfile = (profileContent) => {
   const cms = decodeBase64(profileContent, "provisioning profile");
   const extracted = spawnSync(
     "openssl",
@@ -214,21 +220,33 @@ export const repairIosProvisioningProfile = async ({
           fetchImplementation(url, { ...options, redirect: "error" })
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      const status = /failed with ([1-5][0-9]{2})\b/.exec(message)?.[1];
-      const agreement = status === "403" && /agreement/i.test(message);
-      // retain public query diagnostics while omitting signing response bodies
-      const queryDetail =
-        status === "400" && method === "GET"
-          ? message.split("failed with 400:")[1]?.trim().slice(0, 400)
+      const status =
+        Number.isInteger(error?.status) &&
+        error.status >= 400 &&
+        error.status <= 599
+          ? error.status
           : null;
+      const agreement =
+        status === 403 &&
+        error instanceof Error &&
+        /\bagreement\b/i.test(error.message);
+      const url = new URL(path, APPLE_ORIGIN);
+      const endpoint = url.pathname.replace(
+        /^(\/v1\/bundleIds|\/v1\/profiles)\/[^/]+/,
+        "$1/{id}"
+      );
+      // include only known parameter names and omit their values
+      const queryKeys =
+        status === 400 && method === "GET"
+          ? SAFE_QUERY_KEYS.filter((key) => url.searchParams.has(key))
+          : [];
       const detail = agreement
         ? " (Apple requires an active developer agreement)"
-        : queryDetail
-          ? ` (${queryDetail})`
+        : queryKeys.length
+          ? ` (query keys: ${queryKeys.join(", ")})`
           : "";
       throw new Error(
-        `App Store Connect ${method} ${path.split("?")[0]} failed${status ? ` with HTTP ${status}` : ""}${detail}`
+        `App Store Connect ${method} ${endpoint} failed${status ? ` with HTTP ${status}` : ""}${detail}`
       );
     }
   };

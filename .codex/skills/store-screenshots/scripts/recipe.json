@@ -1,0 +1,66 @@
+{
+  "profiles": {
+    "iphone": {
+      "store": "apple",
+      "platform": "ios",
+      "width": 1179,
+      "height": 2556
+    },
+    "ipad": {
+      "store": "apple",
+      "platform": "ios",
+      "width": 2064,
+      "height": 2752
+    },
+    "android-phone": {
+      "store": "google",
+      "platform": "android",
+      "width": 1080,
+      "height": 1920
+    },
+    "android-tablet-7": {
+      "store": "google",
+      "platform": "android",
+      "width": 1440,
+      "height": 2560
+    },
+    "android-tablet-10": {
+      "store": "google",
+      "platform": "android",
+      "width": 1440,
+      "height": 2560
+    }
+  },
+  "shots": [
+    {
+      "id": "01-schedule",
+      "path": "/seattle/bainbridge",
+      "state": "Today, top of schedule, next departures and capacity visible; no date picker or recommendation dialog."
+    },
+    {
+      "id": "02-map",
+      "path": "/seattle/bainbridge/map",
+      "state": "Route and vessel positions visible, map tiles loaded, no selected-vessel popup covering the route."
+    },
+    {
+      "id": "03-cameras",
+      "path": "/seattle/bainbridge/cameras",
+      "state": "Top of camera list, current camera images loaded; no expanded image overlay or broken feed."
+    },
+    {
+      "id": "04-fares",
+      "path": "/seattle/bainbridge/fare",
+      "state": "Top of fares, standard adult/vehicle selections, current amounts visible, selectors closed."
+    },
+    {
+      "id": "05-bulletins",
+      "path": "/seattle/bainbridge/alerts",
+      "state": "Top of current WSF bulletins; a genuine no-alerts state is acceptable, never fabricate an advisory."
+    },
+    {
+      "id": "06-terminal",
+      "path": "/seattle/bainbridge/terminal",
+      "state": "Seattle terminal details at the top, no external maps app or directions dialog."
+    }
+  ]
+}

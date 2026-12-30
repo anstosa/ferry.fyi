@@ -36,7 +36,7 @@ on:
         required: false
         type: string
       apply_changes:
-        description: Apply release asset changes (false runs a read-only preflight)
+        description: Allow Apple changes (false runs a read-only metadata preflight)
         required: true
         default: false
         type: boolean
@@ -78,6 +78,14 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Validate Apple metadata operation
+        id: operation
+        env:
+          APP_STORE_REPAIR_PROFILE: ${{ inputs.repair_profile }}
+          APP_STORE_UPDATE_RELEASE_ASSETS: ${{ inputs.update_release_assets }}
+          IOS_PROFILE_ENCRYPTION_PUBLIC_KEY_BASE64: ${{ inputs.profile_encryption_public_key }}
+        run: node scripts/update-apple-store-metadata.mjs --resolve-operation
+
       - name: Restore App Store Connect key
         env:
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
@@ -102,7 +110,7 @@ jobs:
           echo "APP_STORE_CONNECT_PRIVATE_KEY_PATH=${APP_STORE_CONNECT_PRIVATE_KEY_PATH}" >> "${GITHUB_ENV}"
 
       - name: Repair iOS push provisioning
-        if: ${{ inputs.repair_profile && inputs.apply_changes }}
+        if: ${{ steps.operation.outputs.operation == 'repair' }}
         env:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_DEVELOPMENT_TEAM_ID: ${{ secrets.IOS_DEVELOPMENT_TEAM_ID }}
@@ -111,7 +119,7 @@ jobs:
         run: node scripts/repair-ios-provisioning-profile.mjs
 
       - name: Retain encrypted provisioning handoff
-        if: ${{ always() && inputs.repair_profile && inputs.apply_changes }}
+        if: ${{ always() && steps.operation.outputs.operation == 'repair' }}
         uses: actions/upload-artifact@v4
         with:
           name: ios-profile-repair-${{ github.run_id }}
@@ -120,15 +128,15 @@ jobs:
           retention-days: 1
 
       - name: Update App Store description
-        if: ${{ !inputs.update_release_assets && !inputs.repair_profile }}
+        if: ${{ steps.operation.outputs.operation == 'description' }}
         run: node scripts/update-app-store-description.mjs
 
       - name: Update Apple release metadata
-        if: ${{ inputs.update_release_assets && !inputs.repair_profile }}
+        if: ${{ steps.operation.outputs.operation == 'release-assets' }}
         run: node scripts/update-apple-store-metadata.mjs
 
       - name: Retain public metadata audit
-        if: ${{ always() && inputs.update_release_assets }}
+        if: ${{ always() && steps.operation.outputs.operation == 'release-assets' }}
         uses: actions/upload-artifact@v4
         with:
           name: apple-metadata-${{ inputs.version_name }}-${{ github.run_id }}

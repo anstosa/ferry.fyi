@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { URL, URLSearchParams } from "node:url";
 
-import { requestAppStoreConnect } from "./update-app-store-description.mjs";
+import {
+  requestAppStoreConnect,
+  updateAppStoreDescription
+} from "./update-app-store-description.mjs";
 
 const API_ORIGIN = "https://api.appstoreconnect.apple.com";
 const ASSET_CATEGORY = "APP_SCREENSHOTS_AND_PREVIEWS";
@@ -510,13 +513,6 @@ const placeImages = async ({
   reportProgress
 }) => {
   const before = await readPlacements(request, localizationId, group);
-  const progress = {
-    profile,
-    placementGroup: group,
-    previousPlacementIds: before.map(({ id }) => id),
-    desiredImageIds: [...imageIds]
-  };
-  await reportProgress({ ...progress, phase: "updating" });
   const screenshots = before.filter(
     ({ attributes }) => attributes.placementType === PLACEMENT_TYPE
   );
@@ -525,16 +521,29 @@ const placeImages = async ({
     .map(({ id }) => id);
   const retained = new Map();
   const stale = [];
+  const failedPlacementIds = [];
   // reuse one placement per desired image and identify obsolete screenshots
   for (const placement of screenshots) {
     const imageId = placement.relationships.image.data.id;
-    // retain the first usable match
-    if (imageIds.includes(imageId) && !retained.has(imageId)) {
+    const isDesired = imageIds.includes(imageId);
+    // detach failed matches before creating replacements for the same image
+    if (isDesired && placement.attributes.state === "FAILED") {
+      failedPlacementIds.push(placement.id);
+      // retain the first usable match
+    } else if (isDesired && !retained.has(imageId)) {
       retained.set(imageId, placement.id);
     } else {
       stale.push(placement.id);
     }
   }
+  const progress = {
+    profile,
+    placementGroup: group,
+    previousPlacementIds: before.map(({ id }) => id),
+    desiredImageIds: [...imageIds],
+    failedPlacementIds
+  };
+  await reportProgress({ ...progress, phase: "updating" });
   const type = "appAssetLibraryPlacements";
   const appStoreVersionLocalization = relationship(
     "appStoreVersionLocalizations",
@@ -543,6 +552,8 @@ const placeImages = async ({
   // remove only a screenshot placement from this localization
   const remove = (id) =>
     request(`/v1/${type}/${encodeURIComponent(id)}`, "DELETE");
+  // keep the processed assets in the library for their replacements
+  for (const id of failedPlacementIds) await remove(id);
   // create missing placements while making only the space each addition needs
   for (const imageId of imageIds.filter((id) => !retained.has(id))) {
     // retain old assets in the library while freeing a full listing slot
@@ -601,6 +612,9 @@ const placeImages = async ({
 // stage all images before replacing draft sets
 export const syncAppStoreScreenshots = async ({
   appId,
+  bundleId,
+  versionId,
+  versionName,
   localizationId,
   screenshots,
   token,
@@ -610,16 +624,19 @@ export const syncAppStoreScreenshots = async ({
   waitImplementation = setTimeout
 }) => {
   const byProfile = validateAppStoreScreenshots(screenshots);
-  // establish the exact app and localization before provider calls
+  // establish the exact draft identity before provider calls
   if (
-    !appId ||
-    !localizationId ||
+    ![appId, bundleId, versionId, localizationId].every(
+      (id) => typeof id === "string" && id.trim()
+    ) ||
+    typeof versionName !== "string" ||
+    !/^\d+\.\d+(?:\.\d+)?$/.test(versionName) ||
     !token ||
     !Number.isInteger(pollAttempts) ||
     pollAttempts < 1
   ) {
     throw new Error(
-      "App Store screenshot upload requires app, localization, token, and positive poll attempts"
+      "App Store screenshot upload requires the exact app, iOS version, localization, token, and positive poll attempts"
     );
   }
   // use the shared authenticated api transport
@@ -679,8 +696,41 @@ export const syncAppStoreScreenshots = async ({
     await onProgress?.([...progress.values()]);
   };
   const verified = [];
-  // update each independently ordered native set
+  // recheck each independently ordered native set at its placement boundary
   for (const group of prepared) {
+    // staging images can outlast the original draft and localization read
+    try {
+      const current = await updateAppStoreDescription({
+        apply: false,
+        bundleId,
+        versionName,
+        locale: "en-US",
+        token,
+        fetchImplementation
+      });
+      // reject a replaced app, draft or localization instead of following it
+      if (
+        current.appId !== appId ||
+        current.versionId !== versionId ||
+        current.localizationId !== localizationId
+      ) {
+        throw new Error(
+          `App Store draft or en-US localization changed for version ${versionName}`
+        );
+      }
+    } catch (error) {
+      await reportProgress({
+        profile: group.profile,
+        placementGroup: group.group,
+        phase: "blocked",
+        appId,
+        versionId,
+        localizationId,
+        desiredImageIds: group.imageIds,
+        error: error instanceof Error ? error.message : String(error)
+      });
+      throw error;
+    }
     verified.push(
       await placeImages({
         ...group,
