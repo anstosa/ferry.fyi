@@ -158,17 +158,22 @@ async function withEdit(request, operation) {
 }
 
 // stage one atomic metadata edit and verify the committed state
-export async function updatePlayMetadata({ metadata, request, record }) {
+export async function updatePlayMetadata({ metadata, request, record, includeReleaseNotes = true }) {
   // stage all proposed changes inside the same edit
   const expected = await withEdit(request, async (edit, commit) => {
     const before = await readState(request, edit);
-    const internal = withReleaseNotes(before.tracks, metadata.version, metadata.releaseNotes);
+    const updatedInternal = withReleaseNotes(before.tracks, metadata.version, metadata.releaseNotes);
+    // retain every track for a listing-only update
+    const internal = includeReleaseNotes ? updatedInternal : tracksByName(before.tracks).internal;
     const listing = { ...before.listing, fullDescription: metadata.fullDescription };
     const intended = { listing, tracks: { ...tracksByName(before.tracks), internal } };
     await record("before", before);
     const listingPath = `${edit}/listings/${locale}`;
     await request("PATCH", listingPath, { fullDescription: metadata.fullDescription });
-    await request("PUT", `${edit}/tracks/internal`, internal);
+    // isolate listing permissions when release notes cannot be changed
+    if (includeReleaseNotes) {
+      await request("PUT", `${edit}/tracks/internal`, internal);
+    }
 
     // replace the selected screenshot slots inside the uncommitted edit
     for (const type of types) {
@@ -262,8 +267,13 @@ async function main() {
     await writeFile(resolve(output, `${label}.json`), `${JSON.stringify(state, null, 2)}\n`);
   };
   const request = await createPlayRequest();
-  await updatePlayMetadata({ metadata, request, record });
-  console.log(`Google Play API readback confirmed ${metadata.version} internal release notes, English description, and 18 screenshots. Check Publishing overview for review and publication status.`);
+  const notesSetting = process.env.PLAY_UPDATE_RELEASE_NOTES ?? "true";
+  requireCondition(["true", "false"].includes(notesSetting), "PLAY_UPDATE_RELEASE_NOTES must be true or false");
+  const includeReleaseNotes = notesSetting === "true";
+  await updatePlayMetadata({ metadata, request, record, includeReleaseNotes });
+  // report only the metadata scope confirmed by readback
+  const scope = includeReleaseNotes ? "internal release notes, English description, and 18 screenshots" : "English description and 18 screenshots; release notes and all tracks unchanged";
+  console.log(`Google Play API readback confirmed ${metadata.version} ${scope}. Check Publishing overview for review and publication status.`);
 }
 
 // invoke only when executed as a script

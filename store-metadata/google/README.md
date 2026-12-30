@@ -16,10 +16,12 @@ Google may review store listing changes before they become visible. Report the o
 
 Run `PLAY_VERSION=3.8 node scripts/update-play-store-metadata.mjs --check` without credentials to verify the text limits, all three form factors, scene ordering, native dimensions in the manifest, and original JPEG hashes.
 
-After explicitly authorized commit/push of the metadata files and publisher to a separate branch, dispatch the existing `update-app-store-description.yml` workflow on that branch with `platform=google-play`, `version_name=3.8`, and `create_version_if_missing=false`. The Google job uses the existing Play publishing secret and does not build or promote a new app bundle. The default platform remains Apple for existing callers.
+After explicitly authorized commit/push of the metadata files and publisher to a separate branch, dispatch the existing `update-app-store-description.yml` workflow on that branch with `platform=google-play`, `version_name=3.8`, `update_release_notes=true`, and `create_version_if_missing=false`. The Google job uses the existing Play publishing secret and does not build or promote a new app bundle. The default platform remains Apple for existing callers.
 
 The publisher requires exactly one completed internal release named 3.8, preserves its version codes/status, and snapshots all tracks. It preserves the listing title, short description, and release-note languages other than en-US. All 18 images are uploaded inside one uncommitted edit before staged hash/order checks and validation. It records before/staged/commit/after state as an Actions artifact and verifies a fresh API snapshot after commit.
 
 The commit uses `ERROR_IF_IN_REVIEW` to avoid cancelling an existing review, and `changesNotSentForReview=true` to save metadata without submitting a wider pending review queue. A successful API readback confirms accepted metadata, not public visibility; check Play Console Publishing overview for pending review/publication. Active reviews and permission failures are blockers rather than reasons to broaden the operation.
 
 Do not commit the unrelated store-screenshots skill as part of this metadata update, and do not push these workflow/assets changes to production merely to run the metadata publisher.
+
+To isolate a listing-permission failure, dispatch with `update_release_notes=false`. That mode updates only the description and three screenshot sets while leaving every track and all release notes unchanged. It still validates the edit, checks staged hashes/order, and verifies the saved state. A successful listing-only run does not complete a blocked release-note update.

@@ -126,6 +126,27 @@ describe("Google Play metadata update", () => {
     expect(fixture.record.mock.calls.map(([name]) => name)).toEqual(["before", "staged", "commit", "after"]);
   });
 
+  // isolate listing permissions without changing any release
+  it("can update listing assets without writing any track", async () => {
+    const metadata = await readPlayMetadata(metadataDirectory, version);
+    const fixture = playFixture();
+    const originalTracks = structuredClone(fixture.published.tracks);
+
+    await updatePlayMetadata({ ...fixture, metadata, includeReleaseNotes: false });
+
+    expect(fixture.published.tracks).toEqual(originalTracks);
+    expect(fixture.published.listing.fullDescription).toBe(metadata.fullDescription);
+    // prove that no track update was issued
+    expect(fixture.request.mock.calls.some(([method, path]) => method === "PUT" && path.endsWith("/tracks/internal"))).toBe(false);
+    // preserve the complete ordered set in every form factor
+    for (const type of types) {
+      expect(fixture.published.images[type].map(({ sha256 }) => sha256)).toEqual(
+        // compare the original approved jpeg hashes
+        metadata.screenshots[type].map(({ sha256 }: { sha256: string }) => sha256)
+      );
+    }
+  });
+
   // refuse to change metadata if the selected build is absent
   it("does not update the listing or track when the requested release is missing", async () => {
     const metadata = await readPlayMetadata(metadataDirectory, version);

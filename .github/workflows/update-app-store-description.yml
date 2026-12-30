@@ -15,6 +15,11 @@ on:
         description: Store version, such as 3.8
         required: true
         type: string
+      update_release_notes:
+        description: Google Play only. Update internal release notes as well as listing assets.
+        required: true
+        default: true
+        type: boolean
       create_version_if_missing:
         description: Apple only. Create the App Store version if missing.
         required: true
@@ -95,6 +100,7 @@ jobs:
       cancel-in-progress: false
     env:
       PLAY_VERSION: ${{ inputs.version_name }}
+      PLAY_UPDATE_RELEASE_NOTES: ${{ inputs.update_release_notes }}
 
     steps:
       - name: Check out repository
