@@ -120,6 +120,7 @@ const mockApple = (
   options: {
     rejectLastImage?: boolean;
     limitedCatalog?: boolean;
+    activePlacements?: "ready" | "has-details";
     placementOutcome?:
       "wait-iphone" | "stuck-iphone" | "fail-ipad" | "wrong-iphone-order";
   } = {}
@@ -153,14 +154,20 @@ const mockApple = (
     }
   >();
   const [phone, pad] = profiles;
+  const screenshotState = options.activePlacements
+    ? "ACTIVE"
+    : "PARENT_PREPARE_FOR_SUBMISSION";
   // create an existing screenshot or preview placement
   const placement = (id: string, group: string, imageId?: string) => ({
     id,
     attributes: {
       placementGroup: group,
       placementType: imageId ? "APP_SCREENSHOT" : "APP_PREVIEW",
-      state: imageId ? "PARENT_PREPARE_FOR_SUBMISSION" : "FAILED",
-      stateDetails: [] as { message: string }[]
+      state: imageId ? screenshotState : "FAILED",
+      stateDetails:
+        imageId && options.activePlacements === "has-details"
+          ? [{ message: "placement needs attention" }]
+          : ([] as { message: string }[])
     },
     relationships: imageId ? { image: { data: { id: imageId } } } : {}
   });
@@ -459,6 +466,23 @@ describe("App Store screenshot asset updates", () => {
     const completedWrites = apple.writes.length;
     await syncAppStoreScreenshots(apple.options);
     expect(apple.writes).toHaveLength(completedWrites);
+  });
+
+  // accept the live provider state only with verified processed images and order
+  it("accepts clean ACTIVE placements in the exact draft groups", async () => {
+    const apple = mockApple({ activePlacements: "ready" });
+    const result = await syncAppStoreScreenshots(apple.options);
+    expect(result.map(({ screenshotCount }) => screenshotCount)).toEqual([
+      6, 6
+    ]);
+  });
+
+  // reject active labels that still carry provider failure details
+  it("rejects ACTIVE placements with state details", async () => {
+    const apple = mockApple({ activePlacements: "has-details" });
+    await expect(syncAppStoreScreenshots(apple.options)).rejects.toThrow(
+      "Unexpected App Store screenshot placement state ACTIVE"
+    );
   });
 
   // wait for matching screenshot placements without checking preview readiness

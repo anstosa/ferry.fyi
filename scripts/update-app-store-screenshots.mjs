@@ -449,10 +449,18 @@ const verifyPlacements = async ({
         `App Store did not return the expected screenshot order for ${profile}`
       );
     }
-    const pending = screenshots.filter(
-      ({ attributes }) => attributes.state !== "PARENT_PREPARE_FOR_SUBMISSION"
-    );
-    // accept only draft placements ready for submission
+    // support apple's observed active state after exact draft image and order checks
+    const pending = screenshots.filter(({ attributes }) => {
+      const details = attributes.stateDetails;
+      const hasDetails =
+        details != null &&
+        (typeof details !== "object" || Object.keys(details).length > 0);
+      return (
+        attributes.state !== "PARENT_PREPARE_FOR_SUBMISSION" &&
+        (attributes.state !== "ACTIVE" || hasDetails)
+      );
+    });
+    // accept verified placements ready in this draft
     if (pending.length === 0) return placementIds;
     const unexpected = pending.find(
       ({ attributes }) => attributes.state !== "ASSET_PROCESSING"
