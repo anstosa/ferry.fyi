@@ -677,3 +677,26 @@ export const syncAppStoreScreenshots = async ({
   }
   return verified;
 };
+
+// inventory every inherited display group without changing its placements
+export const inspectAppStorePlacements = async ({
+  localizationId,
+  token,
+  fetchImplementation = globalThis.fetch
+}) => {
+  // retain authentication on the app store api collection
+  const request = (path) =>
+    requestAppStoreConnect({ path, token, fetchImplementation });
+  const placements = await listResources(
+    request,
+    `/v1/appStoreVersionLocalizations/${encodeURIComponent(localizationId)}/placements`,
+    { sort: "placementGroupPosition" }
+  );
+  return placements.map(({ id, attributes, relationships }) => ({
+    id,
+    placementGroup: attributes?.placementGroup,
+    placementType: attributes?.placementType,
+    state: attributes?.state,
+    imageId: relationships?.image?.data?.id
+  }));
+};

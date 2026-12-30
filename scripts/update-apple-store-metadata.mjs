@@ -10,6 +10,7 @@ import {
 } from "./update-app-store-description.mjs";
 import {
   syncAppStoreScreenshots,
+  inspectAppStorePlacements,
   validateAppStoreScreenshots
 } from "./update-app-store-screenshots.mjs";
 import { syncTestFlightMetadata } from "./update-testflight-metadata.mjs";
@@ -214,6 +215,20 @@ const main = async () => {
   await mkdir(dirname(reportPath), { recursive: true });
   // retain the public audit even on a failed update
   try {
+    // inspect inherited slots during the read-only listing preflight
+    if (!apply && scope !== "testflight" && before) {
+      const localizations = await request(
+        `/v1/appStoreVersions/${before.id}/appStoreVersionLocalizations?${new URLSearchParams({ "filter[locale]": "en-US" })}`
+      );
+      const localization = localizations.data?.[0];
+      // require the exact english localization before inventorying media
+      if (!localization?.id)
+        throw new Error("Missing en-US listing localization");
+      report.placementInventory = await inspectAppStorePlacements({
+        localizationId: localization.id,
+        token
+      });
+    }
     // isolate listing failures from the requested beta metadata update
     if (apply && scope !== "testflight") {
       try {
