@@ -80,7 +80,7 @@ describe("App Store description automation", () => {
   });
 
   // update an existing localization
-  it("patches the exact localized version description", async () => {
+  it("patches the exact localized version description and release notes", async () => {
     const responses = [
       jsonResponse({ data: [{ id: "app-1", type: "apps" }] }),
       jsonResponse({
@@ -114,6 +114,7 @@ describe("App Store description automation", () => {
     const result = await updateAppStoreDescription({
       bundleId: "fyi.ferry",
       description: "Updated description",
+      whatsNew: "Changes since 3.7",
       fetchImplementation,
       locale: "en-US",
       token: "signed-token",
@@ -135,7 +136,10 @@ describe("App Store description automation", () => {
     expect(fetchImplementation.mock.calls[3]?.[1]).toMatchObject({
       body: JSON.stringify({
         data: {
-          attributes: { description: "Updated description" },
+          attributes: {
+            description: "Updated description",
+            whatsNew: "Changes since 3.7",
+          },
           id: "localization-en-us",
           type: "appStoreVersionLocalizations",
         },

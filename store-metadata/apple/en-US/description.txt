@@ -1,17 +1,33 @@
-Not just a re-skinned WSF app. Trained on almost 90,000 sailings over 8 years, Ferry FYI integrates predictive modeling with weather and tide data, local events, school breaks, holidays and more to:
-• Forecast how full future sailings will be
-• More accurate and up to date delay reporting based on GPS instead of employee reports. Also forecasts if/when the boats will catch up
-• Predict probable cancellations before WSF announces them
-• Completely customizable alerts based on terminal, direction, time of day, and more
+Plan your Washington State Ferries trip with live schedules, sailing forecasts, traffic cameras, tickets, and travel alerts.
 
-Plus everything you'd expect:
-• Polished, modern UI with dark mode support
-• Filtered WSF bulletins
-• Traffic cameras: ordered, tagged, and enhanced
-• Scan, save, and share tickets
-• Detailed reference for vessels and terminals
-• Supports all WSF routes
-• Built-in maps
+SCHEDULES AND SAILING FORECASTS
+• Find departures for every WSF route and compare estimated vehicle space on upcoming sailings.
+• See GPS-based vessel positions, updated delay estimates, and a clearer next-sailing summary.
+• Check published galley hours for your crossing when available.
+
+TRAFFIC CAMERAS AND ROUTE MAPS
+• Browse terminal cameras in travel order, with image ages and useful location and capacity information.
+• Open the opposite terminal’s cameras to check both sides of your route.
+• Follow ferries on the built-in route map.
+
+TICKETS IN ONE PLACE
+• Scan Wave2Go tickets or import them from photos and eligible PDFs.
+• Use the verified-email ticket setup when available to import eligible ticket receipts.
+• Swipe between saved tickets, and open Tickets from any route tab.
+• Save and share tickets for your trip.
+
+ALERTS FOR YOUR TRAVEL
+• Customize ferry alerts by route, direction, time of day, and more.
+• Receive notifications on each device you have set up for alerts.
+• Get disembark and arrival notices for detected crossings, including while your phone is locked, when the required notifications and crossing detection are enabled.
+• Read current WSF service bulletins alongside your route.
+
+FARES AND TERMINAL DETAILS
+• Compare passenger and vehicle fares and calculate a custom fare.
+• Find terminal addresses, directions, parking, transit, accessibility, and facilities information.
+• Browse vessel details and use light or dark appearance.
+
+Forecasts, vehicle-space estimates, and arrival guidance are estimates, not boarding guarantees. Camera images and service information can be delayed or unavailable. Check current WSF information before traveling. Some features require an account, device permissions, or a supported ticket format.
 
 Ferry FYI Supporter
 

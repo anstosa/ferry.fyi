@@ -29,19 +29,19 @@ export const createAppStoreConnectToken = ({
   issuerId,
   keyId,
   privateKey,
-  now = Math.floor(Date.now() / 1000),
+  now = Math.floor(Date.now() / 1000)
 }) => {
   const header = encodeTokenSegment({ alg: "ES256", kid: keyId, typ: "JWT" });
   const payload = encodeTokenSegment({
     aud: "appstoreconnect-v1",
     exp: now + 19 * 60,
     iat: now,
-    iss: issuerId,
+    iss: issuerId
   });
   const unsignedToken = `${header}.${payload}`;
   const signature = sign("sha256", Buffer.from(unsignedToken), {
     dsaEncoding: "ieee-p1363",
-    key: privateKey,
+    key: privateKey
   }).toString("base64url");
   return `${unsignedToken}.${signature}`;
 };
@@ -64,12 +64,12 @@ const getApiErrorDetails = (payload) => {
 };
 
 /** Sends one authenticated App Store Connect request. */
-const requestAppStoreConnect = async ({
+export const requestAppStoreConnect = async ({
   body,
   fetchImplementation,
   method = "GET",
   path,
-  token,
+  token
 }) => {
   const response = await fetchImplementation(
     `${APP_STORE_CONNECT_API_ORIGIN}${path}`,
@@ -78,9 +78,9 @@ const requestAppStoreConnect = async ({
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${token}`,
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(body ? { "Content-Type": "application/json" } : {})
       },
-      method,
+      method
     }
   );
   const responseText = await response.text();
@@ -124,15 +124,16 @@ export const updateAppStoreDescription = async ({
   locale = "en-US",
   token,
   versionName,
+  whatsNew
 }) => {
   const appQuery = new URLSearchParams({
     "filter[bundleId]": bundleId,
-    limit: "1",
+    limit: "1"
   });
   const appPayload = await requestAppStoreConnect({
     fetchImplementation,
     path: `/v1/apps?${appQuery}`,
-    token,
+    token
   });
   const app = getFilteredResource(appPayload, "app");
   // configured app guard
@@ -143,12 +144,12 @@ export const updateAppStoreDescription = async ({
   const versionQuery = new URLSearchParams({
     "filter[platform]": "IOS",
     "filter[versionString]": versionName,
-    limit: "10",
+    limit: "10"
   });
   const versionPayload = await requestAppStoreConnect({
     fetchImplementation,
     path: `/v1/apps/${app.id}/appStoreVersions?${versionQuery}`,
-    token,
+    token
   });
   let version = getFilteredResource(versionPayload, "app version");
   let createdVersion = false;
@@ -165,23 +166,24 @@ export const updateAppStoreDescription = async ({
         data: {
           attributes: {
             platform: "IOS",
-            versionString: versionName,
+            releaseType: "MANUAL",
+            versionString: versionName
           },
           relationships: {
             app: {
               data: {
                 id: app.id,
-                type: "apps",
-              },
-            },
+                type: "apps"
+              }
+            }
           },
-          type: "appStoreVersions",
-        },
+          type: "appStoreVersions"
+        }
       },
       fetchImplementation,
       method: "POST",
       path: "/v1/appStoreVersions",
-      token,
+      token
     });
     version = createdVersionPayload?.data ?? null;
     createdVersion = true;
@@ -193,12 +195,12 @@ export const updateAppStoreDescription = async ({
 
   const localizationQuery = new URLSearchParams({
     "filter[locale]": locale,
-    limit: "10",
+    limit: "10"
   });
   const localizationPayload = await requestAppStoreConnect({
     fetchImplementation,
     path: `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?${localizationQuery}`,
-    token,
+    token
   });
   const localization = getFilteredResource(
     localizationPayload,
@@ -209,47 +211,47 @@ export const updateAppStoreDescription = async ({
     await requestAppStoreConnect({
       body: {
         data: {
-          attributes: { description },
+          attributes: { description, ...(whatsNew ? { whatsNew } : {}) },
           id: localization.id,
-          type: "appStoreVersionLocalizations",
-        },
+          type: "appStoreVersionLocalizations"
+        }
       },
       fetchImplementation,
       method: "PATCH",
       path: `/v1/appStoreVersionLocalizations/${localization.id}`,
-      token,
+      token
     });
     return {
       createdLocalization: false,
       createdVersion,
-      versionId: version.id,
+      versionId: version.id
     };
   }
 
   await requestAppStoreConnect({
     body: {
       data: {
-        attributes: { description, locale },
+        attributes: { description, locale, ...(whatsNew ? { whatsNew } : {}) },
         relationships: {
           appStoreVersion: {
             data: {
               id: version.id,
-              type: "appStoreVersions",
-            },
-          },
+              type: "appStoreVersions"
+            }
+          }
         },
-        type: "appStoreVersionLocalizations",
-      },
+        type: "appStoreVersionLocalizations"
+      }
     },
     fetchImplementation,
     method: "POST",
     path: "/v1/appStoreVersionLocalizations",
-    token,
+    token
   });
   return {
     createdLocalization: true,
     createdVersion,
-    versionId: version.id,
+    versionId: version.id
   };
 };
 
@@ -271,7 +273,7 @@ const main = async () => {
   const versionName = getRequiredEnvironmentVariable("APP_STORE_VERSION");
   const [descriptionSource, privateKey] = await Promise.all([
     readFile(descriptionPath, "utf8"),
-    readFile(privateKeyPath, "utf8"),
+    readFile(privateKeyPath, "utf8")
   ]);
   const description = descriptionSource.trim();
   // description content guard
@@ -288,7 +290,7 @@ const main = async () => {
   const token = createAppStoreConnectToken({
     issuerId,
     keyId,
-    privateKey,
+    privateKey
   });
   const result = await updateAppStoreDescription({
     bundleId,
@@ -297,7 +299,7 @@ const main = async () => {
     description,
     locale,
     token,
-    versionName,
+    versionName
   });
   process.stdout.write(
     `Updated ${locale} App Store description for ${bundleId} ${versionName} ` +

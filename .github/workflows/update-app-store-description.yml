@@ -1,4 +1,5 @@
 name: Update App Store description
+run-name: Apple metadata ${{ inputs.version_name }}
 
 on:
   workflow_dispatch:
@@ -7,6 +8,29 @@ on:
         description: Existing or new App Store version, such as 3.6
         required: true
         type: string
+      update_release_assets:
+        description: Update release notes, screenshots and TestFlight metadata
+        required: true
+        default: false
+        type: boolean
+      scope:
+        description: Surfaces for the release asset update
+        required: true
+        default: listing
+        type: choice
+        options:
+          - listing
+          - testflight
+          - all
+      build_number:
+        description: Exact uploaded build number for TestFlight scope
+        required: false
+        type: string
+      apply_changes:
+        description: Apply release asset changes (false runs a read-only preflight)
+        required: true
+        default: false
+        type: boolean
       create_version_if_missing:
         description: Create the App Store version when it does not exist (off by default)
         required: true
@@ -24,12 +48,17 @@ jobs:
   update:
     name: Update App Store description
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
       APP_STORE_CREATE_VERSION_IF_MISSING: ${{ inputs.create_version_if_missing }}
       APP_STORE_DESCRIPTION_PATH: store-metadata/apple/en-US/description.txt
       APP_STORE_VERSION: ${{ inputs.version_name }}
+      APP_STORE_BUILD_NUMBER: ${{ inputs.build_number }}
+      APP_STORE_METADATA_SCOPE: ${{ inputs.scope }}
+      APP_STORE_APPLY_CHANGES: ${{ inputs.apply_changes }}
+      APP_STORE_METADATA_REPORT_PATH: test-results/apple-metadata/report.json
 
     steps:
       - name: Check out repository
@@ -64,7 +93,21 @@ jobs:
           echo "APP_STORE_CONNECT_PRIVATE_KEY_PATH=${APP_STORE_CONNECT_PRIVATE_KEY_PATH}" >> "${GITHUB_ENV}"
 
       - name: Update App Store description
+        if: ${{ !inputs.update_release_assets }}
         run: node scripts/update-app-store-description.mjs
+
+      - name: Update Apple release metadata
+        if: ${{ inputs.update_release_assets }}
+        run: node scripts/update-apple-store-metadata.mjs
+
+      - name: Retain public metadata audit
+        if: ${{ always() && inputs.update_release_assets }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-metadata-${{ inputs.version_name }}-${{ github.run_id }}
+          path: test-results/apple-metadata/report.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Remove App Store Connect key
         if: always()
