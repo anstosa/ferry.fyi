@@ -126,6 +126,13 @@ const mockApple = ({
       method === "GET" &&
       url.pathname === "/v1/bundleIds/bundle-1/bundleIdCapabilities"
     ) {
+      // model the strict page-size handling observed during the live repair
+      if (url.searchParams.has("limit")) {
+        return Response.json(
+          { errors: [{ detail: "Page-size parameter rejected" }] },
+          { status: 400 }
+        );
+      }
       return Response.json({ data: hasPush ? [pushCapability] : [] });
     }
     // return profiles for the exact bundle id
@@ -280,6 +287,19 @@ describe("iOS provisioning repair", () => {
       expect(api.writes().map(({ path }) => path)).toEqual(["/v1/profiles"]);
     }
   );
+
+  // preserve actionable public query errors for provisioning diagnostics
+  it("reports a bad read parameter without a response-body dump", async () => {
+    const fetchImplementation = vi.fn(() =>
+      Response.json(
+        { errors: [{ detail: "Unsupported public query parameter" }] },
+        { status: 400 }
+      )
+    );
+    await expect(
+      repairIosProvisioningProfile({ ...options, fetchImplementation })
+    ).rejects.toThrow("HTTP 400 (Unsupported public query parameter)");
+  });
 
   // retain a safe diagnostic for denied provisioning access
   it("stops on an Apple agreement failure and omits provider details", async () => {
