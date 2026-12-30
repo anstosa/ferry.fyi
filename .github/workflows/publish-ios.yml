@@ -7,6 +7,12 @@ on:
         description: iOS version name, such as 1.0
         required: true
         type: string
+      recovery_run_id:
+        required: false
+        type: string
+      recovery_build_number:
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -18,6 +24,7 @@ concurrency:
 jobs:
   publish:
     name: Build and publish TestFlight release
+    if: ${{ !inputs.recovery_run_id && !inputs.recovery_build_number }}
     # reuse the native checks' verified intel runner while arm acquisition stalls
     runs-on: macos-26-intel
     env:
@@ -271,7 +278,6 @@ jobs:
           # reuse the locked cli provided by the sentry bundler dependency
           yarn sentry debug-files upload \
             --type dsym \
-            --wait \
             --wait-for 300 \
             "${RUNNER_TEMP}/FerryFYI.xcarchive/dSYMs"
 
@@ -306,3 +312,69 @@ jobs:
             "${RUNNER_TEMP}/ferry-fyi.mobileprovision" \
             "${HOME}/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           security delete-keychain "${RUNNER_TEMP}/ferry-fyi-signing.keychain-db" || true
+
+  recover:
+    # use the native publication history protocol for either mutually exclusive job
+    name: Build and publish TestFlight release
+    if: ${{ inputs.recovery_run_id || inputs.recovery_build_number }}
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      RECOVERY_RUN_ID: ${{ inputs.recovery_run_id }}
+      RECOVERY_BUILD_NUMBER: ${{ inputs.recovery_build_number }}
+      RECOVERY_VERSION: ${{ inputs.version_name }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Verify source run and identify signed artifact
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/recover-ios-ipa.py source
+
+      - name: Download verified source artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/ios-recovery
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.recovery_run_id }}
+
+      - name: Verify recovered IPA identity and signature
+        env:
+          IOS_DEVELOPMENT_TEAM_ID: ${{ secrets.IOS_DEVELOPMENT_TEAM_ID }}
+        run: python3 scripts/recover-ios-ipa.py verify "${RUNNER_TEMP}/ios-recovery/Ferry FYI.ipa"
+
+      - name: Publish to TestFlight
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          # stop on malformed upload credentials
+          set -euo pipefail
+          if [[ ! "${APP_STORE_CONNECT_API_KEY_ID}" =~ ^[A-Z0-9]+$ || -z "${APP_STORE_CONNECT_ISSUER_ID}" || -z "${APP_STORE_CONNECT_API_KEY_BASE64}" ]]; then
+            echo 'Missing or invalid App Store Connect upload credentials' >&2
+            exit 1
+          fi
+          # restore only the upload key and remove it on step exit
+          umask 077
+          API_KEY_DIRECTORY="${HOME}/.appstoreconnect/private_keys"
+          API_KEY_PATH="${API_KEY_DIRECTORY}/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          mkdir -p "${API_KEY_DIRECTORY}"
+          trap 'rm -f "${API_KEY_PATH}"' EXIT
+          printf '%s' "${APP_STORE_CONNECT_API_KEY_BASE64}" | base64 -D > "${API_KEY_PATH}"
+          echo 'Recovering the signed IPA from the verified build. Archive dSYMs are unavailable from this artifact.'
+          xcrun altool --upload-app \
+            --type ios \
+            --file "${RUNNER_TEMP}/ios-recovery/Ferry FYI.ipa" \
+            --apiKey "${APP_STORE_CONNECT_API_KEY_ID}" \
+            --apiIssuer "${APP_STORE_CONNECT_ISSUER_ID}"
