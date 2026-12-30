@@ -8,6 +8,15 @@ on:
         description: Existing or new App Store version, such as 3.6
         required: true
         type: string
+      repair_profile:
+        description: Refresh iOS push signing using the existing distribution certificate
+        required: true
+        default: false
+        type: boolean
+      profile_encryption_public_key:
+        description: Base64 PEM public key for the encrypted profile handoff
+        required: false
+        type: string
       update_release_assets:
         description: Update release notes, screenshots and TestFlight metadata
         required: true
@@ -92,12 +101,30 @@ jobs:
           chmod 600 "${APP_STORE_CONNECT_PRIVATE_KEY_PATH}"
           echo "APP_STORE_CONNECT_PRIVATE_KEY_PATH=${APP_STORE_CONNECT_PRIVATE_KEY_PATH}" >> "${GITHUB_ENV}"
 
+      - name: Repair iOS push provisioning
+        if: ${{ inputs.repair_profile && inputs.apply_changes }}
+        env:
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_DEVELOPMENT_TEAM_ID: ${{ secrets.IOS_DEVELOPMENT_TEAM_ID }}
+          IOS_PROFILE_ENCRYPTION_PUBLIC_KEY_BASE64: ${{ inputs.profile_encryption_public_key }}
+          IOS_PROFILE_REPAIR_OUTPUT_PATH: ${{ runner.temp }}/ios-profile-repair/profile.encrypted.json
+        run: node scripts/repair-ios-provisioning-profile.mjs
+
+      - name: Retain encrypted provisioning handoff
+        if: ${{ always() && inputs.repair_profile && inputs.apply_changes }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-profile-repair-${{ github.run_id }}
+          path: ${{ runner.temp }}/ios-profile-repair/
+          if-no-files-found: warn
+          retention-days: 1
+
       - name: Update App Store description
-        if: ${{ !inputs.update_release_assets }}
+        if: ${{ !inputs.update_release_assets && !inputs.repair_profile }}
         run: node scripts/update-app-store-description.mjs
 
       - name: Update Apple release metadata
-        if: ${{ inputs.update_release_assets }}
+        if: ${{ inputs.update_release_assets && !inputs.repair_profile }}
         run: node scripts/update-apple-store-metadata.mjs
 
       - name: Retain public metadata audit

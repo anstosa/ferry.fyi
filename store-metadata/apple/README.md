@@ -29,3 +29,11 @@ NODE_ENV=test yarn vitest run \
 The checks cover the actual JPEG dimensions and hashes, complete native profiles, authenticated API requests, multipart binary uploads, processing failures, placement order, exact build identity, internal-group boundaries and read-back verification. Local tests do not establish that a live App Store Connect update succeeded; inspect the retained workflow audit and Apple state after dispatch.
 
 Official references: [App Asset Library migration](https://developer.apple.com/documentation/appstoreconnectapi/migrating-to-the-app-asset-library), [image uploads](https://developer.apple.com/documentation/appstoreconnectapi/uploading-and-managing-image-assets), [placement ordering](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces), [TestFlight information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information).
+
+## Repair push signing
+
+The same workflow has a separate `repair_profile` operation, gated by `apply_changes=true`. It resolves only `fyi.ferry`, preserves the existing Apple team and distribution certificate, and ensures the App Store profile includes production Push Notifications. It never creates or revokes a signing certificate. Apple requires a team API key with permission to manage identifiers and profiles.
+
+Provide a temporary RSA public key through `profile_encryption_public_key`. The repair artifact contains only a sanitized report and an RSA-OAEP/AES-GCM encrypted profile envelope. Keep its private key outside Git. After verifying the report and decrypting locally, replace only the existing `IOS_PROVISIONING_PROFILE_BASE64` repository Actions secret through protected stdin, then rerun the explicitly confirmed iOS version. Do not upload an unencrypted profile or API key as an artifact.
+
+An App Store Connect response that an agreement is unsigned or expired is an account blocker, not a retryable upload error. Have the Account Holder review the applicable agreement; do not infer which agreement is missing or accept legal terms through this automation.
