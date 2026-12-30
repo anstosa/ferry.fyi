@@ -1,15 +1,23 @@
 name: Update App Store description
-run-name: Apple metadata ${{ inputs.version_name }}
+run-name: Store metadata ${{ inputs.version_name }} (${{ inputs.platform }})
 
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Store to update
+        required: true
+        default: apple
+        type: choice
+        options:
+          - apple
+          - google-play
       version_name:
-        description: Existing or new App Store version, such as 3.6
+        description: Store version, such as 3.8
         required: true
         type: string
       repair_profile:
-        description: Refresh iOS push signing using the existing distribution certificate
+        description: Apple only. Refresh iOS push signing using the existing distribution certificate
         required: true
         default: false
         type: boolean
@@ -18,12 +26,12 @@ on:
         required: false
         type: string
       update_release_assets:
-        description: Update release notes, screenshots and TestFlight metadata
+        description: Apple only. Update release notes, screenshots and TestFlight metadata
         required: true
         default: false
         type: boolean
       scope:
-        description: Surfaces for the release asset update
+        description: Apple only. Surfaces for the release asset update
         required: true
         default: listing
         type: choice
@@ -32,16 +40,21 @@ on:
           - testflight
           - all
       build_number:
-        description: Exact uploaded build number for TestFlight scope
+        description: Apple only. Exact uploaded build number for TestFlight scope
         required: false
         type: string
       apply_changes:
-        description: Allow Apple changes (false runs a read-only metadata preflight)
+        description: Apple only. Allow changes (false runs a read-only metadata preflight)
         required: true
         default: false
         type: boolean
+      update_release_notes:
+        description: Google Play only. Update internal release notes as well as listing assets.
+        required: true
+        default: true
+        type: boolean
       create_version_if_missing:
-        description: Create the App Store version when it does not exist (off by default)
+        description: Apple only. Create the App Store version if missing.
         required: true
         default: false
         type: boolean
@@ -56,6 +69,8 @@ concurrency:
 jobs:
   update:
     name: Update App Store description
+    # run the apple workflow for the selected store
+    if: inputs.platform == 'apple'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -151,3 +166,47 @@ jobs:
           if [[ -n "${APP_STORE_CONNECT_PRIVATE_KEY_PATH:-}" ]]; then
             rm -f "${APP_STORE_CONNECT_PRIVATE_KEY_PATH}"
           fi
+
+  update-google-play:
+    name: Update Google Play metadata
+    # scope the metadata edit to google play
+    if: inputs.platform == 'google-play'
+    runs-on: ubuntu-24.04
+    concurrency:
+      # serialize edits using the same play publishing account
+      group: android-internal-release
+      cancel-in-progress: false
+    env:
+      PLAY_VERSION: ${{ inputs.version_name }}
+      PLAY_UPDATE_RELEASE_NOTES: ${{ inputs.update_release_notes }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Validate Google Play assets
+        run: node scripts/update-play-store-metadata.mjs --check
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Update Google Play metadata
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_METADATA_OUTPUT_DIR: ${{ runner.temp }}/play-metadata
+        run: node scripts/update-play-store-metadata.mjs
+
+      - name: Retain metadata and verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferry-fyi-play-metadata
+          path: ${{ runner.temp }}/play-metadata/
+          if-no-files-found: ignore
+          retention-days: 7
