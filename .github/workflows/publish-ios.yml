@@ -213,21 +213,6 @@ jobs:
             CURRENT_PROJECT_VERSION="${VERSION_CODE}" \
             clean archive
 
-      - name: Upload iOS debug symbols to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          # GitHub secrets cannot be referenced directly by step conditions.
-          if [[ -z "${SENTRY_AUTH_TOKEN}" ]]; then
-            echo 'Skipping Sentry dSYM upload: SENTRY_AUTH_TOKEN is not configured'
-            exit 0
-          fi
-          # upload dSYMs before the archive is exported and discarded
-          npx sentry-cli debug-files upload \
-            --org ferry-fyi \
-            --project web \
-            "${RUNNER_TEMP}/FerryFYI.xcarchive/dSYMs"
-
       - name: Export signed IPA
         env:
           IOS_DEVELOPMENT_TEAM_ID: ${{ secrets.IOS_DEVELOPMENT_TEAM_ID }}
@@ -271,6 +256,24 @@ jobs:
           path: ${{ runner.temp }}/export/Ferry FYI.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload iOS debug symbols to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ferry-fyi
+          SENTRY_PROJECT: web
+        run: |
+          # GitHub secrets cannot be referenced directly by step conditions.
+          if [[ -z "${SENTRY_AUTH_TOKEN}" ]]; then
+            echo 'Skipping Sentry dSYM upload: SENTRY_AUTH_TOKEN is not configured'
+            exit 0
+          fi
+          # reuse the locked cli provided by the sentry bundler dependency
+          yarn sentry debug-files upload \
+            --type dsym \
+            --wait \
+            --wait-for 300 \
+            "${RUNNER_TEMP}/FerryFYI.xcarchive/dSYMs"
 
       - name: Publish to TestFlight
         env:
