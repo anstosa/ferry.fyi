@@ -1,0 +1,152 @@
+{
+  "packageName": "fyi.ferry",
+  "locale": "en-US",
+  "sourceRef": "da37704bfd974996b24a6c6971fef98ea4b243ac",
+  "sourceRun": "test-results/store-screenshots/20261230T020555Z",
+  "images": [
+    {
+      "path": "en-US/images/phoneScreenshots/01-schedule.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "01-schedule",
+      "sha256": "c3a9e1dc269140da89af687d164a65b9a5b1cf296dad9e6f4ab8f1d0db25ed6e",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/02-map.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "02-map",
+      "sha256": "d133550d403bffcceaf00d66a11e3eb87f9f72942ffa8a905e3a275e1b3b7230",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/03-cameras.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "03-cameras",
+      "sha256": "3247a4a4869d74a0eed520f234ec80760b912e798c6e95f00543a709786b1f5e",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/04-fares.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "04-fares",
+      "sha256": "8552af3149d01cad484ec269a29693207b7baba36b84e8e945c0c8caac36d1bf",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/05-bulletins.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "05-bulletins",
+      "sha256": "c668ad270d8752938818fa8fac267d752ebbfa6c4fe1131d5f92b1872f687fd0",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/06-terminal.jpg",
+      "imageType": "phoneScreenshots",
+      "shot": "06-terminal",
+      "sha256": "f985eb48a34f435372b00885993d23da1f878de35f999652859c78ed94fa88e1",
+      "width": 1280,
+      "height": 2856
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/01-schedule.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "01-schedule",
+      "sha256": "107b89ff2b9df6410234822ec9a6e7ce68707095e0569d512697a01043606537",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/02-map.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "02-map",
+      "sha256": "b7971f2bee43df258c42f2a6e0d57d8199cf39ca43c99438cbd73251056a9f8b",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/03-cameras.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "03-cameras",
+      "sha256": "1cc7dccb600a89f530c587ef1e7944df9b11ed35759d0e238c02af57298d09cc",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/04-fares.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "04-fares",
+      "sha256": "aac9eb404c0442652116eeb97b34f66c1b7402babd9ec7e2f54ba3f910e53bb6",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/05-bulletins.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "05-bulletins",
+      "sha256": "043097bc9ff81b09a5ebe792804c09ceac3d7d1ddfa8dfcea668f9c202015576",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/sevenInchScreenshots/06-terminal.jpg",
+      "imageType": "sevenInchScreenshots",
+      "shot": "06-terminal",
+      "sha256": "4e047a8e5a44b3ce4e51a0841f7b6de4aef43f58b20e72d727a1d5ca1ec31c54",
+      "width": 1200,
+      "height": 1920
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/01-schedule.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "01-schedule",
+      "sha256": "3781dffe6ddd0be8022e5253a8a456495f7d30a76010567a03032fa283574c2e",
+      "width": 1600,
+      "height": 2560
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/02-map.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "02-map",
+      "sha256": "969f0951a9d68d37d4b3f08ca2c3cc1f7791c6de7fb01093488d2ba946f0cccb",
+      "width": 1600,
+      "height": 2560
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/03-cameras.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "03-cameras",
+      "sha256": "0596cc08b868784ef31cb75579cadf953aba016b7af8a80ad0846bf0487ae619",
+      "width": 1600,
+      "height": 2560
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/04-fares.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "04-fares",
+      "sha256": "17dee6210f9907073e334bde3b866a95c6ba563e5b96f93603be2be2d4f5708a",
+      "width": 1600,
+      "height": 2560
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/05-bulletins.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "05-bulletins",
+      "sha256": "182a0052f3d3bf6894d7b33f604a8a411263912abb8f00f3f39349f6dfe27d25",
+      "width": 1600,
+      "height": 2560
+    },
+    {
+      "path": "en-US/images/tenInchScreenshots/06-terminal.jpg",
+      "imageType": "tenInchScreenshots",
+      "shot": "06-terminal",
+      "sha256": "7d0b1d5dbbe61f59ea2aceb86017b20ba307749670e8dd1e16c0c7236a53eff3",
+      "width": 1600,
+      "height": 2560
+    }
+  ]
+}
