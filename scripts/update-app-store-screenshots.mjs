@@ -22,6 +22,12 @@ const PROFILES = {
     height: 2752,
     platform: "IPAD_APP_STORE",
     displayClassId: "IPAD_13_DISPLAY"
+  },
+  "iphone-large": {
+    width: 1242,
+    height: 2688,
+    platform: "IPHONE_APP_STORE",
+    placementGroupId: "IPHONE_FACE_ID_LARGE_PROFILE"
   }
 };
 const JPEG_FRAMES = new Set([
@@ -67,15 +73,12 @@ const jpegDimensions = (bytes) => {
   return null;
 };
 
-// validate both native sets before app store writes
+// validate complete native sets before app store writes
 export const validateAppStoreScreenshots = (screenshots) => {
   const groups = { iphone: [], ipad: [] };
   const hashes = new Set();
-  // enforce the recipe size before inspecting files
-  if (
-    !Array.isArray(screenshots) ||
-    screenshots.length !== 2 * SCENES_PER_PROFILE
-  ) {
+  // require a screenshot collection
+  if (!Array.isArray(screenshots)) {
     throw new Error("Expected six iPhone and six iPad screenshots");
   }
   // validate the declared identity and bytes of every screenshot
@@ -96,13 +99,14 @@ export const validateAppStoreScreenshots = (screenshots) => {
     ) {
       throw new Error(`${profile}/${shot} has invalid native JPEG dimensions`);
     }
+    const images = (groups[profile] ??= []);
     // require distinct named and hashed screenshots
     if (
       typeof shot !== "string" ||
       !/^[\w-]+$/.test(shot) ||
       typeof fileName !== "string" ||
       !/^[\w-]+\.jpe?g$/i.test(fileName) ||
-      groups[profile].some((image) => image.shot === shot) ||
+      images.some((image) => image.shot === shot) ||
       hashes.has(sha256) ||
       createHash("sha256").update(bytes).digest("hex") !== sha256
     ) {
@@ -110,14 +114,22 @@ export const validateAppStoreScreenshots = (screenshots) => {
         `${profile}/${shot} has an invalid or duplicate filename, scene, or SHA-256`
       );
     }
-    groups[profile].push(screenshot);
+    images.push(screenshot);
     hashes.add(sha256);
   }
   // require complete phone and tablet sets
   if (
-    Object.values(groups).some((images) => images.length !== SCENES_PER_PROFILE)
+    groups.iphone.length !== SCENES_PER_PROFILE ||
+    groups.ipad.length !== SCENES_PER_PROFILE
   ) {
     throw new Error("Expected six iPhone and six iPad screenshots");
+  }
+  // require complete large phone coverage when included
+  if (
+    groups["iphone-large"] &&
+    groups["iphone-large"].length !== SCENES_PER_PROFILE
+  ) {
+    throw new Error("Expected six large iPhone screenshots");
   }
   return groups;
 };
@@ -161,7 +173,8 @@ const listResources = async (request, endpoint, query) => {
 
 // match a device profile to a supported placement group and image specification
 const selectGroup = (catalog, profile, images) => {
-  const { width, height, platform, displayClassId } = PROFILES[profile];
+  const { width, height, platform, displayClassId, placementGroupId } =
+    PROFILES[profile];
   const placement = catalog?.placementTypes?.find(
     ({ placementTypeId }) => placementTypeId === PLACEMENT_TYPE
   );
@@ -170,9 +183,13 @@ const selectGroup = (catalog, profile, images) => {
     ?.placementPolicies?.find(
       ({ placementType }) => placementType === PLACEMENT_TYPE
     );
+  // target the inherited large phone slot by its observed group id
   const candidates = (catalog?.placementProfileGroups ?? []).filter(
     (group) =>
-      group.platform === platform && group.displayClassId === displayClassId
+      group.platform === platform &&
+      (placementGroupId
+        ? group.placementProfileGroupId === placementGroupId
+        : group.displayClassId === displayClassId)
   );
   const [candidate] = candidates;
   const group = candidate?.placementProfileGroupId;
@@ -581,7 +598,7 @@ const placeImages = async ({
   return { profile, placementGroup: group, screenshotCount: imageIds.length };
 };
 
-// stage all images before replacing either draft set
+// stage all images before replacing draft sets
 export const syncAppStoreScreenshots = async ({
   appId,
   localizationId,
@@ -623,14 +640,14 @@ export const syncAppStoreScreenshots = async ({
   const groups = Object.entries(byProfile).map(([profile, images]) =>
     selectGroup(refData?.data?.[0]?.attributes, profile, images)
   );
-  // ensure both profiles resolve to separate supported groups
-  if (groups[0].group === groups[1].group) {
+  // ensure profiles resolve to distinct supported groups
+  if (new Set(groups.map(({ group }) => group)).size !== groups.length) {
     throw new Error(
-      "App Store Connect returned the same placement group for both profiles"
+      "App Store Connect returned the same placement group for multiple profiles"
     );
   }
   const prepared = [];
-  // complete apple processing for both sets before changing placements
+  // complete apple processing for all sets before changing placements
   for (const group of groups) {
     const imageIds = [];
     // reserve and verify every screenshot in recipe order
@@ -656,7 +673,7 @@ export const syncAppStoreScreenshots = async ({
     prepared.push({ ...group, imageIds });
   }
   const progress = new Map();
-  // report both profile snapshots so an interrupted run can be audited
+  // retain profile snapshots for interrupted runs
   const reportProgress = async (profileProgress) => {
     progress.set(profileProgress.profile, profileProgress);
     await onProgress?.([...progress.values()]);

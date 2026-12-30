@@ -31,12 +31,21 @@ const profiles = [
     specId: "ipad-jpeg-spec",
     width: 2064,
     height: 2752
+  },
+  {
+    profile: "iphone-large",
+    platform: "IPHONE_APP_STORE",
+    displayClassId: "large-phone-display-from-catalog",
+    placementGroup: "IPHONE_FACE_ID_LARGE_PROFILE",
+    specId: "large-iphone-jpeg-spec",
+    width: 1242,
+    height: 2688
   }
 ] as const;
 
 // construct a jpeg frame header with distinct fixture bytes
-const makeScreenshots = () =>
-  profiles.flatMap(({ profile, width, height }) =>
+const makeScreenshots = (selectedProfiles = profiles.slice(0, 2)) =>
+  selectedProfiles.flatMap(({ profile, width, height }) =>
     Array.from({ length: 6 }, (_, index) => {
       const bytes = Buffer.from([
         0xff,
@@ -69,7 +78,7 @@ const makeScreenshots = () =>
     })
   );
 
-// model apple's discoverable groups instead of hardcoding placement ids
+// model apple's supported groups and native dimensions
 const makeCatalog = () => {
   const groupIds = profiles.map(({ placementGroup }) => placementGroup);
   return {
@@ -120,12 +129,15 @@ const mockApple = (
   options: {
     rejectLastImage?: boolean;
     limitedCatalog?: boolean;
+    includeLargePhone?: boolean;
     activePlacements?: "ready" | "has-details";
     placementOutcome?:
       "wait-iphone" | "stuck-iphone" | "fail-ipad" | "wrong-iphone-order";
   } = {}
 ) => {
-  const screenshots = makeScreenshots();
+  const screenshots = makeScreenshots(
+    options.includeLargePhone ? [...profiles] : profiles.slice(0, 2)
+  );
   const catalog = makeCatalog();
   const uploads: {
     id: string;
@@ -153,7 +165,7 @@ const mockApple = (
       };
     }
   >();
-  const [phone, pad] = profiles;
+  const [phone, pad, largePhone] = profiles;
   const screenshotState = options.activePlacements
     ? "ACTIVE"
     : "PARENT_PREPARE_FOR_SUBMISSION";
@@ -182,11 +194,21 @@ const mockApple = (
       )
     ),
     placement("old-ipad", pad.placementGroup, "old-ipad-image"),
+    placement("preview-large-phone", largePhone.placementGroup),
+    ...Array.from({ length: 9 }, (_, index) =>
+      placement(
+        `old-phone-large-${index}`,
+        largePhone.placementGroup,
+        `old-phone-large-image-${index}`
+      )
+    ),
     placement("keep-other-group", "unrelated-profile", "old-other-image")
   ];
   // provide a catalog without the requested ipad size when testing validation
   if (options.limitedCatalog) {
-    catalog.imageSpecs.pop();
+    catalog.imageSpecs = catalog.imageSpecs.filter(
+      ({ specId }) => specId !== pad.specId
+    );
   }
   // match expected api methods and return provider-shaped data
   const fetchImplementation = vi.fn(
@@ -272,8 +294,11 @@ const mockApple = (
         }
         imageLookups.push(id);
         const screenshot = screenshots[Number(id.split("-").at(-1))];
-        // reject the last image to verify neither listing is altered
-        if (options.rejectLastImage && id === "asset-11") {
+        // reject the last image before any draft placement changes
+        if (
+          options.rejectLastImage &&
+          id === `asset-${screenshots.length - 1}`
+        ) {
           return Response.json({
             data: {
               id,
@@ -326,7 +351,7 @@ const mockApple = (
       // require an editable group slot and record the replacement
       if (path === "/v1/appAssetLibraryPlacements" && method === "POST") {
         const group = body.attributes.placementGroup;
-        expect(imageLookups).toHaveLength(12);
+        expect(imageLookups).toHaveLength(screenshots.length);
         expect(
           placements.filter(
             ({ attributes }) =>
@@ -463,9 +488,89 @@ describe("App Store screenshot asset updates", () => {
     expect(apple.placements.some(({ id }) => id === "keep-other-group")).toBe(
       true
     );
+    expect(
+      apple.placements.filter(
+        ({ attributes }) =>
+          attributes.placementGroup === profiles[2].placementGroup
+      )
+    ).toHaveLength(10);
     const completedWrites = apple.writes.length;
     await syncAppStoreScreenshots(apple.options);
     expect(apple.writes).toHaveLength(completedWrites);
+  });
+
+  // replace the inherited set by its exact placement group and verify its order
+  it("updates six large iPhone screenshots alongside the existing two profiles", async () => {
+    const apple = mockApple({
+      includeLargePhone: true,
+      activePlacements: "ready"
+    });
+    const { placementGroup } = profiles[2];
+    const onProgress = vi.fn();
+    const result = await syncAppStoreScreenshots({
+      ...apple.options,
+      onProgress
+    });
+    expect(
+      result.map(({ profile, screenshotCount }) => [profile, screenshotCount])
+    ).toEqual([
+      ["iphone", 6],
+      ["ipad", 6],
+      ["iphone-large", 6]
+    ]);
+    expect(result[2].placementGroup).toBe(placementGroup);
+    expect(apple.uploads).toHaveLength(36);
+    const expectedOrder = [
+      "preview-large-phone",
+      ...Array.from(
+        { length: 6 },
+        (_, index) => `placement-asset-${index + 12}`
+      )
+    ];
+    expect(
+      apple.placements
+        .filter(
+          ({ attributes }) => attributes.placementGroup === placementGroup
+        )
+        .map(({ id }) => id)
+    ).toEqual(expectedOrder);
+    expect(apple.placementOrderRequests[2]).toEqual(expectedOrder);
+    expect(apple.placements.some(({ id }) => id === "keep-other-group")).toBe(
+      true
+    );
+    expect(onProgress).toHaveBeenLastCalledWith([
+      expect.objectContaining({ profile: "iphone", phase: "verified" }),
+      expect.objectContaining({ profile: "ipad", phase: "verified" }),
+      expect.objectContaining({
+        profile: "iphone-large",
+        phase: "verified",
+        verifiedPlacementIds: expectedOrder
+      })
+    ]);
+  });
+
+  // reject partial large phone sets and other native dimensions before writes
+  it("preflights optional large iPhone coverage and frame dimensions", async () => {
+    const apple = mockApple({ includeLargePhone: true });
+    const { screenshots } = apple;
+    await expect(
+      syncAppStoreScreenshots({
+        ...apple.options,
+        screenshots: screenshots.slice(0, -1)
+      })
+    ).rejects.toThrow("Expected six large iPhone screenshots");
+    await expect(
+      syncAppStoreScreenshots({
+        ...apple.options,
+        screenshots: [
+          ...screenshots.slice(0, -1),
+          { ...screenshots[17], bytes: screenshots[0].bytes }
+        ]
+      })
+    ).rejects.toThrow(
+      "iphone-large/06-scene has invalid native JPEG dimensions"
+    );
+    expect(apple.fetchImplementation).not.toHaveBeenCalled();
   });
 
   // accept the live provider state only with verified processed images and order

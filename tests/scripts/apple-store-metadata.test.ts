@@ -32,7 +32,7 @@ describe("Apple metadata preflight", () => {
   // accept the complete reviewed campaign
   it("loads six original JPEGs per form factor with the release copy", async () => {
     const metadata = await loadAppleMetadata({ versionName: "3.8" });
-    expect(metadata.screenshots).toHaveLength(12);
+    expect([12, 18]).toContain(metadata.screenshots.length);
     expect(metadata.sourceRef).toBe("da37704bfd974996b24a6c6971fef98ea4b243ac");
     expect(
       metadata.screenshots.filter((shot) => shot.profile === "iphone")
@@ -40,6 +40,10 @@ describe("Apple metadata preflight", () => {
     expect(
       metadata.screenshots.filter((shot) => shot.profile === "ipad")
     ).toHaveLength(6);
+    expect([0, 6]).toContain(
+      metadata.screenshots.filter((shot) => shot.profile === "iphone-large")
+        .length
+    );
     expect(metadata.description).toContain("Restore Purchases");
   });
 
