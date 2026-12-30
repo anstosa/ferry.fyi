@@ -187,13 +187,17 @@ const main = async () => {
   if (apps?.data?.length !== 1)
     throw new Error(`Expected one app for ${bundleId}`);
   const appId = apps.data[0].id;
-  const versions = await request(
-    `/v1/apps/${appId}/appStoreVersions?${new URLSearchParams({ "filter[platform]": "IOS", "filter[versionString]": versionName, limit: "10" })}`
-  );
-  // reject ambiguous versions
-  if (!Array.isArray(versions?.data) || versions.data.length > 1)
-    throw new Error("Invalid version response");
-  const before = versions.data[0] ?? null;
+  let before = null;
+  // keep beta operations independent of public listing agreements
+  if (scope !== "testflight") {
+    const versions = await request(
+      `/v1/apps/${appId}/appStoreVersions?${new URLSearchParams({ "filter[platform]": "IOS", "filter[versionString]": versionName, limit: "10" })}`
+    );
+    // reject ambiguous versions before listing changes
+    if (!Array.isArray(versions?.data) || versions.data.length > 1)
+      throw new Error("Invalid version response");
+    before = versions.data[0] ?? null;
+  }
   const apply = process.env.APP_STORE_APPLY_CHANGES === "true";
   const report = {
     versionName,
