@@ -62,7 +62,8 @@ jobs:
     if: >-
       ${{
         (github.event_name == 'workflow_dispatch' &&
-          (inputs.platform == 'ios' || inputs.platform == 'both')) ||
+          (inputs.platform == 'ios' ||
+            (inputs.platform == 'both' && !inputs.recovery_run_id && !inputs.recovery_build_number))) ||
         (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ios-v'))
       }}
     uses: ./.github/workflows/publish-ios.yml
