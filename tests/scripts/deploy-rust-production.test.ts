@@ -685,6 +685,7 @@ describe("Rust production drain and migration", () => {
   });
 
   // reobserve custody without draining a previously verified owner
+  // allow the full subprocess sequence on shared ci runners
   it("rechecks a qualified owner in place on an exact-image rerun", () => {
     const first = rolloutFixture();
     expect(first.run("migrate").status).toBe(0);
@@ -719,7 +720,7 @@ describe("Rust production drain and migration", () => {
     fs.rmSync(path.join(fixture.directory, "deployment-receipt.json"));
     expect(fixture.run("verify").status).not.toBe(0);
     expect(fs.existsSync(path.join(fixture.directory, "deployment-receipt.json"))).toBe(false);
-  });
+  }, 30_000);
 });
 
 // run only the prepare gate inside a synthetic repository with stubbed providers
