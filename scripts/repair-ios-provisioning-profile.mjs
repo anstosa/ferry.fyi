@@ -135,8 +135,8 @@ export const encryptProfileEnvelope = (profileContent, key) => {
 
 // fetch every page for one apple collection
 const readCollection = async (request, endpoint, params = {}) => {
-  const query = new URLSearchParams({ ...params, limit: "200" });
-  let path = `${endpoint}?${query}`;
+  const query = new URLSearchParams(params);
+  let path = query.size ? `${endpoint}?${query}` : endpoint;
   const seen = new Set();
   const records = [];
   // follow only pagination on this exact apple endpoint
@@ -217,9 +217,16 @@ export const repairIosProvisioningProfile = async ({
       const message = error instanceof Error ? error.message : "";
       const status = /failed with ([1-5][0-9]{2})\b/.exec(message)?.[1];
       const agreement = status === "403" && /agreement/i.test(message);
+      // retain public query diagnostics while omitting signing response bodies
+      const queryDetail =
+        status === "400" && method === "GET"
+          ? message.split("failed with 400:")[1]?.trim().slice(0, 400)
+          : null;
       const detail = agreement
         ? " (Apple requires an active developer agreement)"
-        : "";
+        : queryDetail
+          ? ` (${queryDetail})`
+          : "";
       throw new Error(
         `App Store Connect ${method} ${path.split("?")[0]} failed${status ? ` with HTTP ${status}` : ""}${detail}`
       );
