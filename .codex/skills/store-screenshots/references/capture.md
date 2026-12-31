@@ -35,8 +35,8 @@ Keep native pixels unchanged and check the intended listing's requirements.
 
 Do not infer additional distribution targets from the existence of an SDK. If
 the listing requires foldable/desktop/other slots, inspect their current official
-requirements and add matching native captures/profiles explicitly. Icons, feature
-graphics, and preview videos are separate listing assets.
+requirements and add matching native captures/profiles explicitly. Keep the
+[banner exports](banner.md) separate from native screenshot sets.
 
 ## Native build preparation
 
@@ -197,9 +197,10 @@ repo's browser verification workflow in that case.
 
 After visual review, keep only the ordered `.jpg` files selected for a future
 upload, with `raw/`, receipts, and `run-notes.md` as supporting evidence. Record
-alt text from each shot's actual contents for the upload handoff. Regeneration
-ends with local artifacts. Store changes are a separate task governed by the
-existing [iOS](../../../../docs/ios-testflight-automation.md) and
+alt text from each shot's actual contents for the upload handoff. Use the
+[banner runbook](banner.md) to refresh the composite from these reviewed
+screens. For separately requested app releases, follow the existing
+[iOS](../../../../docs/ios-testflight-automation.md) and
 [Android](../../../../docs/android-release-automation.md) release guides.
 
 ## Verification evidence

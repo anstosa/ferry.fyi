@@ -1,15 +1,21 @@
 ---
 name: store-screenshots
-description: Regenerate Ferry FYI listing screenshots for the Apple App Store and Google Play using native app captures, a shared shot list, and validated exports. Use when refreshing store screenshots or preparing screenshot assets for a release.
+description: Refresh Ferry FYI native store screenshots and the three-screen social banner. Prepare and, when requested, upload the Google Play feature graphic and Apple App Store product page header and search results artwork.
 ---
 
 # Store screenshots
 
 Produce ordered, opaque JPEG screenshot sets from the actual `fyi.ferry` native
 app, retaining original PNG captures and per-image provenance. Run from the repo
-root. This skill prepares local assets; uploading store metadata or publishing an
-app needs its own explicit authorization. Do not dispatch `Publish apps` just to
-get screenshots.
+root. By default, also refresh the three screens in `client/static/images/social.png`
+and export the same banner for Google Play and both Apple placements.
+
+For a **banner-only refresh**, reuse the latest reviewed campaign and go directly
+to [the banner runbook](references/banner.md). For an upload of an existing
+banner, verify the requested exports and follow the placement steps there.
+An explicit upload request in the conversation authorizes those slots. Otherwise
+prepare local files. Keep review submission, publication, and app releases
+separate. Never dispatch `Publish apps` for a listing image.
 
 ## Prepare
 
@@ -97,7 +103,7 @@ Each capture writes under `<output>/<store>/<locale>/<profile>/` (`en-US` by def
 Existing artifacts are never overwritten. To retake a shot, use a fresh run
 directory and recapture the set, preserving the previous run for comparison.
 
-## Verify and hand off
+## Verify native screenshots
 
 ```sh
 node .codex/skills/store-screenshots/scripts/screenshots.mjs verify \
@@ -131,10 +137,19 @@ host records and every JPEG against the recipe for correct native content, loade
 data, safe areas, layout, and privacy. Record visual review and live-data differences
 in `run-notes.md`. Evidence and file checks support operator attestation.
 
-Report the output directory, installed build/ref for each platform, completed
-profiles, command/visual-check results, and any gaps. Supply the development
-reference URL `https://dev.ferry.fyi/seattle/bainbridge` when relevant. Stop with
-reviewable local assets; do not commit, upload, submit, or release implicitly.
+## Refresh the banner and hand off
+
+After native verification, follow [the banner runbook](references/banner.md)
+to replace the composited screens, inspect each crop, and prepare the Google
+Play feature graphic and Apple product page header and search results. Respect
+any narrower scope. Include the matching banner placements when an entire
+listing refresh and upload is requested. A banner-only upload targets just
+those requested placements.
+
+Report output paths, installed builds/refs, profiles captured or reused, visual
+and file checks, and any gaps. For uploads, report the verified state of each
+placement and any pending review or publication. Supply the development
+reference URL `https://dev.ferry.fyi/seattle/bainbridge` when relevant.
 
 Changing only this skill/helper requires skill and helper checks, not rebuilding
 the app. If app code is changed during a screenshot task, follow the repo's normal

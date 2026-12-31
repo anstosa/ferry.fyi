@@ -13,9 +13,14 @@ on:
           - apple
           - google-play
       version_name:
-        description: Store version, such as 3.8
-        required: true
+        description: Exact store version. Optional for banner inspection, Apple library-only upload or Play banner.
+        required: false
         type: string
+      banner_only:
+        description: Only the Play feature graphic or Apple header and search artwork
+        required: true
+        default: false
+        type: boolean
       repair_profile:
         description: Apple only. Refresh iOS push signing using the existing distribution certificate
         required: true
@@ -44,7 +49,7 @@ on:
         required: false
         type: string
       apply_changes:
-        description: Apple only. Allow changes (false runs a read-only metadata preflight)
+        description: Apply Apple metadata or the selected store's banner (false checks banners without uploading)
         required: true
         default: false
         type: boolean
@@ -67,10 +72,73 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  banner:
+    name: Store banner only
+    if: inputs.banner_only && (inputs.platform == 'apple' || inputs.platform == 'google-play')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ inputs.platform == 'google-play' && 'android-internal-release' || 'apple-listing-banner' }}
+      cancel-in-progress: false
+    env:
+      STORE_BANNER_PLATFORM: ${{ inputs.platform }}
+      APP_STORE_VERSION: ${{ inputs.version_name }}
+    steps:
+      - name: Reject incompatible metadata operations
+        env:
+          CONFLICT: ${{ inputs.repair_profile || inputs.profile_encryption_public_key != '' || inputs.update_release_assets || inputs.scope != 'listing' || inputs.build_number != '' || inputs.create_version_if_missing }}
+        run: |
+          # isolate banner updates
+          if [[ "$CONFLICT" != false ]]; then
+            echo 'Banner mode cannot repair signing, change versions or update release assets.' >&2
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Validate the selected export
+        run: node scripts/update-store-banner.mjs --check
+
+      - name: Inspect or upload Apple banner
+        if: inputs.platform == 'apple'
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          BANNER_MODE: ${{ inputs.apply_changes && '--apply' || '--inspect' }}
+        run: node scripts/update-store-banner.mjs "$BANNER_MODE"
+
+      - name: Save Google Play feature graphic
+        if: inputs.platform == 'google-play' && inputs.apply_changes
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/update-store-banner.mjs --apply
+
+      - name: Retain banner verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-banner-${{ inputs.platform }}-${{ github.run_id }}
+          path: test-results/store-banner/report.json
+          if-no-files-found: warn
+          retention-days: 14
+
   update:
     name: Update App Store description
     # run the apple workflow for the selected store
-    if: inputs.platform == 'apple'
+    if: inputs.platform == 'apple' && !inputs.banner_only
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -170,7 +238,7 @@ jobs:
   update-google-play:
     name: Update Google Play metadata
     # scope the metadata edit to google play
-    if: inputs.platform == 'google-play'
+    if: inputs.platform == 'google-play' && !inputs.banner_only
     runs-on: ubuntu-24.04
     concurrency:
       # serialize edits using the same play publishing account
