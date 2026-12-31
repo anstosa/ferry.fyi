@@ -2127,6 +2127,20 @@ const PUBLIC_EFFECT_BINDINGS = {
     ],
     handlerMarkers: ["getPublicCameraLineDetections"],
   },
+  getCurrentEmailVerification: {
+    effectIds: [EFFECT_IDS.auth0Userinfo],
+    evidence: [
+      {
+        markers: ["getAuth0EmailVerification", '"user_id,email,email_verified"'],
+        path: "server/lib/auth0Admin.ts",
+      },
+      {
+        markers: ["getAuth0EmailVerification(response.locals.user.sub)"],
+        path: "server/controllers/api/user.ts",
+      },
+    ],
+    handlerMarkers: ["getAccountEmailVerification"],
+  },
   getCurrentSchedule: { effectIds: [EFFECT_IDS.applicationRead] },
   getCurrentUser: { effectIds: [EFFECT_IDS.applicationRead] },
   getDatedSchedule: { effectIds: [EFFECT_IDS.applicationRead] },
@@ -2176,6 +2190,56 @@ const PUBLIC_EFFECT_BINDINGS = {
       EFFECT_IDS.cache,
       EFFECT_IDS.wsfCommit,
       EFFECT_IDS.wsfProvider,
+    ],
+  },
+  resendCurrentEmailVerification: {
+    bodyParser:
+      "non-inflated application/json, 256 byte limit before common parser; explicit empty object command",
+    effectIds: [
+      EFFECT_IDS.applicationRead,
+      EFFECT_IDS.applicationWrite,
+      EFFECT_IDS.auth0Management,
+      EFFECT_IDS.auth0Userinfo,
+    ],
+    evidence: [
+      {
+        markers: [
+          'app.use("/api/user/email-verification", parseAccountEmailVerificationCommand)',
+        ],
+        path: "server/server.ts",
+      },
+      {
+        markers: ["inflate: false", "limit: 256", "bytes.length === 0"],
+        path: "server/lib/accountEmailVerificationCommand.ts",
+      },
+      {
+        markers: [
+          "sendAuth0AccountVerificationEmail",
+          '"jobs/verification-email"',
+        ],
+        path: "server/lib/auth0Admin.ts",
+      },
+      {
+        markers: [
+          "withTicketWalletSettingsWrite",
+          "lockSubjectAuthorization",
+          "isApplicationTokenRevoked",
+        ],
+        path: "server/lib/ticketWallet.ts",
+      },
+      {
+        markers: [
+          "getAuth0EmailVerification(subject)",
+          "sendAuth0AccountVerificationEmail(subject)",
+          "withTicketWalletSettingsWrite(",
+        ],
+        path: "server/controllers/api/user.ts",
+      },
+    ],
+    handlerMarkers: [
+      "admitAccountEmailVerification",
+      "limitVerificationEmail",
+      "resendAccountEmailVerification",
     ],
   },
   suggestStartingAddress: {
@@ -3708,9 +3772,10 @@ const buildOperationCoverageEntries = ({
       inputDescriptor: {
         auth: operation.auth,
         bodyParser:
-          operation.method === "GET"
+          PUBLIC_EFFECT_BINDINGS[operation.operationId].bodyParser ??
+          (operation.method === "GET"
             ? "no request body; handler-owned path and query parsing"
-            : "common API JSON parser with handler-owned validation",
+            : "common API JSON parser with handler-owned validation"),
         effectiveMethods,
         implicitHead,
         path: operation.path,
@@ -4012,10 +4077,14 @@ const BOOT_ELIGIBILITY_SELECTORS = {
   }
 };
 
-// accept only the reviewed package changes
+// accept only reviewed boot input changes
 function matchesBootEvidence(name, bytes, expected) {
   // accept every unchanged source at its reviewed byte identity
   if (sha256(bytes) === expected) return true;
+  // the exact account parser import and mount leave startup and schedules unchanged
+  if (name === "server/server.ts") {
+    return sha256(bytes) === "d6fa877916e130c4345f57866fe7d13571192e73c033ad545a0bcd2544e196fd";
+  }
   // project only the package-specific reviewed changes
   if (name !== "package.json") return false;
   const source = bytes.toString("utf8");
@@ -4269,7 +4338,7 @@ export const discoverOperationFacts = (root) => {
         "P1 route calls include 151 method declarations and 38 USE mounts rather than resolved effective methods, implicit HEAD, CORS OPTIONS, static wildcard, and SSR policy behavior",
         "P1 contains 19 registry rows and 21 schedule declarations but does not separate job definitions from startup, direct, deferred, request, and nested invocations",
         "P2 imports the current public API operations and PUBLIC_SSR_ROUTE_MANIFEST directly instead of copying or widening either authority",
-        "The current publicApiOperations array has 22 rows; 23 operationId token occurrences includes the interface property and is not an operation count",
+        `The current publicApiOperations array has ${publicAuthority.operations.length} rows; the interface property is not an operation`,
       ],
       projection: {
         adminRegistryRows: 19,
@@ -4475,7 +4544,7 @@ This is the P2 effective Node-runtime inventory. The canonical data lives in \`s
 - Job invocations: \`${inventory.jobInvocations.length}\` (\`${scheduled.length}\` scheduler declarations)
 - Capability coverage: \`${inventory.operationCoverageReceipt.count}\` keyed operations in \`operation-coverage.json\` (receipt \`${inventory.operationCoverageReceipt.sha256}\`)
 
-The public authority contains 22 actual array rows. A text search finds 23 \`operationId\` property tokens only because it also counts the interface declaration; P2 uses the array itself as authority and does not fabricate a row.
+The public authority counts array rows and excludes the interface declaration.
 
 Every public HTTP, non-public/boundary HTTP, mount guard, and job definition has a keyed migration row with its current Node owner/source/effects/tests, exact current boundary descriptors, concrete planned Rust implementation/test paths, and a concrete planned differential-fixture path. Planned Rust and differential artifacts are explicitly \`planned-not-implemented\`; this inventory does not claim they pass or exist.
 

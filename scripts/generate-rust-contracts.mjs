@@ -9,6 +9,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ts from "typescript";
 
+import {
+  ACCOUNT_EMAIL_VERIFICATION_SCHEMA_FILE,
+  accountEmailVerificationSchemaInitializer,
+} from "./public-api-schema-authority.mjs";
+
 const REPOSITORY_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   ".."
@@ -44,7 +49,17 @@ const PUBLIC_REQUIRED_FIELDS = new Set([
   "responseClass",
   "summary",
 ]);
-const PUBLIC_OPTIONAL_FIELDS = new Set(["featureGate", "requestExample"]);
+const PUBLIC_JSON_FIELDS = [
+  "requestExample",
+  "requestSchema",
+  "responseExample",
+  "responseSchema",
+];
+const PUBLIC_OPTIONAL_FIELDS = new Set([
+  "featureGate",
+  "errorStatuses",
+  ...PUBLIC_JSON_FIELDS,
+]);
 const BACKEND_HTTP_FIELDS = new Set([
   "auth",
   "body",
@@ -144,6 +159,15 @@ function propertyName(node, label) {
 function evaluateLiteral(checker, input, label) {
   assertConcreteType(checker, input, label);
   const node = unwrapExpression(input);
+  // statically read schema objects from the exact imported account contract
+  if (/^publicApiOperations\[\d+\]\.(?:request|response)Schema$/u.test(label)) {
+    const initializer = accountEmailVerificationSchemaInitializer(
+      checker,
+      node
+    );
+    // leave unrecognized references to the closed literal rejection
+    if (initializer) return evaluateLiteral(checker, initializer, label);
+  }
   // read scalar literals
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     return node.text;
@@ -409,14 +433,28 @@ function readPublicOperations(checker, sourceFile) {
       mappedVariant("featureGate", value.featureGate, `${label}.featureGate`);
     }
     // validate optional json objects
+    for (const key of PUBLIC_JSON_FIELDS) {
+      const object = value[key];
+      // accept only an absent field or a literal object
+      if (
+        object !== undefined &&
+        (!object || Array.isArray(object) || typeof object !== "object")
+      ) {
+        throw new GenerationError(`${label}.${key}: expected a json object`);
+      }
+    }
+    const statuses = value.errorStatuses;
+    // keep only unique individual HTTP error statuses
     if (
-      value.requestExample !== undefined &&
-      (!value.requestExample ||
-        Array.isArray(value.requestExample) ||
-        typeof value.requestExample !== "object")
+      statuses !== undefined &&
+      (!Array.isArray(statuses) ||
+        statuses.some(
+          (status) => !Number.isInteger(status) || status < 400 || status > 599
+        ) ||
+        new Set(statuses).size !== statuses.length)
     ) {
       throw new GenerationError(
-        `${label}.requestExample: expected a json object`
+        `${label}.errorStatuses: expected unique HTTP error status integers`
       );
     }
     assertRoutePattern(value.path, `${label}.path`);
@@ -655,13 +693,11 @@ function renderPublicOperation(operation, effectIds, index) {
           operation.featureGate,
           `publicApiOperations[${index}].featureGate`
         )})`;
-  const requestExample =
-    operation.requestExample === undefined
+  // retain the complete optional JSON metadata in the runtime carrier
+  const renderJsonField = (key) =>
+    operation[key] === undefined
       ? "None"
-      : `Some(${rustString(
-          JSON.stringify(operation.requestExample),
-          `publicApiOperations[${index}].requestExample`
-        )})`;
+      : `Some(${rustString(JSON.stringify(operation[key]), `publicApiOperations[${index}].${key}`)})`;
   return `    PublicApiOperation {
         advertise_in_llms: ${operation.advertiseInLlms},
         auth: AuthClass::${mappedVariant("auth", operation.auth, "auth")},
@@ -675,12 +711,16 @@ function renderPublicOperation(operation, effectIds, index) {
         operation_id: ${rustString(operation.operationId, "operationId")},
         path: ${rustString(operation.path, "path")},
         rate: RateClass::${mappedVariant("rate", operation.rate, "rate")},
-        request_example_json: ${requestExample},
+        request_example_json: ${renderJsonField("requestExample")},
+        request_schema_json: ${renderJsonField("requestSchema")},
         response_class: ResponseClass::${mappedVariant(
           "responseClass",
           operation.responseClass,
           "responseClass"
         )},
+        response_example_json: ${renderJsonField("responseExample")},
+        response_schema_json: ${renderJsonField("responseSchema")},
+        error_statuses: ${operation.errorStatuses === undefined ? "None" : `Some(&[${operation.errorStatuses.join(", ")}])`},
         summary: ${rustString(operation.summary, "summary")},
     }`;
 }
@@ -863,6 +903,7 @@ pub const SOURCE_PROVENANCE: ContractSourceProvenance = ContractSourceProvenance
     backend_operations_semantic_hash: ${rustString(semanticHash, "semantic hash")},
     backend_source_sha256: ${rustString(sourceHash(resolvedBackendPath), "backend hash")},
     public_source_sha256: ${rustString(sourceHash(resolvedPublicPath), "public hash")},
+    public_schema_source_sha256: ${rustString(sourceHash(path.join(path.dirname(resolvedPublicPath), ACCOUNT_EMAIL_VERIFICATION_SCHEMA_FILE)), "public schema hash")},
     shared_api_source_sha256: ${rustString(sourceHash(resolvedSharedApiPath), "shared api hash")},
 };
 

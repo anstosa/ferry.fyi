@@ -240,6 +240,382 @@
     {
       "bindingDeclarations": [
         [
+          "shared/contracts/accountEmailVerification.ts",
+          "InterfaceDeclaration",
+          "AccountEmailVerification",
+          1,
+          1,
+          "17a15a6c2243e49fccfd64930c47afc0235cc8be68b517dd2d342b8b9a380354"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "InterfaceDeclaration",
+          "AccountEmailVerification",
+          1,
+          1,
+          "17a15a6c2243e49fccfd64930c47afc0235cc8be68b517dd2d342b8b9a380354"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "AccountEmailVerification",
+      "exportPath": [
+        "AccountEmailVerification"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/accountEmailVerification.ts#AccountEmailVerification",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/accountEmailVerification.ts#AccountEmailVerification"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "The account verification response exposes only explicit JSON fields and outcome literals.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/accountEmailVerification.ts#AccountEmailVerification",
+          "client/lib/accountEmailVerificationProvider.tsx#AccountEmailVerification"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/lib/auth0Admin.ts#AccountEmailVerification"
+        ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationCommandSchema",
+          11,
+          14,
+          "ed6b9e306fccf385bc0677d100198b22539eb665890f3104708dc939fe3f781a"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationCommandSchema",
+          11,
+          14,
+          "ed6b9e306fccf385bc0677d100198b22539eb665890f3104708dc939fe3f781a"
+        ]
+      ],
+      "constructFlags": [
+        "number"
+      ],
+      "executableInitializer": false,
+      "exportName": "accountEmailVerificationCommandSchema",
+      "exportPath": [
+        "accountEmailVerificationCommandSchema"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/accountEmailVerification.ts#accountEmailVerificationCommandSchema",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/accountEmailVerification.ts#accountEmailVerificationCommandSchema"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Literal JSON schemas close the current-account command and response shapes; the canonical public operations and generated OpenAPI consume these exact definitions.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationCommandSchema"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationCommandSchema"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "InterfaceDeclaration",
+          "AccountEmailVerificationResult",
+          6,
+          1,
+          "9df40ba370cd6952f1fba15a32c9dd752faa8b9be10092285787a4692197d515"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "InterfaceDeclaration",
+          "AccountEmailVerificationResult",
+          6,
+          1,
+          "9df40ba370cd6952f1fba15a32c9dd752faa8b9be10092285787a4692197d515"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "AccountEmailVerificationResult",
+      "exportPath": [
+        "AccountEmailVerificationResult"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/accountEmailVerification.ts#AccountEmailVerificationResult",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/accountEmailVerification.ts#AccountEmailVerificationResult"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "The account verification response exposes only explicit JSON fields and outcome literals.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/accountEmailVerificationProvider.tsx#AccountEmailVerificationResult"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationResultSchema",
+          29,
+          14,
+          "5f9f3d0c9ce77392295cdf80df0d32b3f0d4030723b53b2879db621310fb81b3"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationResultSchema",
+          29,
+          14,
+          "5f9f3d0c9ce77392295cdf80df0d32b3f0d4030723b53b2879db621310fb81b3"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "accountEmailVerificationResultSchema",
+      "exportPath": [
+        "accountEmailVerificationResultSchema"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/accountEmailVerification.ts#accountEmailVerificationResultSchema",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/accountEmailVerification.ts#accountEmailVerificationResultSchema"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Literal JSON schemas close the current-account command and response shapes; the canonical public operations and generated OpenAPI consume these exact definitions.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationResultSchema"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationResultSchema"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationSchema",
+          18,
+          14,
+          "3ebb2bab963e126c8733420aa0769cbefbcd1daedafa06dbb190dd4101d970e9"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/accountEmailVerification.ts",
+          "VariableDeclaration",
+          "accountEmailVerificationSchema",
+          18,
+          14,
+          "3ebb2bab963e126c8733420aa0769cbefbcd1daedafa06dbb190dd4101d970e9"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "accountEmailVerificationSchema",
+      "exportPath": [
+        "accountEmailVerificationSchema"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/accountEmailVerification.ts#accountEmailVerificationSchema",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/accountEmailVerification.ts#accountEmailVerificationSchema"
+          ]
+        },
+        "owner": "rust-backend-contracts",
+        "reason": "Literal JSON schemas close the current-account command and response shapes; the canonical public operations and generated OpenAPI consume these exact definitions.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationSchema"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/server/openapi-contract.test.ts#accountEmailVerificationSchema"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
           "shared/contracts/addressSuggestions.ts",
           "InterfaceDeclaration",
           "AddressSuggestion",
@@ -3115,7 +3491,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "c4a7dfe1f12d6f3e080c874f24270acfb99de8a0b2d1511986e4c4b530a9b551"
+          "46c09bc01e532292073f5d59bbf995c7f53e7749a22050f1288548bbf8ac41a0"
         ]
       ],
       "canonicalDeclarations": [
@@ -3125,7 +3501,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "c4a7dfe1f12d6f3e080c874f24270acfb99de8a0b2d1511986e4c4b530a9b551"
+          "46c09bc01e532292073f5d59bbf995c7f53e7749a22050f1288548bbf8ac41a0"
         ]
       ],
       "constructFlags": [],
@@ -3190,7 +3566,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "9249aaa4a77453d64917b20a23bda417c45a8c77de82b23085375e9590c293cf"
+          "abcc0b73bc021d9e48a0c8a3d92b77f78c48edb9bbcec38828d62f8140eee101"
         ]
       ],
       "canonicalDeclarations": [
@@ -3200,7 +3576,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "9249aaa4a77453d64917b20a23bda417c45a8c77de82b23085375e9590c293cf"
+          "abcc0b73bc021d9e48a0c8a3d92b77f78c48edb9bbcec38828d62f8140eee101"
         ]
       ],
       "constructFlags": [],
@@ -3259,7 +3635,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7734,
+          7747,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3269,7 +3645,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7734,
+          7747,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3420,9 +3796,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendHttpOperations",
-          225,
+          238,
           14,
-          "9780860aa2736028973745a3de0d538581e4f1510bb393b72142fb2ce0adb56b"
+          "ca6717d89e8a56f9d1968509587edf6b7ee7f51518a23a079a4244311acf06ba"
         ]
       ],
       "canonicalDeclarations": [
@@ -3430,9 +3806,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendHttpOperations",
-          225,
+          238,
           14,
-          "9780860aa2736028973745a3de0d538581e4f1510bb393b72142fb2ce0adb56b"
+          "ca6717d89e8a56f9d1968509587edf6b7ee7f51518a23a079a4244311acf06ba"
         ]
       ],
       "constructFlags": [
@@ -3670,7 +4046,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6548,
+          6561,
           14,
           "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
@@ -3680,7 +4056,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6548,
+          6561,
           14,
           "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
@@ -3931,9 +4307,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          7035,
+          7048,
           14,
-          "328ae1014ad6211b69f2ae55f77b70f9d9fa103e1c8854d991c18f876cb926bd"
+          "fcbcd326d1deb3ffbafdc4d98767965a5bb6ae1ec7d86592f85787edbbaffa2d"
         ]
       ],
       "canonicalDeclarations": [
@@ -3941,9 +4317,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          7035,
+          7048,
           14,
-          "328ae1014ad6211b69f2ae55f77b70f9d9fa103e1c8854d991c18f876cb926bd"
+          "fcbcd326d1deb3ffbafdc4d98767965a5bb6ae1ec7d86592f85787edbbaffa2d"
         ]
       ],
       "constructFlags": [
@@ -4038,9 +4414,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7815,
+          7828,
           14,
-          "904ef449d67f60e80e1e0c26474e9ec5f3071103b6a7c2cdfce7b5d86ddeb6c6"
+          "95ff1f08d8b60ea136c5719ebed5d573ef776169ec25da0bb736391c772301b1"
         ]
       ],
       "canonicalDeclarations": [
@@ -4048,9 +4424,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7815,
+          7828,
           14,
-          "904ef449d67f60e80e1e0c26474e9ec5f3071103b6a7c2cdfce7b5d86ddeb6c6"
+          "95ff1f08d8b60ea136c5719ebed5d573ef776169ec25da0bb736391c772301b1"
         ]
       ],
       "constructFlags": [
@@ -4111,9 +4487,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7793,
+          7806,
           14,
-          "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
+          "e173913e6362070c913bcf733b9662b62da78630ec837f606fb60ab49571b8a2"
         ]
       ],
       "canonicalDeclarations": [
@@ -4121,9 +4497,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7793,
+          7806,
           14,
-          "231b03c956d45d5f753d87ae92721f7ec66f05f8ca5a351f6bba2a963a7e3eaf"
+          "e173913e6362070c913bcf733b9662b62da78630ec837f606fb60ab49571b8a2"
         ]
       ],
       "constructFlags": [
@@ -4262,7 +4638,7 @@
           "backendPublicApiEffectReferences",
           92,
           14,
-          "9032a612e93c0654ea8274af7cc106efe7819c4228a3dd61ffae9bb2bdc047b3"
+          "0b64d450163862a2069d28d8717d38b28157b3aeb158d07e30d1319d8af8079f"
         ]
       ],
       "canonicalDeclarations": [
@@ -4272,7 +4648,7 @@
           "backendPublicApiEffectReferences",
           92,
           14,
-          "9032a612e93c0654ea8274af7cc106efe7819c4228a3dd61ffae9bb2bdc047b3"
+          "0b64d450163862a2069d28d8717d38b28157b3aeb158d07e30d1319d8af8079f"
         ]
       ],
       "constructFlags": [],
@@ -4372,7 +4748,15 @@
       "exportPath": [
         "backendPublicApiOperations"
       ],
-      "externalDeclarationIds": [],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
       "id": "shared/contracts/backendOperations.ts#backendPublicApiOperations",
       "meaning": {
         "callable": false,
@@ -4424,7 +4808,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendPublicSsrRouteManifest",
-          222,
+          235,
           14,
           "84fbf95d383fa967c9fb645d3a9fa8e1cc111f251448bfac3090ecc356ed352c"
         ]
@@ -4434,7 +4818,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendPublicSsrRouteManifest",
-          222,
+          235,
           14,
           "84fbf95d383fa967c9fb645d3a9fa8e1cc111f251448bfac3090ecc356ed352c"
         ]
@@ -4585,7 +4969,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6470,
+          6483,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4595,7 +4979,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6470,
+          6483,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4730,7 +5114,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7750,
+          7763,
           14,
           "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
@@ -4740,7 +5124,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7750,
+          7763,
           14,
           "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
@@ -21854,7 +22238,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "advertisedPublicApiOperations",
-          370,
+          417,
           14,
           "f7da6a6977ce04dcc12b15a13e81a0561f4f8233e2e2e08322d24f4bc1bbedb3"
         ]
@@ -21864,7 +22248,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "advertisedPublicApiOperations",
-          370,
+          417,
           14,
           "f7da6a6977ce04dcc12b15a13e81a0561f4f8233e2e2e08322d24f4bc1bbedb3"
         ]
@@ -21951,7 +22335,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "dataSourcesPublicApiOperations",
-          373,
+          420,
           14,
           "44c8062141e5a29f912c2874846000f578c54a49adb508f2bcda1cce48f434a0"
         ]
@@ -21961,7 +22345,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "dataSourcesPublicApiOperations",
-          373,
+          420,
           14,
           "44c8062141e5a29f912c2874846000f578c54a49adb508f2bcda1cce48f434a0"
         ]
@@ -22048,7 +22432,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "openApiOperations",
-          376,
+          423,
           14,
           "87f7c6ee7d5b7ada9e75b740d7dba032eb8e7a3d8944ed6234454a4eefb37355"
         ]
@@ -22058,7 +22442,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "openApiOperations",
-          376,
+          423,
           14,
           "87f7c6ee7d5b7ada9e75b740d7dba032eb8e7a3d8944ed6234454a4eefb37355"
         ]
@@ -22145,7 +22529,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiAuthClass",
-          3,
+          8,
           1,
           "31ed0d23aa308728b114f850e94c12495a7d3e8d8634f3642226eca2c6c996f6"
         ]
@@ -22155,7 +22539,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiAuthClass",
-          3,
+          8,
           1,
           "31ed0d23aa308728b114f850e94c12495a7d3e8d8634f3642226eca2c6c996f6"
         ]
@@ -22214,7 +22598,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiCacheClass",
-          4,
+          9,
           1,
           "597478fda241ba8cb221377866acfa1a0890e6bdb62ac16acfb941cf2e1efbb0"
         ]
@@ -22224,7 +22608,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiCacheClass",
-          4,
+          9,
           1,
           "597478fda241ba8cb221377866acfa1a0890e6bdb62ac16acfb941cf2e1efbb0"
         ]
@@ -22283,9 +22667,9 @@
           "shared/contracts/publicApiOperations.ts",
           "InterfaceDeclaration",
           "PublicApiOperation",
-          12,
+          17,
           1,
-          "3b85b01aa3f4b9ed742fcf98b4b545a6a0873b83e8f6648a2dc7a9079cb956a5"
+          "0554974a520d9afc125367b465451878b5e38004d89ae5e308937b912198ff6d"
         ]
       ],
       "canonicalDeclarations": [
@@ -22293,9 +22677,9 @@
           "shared/contracts/publicApiOperations.ts",
           "InterfaceDeclaration",
           "PublicApiOperation",
-          12,
+          17,
           1,
-          "3b85b01aa3f4b9ed742fcf98b4b545a6a0873b83e8f6648a2dc7a9079cb956a5"
+          "0554974a520d9afc125367b465451878b5e38004d89ae5e308937b912198ff6d"
         ]
       ],
       "constructFlags": [
@@ -22309,11 +22693,17 @@
       ],
       "externalDeclarationIds": [
         "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:ReadonlyArray@340:1:04365155e940",
         "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:ReadonlyArray@110:1:c2dbabdaea7a",
         "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:ReadonlyArray@100:1:f0b056e65b08",
         "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:ReadonlyArray@26:1:561f12cf6245",
         "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:ReadonlyArray@23:1:0fff0df70edc",
         "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:ReadonlyArray@1189:1:a9fc90f93a06",
         "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
       ],
       "id": "shared/contracts/publicApiOperations.ts#PublicApiOperation",
@@ -22357,7 +22747,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiAuthClass",
-          3,
+          8,
           1,
           "31ed0d23aa308728b114f850e94c12495a7d3e8d8634f3642226eca2c6c996f6"
         ],
@@ -22365,7 +22755,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiCacheClass",
-          4,
+          9,
           1,
           "597478fda241ba8cb221377866acfa1a0890e6bdb62ac16acfb941cf2e1efbb0"
         ],
@@ -22373,7 +22763,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiRateClass",
-          5,
+          10,
           1,
           "bbeed7fe8c6e62a9afca7c2fc943065e04187279c16f4e90da2d2e5ea5285146"
         ]
@@ -22416,9 +22806,9 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "publicApiOperations",
-          29,
+          38,
           14,
-          "7c7c0fb83c4cbf70e0fea1142c41349a4b460fa5d5dd885e3fe65b9dbeafb764"
+          "4545c3a04472e9d3a92aab33551a5167af1fd0d23fba8a157933fc52603a3d98"
         ]
       ],
       "canonicalDeclarations": [
@@ -22426,9 +22816,9 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "publicApiOperations",
-          29,
+          38,
           14,
-          "7c7c0fb83c4cbf70e0fea1142c41349a4b460fa5d5dd885e3fe65b9dbeafb764"
+          "4545c3a04472e9d3a92aab33551a5167af1fd0d23fba8a157933fc52603a3d98"
         ]
       ],
       "constructFlags": [
@@ -22442,11 +22832,17 @@
       ],
       "externalDeclarationIds": [
         "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:ReadonlyArray@340:1:04365155e940",
         "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:ReadonlyArray@110:1:c2dbabdaea7a",
         "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:ReadonlyArray@100:1:f0b056e65b08",
         "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:ReadonlyArray@26:1:561f12cf6245",
         "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:ReadonlyArray@23:1:0fff0df70edc",
         "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:ReadonlyArray@1189:1:a9fc90f93a06",
         "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
       ],
       "id": "shared/contracts/publicApiOperations.ts#publicApiOperations",
@@ -22490,15 +22886,15 @@
           "shared/contracts/publicApiOperations.ts",
           "InterfaceDeclaration",
           "PublicApiOperation",
-          12,
+          17,
           1,
-          "3b85b01aa3f4b9ed742fcf98b4b545a6a0873b83e8f6648a2dc7a9079cb956a5"
+          "0554974a520d9afc125367b465451878b5e38004d89ae5e308937b912198ff6d"
         ],
         [
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiAuthClass",
-          3,
+          8,
           1,
           "31ed0d23aa308728b114f850e94c12495a7d3e8d8634f3642226eca2c6c996f6"
         ],
@@ -22506,7 +22902,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiCacheClass",
-          4,
+          9,
           1,
           "597478fda241ba8cb221377866acfa1a0890e6bdb62ac16acfb941cf2e1efbb0"
         ],
@@ -22514,7 +22910,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiRateClass",
-          5,
+          10,
           1,
           "bbeed7fe8c6e62a9afca7c2fc943065e04187279c16f4e90da2d2e5ea5285146"
         ]
@@ -22561,7 +22957,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiRateClass",
-          5,
+          10,
           1,
           "bbeed7fe8c6e62a9afca7c2fc943065e04187279c16f4e90da2d2e5ea5285146"
         ]
@@ -22571,7 +22967,7 @@
           "shared/contracts/publicApiOperations.ts",
           "TypeAliasDeclaration",
           "PublicApiRateClass",
-          5,
+          10,
           1,
           "bbeed7fe8c6e62a9afca7c2fc943065e04187279c16f4e90da2d2e5ea5285146"
         ]
@@ -67013,6 +67409,30 @@
       }
     },
     {
+      "bytes": 982,
+      "contentHash": "68e0ebb4bb76d612abca6ffb023a46b427f9555209b47e1a6828b5f35bd99ecb",
+      "exportedBindingIds": [
+        "shared/contracts/accountEmailVerification.ts#AccountEmailVerification",
+        "shared/contracts/accountEmailVerification.ts#accountEmailVerificationCommandSchema",
+        "shared/contracts/accountEmailVerification.ts#AccountEmailVerificationResult",
+        "shared/contracts/accountEmailVerification.ts#accountEmailVerificationResultSchema",
+        "shared/contracts/accountEmailVerification.ts#accountEmailVerificationSchema"
+      ],
+      "id": "shared/contracts/accountEmailVerification.ts",
+      "lines": 37,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "rust-backend-contracts",
+        "reason": "Owns the shared status and resend response types for the account verification route.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      }
+    },
+    {
       "bytes": 1218,
       "contentHash": "f76f96c7b599afae52dd62b71b67b7cd07b098a44838dc97d8369ed00514cd5b",
       "exportedBindingIds": [
@@ -67120,8 +67540,8 @@
       }
     },
     {
-      "bytes": 484868,
-      "contentHash": "fe98803bbf3d18a9ddf223bd0f1263be614894c154f2fe080780010a503350ba",
+      "bytes": 486583,
+      "contentHash": "26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -67146,7 +67566,7 @@
         "shared/contracts/backendOperations.ts#backendRuntimeSemantics"
       ],
       "id": "shared/contracts/backendOperations.ts",
-      "lines": 12821,
+      "lines": 12878,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -67559,8 +67979,8 @@
       }
     },
     {
-      "bytes": 12173,
-      "contentHash": "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+      "bytes": 14009,
+      "contentHash": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
       "exportedBindingIds": [
         "shared/contracts/publicApiOperations.ts#advertisedPublicApiOperations",
         "shared/contracts/publicApiOperations.ts#dataSourcesPublicApiOperations",
@@ -67572,7 +67992,7 @@
         "shared/contracts/publicApiOperations.ts#PublicApiRateClass"
       ],
       "id": "shared/contracts/publicApiOperations.ts",
-      "lines": 379,
+      "lines": 426,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -68931,20 +69351,20 @@
     }
   ],
   "counts": {
-    "bindings": 626,
+    "bindings": 631,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
-        "InterfaceDeclaration": 241,
+        "InterfaceDeclaration": 243,
         "TypeAliasDeclaration": 109,
-        "VariableDeclaration": 268
+        "VariableDeclaration": 271
       },
-      "total": 620
+      "total": 625
     },
     "classification": {
       "executable-nondata": 169,
       "explicit-semantic-library-mapping": 6,
-      "generated-data": 446,
+      "generated-data": 451,
       "node-only-callable": 5
     },
     "rawJson": 9,
@@ -68954,15 +69374,15 @@
       "fixture": 2
     },
     "sourceClassification": {
-      "typescript-source": 69
+      "typescript-source": 70
     },
-    "sourceFiles": 69,
-    "typeBindings": 356,
+    "sourceFiles": 70,
+    "typeBindings": 358,
     "valueBindings": {
       "callable": 171,
-      "noncallable": 99,
-      "total": 270
+      "noncallable": 102,
+      "total": 273
     }
   },
-  "contentHash": "59637f8898743098226a2acefd6c98baed4ac321d50d3593676e861f26cdad83"
+  "contentHash": "13665e0ffc3d0dd7c1db7919e0b21ef4331231eb072a48d29b8de6f1811e2637"
 }

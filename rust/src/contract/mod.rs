@@ -93,7 +93,11 @@ pub struct PublicApiOperation {
     pub path: &'static str,
     pub rate: RateClass,
     pub request_example_json: Option<&'static str>,
+    pub request_schema_json: Option<&'static str>,
     pub response_class: ResponseClass,
+    pub response_example_json: Option<&'static str>,
+    pub response_schema_json: Option<&'static str>,
+    pub error_statuses: Option<&'static [u16]>,
     pub summary: &'static str,
 }
 
@@ -117,5 +121,6 @@ pub struct ContractSourceProvenance {
     pub backend_operations_semantic_hash: &'static str,
     pub backend_source_sha256: &'static str,
     pub public_source_sha256: &'static str,
+    pub public_schema_source_sha256: &'static str,
     pub shared_api_source_sha256: &'static str,
 }

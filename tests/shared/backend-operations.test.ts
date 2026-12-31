@@ -27,14 +27,29 @@ describe("backend operations metadata", () => {
   test("retains public API and SSR authorities by identity", () => {
     expect(backendPublicApiOperations).toBe(publicApiOperations);
     expect(backendPublicSsrRouteManifest).toBe(PUBLIC_SSR_ROUTE_MANIFEST);
-    expect(backendPublicApiOperations).toHaveLength(22);
+    expect(backendPublicApiOperations).toHaveLength(24);
     expect(backendPublicSsrRouteManifest).toHaveLength(42);
-    expect(backendOperationsDiscovery.publicApiAuthority.count).toBe(22);
+    expect(backendOperationsDiscovery.publicApiAuthority.count).toBe(24);
     expect(backendOperationsDiscovery.ssrAuthority.count).toBe(42);
-    expect(backendPublicApiEffectReferences).toHaveLength(22);
     expect(
       backendPublicApiEffectReferences.map(({ operationId }) => operationId)
     ).toEqual(publicApiOperations.map(({ operationId }) => operationId));
+    expect(backendPublicApiOperations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          auth: "bearer",
+          method: "GET",
+          operationId: "getCurrentEmailVerification",
+          path: "/api/user/email-verification",
+        }),
+        expect.objectContaining({
+          auth: "bearer",
+          method: "POST",
+          operationId: "resendCurrentEmailVerification",
+          path: "/api/user/email-verification",
+        }),
+      ])
+    );
   });
 
   // verify content-addressed metadata

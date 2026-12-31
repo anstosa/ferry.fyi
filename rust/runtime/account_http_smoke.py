@@ -20,6 +20,7 @@ SUBJECT = "auth0|fixture-account"
 OTHER_SUBJECT = "auth0|fixture-private-neighbor"
 PATHS = (
     "/api/user",
+    "/api/user/email-verification",
     "/api/user/tickets/email/erase",
     "/api/supporter",
     "/api/supporter/preferences",
@@ -55,6 +56,7 @@ const jose = require("express-oauth2-jwt-bearer/node_modules/jose");
   const proofs = {};
   for (const path of [
     "/api/user",
+    "/api/user/email-verification",
     "/api/user/tickets/email/erase",
     "/api/supporter",
     "/api/supporter/preferences",
@@ -65,6 +67,8 @@ const jose = require("express-oauth2-jwt-bearer/node_modules/jose");
     proofs[path] = {};
     const methods = path === "/api/user"
       ? ["GET", "HEAD", "POST", "DELETE"]
+      : path === "/api/user/email-verification"
+        ? ["GET", "HEAD", "POST"]
       : path === "/api/supporter"
         ? ["GET", "HEAD"]
         : path === "/api/supporter/preferences"
@@ -265,6 +269,35 @@ def check_bootstrap_deadline(binary: Path) -> None:
                 print(f"Account read under optional mail lock: {elapsed:.2f}s")
 
 
+def check_verification_quota(
+    port: int, ca: Path, generated: dict, observed: list[str]
+) -> None:
+    """Exhaust the installed quota with rejected requests before presenting a valid proof."""
+    path = "/api/user/email-verification"
+    # rejected authentication spends the same process ip budget as an accepted command
+    for remaining in reversed(range(30)):
+        status, _, headers = request(port, ca, "POST", path, payload={})
+        assert status == 401 and "www-authenticate" in headers, (status, headers)
+        assert headers["ratelimit"].startswith(f'"sensitive-lookup"; r={remaining};')
+    # the valid signed request must hit the quota even with a cold issuer cache
+    status, body, headers = request(
+        port,
+        ca,
+        "POST",
+        path,
+        payload={},
+        token=generated["token"],
+        proof=generated["proofs"][path]["POST"],
+    )
+    assert status == 429 and json.loads(body)["body"] == {"error": "rate_limited"}
+    assert isinstance(json.loads(body)["wsfStatus"]["offline"], bool)
+    assert headers["cache-control"] == "no-store"
+    assert headers["ratelimit"].startswith('"sensitive-lookup"; r=0;')
+    assert headers["ratelimit-policy"].startswith('"sensitive-lookup"; q=30; w=60;')
+    assert int(headers["retry-after"]) > 0
+    assert "www-authenticate" not in headers and not observed
+
+
 def check(binary: Path) -> None:
     """Prove private settings, normalization, supporter projection, HEAD, and isolation."""
     node = shutil.which("node")
@@ -305,10 +338,27 @@ def check(binary: Path) -> None:
                '["999"]'::jsonb, NOW(), NOW());
             """,
         )
-        with auth["issuer"](generated, issuer_folder, delete_statuses=[500, 204]) as (
+        verification_profile = {
+            "user_id": SUBJECT,
+            "email": "rider@example.test",
+            "email_verified": False,
+        }
+        with auth["issuer"](
+            generated,
+            issuer_folder,
+            delete_statuses=[500, 204],
+            account_email_verification=verification_profile,
+        ) as (
             issuer_port,
             observed,
         ):
+            # isolate the exhausted process quota from the account action controls
+            with application(
+                binary, dsn, issuer_port, issuer_folder, application_folder
+            ) as quota_port:
+                check_verification_quota(
+                    quota_port, application_folder / "ca.crt", generated, observed
+                )
             with application(
                 binary, dsn, issuer_port, issuer_folder, application_folder
             ) as port:
@@ -322,6 +372,94 @@ def check(binary: Path) -> None:
                 assert (
                     sql(container, 'SELECT count(*) FROM "SupporterCustomers";') == "0"
                 )
+
+                # verify exact proof binding, the private read, and a single scoped provider send
+                path = "/api/user/email-verification"
+                missing = request(port, ca, "POST", path, payload={})
+                assert missing[0] == 401 and not observed, missing[:2]
+                wrong_proof = request(
+                    port, ca, "GET", path, token=token, proof=proofs["/api/user"]["GET"]
+                )
+                assert wrong_proof[0] == 401, wrong_proof[:2]
+                assert "invalid_dpop_proof" in wrong_proof[2]["www-authenticate"]
+                assert (
+                    wrong_proof[2]["access-control-expose-headers"]
+                    == "WWW-Authenticate"
+                )
+                current = request(
+                    port, ca, "GET", path, token=token, proof=proofs[path]["GET"]
+                )
+                assert current[0] == 200, current[:2]
+                assert isinstance(json.loads(current[1])["wsfStatus"]["offline"], bool)
+                assert json.loads(current[1])["body"] == {
+                    "email": "rider@example.test",
+                    "verified": False,
+                }
+                assert current[2]["cache-control"] == "no-store"
+                head = request(
+                    port, ca, "HEAD", path, token=token, proof=proofs[path]["HEAD"]
+                )
+                assert (
+                    head[0] == 200
+                    and not head[1]
+                    and int(head[2]["content-length"]) == len(current[1])
+                )
+                forged = request(
+                    port,
+                    ca,
+                    "POST",
+                    path,
+                    payload={"user_id": OTHER_SUBJECT},
+                    token=token,
+                    proof=proofs[path]["POST"],
+                )
+                assert forged[0] == 400, forged[:2]
+                assert json.loads(forged[1])["body"] == {
+                    "error": "invalid_email_verification_request"
+                }
+                assert isinstance(json.loads(forged[1])["wsfStatus"]["offline"], bool)
+                assert (
+                    "ratelimit" in forged[2]
+                    and forged[2]["cache-control"] == "no-store"
+                )
+                assert "/api/v2/jobs/verification-email" not in observed
+                sent = request(
+                    port,
+                    ca,
+                    "POST",
+                    path,
+                    payload={},
+                    token=token,
+                    proof=proofs[path]["POST"],
+                )
+                assert sent[0] == 200 and json.loads(sent[1])["body"] == {
+                    "status": "sent"
+                }, sent[:2]
+                assert sent[2]["cache-control"] == "no-store" and "ratelimit" in sent[2]
+                repeated = request(
+                    port,
+                    ca,
+                    "POST",
+                    path,
+                    payload={},
+                    token=token,
+                    proof=proofs[path]["POST"],
+                )
+                assert repeated[0] == 429 and int(repeated[2]["retry-after"]) > 0, (
+                    repeated[:2]
+                )
+                assert json.loads(repeated[1])["body"] == {
+                    "error": "email_verification_rate_limited"
+                }
+                assert '"sensitive-lookup"; r=0;' not in repeated[2]["ratelimit"]
+                assert observed.count("/api/v2/jobs/verification-email") == 1
+                verification_profile["email_verified"] = True
+                fresh = request(
+                    port, ca, "GET", path, token=token, proof=proofs[path]["GET"]
+                )
+                assert (
+                    fresh[0] == 200 and json.loads(fresh[1])["body"]["verified"] is True
+                ), fresh[:2]
 
                 # authenticate against the erasure path itself before checking dev custody
                 erase_path = "/api/user/tickets/email/erase"

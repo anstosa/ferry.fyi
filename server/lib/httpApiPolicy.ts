@@ -150,8 +150,11 @@ export const classifyApiRequest = ({
   if (isNotificationApi(path)) {
     return "sensitive-lookup";
   }
-  // destructive account action
-  if (path === "/user" && normalizedMethod === "DELETE") {
+  // bound account mutation requests under the sensitive quota
+  if (
+    (path === "/user" && normalizedMethod === "DELETE") ||
+    (path === "/user/email-verification" && normalizedMethod === "POST")
+  ) {
     return "sensitive-lookup";
   }
   // classify ad traffic

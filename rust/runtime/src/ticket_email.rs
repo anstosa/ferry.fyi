@@ -41,7 +41,10 @@ const MAILBOX: &str = "tickets@ferry.fyi";
 const WAVE2GO: &str = "wave2go@wsdot.wa.gov";
 const MAX_MAIL: usize = 20 * 1024 * 1024;
 const MAX_CLASSIFIER_OUTPUT: usize = (MAX_MAIL * 4 / 3) + 65_536;
-// reserve one unresolved provider lookup per bounded polling interval
+// reserve original-receipt capacity separately from unresolved forwards
+const MAX_FORWARD_INTENTS: i64 = 500;
+const RETENTION_MAILBOX_LIMIT: usize = 16;
+// reserve one unresolved provider lookup and classify an abandoned send
 const NEXT_STATUS_SQL: &str = r#"
             WITH candidate AS (
                 SELECT d.sequence FROM ticket_email_deliveries d
@@ -52,11 +55,23 @@ const NEXT_STATUS_SQL: &str = r#"
                   AND NOT m.suppressed AND m.address IS NOT NULL AND i.generation=m.generation
                 ORDER BY d.next_at,d.sequence LIMIT 1 FOR UPDATE OF d SKIP LOCKED
             )
-            UPDATE ticket_email_deliveries d SET next_at=clock_timestamp()+interval '1 minute'
+            UPDATE ticket_email_deliveries d SET next_at=clock_timestamp()+interval '1 minute',
+              state=CASE WHEN d.state='send_started' THEN 'unknown' ELSE d.state END,
+              updated_at=CASE WHEN d.state='send_started' THEN clock_timestamp() ELSE d.updated_at END
             FROM candidate c,ticket_email_inbox i,ticket_email_mailboxes m
             WHERE d.sequence=c.sequence AND i.sequence=d.sequence AND m.key=i.mailbox
               AND NOT m.suppressed AND m.address IS NOT NULL AND i.generation=m.generation
             RETURNING d.sequence,d.attempt,d.provider_id,m.address
+        "#;
+// require retained originals or rawless notices before granting a send
+const SENDABLE_SOURCE_SQL: &str = r#"
+            SELECT semantic LIKE '%:forward', import_state, CASE WHEN $3 THEN raw END
+            FROM ticket_email_inbox
+            WHERE sequence=$1 AND generation=$2 AND accepted_at>clock_timestamp()-interval '30 days'
+              AND ((semantic NOT LIKE '%:forward' AND raw IS NOT NULL) OR (
+                semantic LIKE '%:forward' AND raw IS NULL
+                AND import_state IN ('complete','partial','unsupported')))
+            FOR UPDATE
         "#;
 const SQL_TIME: Duration = Duration::from_secs(4);
 const RECEIVE_TIME: Duration = Duration::from_secs(12);
@@ -147,6 +162,8 @@ pub(super) struct Runtime {
     last_claim: AtomicU64,
     last_bootstrap: AtomicU64,
     last_retention: AtomicU64,
+    retention_backlog: AtomicBool,
+    prefer_forward_notice: AtomicBool,
     secret: Option<hmac::Key>,
     replay: hmac::Key,
     classifier: Option<PathBuf>,
@@ -234,6 +251,8 @@ impl Runtime {
             last_claim: AtomicU64::new(0),
             last_bootstrap: AtomicU64::new(0),
             last_retention: AtomicU64::new(0),
+            retention_backlog: AtomicBool::new(false),
+            prefer_forward_notice: AtomicBool::new(false),
             secret,
             replay,
             classifier,
@@ -652,7 +671,7 @@ impl Runtime {
             .statement(
                 &lease,
                 r#"
-            SELECT i.mailbox, i.sequence FROM ticket_email_deliveries d
+            SELECT i.mailbox, i.sequence, i.generation FROM ticket_email_deliveries d
             JOIN ticket_email_inbox i USING(sequence) WHERE d.attempt=$1 AND d.state='unknown'
         "#,
                 &[&body.attempt],
@@ -664,6 +683,7 @@ impl Runtime {
         };
         let mailbox: String = row.get(0);
         let sequence: i64 = row.get(1);
+        let generation: i64 = row.get(2);
         self.statement(
             &lease,
             "SELECT 1 FROM ticket_email_mailboxes WHERE key=$1 FOR UPDATE",
@@ -671,6 +691,20 @@ impl Runtime {
         )
         .await
         .map_err(unavailable)?;
+        // require the same locked source for a resend as for the normal send path
+        if state == "pending"
+            && self
+                .statement(
+                    &lease,
+                    SENDABLE_SOURCE_SQL,
+                    &[&sequence, &generation, &false],
+                )
+                .await
+                .map_err(unavailable)?
+                .is_empty()
+        {
+            return Ok(false);
+        }
         let settled = self
             .statement(
                 &lease,
@@ -680,14 +714,13 @@ impl Runtime {
             FROM ticket_email_inbox i JOIN ticket_email_mailboxes m ON m.key=i.mailbox
             WHERE d.sequence=$1 AND i.sequence=d.sequence AND d.attempt=$2
               AND d.state='unknown' AND m.generation=i.generation AND NOT m.suppressed
-              AND ($3<>'pending' OR i.raw IS NOT NULL)
             RETURNING d.sequence
         "#,
                 &[&sequence, &body.attempt, &state],
             )
             .await
             .map_err(unavailable)?;
-        // generation, raw availability and the original attempt must still be current
+        // generation, send eligibility and the original attempt must still be current
         if settled.is_empty() {
             return Ok(false);
         }
@@ -739,7 +772,7 @@ impl Runtime {
         // include pool checkout and pending-mail preflight in the optional budget
         let _ = timeout(
             Duration::from_millis(500),
-            self.bootstrap_pending(auth, subject)
+            self.bootstrap_pending(auth, subject),
         )
         .await;
     }
@@ -815,7 +848,7 @@ impl Runtime {
             if !self.process || !admission.load(Ordering::Acquire) || !self.claim_budget(now) {
                 return Ok(());
             }
-            self.claim_next(auth).await.map_err(|_| ())
+            self.claim_next(auth, admission).await.map_err(|_| ())
         };
         let send = async {
             let Some(provider) = self
@@ -836,16 +869,7 @@ impl Runtime {
             }
             sent.map_err(|_| ())
         };
-        let retention = async {
-            // keep the clock active across independent parse and send pauses
-            if !admission.load(Ordering::Acquire)
-                || now.saturating_sub(self.last_retention.load(Ordering::Relaxed)) < 60
-            {
-                return Ok(());
-            }
-            self.last_retention.store(now, Ordering::Relaxed);
-            self.retention().await.map_err(|_| ())
-        };
+        let retention = async { self.retention_tick(now, admission).await.map_err(|_| ()) };
         let (claim, send, retention) = futures_util::future::join3(claim, send, retention).await;
         claim.and(send).and(retention)
     }
@@ -1039,13 +1063,17 @@ impl Runtime {
         if !room[0].get::<_, bool>(0) {
             return Ok(false);
         }
+        // reserve forward capacity before acknowledging work that may release all raw bytes
+        if !direct && !self.forward_intent_room(&lease).await? {
+            return Ok(false);
+        }
         let generation: i64 = row.get(0);
         ticket_pdf_store::reserve_email(lease.client(), mailbox)
             .await
             .map_err(|_| Failure::Temporary)?;
         // reserve the receipt's worst-case decoded codes until it settles
         self.statement(&lease,"INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,pending_slots,pdf_image_hold) VALUES ($1,$2,$3,$4,$5,$6,true)",&[&sequence,&mailbox,&generation,&scoped,&raw,&(MAX_CODES as i32)]).await?;
-        // only direct receipts can produce customer delivery jobs
+        // original receipt delivery is independent of decoding
         if direct {
             self.statement(
                 &lease,
@@ -1066,6 +1094,27 @@ impl Runtime {
         }
         self.commit(lease).await?;
         Ok(true)
+    }
+
+    /// reserve a bounded cohort of outstanding forward intents under the intake mutex
+    async fn forward_intent_room(&self, lease: &Lease) -> Result<bool, Failure> {
+        let rows = self.statement(lease, r#"
+            SELECT count(*)<$1 FROM (
+                SELECT i.sequence FROM ticket_email_inbox i
+                JOIN ticket_email_mailboxes m ON m.key=i.mailbox AND m.generation=i.generation
+                LEFT JOIN ticket_email_deliveries d ON d.sequence=i.sequence
+                WHERE i.semantic LIKE '%:forward' AND NOT m.suppressed
+                  AND i.accepted_at>clock_timestamp()-interval '30 days'
+                  AND (d.state IN ('pending','prepared','send_started','unknown','accepted')
+                    OR (d.sequence IS NULL AND (i.import_state IN ('queued','processing','partial','unsupported')
+                      OR (i.import_state='complete' AND EXISTS (
+                        SELECT 1 FROM ticket_email_pending p WHERE p.mailbox=i.mailbox
+                          AND p.generation=i.generation
+                          AND p.source=ANY(COALESCE(i.notice_pending_sources,ARRAY[i.sequence])))))))
+                LIMIT $1
+            ) active_forwards
+        "#, &[&MAX_FORWARD_INTENTS]).await?;
+        Ok(rows[0].get(0))
     }
 
     /// Exercise the same code publisher only inside the disposable fixture lane.
@@ -1172,11 +1221,29 @@ impl Runtime {
             self.statement(&lease,"INSERT INTO ticket_email_pending(mailbox,generation,code,source) SELECT $1,$2,code,$3 FROM unnest($4::text[]) AS code ON CONFLICT DO NOTHING",&[&mailbox,&generation,&sequence,&codes]).await?;
         }
         let state=if retry {"queued"} else if codes.is_empty() {"unsupported"} else if partial {"partial"} else {"complete"};
+        let forwarded = semantic.ends_with(":forward");
+        let notice = forwarded && matches!(state, "unsupported" | "partial");
+        // track the pending sources of this forward's codes even when another receipt inserted them
+        let notice_sources = if forwarded && state == "complete" {
+            let sources=self.statement(&lease,r#"
+                SELECT DISTINCT source FROM ticket_email_pending
+                WHERE mailbox=$1 AND generation=$2 AND code=ANY($3::text[])
+            "#,&[&mailbox,&generation,&codes]).await?;
+            Some(sources.iter().map(|row| row.get::<_,i64>(0)).collect::<Vec<_>>())
+        } else {
+            None
+        };
         self.statement(&lease,r#"
             UPDATE ticket_email_inbox SET import_state=$2,pending_slots=0,pdf_image_hold=$3,
+                raw=CASE WHEN $4 THEN NULL ELSE raw END,
+                notice_pending_sources=$5,
                 settled_at=CASE WHEN $3 THEN NULL ELSE clock_timestamp() END,
                 next_at=clock_timestamp()+interval '5 minutes' WHERE sequence=$1
-        "#,&[&sequence,&state,&retry]).await?;
+        "#,&[&sequence,&state,&retry,&notice,&notice_sources]).await?;
+        // release raw mail before creating a notice older senders cannot attach
+        if notice {
+            self.statement(&lease,"INSERT INTO ticket_email_deliveries(sequence) VALUES ($1) ON CONFLICT DO NOTHING",&[&sequence]).await?;
+        }
         self.statement(&lease,"UPDATE ticket_email_mailboxes SET claim_after=LEAST(claim_after,clock_timestamp()) WHERE key=$1",&[&mailbox]).await?;
         // an already submitted commit is reconciled through durable attempt state on retry
         if !admission.load(Ordering::Acquire) { return Err(Failure::Temporary); }
@@ -1261,7 +1328,7 @@ impl Runtime {
     }
 
     /// resolve one due mailbox without blocking newer eligible work
-    async fn claim_next(&self, auth: &FeatureAuth) -> Result<(), Failure> {
+    async fn claim_next(&self, auth: &FeatureAuth, admission: &AtomicBool) -> Result<(), Failure> {
         let rows = self.query(r#"
             UPDATE ticket_email_mailboxes AS m SET claim_after=clock_timestamp()+interval '5 minutes'
             WHERE m.key=(SELECT due.key FROM ticket_email_mailboxes AS due
@@ -1280,8 +1347,109 @@ impl Runtime {
             .ticket_email_verified_subjects(&address)
             .await
             .map_err(|_| Failure::Temporary)?;
+        // only a completed identity lookup can report no verified match
+        if subjects.is_empty() {
+            return self
+                .queue_unmatched_notice(&key, generation, &address, admission)
+                .await;
+        }
         self.claim(auth, &subjects, &key, generation, &address)
             .await
+    }
+
+    /// queue a verification notice for complete forwards still waiting on this mailbox
+    async fn queue_unmatched_notice(
+        &self,
+        key: &str,
+        generation: i64,
+        address: &str,
+        admission: &AtomicBool,
+    ) -> Result<(), Failure> {
+        let lease = self.begin().await?;
+        let current = self
+            .statement(
+                &lease,
+                "SELECT 1 FROM ticket_email_mailboxes WHERE key=$1 AND generation=$2 AND address=$3 AND NOT suppressed FOR UPDATE",
+                &[&key, &generation, &address],
+            )
+            .await?;
+        // erasure or a newer mailbox generation takes precedence over the lookup result
+        if current.is_empty() {
+            return Ok(());
+        }
+        // release raw mail and queue the notice atomically while preserving pending codes
+        self.statement(
+            &lease,
+            r#"
+            WITH unmatched AS (
+                UPDATE ticket_email_inbox i SET raw=NULL,notice_pending_sources=NULL
+                WHERE i.mailbox=$1 AND i.generation=$2 AND i.import_state='complete'
+                  AND i.semantic LIKE '%:forward'
+                  AND i.accepted_at>clock_timestamp()-interval '30 days'
+                  AND EXISTS(SELECT 1 FROM ticket_email_pending p
+                    WHERE p.mailbox=$1 AND p.generation=$2
+                      AND p.source=ANY(COALESCE(i.notice_pending_sources,ARRAY[i.sequence])))
+                  AND NOT EXISTS(SELECT 1 FROM ticket_email_deliveries d WHERE d.sequence=i.sequence)
+                RETURNING i.sequence
+            )
+            INSERT INTO ticket_email_deliveries(sequence)
+            SELECT sequence FROM unmatched
+            ON CONFLICT DO NOTHING
+        "#,
+            &[&key, &generation],
+        )
+        .await?;
+        // reject a result that outlived the admitted scheduler owner
+        if !admission.load(Ordering::Acquire) {
+            return Err(Failure::Temporary);
+        }
+        self.commit(lease).await
+    }
+
+    /// recover one mailbox of unexpired status replies settled by a predecessor
+    async fn queue_prior_decode_notices(&self, admission: &AtomicBool) -> Result<(), Failure> {
+        let lease = self.begin().await?;
+        let rows = self
+            .statement(
+                &lease,
+                r#"
+            SELECT m.key,m.generation FROM ticket_email_inbox i
+            JOIN ticket_email_mailboxes m ON m.key=i.mailbox AND m.generation=i.generation
+            WHERE NOT m.suppressed AND m.address IS NOT NULL
+              AND i.semantic LIKE '%:forward' AND i.import_state IN ('partial','unsupported')
+              AND i.accepted_at>clock_timestamp()-interval '30 days'
+              AND NOT EXISTS(SELECT 1 FROM ticket_email_deliveries d WHERE d.sequence=i.sequence)
+            ORDER BY i.sequence LIMIT 1 FOR UPDATE OF m SKIP LOCKED
+        "#,
+                &[],
+            )
+            .await?;
+        // only the locked current mailbox can publish the recovered replies
+        let Some(row) = rows.first() else {
+            return Ok(());
+        };
+        let key: String = row.get(0);
+        let generation: i64 = row.get(1);
+        self.statement(&lease, r#"
+            WITH due AS (
+                SELECT i.sequence FROM ticket_email_inbox i
+                WHERE i.mailbox=$1 AND i.generation=$2
+                  AND i.semantic LIKE '%:forward' AND i.import_state IN ('partial','unsupported')
+                  AND i.accepted_at>clock_timestamp()-interval '30 days'
+                  AND NOT EXISTS(SELECT 1 FROM ticket_email_deliveries d WHERE d.sequence=i.sequence)
+                ORDER BY i.sequence LIMIT 16
+            ), released AS (
+                UPDATE ticket_email_inbox SET raw=NULL WHERE sequence IN (SELECT sequence FROM due)
+                RETURNING sequence
+            )
+            INSERT INTO ticket_email_deliveries(sequence) SELECT sequence FROM released
+            ON CONFLICT DO NOTHING
+        "#, &[&key, &generation]).await?;
+        // loss of the scheduler owner must roll back the recovered work
+        if !admission.load(Ordering::Acquire) {
+            return Err(Failure::Temporary);
+        }
+        self.commit(lease).await
     }
 
     /// commit a verified generation claim inside the account deletion fence
@@ -1406,16 +1574,28 @@ impl Runtime {
         }).await.map_err(|_|Failure::Temporary)?
     }
 
+    /// keep the ordinary sweep interval except while draining a bounded backlog
+    async fn retention_tick(&self, now: u64, admission: &AtomicBool) -> Result<(), Failure> {
+        // only an admitted pulse can advance the retention clock
+        if !admission.load(Ordering::Acquire)
+            || (!self.retention_backlog.load(Ordering::Relaxed)
+                && now.saturating_sub(self.last_retention.load(Ordering::Relaxed)) < 60)
+        {
+            return Ok(());
+        }
+        self.last_retention.store(now, Ordering::Relaxed);
+        self.retention(admission).await?;
+        // recover settled forwards from runtimes that did not queue decode notices
+        if self.process && admission.load(Ordering::Acquire) {
+            self.queue_prior_decode_notices(admission).await?;
+        }
+        Ok(())
+    }
+
     /// remove raw material only after recording truthful branch dispositions
-    async fn retention(&self) -> Result<(), Failure> {
-        self.execute(
-            r#"
-            UPDATE ticket_email_deliveries SET state='unknown',updated_at=clock_timestamp()
-             WHERE state='send_started' AND next_at<=clock_timestamp()
-        "#,
-            &[],
-        )
-        .await?;
+    async fn retention(&self, admission: &AtomicBool) -> Result<(), Failure> {
+        self.retention_backlog.store(false, Ordering::Relaxed);
+        let result = timeout(Duration::from_secs(12), async {
         let overdue = self
             .query(
                 r#"
@@ -1429,91 +1609,198 @@ impl Runtime {
         if overdue[0].get::<_, i64>(0) > 0 {
             eprintln!("ticket email unknown send reconciliation overdue");
         }
-        let deadline_alert = self.query(r#"
+        let deadline_alert = self
+            .query(
+                r#"
             SELECT count(*) FROM ticket_email_inbox i
             LEFT JOIN ticket_email_deliveries d ON d.sequence=i.sequence
-            WHERE i.raw IS NOT NULL AND i.accepted_at <= clock_timestamp()-interval '29 days'
-                AND (i.import_state IN ('queued','processing') OR d.state IN ('pending','prepared','send_started','unknown','accepted'))
-        "#,&[]).await?;
+            WHERE i.accepted_at <= clock_timestamp()-interval '29 days'
+                AND ((i.raw IS NOT NULL AND i.import_state IN ('queued','processing'))
+                    OR d.state IN ('pending','prepared','send_started','unknown','accepted'))
+        "#,
+                &[],
+            )
+            .await?;
         // export only aggregate failure evidence
         if deadline_alert[0].get::<_, i64>(0) > 0 {
-            eprintln!("ticket email raw deadlines nearing expiry");
+            eprintln!("ticket email import or delivery deadlines nearing expiry");
         }
-        let lease = self.begin().await?;
-        // order mailbox-independent maintenance as inbox then delivery
+            let mut visited: Vec<String> = Vec::new();
+            let mut outcome = Ok(());
+            // take at most one due mailbox per transaction and skip rows an eraser owns
+            for _ in 0..RETENTION_MAILBOX_LIMIT {
+                // a draining owner cannot begin another mailbox
+                if !admission.load(Ordering::Acquire) {
+                    return Err(Failure::Temporary);
+                }
+                let lease = self.begin().await?;
+                let candidates = self.statement(&lease, r#"
+                    SELECT m.key FROM ticket_email_mailboxes m
+                    LEFT JOIN (
+                      SELECT i.mailbox,min(i.accepted_at) AS oldest
+                      FROM ticket_email_inbox i LEFT JOIN ticket_email_deliveries d USING(sequence)
+                      WHERE i.accepted_at<=clock_timestamp()-interval '30 days'
+                        AND (i.raw IS NOT NULL OR (i.semantic LIKE '%:forward'
+                          AND d.state IN ('pending','prepared','send_started','unknown','accepted')))
+                      GROUP BY i.mailbox
+                    ) hard ON hard.mailbox=m.key
+                    WHERE m.key<>ALL($1::text[]) AND (
+                      hard.oldest IS NOT NULL OR EXISTS (
+                        SELECT 1 FROM ticket_email_inbox i
+                        LEFT JOIN ticket_email_deliveries d USING(sequence)
+                        WHERE i.mailbox=m.key AND (
+                          (d.state='send_started' AND d.updated_at<=clock_timestamp()-interval '45 seconds')
+                          OR (i.raw IS NOT NULL AND i.settled_at<=clock_timestamp()-interval '7 days'
+                            AND (d.sequence IS NULL OR (d.updated_at<=clock_timestamp()-interval '7 days'
+                              AND d.state NOT IN ('pending','prepared','send_started','unknown','accepted'))))
+                          OR (i.notice_pending_sources IS NOT NULL AND (
+                            i.accepted_at<=clock_timestamp()-interval '30 days' OR NOT EXISTS (
+                              SELECT 1 FROM ticket_email_pending p WHERE p.mailbox=m.key
+                                AND p.generation=i.generation AND p.source=ANY(i.notice_pending_sources))))
+                        )) OR EXISTS (SELECT 1 FROM ticket_email_erase_tokens t
+                          WHERE t.mailbox=m.key AND t.expires_at<=clock_timestamp())
+                    ) ORDER BY hard.oldest NULLS LAST,m.key LIMIT 1 FOR UPDATE OF m SKIP LOCKED
+                "#, &[&visited]).await?;
+                // attempt each key once even when a child write fails
+                let Some(row) = candidates.first() else {
+                    self.commit(lease).await?;
+                    break;
+                };
+                let key: String = row.get(0);
+                let result = self.retain_mailbox(lease, &key, admission).await;
+                outcome = outcome.and(result);
+                visited.push(key);
+            }
+            // a full batch can leave due mail even when every selected transaction succeeded
+            if visited.len() == RETENTION_MAILBOX_LIMIT {
+                self.retention_backlog.store(true, Ordering::Relaxed);
+            }
+            // event pruning holds no mailbox locks
+            if !admission.load(Ordering::Acquire) {
+                return Err(Failure::Temporary);
+            }
+            let lease = self.begin().await?;
+            self.statement(&lease,"DELETE FROM ticket_email_events WHERE recorded_at<=clock_timestamp()-interval '30 days'",&[]).await?;
+            // reject a commit after scheduler ownership closes
+            if !admission.load(Ordering::Acquire) {
+                return Err(Failure::Temporary);
+            }
+            self.commit(lease).await?;
+            outcome
+        }).await;
+        // a time-limited sweep can also leave due mail for the next admitted pulse
+        if result.is_err() {
+            self.retention_backlog.store(true, Ordering::Relaxed);
+        }
+        result.map_err(|_| Failure::Temporary)?
+    }
+
+    /// keep all retention writes under the same single mailbox lock as erasure
+    async fn retain_mailbox(
+        &self,
+        lease: Lease,
+        key: &str,
+        admission: &AtomicBool,
+    ) -> Result<(), Failure> {
+        // expire the raw and delivery branches together without acquiring another mailbox
         self.statement(&lease,r#"
             WITH expired AS (
               UPDATE ticket_email_inbox SET raw=NULL,pdf_image_hold=false,
                   import_state=CASE WHEN import_state IN ('queued','processing') THEN 'import_unresolved_expired' ELSE import_state END,
                   pending_slots=0,settled_at=coalesce(settled_at,clock_timestamp())
-              WHERE raw IS NOT NULL AND accepted_at<=clock_timestamp()-interval '30 days'
+              WHERE mailbox=$1 AND raw IS NOT NULL AND accepted_at<=clock_timestamp()-interval '30 days'
               RETURNING sequence
+            ), expired_receipts AS (
+              SELECT array_agg(sequence) AS sequences FROM expired
             )
-            UPDATE ticket_email_deliveries SET state='delivery_unresolved_expired',updated_at=clock_timestamp()
-              FROM expired WHERE ticket_email_deliveries.sequence=expired.sequence
-              AND state IN ('pending','prepared','send_started','unknown','accepted')
-        "#,&[]).await?;
+            UPDATE ticket_email_deliveries d SET state='delivery_unresolved_expired',updated_at=clock_timestamp()
+            FROM expired_receipts r
+            WHERE d.state IN ('pending','prepared','send_started','unknown','accepted')
+              AND (d.sequence=ANY(r.sequences) OR EXISTS (
+                SELECT 1 FROM ticket_email_inbox i WHERE i.sequence=d.sequence
+                  AND i.mailbox=$1 AND i.raw IS NULL AND i.semantic LIKE '%:forward'
+                  AND i.accepted_at<=clock_timestamp()-interval '30 days'))
+        "#,&[&key]).await?;
+        // age abandoned sends independently of their polling deadline
+        self.statement(
+            &lease,
+            r#"
+            UPDATE ticket_email_deliveries d SET state='unknown',updated_at=clock_timestamp()
+            FROM ticket_email_inbox i WHERE i.sequence=d.sequence AND i.mailbox=$1
+              AND d.state='send_started' AND d.updated_at<=clock_timestamp()-interval '45 seconds'
+        "#,
+            &[&key],
+        )
+        .await?;
         self.statement(
             &lease,
             r#"
             UPDATE ticket_email_inbox i SET raw=NULL,pdf_image_hold=false
-              WHERE raw IS NOT NULL AND settled_at<=clock_timestamp()-interval '7 days'
+              WHERE i.mailbox=$1 AND raw IS NOT NULL AND settled_at<=clock_timestamp()-interval '7 days'
               AND NOT EXISTS (SELECT 1 FROM ticket_email_deliveries d WHERE d.sequence=i.sequence
                 AND (d.state IN ('pending','prepared','send_started','unknown','accepted')
                      OR d.updated_at>clock_timestamp()-interval '7 days'))
         "#,
-            &[],
+            &[&key],
         )
         .await?;
-        self.statement(&lease,"DELETE FROM ticket_email_events WHERE recorded_at<=clock_timestamp()-interval '30 days'",&[]).await?;
+        // settled or expired references carry no remaining verification notice intent
         self.statement(
             &lease,
-            "DELETE FROM ticket_email_erase_tokens WHERE expires_at<=clock_timestamp()",
-            &[],
+            r#"
+            UPDATE ticket_email_inbox i SET notice_pending_sources=NULL
+            WHERE i.mailbox=$1 AND i.notice_pending_sources IS NOT NULL AND (
+              i.accepted_at<=clock_timestamp()-interval '30 days' OR NOT EXISTS (
+                SELECT 1 FROM ticket_email_pending p WHERE p.mailbox=i.mailbox
+                  AND p.generation=i.generation AND p.source=ANY(i.notice_pending_sources)))
+        "#,
+            &[&key],
         )
         .await?;
+        self.statement(
+            &lease,
+            "DELETE FROM ticket_email_erase_tokens WHERE mailbox=$1 AND expires_at<=clock_timestamp()",
+            &[&key],
+        )
+        .await?;
+        // loss of scheduler ownership rolls back the current mailbox
+        if !admission.load(Ordering::Acquire) {
+            return Err(Failure::Temporary);
+        }
         self.commit(lease).await
     }
 
-    /// prepare and authorize at most one original receipt send
+    /// prepare and authorize at most one receipt or import notice
     async fn send_one(
         &self,
         provider: &super::ticket_email_forwardemail::Provider,
         admission: &AtomicBool,
     ) -> Result<(), Failure> {
-        use super::ticket_email_forwardemail::SendResult;
+        use super::ticket_email_forwardemail::{SendResult, import_notice, original_receipt};
         use ring::rand::{SecureRandom, SystemRandom};
-        // repair ambiguous attempts without restarting a network effect
-        let unknown = self
-            .execute(
-                r#"
-            UPDATE ticket_email_deliveries SET state='unknown',updated_at=clock_timestamp()
-              WHERE state='send_started' AND next_at<=clock_timestamp()
-        "#,
-                &[],
-            )
-            .await?;
-        // surface unknown state without account or message data
-        if unknown > 0 {
-            eprintln!("ticket email send outcome unresolved");
-        }
         let mut random = [0; 32];
         SystemRandom::new()
             .fill(&mut random)
             .map_err(|_| Failure::Temporary)?;
         let attempt = hex(&random);
+        // alternate eligible classes so neither forwards nor originals wait behind the other
+        let prefer_forward = self
+            .prefer_forward_notice
+            .fetch_xor(true, Ordering::Relaxed);
         let rows = self
             .query(
                 r#"
             UPDATE ticket_email_deliveries AS d SET state='prepared',attempt=$1,
               next_at=clock_timestamp()+interval '30 seconds',attempts=attempts+1,
               updated_at=clock_timestamp()
-            WHERE d.sequence=(SELECT sequence FROM ticket_email_deliveries
-                WHERE state IN ('pending','prepared') AND next_at<=clock_timestamp()
-                ORDER BY next_at,sequence LIMIT 1 FOR UPDATE SKIP LOCKED)
+            WHERE d.sequence=(SELECT pending.sequence FROM ticket_email_deliveries pending
+                JOIN ticket_email_inbox i USING(sequence)
+                WHERE pending.state IN ('pending','prepared') AND pending.next_at<=clock_timestamp()
+                ORDER BY (i.semantic LIKE '%:forward')<>$2,pending.next_at,pending.sequence
+                LIMIT 1 FOR UPDATE OF pending SKIP LOCKED)
             RETURNING d.sequence
         "#,
-                &[&attempt],
+                &[&attempt, &prefer_forward],
             )
             .await?;
         let Some(row) = rows.first() else {
@@ -1527,7 +1814,7 @@ impl Runtime {
                 r#"
            SELECT m.key,m.address,m.subject,i.generation
            FROM ticket_email_inbox i JOIN ticket_email_mailboxes m ON m.key=i.mailbox
-           WHERE i.sequence=$1 AND i.generation=m.generation AND i.raw IS NOT NULL
+           WHERE i.sequence=$1 AND i.generation=m.generation
              AND i.accepted_at>clock_timestamp()-interval '30 days' AND NOT m.suppressed
            FOR UPDATE OF m
         "#,
@@ -1541,42 +1828,42 @@ impl Runtime {
         let address: String = row.get(1);
         let subject: Option<String> = row.get(2);
         let generation: i64 = row.get(3);
-        let original = self
+        let receipt = self
             .statement(
                 &lease,
-                r#"
-            SELECT raw FROM ticket_email_inbox
-            WHERE sequence=$1 AND generation=$2 AND raw IS NOT NULL
-              AND accepted_at>clock_timestamp()-interval '30 days' FOR UPDATE
-        "#,
-                &[&sequence, &generation],
+                SENDABLE_SOURCE_SQL,
+                &[&sequence, &generation, &true],
             )
             .await?;
-        let Some(original) = original.first() else {
+        // recheck the receipt under the inbox lock after acquiring the mailbox
+        let Some(receipt) = receipt.first() else {
             return Ok(());
         };
-        let raw: Vec<u8> = original.get(0);
         // never construct a message to a non-routable destination
         if !valid_address(&address) || address.eq_ignore_ascii_case(MAILBOX) {
             return Err(Failure::Invalid);
         }
-        // reuse a valid erase capability across messages rather than invalidating earlier mail
-        let mut erase = [0; 32];
-        SystemRandom::new()
-            .fill(&mut erase)
-            .map_err(|_| Failure::Temporary)?;
-        let erase = hex(&erase);
-        let erase_digest = self.hash(b"erase-v1", erase.as_bytes());
-        // only unmatched mail carries the mailbox-only erasure capability
-        let erase_link = if subject.is_none() {
-            self.statement(&lease,"INSERT INTO ticket_email_erase_tokens(digest,mailbox,expires_at) VALUES ($1,$2,clock_timestamp()+interval '30 days')",&[&erase_digest,&key]).await?;
-            Some(erase.as_str())
+        // forwarding notices use the stored outcome and never load the raw receipt
+        let message = if receipt.get::<_, bool>(0) {
+            import_notice(&address, receipt.get(1))
         } else {
-            None
-        };
-        let message =
-            super::ticket_email_forwardemail::original_receipt(&address, &raw, erase_link)
-                .ok_or(Failure::Invalid)?;
+            // existing original receipt deliveries retain the mailbox-only erasure link
+            let mut erase = [0; 32];
+            SystemRandom::new()
+                .fill(&mut erase)
+                .map_err(|_| Failure::Temporary)?;
+            let erase = hex(&erase);
+            let erase_digest = self.hash(b"erase-v1", erase.as_bytes());
+            // keep existing capabilities valid and issue a link only for unmatched mail
+            let erase_link = if subject.is_none() {
+                self.statement(&lease,"INSERT INTO ticket_email_erase_tokens(digest,mailbox,expires_at) VALUES ($1,$2,clock_timestamp()+interval '30 days')",&[&erase_digest,&key]).await?;
+                Some(erase.as_str())
+            } else {
+                None
+            };
+            original_receipt(&address, receipt.get(2), erase_link)
+        }
+        .ok_or(Failure::Invalid)?;
         // never authorize a send after the physical scheduler gate closes
         if !admission.load(Ordering::Acquire) {
             return Ok(());
@@ -1913,10 +2200,42 @@ pub(super) async fn claim_disposable(
         }
         .await
     } else {
-        value.claim_next(auth).await.map_err(|_| ())
+        value
+            .claim_next(auth, &AtomicBool::new(true))
+            .await
+            .map_err(|_| ())
     };
     value.close().await;
     outcome.map_err(|_| io::Error::other("disposable ticket email identity flow failed"))
+}
+
+/// exercise delivery and reconciliation only with a marked database and loopback provider
+pub(super) async fn deliver_disposable(db: &ReadinessDatabase) -> io::Result<()> {
+    db.verify_fixture().await?;
+    let (endpoint, roots) = super::configure_provider_fixture(
+        "FERRY_LOCAL_TICKET_EMAIL_DELIVERY_ENDPOINT",
+        "FERRY_LOCAL_TICKET_EMAIL_DELIVERY_CA",
+    )?;
+    let provider = super::ticket_email_forwardemail::Provider::fixture(endpoint, roots)?;
+    let runtime = disposable_parser(db)?;
+    let admission = AtomicBool::new(true);
+    let result = timeout(Duration::from_secs(15), async {
+        // include extra ticks after all synthetic messages have settled
+        for _ in 0..8 {
+            runtime.send_one(&provider, &admission).await?;
+            runtime.execute(
+                "UPDATE ticket_email_deliveries SET next_at=clock_timestamp() WHERE state IN ('accepted','unknown')",
+                &[],
+            ).await?;
+            runtime.reconcile(&provider).await?;
+        }
+        Ok::<(), Failure>(())
+    }).await;
+    runtime.close().await;
+    result
+        .ok()
+        .and_then(Result::ok)
+        .ok_or_else(|| io::Error::other("disposable ticket email delivery flow failed"))
 }
 
 /// construct a parser-only fixture without any AWS or identity capability
@@ -1937,6 +2256,8 @@ fn disposable_parser(db: &ReadinessDatabase) -> io::Result<Runtime> {
         last_claim: AtomicU64::new(0),
         last_bootstrap: AtomicU64::new(0),
         last_retention: AtomicU64::new(0),
+        retention_backlog: AtomicBool::new(false),
+        prefer_forward_notice: AtomicBool::new(false),
         secret: None,
         replay: secret("TICKET_EMAIL_REPLAY_SECRET")?,
         classifier: Some(classifier),
@@ -1964,6 +2285,8 @@ pub(super) async fn verify_disposable(db: &ReadinessDatabase) -> io::Result<()> 
         last_claim: AtomicU64::new(0),
         last_bootstrap: AtomicU64::new(0),
         last_retention: AtomicU64::new(0),
+        retention_backlog: AtomicBool::new(false),
+        prefer_forward_notice: AtomicBool::new(false),
         secret: None,
         replay: hmac::Key::new(hmac::HMAC_SHA256, &[42; 32]),
         classifier: None,
@@ -1990,8 +2313,17 @@ pub(super) async fn verify_disposable(db: &ReadinessDatabase) -> io::Result<()> 
         let counts=runtime.query("SELECT (SELECT count(*) FROM ticket_email_inbox),(SELECT count(*) FROM ticket_email_deliveries)",&[]).await?;
         // exactly one delivery and separate accepted original bytes are committed
         if counts[0].get::<_,i64>(0)!=2 || counts[0].get::<_,i64>(1)!=1 {return Err(Failure::Invalid);}
-        runtime.execute("UPDATE ticket_email_inbox SET accepted_at=clock_timestamp()-interval '31 days' WHERE sequence=$1",&[&second]).await?;
-        runtime.retention().await?;
+        runtime.execute("UPDATE ticket_email_inbox SET raw=NULL,import_state='unsupported',pdf_image_hold=false WHERE sequence=$1",&[&first]).await?;
+        runtime.execute("INSERT INTO ticket_email_deliveries(sequence) VALUES ($1)",&[&first]).await?;
+        let notice=runtime.query(SENDABLE_SOURCE_SQL,&[&first,&1_i64,&true]).await?;
+        // the new sender can authorize a notice with no source an older sender could attach
+        if notice.len()!=1 || !notice[0].get::<_,bool>(0) || notice[0].get::<_,Option<&[u8]>>(2).is_some() {return Err(Failure::Invalid);}
+        runtime.execute("UPDATE ticket_email_inbox SET accepted_at=clock_timestamp()-interval '31 days' WHERE sequence IN ($1,$2)",&[&first,&second]).await?;
+        runtime.retention(&AtomicBool::new(true)).await?;
+        let expired_notice=runtime.query("SELECT state FROM ticket_email_deliveries WHERE sequence=$1",&[&first]).await?;
+        // rawless notice work expires on the same deadline as receipt delivery
+        if expired_notice[0].get::<_,&str>(0)!="delivery_unresolved_expired"
+            || !runtime.query(SENDABLE_SOURCE_SQL,&[&first,&1_i64,&false]).await?.is_empty() {return Err(Failure::Invalid);}
         let state=runtime.query("SELECT i.raw IS NULL,i.import_state,d.state FROM ticket_email_inbox i JOIN ticket_email_deliveries d USING(sequence) WHERE i.sequence=$1",&[&second]).await?;
         // purging unfinished payload must terminalize both branches
         if !state[0].get::<_,bool>(0)||state[0].get::<_,&str>(1)!="import_unresolved_expired"
@@ -2036,12 +2368,12 @@ pub(super) async fn verify_disposable(db: &ReadinessDatabase) -> io::Result<()> 
         if settled[0].get::<_,&str>(0)!="delivered" || settled[0].get::<_,&str>(1)!="fixture-provider-id" {return Err(Failure::Invalid);}
         runtime.execute("UPDATE ticket_email_deliveries SET state='accepted',updated_at=clock_timestamp()-interval '8 days' WHERE sequence=$1",&[&new_sequence]).await?;
         runtime.execute("UPDATE ticket_email_inbox SET import_state='complete',pdf_image_hold=false,settled_at=clock_timestamp()-interval '8 days',accepted_at=clock_timestamp()-interval '10 days' WHERE sequence=$1",&[&new_sequence]).await?;
-        runtime.retention().await?;
+        runtime.retention(&AtomicBool::new(true)).await?;
         let held=runtime.query("SELECT raw IS NOT NULL FROM ticket_email_inbox WHERE sequence=$1",&[&new_sequence]).await?;
         // deferred provider acceptance remains unresolved even after ordinary purge age
         if !held[0].get::<_,bool>(0) {return Err(Failure::Invalid);}
         runtime.execute("UPDATE ticket_email_inbox SET accepted_at=clock_timestamp()-interval '31 days' WHERE sequence=$1",&[&new_sequence]).await?;
-        runtime.retention().await?;
+        runtime.retention(&AtomicBool::new(true)).await?;
         let expired=runtime.query("SELECT d.state,i.raw IS NULL FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence) WHERE sequence=$1",&[&new_sequence]).await?;
         // an absent or deferred provider record cannot cause endless polling or a resend
         if expired[0].get::<_,&str>(0)!="delivery_unresolved_expired" || !expired[0].get::<_,bool>(1) {return Err(Failure::Invalid);}
@@ -2052,11 +2384,550 @@ pub(super) async fn verify_disposable(db: &ReadinessDatabase) -> io::Result<()> 
         let erased=runtime.query("SELECT state FROM ticket_email_deliveries WHERE sequence=$1",&[&new_sequence]).await?;
         // late lookup completion cannot resurrect erased custody
         if erased[0].get::<_,&str>(0)!="erased" {return Err(Failure::Invalid);}
+        verify_prior_decode_notices(&runtime).await?;
+        verify_retention_erasure_order(&runtime, false).await?;
+        verify_retention_erasure_order(&runtime, true).await?;
+        verify_retention_account_erasure(&runtime).await?;
+        verify_retention_lock_deadline(&runtime).await?;
+        verify_retention_priority_and_backlog(&runtime).await?;
         Ok(())
     }.await;
     runtime.close().await;
     exercised
         .map_err(|_| io::Error::other("disposable ticket email persistence verification failed"))
+}
+
+/// qualify recovery on prior settled rows without routing any real mail
+async fn verify_prior_decode_notices(runtime: &Runtime) -> Result<(), Failure> {
+    runtime.execute(
+        "INSERT INTO ticket_email_mailboxes(key,address,generation) VALUES ('notice-fixture','Legacy@example.test',2)",
+        &[],
+    ).await?;
+    runtime.execute(r#"
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,accepted_at,settled_at,import_state,pending_slots)
+        SELECT nextval('ticket_email_acceptance'),'notice-fixture',generation,semantic,raw,
+            clock_timestamp()-age,clock_timestamp()-age,state,0
+        FROM (VALUES
+            (2,'prior-partial:forward',decode('01','hex'),interval '1 day','partial'),
+            (2,'prior-unsupported:forward',NULL,interval '8 days','unsupported'),
+            (2,'prior-expired:forward',NULL,interval '31 days','unsupported'),
+            (2,'prior-erased:forward',NULL,interval '2 days','erased'),
+            (2,'prior-unsent:direct',decode('02','hex'),interval '2 days','partial'),
+            (1,'prior-stale:forward',NULL,interval '2 days','partial')
+        ) AS prior(generation,semantic,raw,age,state)
+    "#, &[]).await?;
+    // losing the owner after selection must leave both raw and outbox custody intact
+    if runtime
+        .queue_prior_decode_notices(&AtomicBool::new(false))
+        .await
+        .is_ok()
+    {
+        return Err(Failure::Invalid);
+    }
+    let before = runtime
+        .query(
+            "SELECT raw IS NOT NULL FROM ticket_email_inbox WHERE semantic='prior-partial:forward'",
+            &[],
+        )
+        .await?;
+    // the transaction should have rolled back the prospective raw release
+    if !before[0].get::<_, bool>(0) {
+        return Err(Failure::Invalid);
+    }
+    let owner = AtomicBool::new(true);
+    runtime.queue_prior_decode_notices(&owner).await?;
+    runtime.queue_prior_decode_notices(&owner).await?;
+    let recovered=runtime.query(r#"
+        SELECT i.semantic,i.raw IS NULL,d.state FROM ticket_email_deliveries d
+        JOIN ticket_email_inbox i USING(sequence) WHERE i.mailbox='notice-fixture' ORDER BY i.semantic
+    "#, &[]).await?;
+    let expected = ["prior-partial:forward", "prior-unsupported:forward"];
+    // two sweeps recover only the eligible forwards and cannot insert their notices twice
+    if recovered.len() != expected.len()
+        || recovered.iter().zip(expected).any(|(row, semantic)| {
+            row.get::<_, &str>(0) != semantic
+                || !row.get::<_, bool>(1)
+                || row.get::<_, &str>(2) != "pending"
+        })
+    {
+        return Err(Failure::Invalid);
+    }
+    Ok(())
+}
+
+/// skip soft retention while canonical erasure owns the mailbox
+async fn verify_retention_erasure_order(runtime: &Runtime, with_raw: bool) -> Result<(), Failure> {
+    // cover retained raw and rawless provenance independently
+    let key = if with_raw {
+        "retention-raw-fixture"
+    } else {
+        "retention-source-fixture"
+    };
+    runtime
+        .execute(
+            "INSERT INTO ticket_email_mailboxes(key,address) VALUES ($1,'Retention@example.test')",
+            &[&key],
+        )
+        .await?;
+    let notice = runtime.query(r#"
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,accepted_at,import_state,pending_slots)
+        VALUES(nextval('ticket_email_acceptance'),$1,1,$1||'-notice:forward',
+            clock_timestamp()-interval '31 days','unsupported',0)
+        RETURNING sequence
+    "#, &[&key]).await?;
+    let notice_sequence: i64 = notice[0].get(0);
+    runtime
+        .execute(
+            "INSERT INTO ticket_email_deliveries(sequence) VALUES ($1)",
+            &[&notice_sequence],
+        )
+        .await?;
+    // a settled forward retains provenance after its source has been claimed
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,accepted_at,
+            settled_at,import_state,pending_slots,notice_pending_sources)
+        VALUES(nextval('ticket_email_acceptance'),$1,1,$1||'-claimed:forward',
+            CASE WHEN $2 THEN decode('01','hex') END,clock_timestamp()-interval '8 days',
+            clock_timestamp()-interval '8 days','complete',0,ARRAY[$3::bigint])
+    "#,
+            &[&key, &with_raw, &notice_sequence],
+        )
+        .await?;
+    let erase = runtime.begin().await?;
+    runtime
+        .statement(
+            &erase,
+            "SELECT key FROM ticket_email_mailboxes WHERE key=$1 FOR UPDATE",
+            &[&key],
+        )
+        .await?;
+    runtime.retention(&AtomicBool::new(true)).await?;
+    let held = runtime
+        .statement(
+            &erase,
+            r#"
+        SELECT d.state='pending' AND i.notice_pending_sources IS NOT NULL AND (i.raw IS NOT NULL)=$2
+        FROM ticket_email_inbox i JOIN ticket_email_deliveries d ON d.sequence=$3
+        WHERE i.mailbox=$1 AND i.import_state='complete'
+    "#,
+            &[&key, &with_raw, &notice_sequence],
+        )
+        .await?;
+    // the skipped mailbox keeps both hard and soft work until its eraser proceeds
+    if !held[0].get::<_, bool>(0) {
+        return Err(Failure::Invalid);
+    }
+    runtime
+        .statement(
+            &erase,
+            "SELECT ferry_erase_ticket_email_mailbox($1)",
+            &[&key],
+        )
+        .await?;
+    runtime.commit(erase).await?;
+    let rows = runtime.query(r#"
+        SELECT m.suppressed AND m.address IS NULL AND m.generation=2
+          AND NOT EXISTS(SELECT 1 FROM ticket_email_inbox i WHERE i.mailbox=m.key
+              AND (i.import_state<>'erased' OR i.raw IS NOT NULL OR i.notice_pending_sources IS NOT NULL))
+          AND (SELECT state FROM ticket_email_deliveries WHERE sequence=$2)='erased'
+        FROM ticket_email_mailboxes m WHERE m.key=$1
+    "#, &[&key, &notice_sequence]).await?;
+    // both transactions must succeed and leave no raw or provenance custody
+    if !rows[0].get::<_, bool>(0) {
+        return Err(Failure::Invalid);
+    }
+    Ok(())
+}
+
+/// seed synthetic hard-expiry work with one unresolved delivery
+async fn expired_fixture_delivery(
+    runtime: &Runtime,
+    key: &str,
+    semantic: &str,
+    with_raw: bool,
+) -> Result<i64, Failure> {
+    let rows = runtime.query(r#"
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,accepted_at,import_state,pending_slots)
+        VALUES(nextval('ticket_email_acceptance'),$1,1,$2,CASE WHEN $3 THEN decode('01','hex') END,
+            clock_timestamp()-interval '31 days',CASE WHEN $3 THEN 'queued' ELSE 'unsupported' END,0)
+        RETURNING sequence
+    "#, &[&key,&semantic,&with_raw]).await?;
+    let sequence: i64 = rows[0].get(0);
+    runtime
+        .execute(
+            "INSERT INTO ticket_email_deliveries(sequence) VALUES ($1)",
+            &[&sequence],
+        )
+        .await?;
+    Ok(sequence)
+}
+
+/// wait for the actual hard-expiry statement to reach a fixture-owned blocker
+async fn wait_for_retention_lock(runtime: &Runtime, blocker_pid: i32) -> Result<(), Failure> {
+    timeout(Duration::from_secs(2), async {
+        // use the server wait graph instead of relying on the relative timing of tasks
+        loop {
+            let rows = runtime
+                .query(
+                    r#"
+                SELECT EXISTS(SELECT 1 FROM pg_stat_activity a
+                    WHERE $1=ANY(pg_blocking_pids(a.pid)) AND a.query LIKE '%WITH expired AS%')
+            "#,
+                    &[&blocker_pid],
+                )
+                .await?;
+            // the maintenance statement is now waiting while earlier row locks are held
+            if rows[0].get::<_, bool>(0) {
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+    })
+    .await
+    .map_err(|_| Failure::Temporary)?
+}
+
+/// overlap the actual account deletion lock order with one historical mailbox expiry
+async fn verify_retention_account_erasure(runtime: &Runtime) -> Result<(), Failure> {
+    let subject = "auth0|retention-fixture-account";
+    let current_address = "RetentionCurrent@example.test";
+    let current = runtime.mailbox_key(current_address);
+    let historical = "retention-account-historical";
+    runtime
+        .execute(
+            r#"
+        INSERT INTO "UserSettings"(subject,"appMetadata","favoriteRouteIds","createdAt","updatedAt")
+        VALUES($1,'{}','[]',clock_timestamp(),clock_timestamp())
+    "#,
+            &[&subject],
+        )
+        .await?;
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_mailboxes(key,address,subject)
+        VALUES($1,$2,NULL),($3,'RetentionHistorical@example.test',$4)
+    "#,
+            &[&current, &current_address, &historical, &subject],
+        )
+        .await?;
+    let current_notice = expired_fixture_delivery(
+        runtime,
+        &current,
+        "retention-account-current:forward",
+        false,
+    )
+    .await?;
+    let historical_delivery = expired_fixture_delivery(
+        runtime,
+        historical,
+        "retention-account-historical:direct",
+        true,
+    )
+    .await?;
+    // pause only the fixture's historical inbox write while current erasure holds its delivery
+    runtime
+        .execute(
+            r#"
+        CREATE FUNCTION fixture_hold_ticket_email_retention() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          PERFORM pg_advisory_xact_lock(91644281);
+          RETURN NEW;
+        END;
+        $$
+    "#,
+            &[],
+        )
+        .await?;
+    runtime
+        .execute(
+            r#"
+        CREATE TRIGGER fixture_hold_ticket_email_retention BEFORE UPDATE ON ticket_email_inbox
+        FOR EACH ROW WHEN (OLD.semantic='retention-account-historical:direct'
+                           AND NEW.import_state='import_unresolved_expired')
+        EXECUTE FUNCTION fixture_hold_ticket_email_retention()
+    "#,
+            &[],
+        )
+        .await?;
+    let erase = runtime.begin().await?;
+    // start from the same verified-address fence used by the account deletion transaction
+    if !runtime
+        .fence_verified_mailbox(&erase, subject, current_address)
+        .await
+        .map_err(|_| Failure::Temporary)?
+    {
+        return Err(Failure::Invalid);
+    }
+    let blocker = runtime
+        .statement(
+            &erase,
+            "SELECT pg_backend_pid(),pg_advisory_lock(91644281)",
+            &[],
+        )
+        .await?;
+    let blocker_pid: i32 = blocker[0].get(0);
+    let erase = async {
+        wait_for_retention_lock(runtime, blocker_pid).await?;
+        runtime
+            .statement(&erase, "SELECT pg_advisory_unlock(91644281)", &[])
+            .await?;
+        // the settings trigger must finish the historical erasure in this same transaction
+        runtime
+            .statement(
+                &erase,
+                r#"DELETE FROM "UserSettings" WHERE subject=$1"#,
+                &[&subject],
+            )
+            .await?;
+        runtime.commit(erase).await
+    };
+    let admission = AtomicBool::new(true);
+    let (retention, erasure) =
+        futures_util::future::join(runtime.retention(&admission), erase).await;
+    retention?;
+    erasure?;
+    let rows = runtime
+        .query(
+            r#"
+        SELECT count(*) FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence)
+        JOIN ticket_email_mailboxes m ON m.key=i.mailbox
+        WHERE d.sequence IN ($1,$2) AND d.state='erased' AND i.import_state='erased'
+          AND i.raw IS NULL AND i.notice_pending_sources IS NULL AND m.suppressed
+          AND m.address IS NULL AND m.subject IS NULL AND m.generation=2
+    "#,
+            &[&current_notice, &historical_delivery],
+        )
+        .await?;
+    // both the current and historical mailbox must be fully erased
+    if rows[0].get::<_, i64>(0) != 2 {
+        return Err(Failure::Invalid);
+    }
+    runtime
+        .execute(
+            "DROP TRIGGER fixture_hold_ticket_email_retention ON ticket_email_inbox",
+            &[],
+        )
+        .await?;
+    runtime
+        .execute("DROP FUNCTION fixture_hold_ticket_email_retention()", &[])
+        .await?;
+    Ok(())
+}
+
+/// prove the native session releases earlier mailbox and inbox locks at its server deadline
+async fn verify_retention_lock_deadline(runtime: &Runtime) -> Result<(), Failure> {
+    let key = "retention-deadline-fixture";
+    runtime.execute("INSERT INTO ticket_email_mailboxes(key,address) VALUES ($1,'RetentionDeadline@example.test')",&[&key]).await?;
+    let sequence =
+        expired_fixture_delivery(runtime, key, "retention-deadline:direct", true).await?;
+    let blocker = runtime.begin().await?;
+    // hold a child row directly to exercise the server deadline after expiry has begun
+    let rows = runtime
+        .statement(
+            &blocker,
+            "SELECT pg_backend_pid() FROM ticket_email_deliveries WHERE sequence=$1 FOR UPDATE",
+            &[&sequence],
+        )
+        .await?;
+    let blocker_pid: i32 = rows[0].get(0);
+    let observe = async {
+        wait_for_retention_lock(runtime, blocker_pid).await?;
+        let rows = runtime
+            .query(
+                "SELECT sequence FROM ticket_email_inbox WHERE sequence=$1 FOR UPDATE SKIP LOCKED",
+                &[&sequence],
+            )
+            .await?;
+        // hard expiry must already hold its raw inbox row before blocking on delivery
+        if !rows.is_empty() {
+            return Err(Failure::Invalid);
+        }
+        Ok(())
+    };
+    let started = Instant::now();
+    let admission = AtomicBool::new(true);
+    let (retention, observed) =
+        futures_util::future::join(runtime.retention(&admission), observe).await;
+    observed?;
+    // the server must abort before the client's four-second SQL deadline
+    let elapsed = started.elapsed();
+    if retention.is_ok()
+        || elapsed < Duration::from_millis(2700)
+        || elapsed >= Duration::from_millis(3900)
+    {
+        return Err(Failure::Invalid);
+    }
+    let probe = runtime.begin().await?;
+    runtime
+        .statement(
+            &probe,
+            "SELECT key FROM ticket_email_mailboxes WHERE key=$1 FOR UPDATE NOWAIT",
+            &[&key],
+        )
+        .await?;
+    let rows = runtime
+        .statement(
+            &probe,
+            r#"
+        SELECT i.raw IS NOT NULL AND i.import_state='queued' AND d.state='pending'
+        FROM ticket_email_inbox i JOIN ticket_email_deliveries d USING(sequence)
+        WHERE i.sequence=$1 FOR UPDATE OF i NOWAIT
+    "#,
+            &[&sequence],
+        )
+        .await?;
+    // the preceding inbox update must roll back while the competing lock still exists
+    if !rows[0].get::<_,bool>(0) || !runtime.statement(&probe,
+        "SELECT sequence FROM ticket_email_deliveries WHERE sequence=$1 FOR UPDATE SKIP LOCKED",&[&sequence]).await?.is_empty() {
+        return Err(Failure::Invalid);
+    }
+    runtime.commit(probe).await?;
+    runtime.commit(blocker).await?;
+    runtime.retention(&admission).await?;
+    let rows = runtime.query(r#"
+        SELECT i.raw IS NULL AND i.import_state='import_unresolved_expired' AND d.state='delivery_unresolved_expired'
+        FROM ticket_email_inbox i JOIN ticket_email_deliveries d USING(sequence) WHERE i.sequence=$1
+    "#, &[&sequence]).await?;
+    // a later sweep can settle both sides once the blocking session releases
+    if !rows[0].get::<_, bool>(0) {
+        return Err(Failure::Invalid);
+    }
+    Ok(())
+}
+
+/// prefer hard expiry and continue only while a bounded pass may have left due work
+async fn verify_retention_priority_and_backlog(runtime: &Runtime) -> Result<(), Failure> {
+    let budget = RETENTION_MAILBOX_LIMIT as i32;
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_mailboxes(key,address)
+        SELECT 'a-retention-soft-'||n,'RetentionSoft@example.test' FROM generate_series(1,$1) n
+    "#,
+            &[&budget],
+        )
+        .await?;
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_erase_tokens(digest,mailbox,expires_at)
+        SELECT key,key,clock_timestamp()-interval '1 hour' FROM ticket_email_mailboxes
+        WHERE key LIKE 'a-retention-soft-%'
+    "#,
+            &[],
+        )
+        .await?;
+    let priority = "z-retention-hard-first";
+    runtime.execute("INSERT INTO ticket_email_mailboxes(key,address) VALUES ($1,'RetentionHard@example.test')",&[&priority]).await?;
+    let priority_sequence =
+        expired_fixture_delivery(runtime, priority, "z-retention-hard-first:direct", true).await?;
+    let now = 10_000;
+    let owner = AtomicBool::new(true);
+    runtime.retention_tick(now, &owner).await?;
+    let first = runtime.query(r#"
+        SELECT i.raw IS NULL AND i.import_state='import_unresolved_expired' AND d.state='delivery_unresolved_expired',
+            (SELECT count(*) FROM ticket_email_erase_tokens WHERE mailbox LIKE 'a-retention-soft-%')
+        FROM ticket_email_inbox i JOIN ticket_email_deliveries d USING(sequence) WHERE i.sequence=$1
+    "#,&[&priority_sequence]).await?;
+    // an expired original beats a full batch of earlier token-only keys
+    if !first[0].get::<_, bool>(0) || first[0].get::<_, i64>(1) != 1 {
+        return Err(Failure::Invalid);
+    }
+    let hard_count = budget + 1;
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_mailboxes(key,address)
+        SELECT 'z-retention-batch-'||n,'RetentionBatch@example.test' FROM generate_series(1,$1) n
+    "#,
+            &[&hard_count],
+        )
+        .await?;
+    runtime.execute(r#"
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,accepted_at,import_state,pending_slots)
+        SELECT nextval('ticket_email_acceptance'),'z-retention-batch-'||n,1,
+            'z-retention-batch-'||n||CASE WHEN n=$1 THEN ':forward' ELSE ':direct' END,
+            CASE WHEN n<>$1 THEN decode('01','hex') END,
+            clock_timestamp()-interval '31 days'-n*interval '1 second',
+            CASE WHEN n=$1 THEN 'unsupported' ELSE 'queued' END,0
+        FROM generate_series(1,$1) n
+    "#,&[&hard_count]).await?;
+    runtime
+        .execute(
+            r#"
+        INSERT INTO ticket_email_deliveries(sequence)
+        SELECT sequence FROM ticket_email_inbox WHERE mailbox LIKE 'z-retention-batch-%'
+    "#,
+            &[],
+        )
+        .await?;
+    owner.store(false, Ordering::Release);
+    runtime.retention_tick(now + 3, &owner).await?;
+    // an unadmitted pulse must neither drain work nor consume the continuation
+    if runtime.last_retention.load(Ordering::Relaxed) != now
+        || !runtime.retention_backlog.load(Ordering::Relaxed)
+    {
+        return Err(Failure::Invalid);
+    }
+    owner.store(true, Ordering::Release);
+    runtime.retention_tick(now + 3, &owner).await?;
+    let batch = runtime
+        .query(
+            r#"
+        SELECT count(*),min(i.mailbox) FROM ticket_email_inbox i
+        JOIN ticket_email_deliveries d USING(sequence)
+        WHERE i.mailbox LIKE 'z-retention-batch-%' AND d.state='pending'
+    "#,
+            &[],
+        )
+        .await?;
+    // the oldest work, including a rawless notice, consumes the next bounded batch
+    if batch[0].get::<_, i64>(0) != 1
+        || batch[0].get::<_, Option<&str>>(1) != Some("z-retention-batch-1")
+    {
+        return Err(Failure::Invalid);
+    }
+    runtime.retention_tick(now + 6, &owner).await?;
+    let remaining = runtime.query(r#"
+        SELECT (SELECT count(*) FROM ticket_email_inbox i JOIN ticket_email_deliveries d USING(sequence)
+                WHERE i.mailbox LIKE 'z-retention-batch-%' AND (i.raw IS NOT NULL OR d.state<>'delivery_unresolved_expired'))
+             + (SELECT count(*) FROM ticket_email_erase_tokens WHERE mailbox LIKE 'a-retention-soft-%')
+    "#,&[]).await?;
+    // the drained batch must clear the next-pulse exception
+    if remaining[0].get::<_, i64>(0) != 0 || runtime.retention_backlog.load(Ordering::Relaxed) {
+        return Err(Failure::Invalid);
+    }
+    let idle_sequence =
+        expired_fixture_delivery(runtime, priority, "z-retention-interval:direct", true).await?;
+    runtime.retention_tick(now + 9, &owner).await?;
+    let gated = runtime
+        .query(
+            "SELECT state FROM ticket_email_deliveries WHERE sequence=$1",
+            &[&idle_sequence],
+        )
+        .await?;
+    // ordinary pulses remain spaced one minute apart after the backlog clears
+    if gated[0].get::<_, &str>(0) != "pending"
+        || runtime.last_retention.load(Ordering::Relaxed) != now + 6
+    {
+        return Err(Failure::Invalid);
+    }
+    runtime.retention_tick(now + 66, &owner).await?;
+    let eligible = runtime
+        .query(
+            "SELECT state FROM ticket_email_deliveries WHERE sequence=$1",
+            &[&idle_sequence],
+        )
+        .await?;
+    // the next ordinarily due pulse resumes deadline enforcement
+    if eligible[0].get::<_, &str>(0) != "delivery_unresolved_expired" {
+        return Err(Failure::Invalid);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

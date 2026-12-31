@@ -12,9 +12,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXTENSION = "tests/fixtures/backend-effects/notification-schema-extension.json"
 QUARANTINE_RECEIPT = "tests/fixtures/backend-effects/notification-target-quarantine-schema.json"
+NOTICE_RECEIPT = "tests/fixtures/backend-effects/ticket-email-notice-schema-extension.json"
 RETIREMENT = "20261228000200-retire-legacy-push-tokens.js"
 ADMISSION = "20261228000300-fence-notification-admission.js"
 QUARANTINE = "20261228000400-quarantine-rejected-notification-targets.js"
+NOTICE = "20261231000100-add-ticket-email-notice-provenance.js"
 SCHEMA = r"""
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
@@ -53,7 +55,7 @@ async function collectSchema(client) {
 }
 
 // verify the captured prefix and exact approved extension inputs
-function migrationInputs(policy, extension, quarantineReceipt, retirement, admission, quarantine) {
+function migrationInputs(policy, extension, quarantineReceipt, noticeReceipt, retirement, admission, quarantine, notice) {
   const directory = "server/migrations";
   const files = fs.readdirSync(directory, { withFileTypes: true })
     .filter(({ name }) => /^(?!.*\.d\.ts$).*\.(cjs|js|cts|ts)$/u.test(name))
@@ -67,24 +69,27 @@ function migrationInputs(policy, extension, quarantineReceipt, retirement, admis
   const historical = inputs.slice(0, policy.freshP2.expectedMigrationCount);
   const digest = createHash("sha256").update(JSON.stringify(historical, null, 2) + "\n").digest("hex");
   const suffix = inputs.slice(historical.length);
-  // admit only the exact notification migrations
+  // admit only the exact reviewed extension migrations
   if (historical.at(-1)?.path !== directory + "/" + extension.historicalMigration
       || digest !== policy.freshP2.migrationInputsSha256
-      || suffix.length !== 4
+      || suffix.length !== 5
       || canonical(suffix[0]) !== canonical(extension.migration)
       || suffix[1]?.path !== directory + "/" + retirement
       || canonical(suffix[1]) !== canonical(extension.retirement?.migration)
       || suffix[2]?.path !== directory + "/" + admission
       || canonical(suffix[2]) !== canonical(extension.admission?.migration)
       || suffix[3]?.path !== directory + "/" + quarantine
-      || (quarantineReceipt && canonical(suffix[3]) !== canonical(quarantineReceipt.migration))) {
+      || (quarantineReceipt && canonical(suffix[3]) !== canonical(quarantineReceipt.migration))
+      || suffix[4]?.path !== directory + "/" + notice
+      || (noticeReceipt && canonical(suffix[4]) !== canonical(noticeReceipt.migration))) {
     throw new Error("migration_source_mismatch");
   }
   return {
     names: files.map(({ name }) => name),
     retirementInput: suffix[1],
     admissionInput: suffix[2],
-    quarantineInput: suffix[3]
+    quarantineInput: suffix[3],
+    noticeInput: suffix[4]
   };
 }
 
@@ -212,16 +217,117 @@ function checkQuarantine(previous, current, migration) {
   };
 }
 
+// isolate the mail column, constraint and trigger from the verified catalog
+async function checkNoticeSchema(client, previous, current, migration) {
+  const find = {
+    columns: (row) => row.column_name === "notice_pending_sources",
+    constraints: (row) => row.conname === "ticket_email_notice_sources_bound",
+    triggers: (row) => row.trigger_name === "ticket_email_notice_provenance_erase"
+  };
+  const added = {};
+  const projected = { ...current.payload };
+  // retain every prior definition and capture each exact new catalog row
+  for (const [section, matches] of Object.entries(find)) {
+    // capture only the named addition on the inbox relation
+    const isNotice = (row) => row.table_name === "ticket_email_inbox" && matches(row);
+    const rows = current.payload[section].filter(isNotice);
+    // fail on missing or duplicate catalog evidence
+    if (rows.length !== 1) throw new Error("ticket_email_notice_schema_mismatch");
+    added[section] = rows[0];
+    projected[section] = current.payload[section].filter((row) => !isNotice(row));
+  }
+  const { columns: column, constraints: constraint, triggers: trigger } = added;
+  // require a nullable bigint array, a check and a before-update trigger
+  if (column.data_type !== "ARRAY" || column.udt_name !== "_int8"
+      || column.is_nullable !== "YES" || column.column_default !== null
+      || constraint.contype !== "c"
+      || trigger.action_timing !== "BEFORE" || trigger.event_manipulation !== "UPDATE"
+      || current.count !== previous.count
+      || canonical(projected) !== canonical(previous.payload)) {
+    throw new Error("ticket_email_notice_schema_mismatch");
+  }
+  // include the trigger condition and function body outside the historical projection
+  const routine = (await client.query(`
+    SELECT pg_get_triggerdef(oid) AS trigger_definition,
+           pg_get_functiondef(tgfoid) AS trigger_function
+    FROM pg_trigger
+    WHERE tgrelid = 'public.ticket_email_inbox'::regclass
+      AND tgname = 'ticket_email_notice_provenance_erase'
+  `)).rows[0];
+  return {
+    migration,
+    migrationCount: 66,
+    relationCount: current.count,
+    schemaFingerprint: current.fingerprint,
+    column,
+    constraint,
+    trigger,
+    triggerDefinition: routine.trigger_definition,
+    triggerFunctionSha256: createHash("sha256").update(routine.trigger_function).digest("hex")
+  };
+}
+
+// exercise the predecessor's named-column insert before and after the append
+async function acceptNoticeFixtureReceipt(client, semantic) {
+  const result = await client.query(`
+    INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,raw,pending_slots,pdf_image_hold)
+      VALUES (nextval('ticket_email_acceptance'), 'schema-notice-fixture', 1, $1,
+              decode('4142', 'hex'), 50, true)
+    RETURNING sequence
+  `, [semantic]);
+  return result.rows[0].sequence;
+}
+
+// qualify retained mail, predecessor writes, candidate provenance and predecessor erasure
+async function checkNoticeUpgrade(client, priorSequence) {
+  const nextSequence = await acceptNoticeFixtureReceipt(client, "after-upgrade:forward");
+  const sequences = [priorSequence, nextSequence];
+  const states = (await client.query(`
+    SELECT import_state, raw=decode('4142', 'hex') AS raw_retained, pending_slots,
+           pdf_image_hold, notice_pending_sources
+    FROM ticket_email_inbox WHERE sequence=ANY($1::bigint[]) ORDER BY sequence
+  `, [sequences])).rows;
+  const accepted = { import_state: "queued", raw_retained: true, pending_slots: 50,
+    pdf_image_hold: true, notice_pending_sources: null };
+  // leave the incumbent's raw and reservations intact across the upgrade
+  if (canonical(states) !== canonical([accepted, accepted])) {
+    throw new Error("ticket_email_notice_upgrade_mismatch");
+  }
+  await client.query(`
+    UPDATE ticket_email_inbox SET import_state='complete', pending_slots=0,
+      pdf_image_hold=false, settled_at=clock_timestamp(),
+      next_at=clock_timestamp()+interval '5 minutes'
+    WHERE sequence=ANY($1::bigint[])
+  `, [sequences]);
+  const recorded = (await client.query(`
+    UPDATE ticket_email_inbox SET notice_pending_sources=ARRAY[$1::bigint]
+    WHERE sequence=$2 RETURNING notice_pending_sources
+  `, sequences)).rows[0];
+  // require the candidate's retained reference before exercising erasure
+  if (canonical(recorded.notice_pending_sources) !== canonical([priorSequence])) {
+    throw new Error("ticket_email_notice_upgrade_mismatch");
+  }
+  await client.query("SELECT ferry_erase_ticket_email_mailbox('schema-notice-fixture')");
+  const erased = (await client.query(`
+    SELECT count(*)::int AS count FROM ticket_email_inbox
+    WHERE sequence=ANY($1::bigint[]) AND import_state='erased' AND raw IS NULL
+      AND notice_pending_sources IS NULL AND pending_slots=0 AND NOT pdf_image_hold
+  `, [sequences])).rows[0].count;
+  // the predecessor's existing erasure function clears new provenance too
+  if (erased !== sequences.length) throw new Error("ticket_email_notice_upgrade_mismatch");
+}
+
 (async () => {
   const policy = JSON.parse(fs.readFileSync("docs/backend-inventory/schema-comparison.json"));
-  const extension = JSON.parse(fs.readFileSync(process.argv[1]));
-  const capture = process.argv[6];
-  const quarantineReceipt = capture ? null : JSON.parse(fs.readFileSync(process.argv[2]));
-  const retirement = process.argv[3];
-  const admission = process.argv[4];
-  const quarantine = process.argv[5];
-  const { names: migrationNames, retirementInput, admissionInput, quarantineInput } =
-    migrationInputs(policy, extension, quarantineReceipt, retirement, admission, quarantine);
+  const [extensionPath, quarantinePath, noticePath, retirement, admission, quarantine, notice, capture] =
+    process.argv.slice(1);
+  const extension = JSON.parse(fs.readFileSync(extensionPath));
+  // preserve older capture stages while requiring the verified predecessor for notice capture
+  const quarantineReceipt = !capture || capture === "--capture-ticket-email-notice"
+    ? JSON.parse(fs.readFileSync(quarantinePath)) : null;
+  const noticeReceipt = capture ? null : JSON.parse(fs.readFileSync(noticePath));
+  const { names: migrationNames, retirementInput, admissionInput, quarantineInput, noticeInput } =
+    migrationInputs(policy, extension, quarantineReceipt, noticeReceipt, retirement, admission, quarantine, notice);
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {
@@ -276,18 +382,18 @@ function checkQuarantine(previous, current, migration) {
       "node_modules/sequelize-cli/lib/sequelize", "db:migrate", "--env", "development",
       "--config", "sequelize.config.json", "--migrations-path", "server/migrations", "--to", file
     ], { timeout: 25_000, stdio: "pipe" });
-    migrateTo(migrationNames.at(-4));
+    migrateTo(migrationNames[historicalNames.length]);
     const devices = await collectSchema(client);
     checkExtension(fresh, devices, extension);
     // verify the exact G001 migration roster before applying retirement
-    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, -3))
+    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, historicalNames.length + 1))
         || extension.migrationCount !== historicalNames.length + 1) {
       throw new Error("notification_migration_set_mismatch");
     }
     migrateTo(retirement);
     const retired = await collectSchema(client);
     // require the frozen retirement receipt before appending admission
-    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, -2))
+    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, historicalNames.length + 2))
         || canonical(checkRetirement(devices, retired, retirementInput)) !== canonical(extension.retirement)) {
       throw new Error("notification_retirement_schema_mismatch");
     }
@@ -295,7 +401,7 @@ function checkQuarantine(previous, current, migration) {
     const admitted = await collectSchema(client);
     const admissionObserved = checkAdmission(retired, admitted, admissionInput);
     // require the exact admission roster and its immutable catalog receipt
-    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, -1))
+    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, historicalNames.length + 3))
         || canonical(admissionObserved) !== canonical(extension.admission)) {
       throw new Error("notification_admission_schema_mismatch");
     }
@@ -305,14 +411,13 @@ function checkQuarantine(previous, current, migration) {
       return;
     }
     migrateTo(quarantine);
-    const currentNames = await listMigrations();
-    // require the exact full migration roster
-    if (canonical(currentNames) !== canonical(migrationNames)) {
+    // require the exact predecessor migration roster before adding provenance
+    if (canonical(await listMigrations()) !== canonical(migrationNames.slice(0, historicalNames.length + 4))) {
       throw new Error("notification_migration_set_mismatch");
     }
-    const current = await collectSchema(client);
-    const observed = checkQuarantine(admitted, current, quarantineInput);
-    // emit new facts only after validating the entire migration chain
+    const quarantined = await collectSchema(client);
+    const observed = checkQuarantine(admitted, quarantined, quarantineInput);
+    // reproduce the quarantine observation without applying the mail migration
     if (capture === "--capture-quarantine") {
       console.log(JSON.stringify(observed));
       return;
@@ -320,6 +425,29 @@ function checkQuarantine(previous, current, migration) {
     // require exact catalog evidence from the previous capture
     if (canonical(observed) !== canonical(quarantineReceipt)) {
       throw new Error("notification_quarantine_schema_mismatch");
+    }
+    await client.query(`
+      INSERT INTO ticket_email_mailboxes (key,address)
+        VALUES ('schema-notice-fixture','SchemaNotice@example.test')
+    `);
+    const priorSequence = await acceptNoticeFixtureReceipt(client, "before-upgrade:forward");
+    migrateTo(notice);
+    const currentNames = await listMigrations();
+    // admit only the full reviewed roster and additive mail schema
+    if (canonical(currentNames) !== canonical(migrationNames)) {
+      throw new Error("ticket_email_notice_schema_mismatch");
+    }
+    const current = await collectSchema(client);
+    const noticeObserved = await checkNoticeSchema(client, quarantined, current, noticeInput);
+    await checkNoticeUpgrade(client, priorSequence);
+    // capture only the verified upgrade and exact observed catalog
+    if (capture === "--capture-ticket-email-notice") {
+      console.log(JSON.stringify(noticeObserved, null, 2));
+      return;
+    }
+    // refuse stale observed mail evidence
+    if (canonical(noticeObserved) !== canonical(noticeReceipt)) {
+      throw new Error("ticket_email_notice_schema_mismatch");
     }
     console.log(JSON.stringify({
       postgresVersion: counts.version,
@@ -329,7 +457,9 @@ function checkQuarantine(previous, current, migration) {
       historicalMigrationCount: historicalNames.length,
       historicalRelationCount: fresh.count,
       historicalFingerprintMatch: true,
-      notificationExtensionMatch: true
+      notificationExtensionMatch: true,
+      ticketEmailNoticeExtensionMatch: true,
+      ticketEmailNoticeUpgrade: true
     }));
   } finally {
     await client.end();
@@ -338,7 +468,7 @@ function checkQuarantine(previous, current, migration) {
   // print only finite classifications, not query parameters or database configuration
   const message = error instanceof Error ? error.message : "";
   process.stderr.write(
-    /^(p1_full_schema_mismatch|p2_app_relation_count_mismatch|app_schema_payload_mismatch|migration_source_mismatch|notification_migration_set_mismatch|notification_schema_extension_mismatch|notification_retirement_schema_mismatch|notification_admission_schema_mismatch|notification_quarantine_schema_mismatch|fixture migration or PostgreSQL version differs from inventory|temporary marker was not retired|unexpected application relation count: \d+)$/.test(message)
+    /^(p1_full_schema_mismatch|p2_app_relation_count_mismatch|app_schema_payload_mismatch|migration_source_mismatch|notification_migration_set_mismatch|notification_schema_extension_mismatch|notification_retirement_schema_mismatch|notification_admission_schema_mismatch|notification_quarantine_schema_mismatch|ticket_email_notice_schema_mismatch|ticket_email_notice_upgrade_mismatch|fixture migration or PostgreSQL version differs from inventory|temporary marker was not retired|unexpected application relation count: \d+)$/.test(message)
       ? message + "\n" : "disposable schema comparison failed\n"
   );
   process.exitCode = 1;
@@ -403,8 +533,8 @@ def check(*, capture: str | None = None) -> None:
     ):
         subprocess.run(
             [
-                node, "-e", SCHEMA, EXTENSION, QUARANTINE_RECEIPT,
-                RETIREMENT, ADMISSION, QUARANTINE, *([capture] if capture else [])
+                node, "-e", SCHEMA, EXTENSION, QUARANTINE_RECEIPT, NOTICE_RECEIPT,
+                RETIREMENT, ADMISSION, QUARANTINE, NOTICE, *([capture] if capture else [])
             ],
             cwd=ROOT,
             env=fixture_env(dsn),
@@ -415,6 +545,8 @@ def check(*, capture: str | None = None) -> None:
 
 if __name__ == "__main__":
     # admit only the known local schema capture command
-    if sys.argv[1:] not in ([], ["--capture-admission"], ["--capture-quarantine"]):
-        raise SystemExit("expected --capture-admission, --capture-quarantine or no arguments")
+    if sys.argv[1:] not in (
+        [], ["--capture-admission"], ["--capture-quarantine"], ["--capture-ticket-email-notice"]
+    ):
+        raise SystemExit("expected a known schema capture mode or no arguments")
     check(capture=sys.argv[1] if len(sys.argv) == 2 else None)

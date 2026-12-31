@@ -4,6 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  accountEmailVerificationCommandSchema,
+  accountEmailVerificationResultSchema,
+  accountEmailVerificationSchema,
+} from "../../shared/contracts/accountEmailVerification";
+import {
   advertisedPublicApiOperations,
   dataSourcesPublicApiOperations,
   openApiOperations,
@@ -36,6 +41,61 @@ const llmsPath = (value: string) =>
     .replace("{date}", ":YYYY-MM-DD");
 
 describe("public API operation contract", () => {
+  // keep published account commands and results as strict as their handlers
+  it("publishes the closed verification command and concrete private results", () => {
+    const route = openapi.paths["/api/user/email-verification"];
+    const post = route.post as {
+      requestBody: {
+        content: { "application/json": { example: unknown; schema: unknown } };
+      };
+    };
+    expect(post.requestBody.content["application/json"]).toEqual({
+      example: {},
+      schema: accountEmailVerificationCommandSchema,
+    });
+    expect(accountEmailVerificationCommandSchema).toMatchObject({
+      additionalProperties: false,
+      maxProperties: 0,
+      type: "object",
+    });
+    // each generated body preserves its canonical profile or outcome shape
+    for (const [method, bodySchema, bodyExample] of [
+      [
+        "get",
+        accountEmailVerificationSchema,
+        { email: "rider@example.test", verified: false },
+      ],
+      ["post", accountEmailVerificationResultSchema, { status: "sent" }],
+    ] as const) {
+      const operation = route[method] as {
+        responses: Record<
+          string,
+          {
+            content: {
+              "application/json": {
+                schema: { properties: { body: unknown } };
+                example: { body: unknown };
+              };
+            };
+          }
+        >;
+      };
+      const success = operation.responses["200"].content["application/json"];
+      expect(success.schema.properties.body).toEqual(bodySchema);
+      expect(success.example.body).toEqual(bodyExample);
+      expect(operation.responses["403"]).toBeDefined();
+      expect(operation.responses["405"]).toBeDefined();
+    }
+    // document destination, size and content-type rejections on resend
+    expect(route.post.responses).toEqual(
+      expect.objectContaining({
+        "409": expect.any(Object),
+        "413": expect.any(Object),
+        "415": expect.any(Object),
+      })
+    );
+  });
+
   it("includes every llms-advertised operation in OpenAPI", () => {
     for (const operation of advertisedPublicApiOperations) {
       expect(llms).toContain(`${operation.method} ${llmsPath(operation.path)}`);

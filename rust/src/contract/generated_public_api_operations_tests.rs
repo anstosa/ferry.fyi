@@ -17,10 +17,10 @@ fn public_api_literal_domains_are_exact() {
 /// preserve the exact source-derived collection membership and order.
 #[test]
 fn filtered_operation_collections_are_exact() {
-    assert_eq!(PUBLIC_API_OPERATIONS.len(), 22);
-    assert_eq!(ADVERTISED_PUBLIC_API_OPERATIONS.len(), 18);
+    assert_eq!(PUBLIC_API_OPERATIONS.len(), 24);
+    assert_eq!(ADVERTISED_PUBLIC_API_OPERATIONS.len(), 20);
     assert_eq!(DATA_SOURCES_PUBLIC_API_OPERATIONS.len(), 6);
-    assert_eq!(OPEN_API_OPERATIONS.len(), 21);
+    assert_eq!(OPEN_API_OPERATIONS.len(), 23);
     assert!(
         ADVERTISED_PUBLIC_API_OPERATIONS
             .iter()
@@ -40,7 +40,7 @@ fn filtered_operation_collections_are_exact() {
         ADVERTISED_PUBLIC_API_OPERATIONS[0].operation_id,
         "listTerminals"
     );
-    assert_eq!(OPEN_API_OPERATIONS[20].operation_id, "getPublicFeatures");
+    assert_eq!(OPEN_API_OPERATIONS[22].operation_id, "getPublicFeatures");
     assert!(
         OPEN_API_OPERATIONS
             .iter()

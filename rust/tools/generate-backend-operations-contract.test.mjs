@@ -209,7 +209,7 @@ test("generation is deterministic and covers every canonical row identity", () =
   assert.equal((output.match(/BackendJobInvocation::(?:Boot|Request)\(/g) ?? []).length, 60);
   assert.equal(
     (output.match(/^ {4}BackendPublicApiEffectReference \{$/gm) ?? []).length,
-    22
+    24
   );
   assert.equal((output.match(/= &\[BackendRouteGuard \{/g) ?? []).length, 1);
   assert.equal((output.match(/effect_evidence: Some/g) ?? []).length, 156);

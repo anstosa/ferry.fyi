@@ -39,6 +39,8 @@ const NOTIFICATION_EXTENSION_PATH =
   "tests/fixtures/backend-effects/notification-schema-extension.json";
 const NOTIFICATION_QUARANTINE_PATH =
   "tests/fixtures/backend-effects/notification-target-quarantine-schema.json";
+const TICKET_EMAIL_NOTICE_SCHEMA_PATH =
+  "tests/fixtures/backend-effects/ticket-email-notice-schema-extension.json";
 
 const DB_READ_METHODS = new Set([
   "count",
@@ -1993,6 +1995,9 @@ function buildPersistenceReport(root) {
   const notificationQuarantine = JSON.parse(
     readRepositoryFile(root, NOTIFICATION_QUARANTINE_PATH, "utf8")
   );
+  const ticketEmailNotice = JSON.parse(
+    readRepositoryFile(root, TICKET_EMAIL_NOTICE_SCHEMA_PATH, "utf8")
+  );
   // never present the historical schema as evidence for other migration inputs
   if (
     hashJson(historical) !== P1_MIGRATION_INPUTS_SHA256 ||
@@ -2003,9 +2008,12 @@ function buildPersistenceReport(root) {
         notificationExtension.migration,
         notificationExtension.retirement.migration,
         notificationExtension.admission.migration,
-        notificationQuarantine.migration
+        notificationQuarantine.migration,
+        ticketEmailNotice.migration
       ]) ||
-    migrations.count !== notificationQuarantine.migrationCount ||
+    migrations.count !== ticketEmailNotice.migrationCount ||
+    ticketEmailNotice.migrationCount !== notificationQuarantine.migrationCount + 1 ||
+    ticketEmailNotice.relationCount !== notificationQuarantine.relationCount ||
     notificationQuarantine.migrationCount !== notificationExtension.admission.migrationCount + 1 ||
     notificationQuarantine.relationCount !== notificationExtension.admission.relationCount ||
     observedBaseline.postgresMajor !== notificationExtension.postgresMajor
@@ -2053,6 +2061,10 @@ function buildPersistenceReport(root) {
       ...notificationExtension,
       quarantine: { ...notificationQuarantine, source: NOTIFICATION_QUARANTINE_PATH },
       source: NOTIFICATION_EXTENSION_PATH
+    },
+    observedTicketEmailNoticeExtension: {
+      ...ticketEmailNotice,
+      source: TICKET_EMAIL_NOTICE_SCHEMA_PATH
     },
     queryPlans: {
       fixtures: [],
@@ -2195,7 +2207,7 @@ function renderMarkdown(persistence, effects, schemaComparison) {
     `- custom PostgreSQL types: none found; ENUM, CREATE TYPE, range, and citext remain unsupported until explicitly mapped\n` +
     `- pool/TLS: max ${persistence.databaseConfiguration.poolMax}; ${persistence.databaseConfiguration.ssl}\n\n` +
     `The historical P1 fingerprint \`${historicalP1.fullSchemaFingerprint}\` covers ${historicalP1.fullRelationCount} relations, including the harness-created \`${fixtureTable.name}\` table and its \`${fixtureIndex.name}\` primary-key index. The ${persistence.migrations.createTableCallCount} source \`createTable\` calls are not a runtime relation count.\n\n` +
-    `The historical migration-only target is ${freshP2.expectedApplicationRelationCount} application relations. Do not compare a fresh schema to the full P1 fingerprint. See [schema-comparison.json](schema-comparison.json) for the historical comparison policy. The current ${persistence.migrations.count}-migration schema has ${persistence.observedNotificationExtension.quarantine.relationCount} public relations on disposable PostgreSQL ${persistence.observedNotificationExtension.postgresMajor}. See [persistence-current.json](persistence-current.json) for the current inventory and notification extension receipts.\n\n` +
+    `The historical migration-only target is ${freshP2.expectedApplicationRelationCount} application relations. Do not compare a fresh schema to the full P1 fingerprint. See [schema-comparison.json](schema-comparison.json) for the historical comparison policy. The current ${persistence.migrations.count}-migration schema has ${persistence.observedTicketEmailNoticeExtension.relationCount} public relations on disposable PostgreSQL ${persistence.observedNotificationExtension.postgresMajor}. See [persistence-current.json](persistence-current.json) for the current inventory and observed schema extensions.\n\n` +
     `## Query plans\n\n` +
     `No captured PostgreSQL EXPLAIN plans are included in this source inventory. Static SQL and seed inputs do not substitute for plan capture in a separately authorized disposable PostgreSQL 16 capsule.\n\n` +
     `## Effects\n\n` +
@@ -2209,7 +2221,7 @@ function renderMarkdown(persistence, effects, schemaComparison) {
     `- content hash: \`${effects.contentHash}\`\n\n` +
     `The scheduler-owner lock controls initiation only. DB fencing does not retract external calls, provider acceptance is not delivery, and no effect has a generic exactly-once guarantee. Unknown outcomes retain the effect-specific quarantine/manual-reconciliation rule in the ledger.\n\n` +
     `## Runtime validation\n\n` +
-    `1. run \`rust/runtime/schema_smoke.py\` on marked disposable PostgreSQL ${freshP2.postgresMajor}. It verifies the ${freshP2.expectedMigrationCount}-migration historical prefix before applying and checking the exact notification extension;\n` +
+    `1. run \`rust/runtime/schema_smoke.py\` on marked disposable PostgreSQL ${freshP2.postgresMajor}. It verifies the ${freshP2.expectedMigrationCount}-migration historical prefix before applying and checking the exact notification and ticket-email schema extensions;\n` +
     `2. round-trip JSONB, UUID, bigint, double, timestamp, and date-only values;\n` +
     `3. exercise constraints, triggers, rollback, CTE/ON CONFLICT, DB time, table/row/advisory locks, and SKIP LOCKED concurrency;\n` +
     `4. capture named EXPLAIN (FORMAT JSON) fixtures with query counts and representative statistics; and\n` +

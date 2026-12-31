@@ -62,10 +62,13 @@ test("rejects unsupported recipients and canonical size violations", async (t) =
   const fetch = t.mock.method(globalThis, "fetch");
   const outside = message({ to: "other@ferry.fyi" });
   const oversized = message({ rawSize: 21 * 1024 * 1024 });
+  const empty = message({ rawSize: 0 });
   await worker.email(outside, env);
   await worker.email(oversized, env);
+  await worker.email(empty, env);
   assert.equal(outside.rejected.length, 1);
-  assert.equal(oversized.rejected.length, 1);
+  assert.match(oversized.rejected[0], /20 MiB or less/);
+  assert.ok(!empty.rejected[0].includes("20 MiB"));
   assert.equal(fetch.mock.callCount(), 0);
 });
 
@@ -79,7 +82,17 @@ test("permanent errors reject privately while transient errors retry", async (t)
   );
   const rejected = message();
   await worker.email(rejected, env);
-  assert.deepEqual(rejected.rejected, ["Unsupported Wave2Go ticket email"]);
+  assert.match(
+    rejected.rejected[0],
+    /original Wave2Go email with its PDF attachments/
+  );
+  assert.match(rejected.rejected[0], /https:\/\/ferry\.fyi\/tickets/);
+  assert.ok(!rejected.rejected[0].includes("private"));
+  // preserve the specific size guidance for a backend payload rejection
+  status = 413;
+  const oversized = message();
+  await worker.email(oversized, env);
+  assert.match(oversized.rejected[0], /20 MiB or less/);
   // do not permanently reject authorization, capacity or unfollowed redirect failures
   for (const retryStatus of [200, 302, 307, 401, 403, 404, 429, 500, 503]) {
     status = retryStatus;

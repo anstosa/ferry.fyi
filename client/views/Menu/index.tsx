@@ -11,6 +11,11 @@ import React, {
 import { Link } from "react-router-dom";
 import { isNull } from "shared/lib/identity";
 
+import { ACCOUNT_EMAIL_WARNING } from "~/components/AccountMenuWarning";
+import {
+  hasUnverifiedEmail,
+  useAccountEmailVerification,
+} from "~/lib/accountEmailVerification";
 import { type ShareSurface, trackUsefulEvent } from "~/lib/analytics";
 import {
   getBrowserInstallPlatform,
@@ -105,6 +110,9 @@ export const Menu = ({
     loginWithRedirect,
     user,
   } = useRequiredAuth0();
+  const needsVerification = hasUnverifiedEmail(
+    useAccountEmailVerification().profile
+  );
   const { leaderboardsEnabled } = useFeatureFlags();
   const [canShare, setShare] = useState<boolean>(false);
   const isOwner = user?.email === "anstosa@gmail.com";
@@ -211,6 +219,7 @@ export const Menu = ({
       Icon: Avatar,
       label: "Account",
       path: "/account",
+      ...(needsVerification ? { warning: ACCOUNT_EMAIL_WARNING } : {}),
     };
   } else if (device?.platform === "ios") {
     // ios password login route

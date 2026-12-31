@@ -31,6 +31,8 @@ describe("ticket email instructions", () => {
     expect(html).toContain("forwarding sender’s account");
     expect(html).toContain("multiple pages and attachments");
     expect(html).toContain("PDFs that do not allow printing");
+    expect(html).toContain("we send a status email with next steps");
+    expect(html).toContain("you do not need to forward them again");
   });
 
   // keep development imports distinct from a customer delivery promise
@@ -45,5 +47,6 @@ describe("ticket email instructions", () => {
       "choose <strong>tickets@ferry.fyi</strong> as the ticket"
     );
     expect(html).not.toContain("forward the original receipt");
+    expect(html).not.toContain("we send a status email");
   });
 });

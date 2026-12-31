@@ -1,4 +1,5 @@
-import { Router } from "express";
+import { type RequestHandler, Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import type { Transaction } from "sequelize";
 import {
   ACCOUNT_DELETION_CONFIRMATION,
@@ -20,6 +21,10 @@ import {
   hasAppMetadataChanged,
   normalizeAppMetadata,
 } from "~/lib/alertMetadata";
+import {
+  getAuth0EmailVerification,
+  sendAuth0AccountVerificationEmail,
+} from "~/lib/auth0Admin";
 import { getSupporterSummaryForSubject } from "~/lib/supporter";
 import {
   mutateTicketWallet,
@@ -31,6 +36,134 @@ import { deleteUnsavedUserTickets } from "~/lib/wsf/userTicketCache";
 import { UserSettings } from "~/models/UserSettings";
 
 const userRouter = Router();
+
+const limitVerificationEmail = rateLimit({
+  identifier: "account-email-verification",
+  // enforce the same cooldown across devices signed into this account
+  keyGenerator: (_request, response) => response.locals.user.sub,
+  legacyHeaders: false,
+  limit: 1,
+  message: { error: "email_verification_rate_limited" },
+  standardHeaders: "draft-8",
+  windowMs: 60_000,
+});
+
+// report the current authenticated account's verification status
+const getAccountEmailVerification: RequestHandler = async (
+  request,
+  response
+) => {
+  response.set("Cache-Control", "no-store");
+  // the read takes neither a caller-supplied selector nor a body
+  const contentLength = request.get("content-length");
+  if (
+    request.url !== "/email-verification" ||
+    request.get("transfer-encoding") ||
+    (contentLength !== undefined && contentLength !== "0")
+  ) {
+    return response
+      .status(400)
+      .send({ error: "invalid_email_verification_request" });
+  }
+  try {
+    return response.send(
+      await getAuth0EmailVerification(response.locals.user.sub)
+    );
+  } catch {
+    return response
+      .status(503)
+      .send({ error: "email_verification_unavailable" });
+  }
+};
+
+// validate the request and deployment before consuming the account cooldown
+const admitAccountEmailVerification: RequestHandler = (
+  request,
+  response,
+  next
+) => {
+  response.set("Cache-Control", "no-store");
+  // keep shared-tenant development mail read-only
+  if (
+    process.env.NODE_ENV !== "production" ||
+    process.env.BASE_URL !== "https://ferry.fyi"
+  ) {
+    return response
+      .status(503)
+      .send({ error: "email_verification_resend_unavailable" });
+  }
+  // accept only a same-origin browser or a signed native request
+  const origin = request.get("origin");
+  if (origin && origin !== "https://ferry.fyi") {
+    return response.status(403).send({ error: "untrusted_origin" });
+  }
+  // bound the command to one empty JSON object
+  if (!request.is("application/json") || request.get("content-encoding")) {
+    return response
+      .status(415)
+      .send({ error: "invalid_email_verification_request" });
+  }
+  if (
+    request.url !== "/email-verification" ||
+    !isObject(request.body) ||
+    Array.isArray(request.body) ||
+    Object.keys(request.body).length !== 0
+  ) {
+    return response
+      .status(400)
+      .send({ error: "invalid_email_verification_request" });
+  }
+  return next();
+};
+
+// select the current subject after authentication and recheck its mailbox
+const resendAccountEmailVerification: RequestHandler = async (
+  _request,
+  response
+) => {
+  const { sub: subject, iat = 0 } = response.locals.user;
+  try {
+    const status = await withTicketWalletSettingsWrite(
+      subject,
+      iat,
+      false,
+      async () => {
+        const verification = await getAuth0EmailVerification(subject);
+        // avoid a provider send when the profile is already verified
+        if (verification.verified) {
+          return "already-verified" as const;
+        }
+        // a profile without a destination cannot receive a verification link
+        if (!verification.email) {
+          return null;
+        }
+        await sendAuth0AccountVerificationEmail(subject);
+        return "sent" as const;
+      }
+    );
+    // explain why this signed-in account cannot receive a link
+    if (!status) {
+      return response.status(409).send({ error: "email_address_required" });
+    }
+    return response.send({ status });
+  } catch (error) {
+    // reject a session revoked after middleware authentication
+    if (ticketWalletErrorStatus(error) === 401) {
+      return response.status(401).send({ error: "unauthorized" });
+    }
+    return response
+      .status(503)
+      .send({ error: "email_verification_unavailable" });
+  }
+};
+
+userRouter.get("/email-verification", getAccountEmailVerification);
+userRouter.post(
+  "/email-verification",
+  admitAccountEmailVerification,
+  limitVerificationEmail,
+  resendAccountEmailVerification
+);
 
 const normalizeFavoriteRouteIds = (routeIds: unknown): string[] => {
   const stringRouteIds = getStringList(routeIds);

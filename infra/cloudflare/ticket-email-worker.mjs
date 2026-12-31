@@ -4,7 +4,10 @@ const INGRESS_PATH = "/api/integrations/ticket-email";
 const INGRESS_HOSTS = new Set(["ferry.fyi", "dev.ferry.fyi"]);
 const PERMANENT = new Set([400, 413, 415, 422]);
 const TEMPORARY = "Ticket receipt processing temporarily unavailable";
-const REJECTED = "Unsupported Wave2Go ticket email";
+const REJECTED =
+  "Ticket import failed. Forward the original Wave2Go email with its PDF attachments, or upload the PDF at https://ferry.fyi/tickets.";
+const TOO_LARGE =
+  "Ticket import failed. Email and attachments must total 20 MiB or less. Upload the PDF at https://ferry.fyi/tickets.";
 
 // restrict the destination to the configured ferry fyi ingress
 function destination(value) {
@@ -38,13 +41,14 @@ export default {
       message.setReject(REJECTED);
       return;
     }
-    // reject over-limit or empty payloads before forwarding
-    if (
-      !Number.isSafeInteger(message.rawSize) ||
-      message.rawSize <= 0 ||
-      message.rawSize > MAX_MESSAGE
-    ) {
+    // reject invalid or empty framing before forwarding
+    if (!Number.isSafeInteger(message.rawSize) || message.rawSize <= 0) {
       message.setReject(REJECTED);
+      return;
+    }
+    // explain the size limit before reading oversized mail
+    if (message.rawSize > MAX_MESSAGE) {
+      message.setReject(TOO_LARGE);
       return;
     }
     // do not inject invalid envelope metadata into HTTP headers
@@ -118,7 +122,9 @@ export default {
     }
     // classify only known definitive application rejections as permanent
     if (PERMANENT.has(response.status)) {
-      message.setReject(REJECTED);
+      // retain a fixed failure category without logging message or sender data
+      console.error("ticket_email_ingress_rejected", response.status);
+      message.setReject(response.status === 413 ? TOO_LARGE : REJECTED);
       return;
     }
     console.error("ticket_email_ingress_status", response.status);

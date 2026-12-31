@@ -93,6 +93,7 @@ def issuer(
     folder: Path,
     delete_statuses: list[int] | None = None,
     ios_migration: bool = False,
+    account_email_verification: dict[str, object] | None = None,
 ):
     """Serve only fixed discovery and the generated public signing key over TLS."""
     observed: list[str] = []
@@ -117,6 +118,17 @@ def issuer(
             # only public key components cross this server boundary
             if self.path == JWKS_PATH:
                 self.send_json(200, {"keys": [generated["accessJwk"]]})
+                return
+            # return only the signed account's synthetic current verification state
+            if account_email_verification is not None and self.path == (
+                "/api/v2/users/auth0%7Cfixture-account?"
+                "fields=user_id%2Cemail%2Cemail_verified&include_fields=true"
+            ):
+                assert (
+                    self.headers.get("Authorization")
+                    == "Bearer fixture-management-token"
+                )
+                self.send_json(200, account_email_verification)
                 return
             if ios_migration and self.path == "/userinfo":
                 assert self.headers.get("Authorization") == (
@@ -202,13 +214,21 @@ def issuer(
         def do_POST(self) -> None:
             """Issue only the fixed synthetic management client credential."""
             observed.append(self.path)
-            if ios_migration and self.path == "/api/v2/jobs/verification-email":
-                assert self.headers.get("Authorization") == (
-                    "Bearer fixture-management-token"
+            # keep the account fixture ahead of the migration fixture when both are enabled
+            verification_subject = None
+            if account_email_verification is not None:
+                verification_subject = "auth0|fixture-account"
+            elif ios_migration:
+                verification_subject = "auth0|fixture-ios-database"
+            # check the complete provider command for either fixture
+            if verification_subject and self.path == "/api/v2/jobs/verification-email":
+                assert (
+                    self.headers.get("Authorization")
+                    == "Bearer fixture-management-token"
                 )
                 length = int(self.headers.get("Content-Length", "0"))
                 assert json.loads(self.rfile.read(length)) == {
-                    "user_id": "auth0|fixture-ios-database"
+                    "user_id": verification_subject
                 }
                 self.send_json(201, {})
                 return

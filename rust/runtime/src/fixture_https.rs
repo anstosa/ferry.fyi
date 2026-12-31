@@ -857,8 +857,13 @@ impl HttpsClient {
         deadline: Instant,
     ) -> Result<HttpsResponse, FixtureHttpsError> {
         let profile = target.path().starts_with("/api/v2/users/")
-            && target.query()
-                == Some("fields=user_id%2Cemail%2Cemail_verified%2Cidentities&include_fields=true");
+            && matches!(
+                target.query(),
+                Some(
+                    "fields=user_id%2Cemail%2Cemail_verified%2Cidentities&include_fields=true"
+                        | "fields=user_id%2Cemail%2Cemail_verified&include_fields=true"
+                )
+            );
         let email_lookup = target.path() == "/api/v2/users-by-email"
             && target
                 .query()

@@ -64,8 +64,49 @@ receipt. Email authentication proves domain alignment, not independent control
 of each local-part inside a sender's domain. When several verified Ferry FYI
 accounts share the exact address, for example a Google login and a password
 login, every one of them receives the tickets; the accounts are never linked.
-Unverified matches receive nothing. Mailbox erasure still requires a single
+Unverified matches receive no wallet tickets. Mailbox erasure still requires a single
 verified account for the address.
+
+### Import status replies
+
+When production outbound sending is enabled, an accepted forwarded receipt gets
+one plain-text status reply if decoding is unsupported or partial. A completed
+account lookup that finds no verified matching account also queues a reply for
+successfully decoded tickets still pending for that forwarding address. The
+message explains signup or email verification and that retained tickets can be
+claimed automatically without forwarding again. A timeout, a malformed provider
+record, or an account lookup that exceeds the supported profile limit leaves
+the receipt pending for a later check.
+
+Replies use the authenticated outer sender frozen at intake, never an inner
+receipt address or `Reply-To`. They contain fixed guidance, with no original
+attachment, ticket codes, customer information or account-existence details.
+They share the existing durable delivery queue, send/status gates, uncertain-send
+reconciliation, generation fence and mailbox erasure. Repeated processing or
+account sweeps cannot enqueue another reply for the same receipt. Queuing a
+forwarded notice releases that receipt's raw MIME in the same transaction;
+pending numeric codes remain claimable. Separate forwards record which pending
+sources hold their codes so two receipts can receive individual status replies
+without duplicating a wallet ticket. A routine sweep recovers older, unexpired
+partial and unreadable forwards. An older complete receipt is eligible while
+it still owns a pending code because earlier runtimes did not record which
+other receipt held a duplicate. A predecessor sender requires retained
+raw MIME and therefore cannot send an original attachment for these notice rows.
+Admission allows up to 500 outstanding forward intents, including rawless
+notices. New forwards retry when that queue is full. The sender alternates
+between due original deliveries and notices when both have work.
+Pause new outbound sends before rolling back to a pre-notice server while notices
+are unresolved, since that older sender cannot process them and would keep
+reserving them. A verification
+reply describes the earlier lookup; it does not claim the wallet is still
+waiting if verification completed before the reply was delivered.
+
+Messages rejected before durable acceptance receive a permanent SMTP rejection
+with forwarding/upload guidance; oversize messages explain the 20 MiB limit.
+The Worker logs only the fixed rejection category and HTTP status, not mail
+content or addresses. Operational admission and provider failures remain
+retryable. Development continues to retain and claim tickets without sending
+outbound mail. Provider acceptance does not prove inbox delivery.
 
 After erasing retained mail, automatic import remains suppressed for that
 mailbox. The wallet does not expose a re-enable section or automatically undo

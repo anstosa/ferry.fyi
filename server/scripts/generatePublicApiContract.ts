@@ -89,7 +89,10 @@ for (const operation of publicApiOperations.filter(
             content: {
               "application/json": {
                 example: operation.requestExample ?? {},
-                schema: { additionalProperties: true, type: "object" },
+                schema: operation.requestSchema ?? {
+                  additionalProperties: true,
+                  type: "object",
+                },
               },
             },
             required: true,
@@ -100,10 +103,20 @@ for (const operation of publicApiOperations.filter(
         content: {
           "application/json": {
             example: {
-              body: {},
+              body: operation.responseExample ?? {},
               wsfStatus: { offline: false },
             },
-            schema: { $ref: "#/components/schemas/ApiEnvelope" },
+            schema: operation.responseSchema
+              ? {
+                  additionalProperties: false,
+                  properties: {
+                    body: operation.responseSchema,
+                    wsfStatus: { $ref: "#/components/schemas/WsfStatus" },
+                  },
+                  required: ["body", "wsfStatus"],
+                  type: "object",
+                }
+              : { $ref: "#/components/schemas/ApiEnvelope" },
           },
         },
         description: `${operation.responseClass} response`,
@@ -114,6 +127,10 @@ for (const operation of publicApiOperations.filter(
       "429": errorResponse,
       "500": errorResponse,
       "503": errorResponse,
+      // retain operation-specific command and transport failures
+      ...Object.fromEntries(
+        (operation.errorStatuses ?? []).map((status) => [status, errorResponse])
+      ),
     },
     security: securityFor(operation.auth),
     summary: operation.summary,

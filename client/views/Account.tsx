@@ -30,6 +30,7 @@ import { SeoHelmet } from "~/components/SeoHelmet";
 import { Skeleton, SkeletonGroup } from "~/components/Skeleton";
 import { SupporterCard } from "~/components/SupporterCard";
 import { SupporterUpgradeNudge } from "~/components/SupporterUpgradeNudge";
+import { useAccountEmailVerification } from "~/lib/accountEmailVerification";
 import { ApiError } from "~/lib/api";
 import {
   assertCurrentLogoutOwner,
@@ -325,6 +326,7 @@ export const Account = withAuthenticationRequired(
       { alertRules, isUserLoading, tickets, user: accountUser, userError },
       { deleteAccount, refreshUser },
     ] = useUser();
+    const { profile: emailVerification } = useAccountEmailVerification();
     const device = useDevice();
     const supporter = useSupporter();
     const navigate = useNavigate();
@@ -353,7 +355,9 @@ export const Account = withAuthenticationRequired(
       getStringClaim(userClaims, "nickname") ??
       getStringClaim(userClaims, "email") ??
       "Ferry FYI account";
-    const email = getStringClaim(userClaims, "email");
+    const email = emailVerification
+      ? emailVerification.email
+      : getStringClaim(userClaims, "email");
     const nickname = getStringClaim(userClaims, "nickname");
     const username = getStringClaim(userClaims, "preferred_username");
     const locale = getStringClaim(userClaims, "locale");

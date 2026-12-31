@@ -127,6 +127,24 @@ The deletion does **not** delete, disable, or otherwise modify the person's
 Auth0 identity. A later Auth0 sign-in can therefore create fresh Ferry FYI
 state.
 
+### Self-service email verification
+
+The signed-in Account page shows a green check beside Account ID when its email
+is verified, or Unverified beneath it with resend and status refresh controls.
+Unverified email adds an accessible warning
+to the menu button and Account option. Unknown or unavailable verification does
+not imply an unverified account, and sending a link never marks an email verified.
+
+`GET /api/user/email-verification` reads the authenticated subject's current
+profile. Explicit `POST /api/user/email-verification` requests an Auth0
+verification email for that same subject only, with an empty JSON object and
+bounded resend limits. Caller-supplied emails or subjects are rejected. Already
+verified profiles do not send. Existing session revocation and fixed management
+provider boundaries apply; neither endpoint accepts an arbitrary destination.
+Production uses the configured Auth0 verification template/provider. Development
+can read status but cannot send through the shared Auth0 tenant. This operation
+does not use the ticket-mail sender or its credentials.
+
 ### Self-service account deletion
 
 The signed-in Account screen exposes a separate permanent account-deletion
@@ -529,10 +547,17 @@ states. Cloudflare receives mail and Forward Email sends customer receipts
 using dedicated alias credentials; Auth0 SES remains separate. The native job
 polls outbound provider state. Uncertain sends still need evidence-bound owner
 reconciliation when the provider cannot prove their disposition, not blind
-retries. The new PDF path stores page images, never ticket codes; protected PDFs remain
-fail-closed. Render pause is independent of verified claims, existing delivery,
-mailbox erasure and retention. No public image retrieval or scheduled purge is
-introduced, and prior pending ticket-code claims remain supported.
+retries. PDF decoding retains pending numeric ticket codes, without storing page
+images; raw email has bounded retention. Unsupported protection stays fail-closed.
+Accepted forwarded receipts with unsupported or partial decoding queue a fixed
+status reply to the authenticated outer sender. Complete receipts still pending
+after an authoritative lookup finds no verified account queue verification
+guidance. Provider lookup failures never become no-account notices. These replies
+reuse the existing outbox, delivery reconciliation and erasure/generation fences;
+they contain no receipt attachment or ticket codes. Repeated sweeps do not send
+another reply for the same receipt. Development outbound sending remains off.
+Render pause is independent of verified claims, existing delivery, mailbox erasure
+and retention. No public image retrieval is introduced.
 
 Owner resolution uses `POST /api/admin/ticket-email/resolve`, with an opaque
 attempt and evidence reference, outcome `delivered`, `failed` or `resend`, and

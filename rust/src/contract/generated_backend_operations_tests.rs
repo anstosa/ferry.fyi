@@ -14,8 +14,8 @@ fn preserves_reviewed_counts_and_manifest_identity() {
     assert_eq!(BACKEND_JOB_DEFINITION_COUNT, 29);
     assert_eq!(BACKEND_JOB_INVOCATIONS.len(), 60);
     assert_eq!(BACKEND_JOB_INVOCATION_COUNT, 60);
-    assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCES.len(), 22);
-    assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCE_COUNT, 22);
+    assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCES.len(), 24);
+    assert_eq!(BACKEND_PUBLIC_API_EFFECT_REFERENCE_COUNT, 24);
     assert_eq!(BACKEND_ROUTE_GUARDS.len(), 1);
     assert_eq!(BACKEND_ROUTE_GUARD_COUNT, 1);
     assert_eq!(

@@ -36,6 +36,8 @@ const database = new Sequelize(target.href, { dialect: 'postgres', logging: fals
       .up(database.getQueryInterface(), Sequelize);
     await require('./server/migrations/20261223000100-create-ticket-pdf-images.js')
       .up(database.getQueryInterface(), Sequelize);
+    await require('./server/migrations/20261231000100-add-ticket-email-notice-provenance.js')
+      .up(database.getQueryInterface(), Sequelize);
     await require('./server/migrations/20260724000600-create-admin-operation-statuses.js')
       .up(database.getQueryInterface(), Sequelize);
   } finally {
@@ -64,7 +66,7 @@ def migrate(dsn: str) -> None:
 
 
 def check(binary: Path) -> None:
-    """Prove reservation, durable dedupe, hard retention and known replay."""
+    """Prove durable custody, concurrent erasure and retention scheduling."""
     fixture = runpy.run_path(str(HERE / "feature_smoke.py"))
     with fixture["database"](image_tag="postgres:16-bookworm", prepare=migrate) as (
         _,
@@ -76,10 +78,18 @@ def check(binary: Path) -> None:
             check=True,
             timeout=20,
         )
+    print(
+        "native ticket email custody: erasure, expiry rollback and prioritized continuation passed"
+    )
 
 
 def synthetic_mail(
-    python: Path, forwarded: bool, *, held_render: bool = False
+    python: Path,
+    forwarded: bool,
+    *,
+    held_render: bool = False,
+    outcome: str = "partial",
+    order: str = "",
 ) -> bytes:
     """Build an original synthetic direct receipt or attached customer forward."""
     runtime = PROJECT / "ticket-email-runtime"
@@ -92,13 +102,26 @@ import test_ticket_email as ticket
 from test_render_pdf import BARCODE, QR, synthetic_pdf
 # use a distinct order and document for the scheduler-owned attempt
 held = sys.argv[2] == 'held'
+outcome = sys.argv[5]
 if held:
     ticket.ORDER = "20261221-88888888"
 code = sys.argv[4] if held else sys.argv[3]
-# a qr link cannot become a protected receipt import
-barcode = synthetic_pdf((((BARCODE, code),), ((QR, "https://example.test/receipt"),)))
-# the barcode decodes first so a held attempt holds the importable reply
-receipt = ticket.mail(attachments=[barcode, ticket.pdf(ticket.CODES)])
+# cover distinct forwards with readable, partially readable and unreadable attachments
+text_only = ticket.pdf(ticket.CODES)
+if outcome == 'complete':
+    ticket.ORDER = "20261221-77777777"
+    attachments = [synthetic_pdf((((BARCODE, code),),))]
+elif outcome == 'unsupported':
+    ticket.ORDER = "20261221-66666666"
+    attachments = [text_only]
+else:
+    # the barcode decodes first so a held attempt holds the importable reply
+    barcode = synthetic_pdf((((BARCODE, code),), ((QR, "https://example.test/receipt"),)))
+    attachments = [barcode, text_only]
+# vary receipt identity without changing the shared decoded ticket code
+if sys.argv[6]:
+    ticket.ORDER = sys.argv[6]
+receipt = ticket.mail(attachments=attachments)
 if sys.argv[1] == 'forwarded':
     envelope = EmailMessage(policy=policy.SMTP)
     envelope['From'] = 'Scheduler@example.test' if held else ticket.FORWARDER
@@ -120,6 +143,8 @@ sys.stdout.buffer.write(receipt.as_bytes())
             "held" if held_render else "ordinary",
             TICKET,
             HELD,
+            outcome,
+            order,
         ],
         cwd=runtime,
         env={"LC_ALL": "C"},
@@ -152,6 +177,62 @@ def post_mail(port, context, body, token, author, *, send_body):
         return response.status
     finally:
         connection.close()
+
+
+def check_forward_capacity(port, context, forwarded, direct, secret, sql, container):
+    """Keep direct intake available when rawless notices fill the forward queue."""
+    sql(
+        container,
+        """
+        INSERT INTO ticket_email_mailboxes(key,address) VALUES ('probe-capacity','Capacity@example.test');
+        INSERT INTO ticket_email_inbox(sequence,mailbox,generation,semantic,import_state,pending_slots)
+          SELECT nextval('ticket_email_acceptance'),'probe-capacity',1,
+            'probe-'||n||':forward','unsupported',0 FROM generate_series(1,500) n;
+        INSERT INTO ticket_email_deliveries(sequence)
+          SELECT sequence FROM ticket_email_inbox WHERE mailbox='probe-capacity';
+    """,
+    )
+    assert (
+        post_mail(
+            port, context, forwarded, secret, "Forwarder@example.test", send_body=True
+        )
+        == 503
+    )
+    assert (
+        post_mail(port, context, direct, secret, "Wave2Go@wsdot.wa.gov", send_body=True)
+        == 202
+    )
+    assert (
+        sql(
+            container,
+            """SELECT count(*) FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence)
+        WHERE i.mailbox='probe-capacity' AND i.raw IS NULL AND d.state='pending'""",
+        )
+        == "500"
+    )
+    sql(
+        container,
+        """
+        UPDATE ticket_email_deliveries d SET state='delivered' FROM ticket_email_inbox i
+          WHERE d.sequence=i.sequence AND i.mailbox='probe-capacity';
+    """,
+    )
+    assert (
+        post_mail(
+            port, context, forwarded, secret, "Forwarder@example.test", send_body=True
+        )
+        == 202
+    )
+    # remove only the synthetic cohort after exercising retry and continued raw custody
+    sql(
+        container,
+        """
+        DELETE FROM ticket_email_deliveries d USING ticket_email_inbox i
+          WHERE d.sequence=i.sequence AND i.mailbox='probe-capacity';
+        DELETE FROM ticket_email_inbox WHERE mailbox='probe-capacity';
+        DELETE FROM ticket_email_mailboxes WHERE key='probe-capacity';
+    """,
+    )
 
 
 def held_render_scheduler(binary, parser_port, environment, sql, container):
@@ -319,6 +400,15 @@ def held_render_scheduler(binary, parser_port, environment, sql, container):
         sql(container, f"SELECT count(*) FROM ticket_email_pending WHERE code='{HELD}'")
         == "0"
     )
+    # cancellation leaves no terminal import notice
+    assert (
+        sql(
+            container,
+            """SELECT count(*) FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence)
+           WHERE i.import_state='processing'""",
+        )
+        == "0"
+    )
     assert sql(container, "SELECT count(*) FROM ticket_email_pending") == "1"
     assert sql(container, "SELECT count(*) " + owner_lock) == "0"
     print(
@@ -326,7 +416,132 @@ def held_render_scheduler(binary, parser_port, environment, sql, container):
     )
 
 
-def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
+def deliver_notices(binary, environment, folder, sql, container, direct):
+    """Submit real queued originals and rawless notices only to a loopback provider."""
+    import base64
+    import email.policy
+    import http.server
+    import json
+    import ssl
+    import threading
+    import urllib.parse
+    from email.parser import BytesParser
+
+    tls_folder = folder / "mail-provider"
+    tls_folder.mkdir()
+    runpy.run_path(str(HERE / "pg_tls_smoke.py"))["certificates"](
+        tls_folder, "DNS:api.forwardemail.net"
+    )
+    submitted = []
+    polled = []
+    records = {}
+
+    class Delivery(http.server.BaseHTTPRequestHandler):
+        """Persist synthetic provider effects and simulate ambiguous acceptance."""
+
+        def log_message(self, *_):
+            """Keep fixture authorization and payloads out of diagnostics."""
+
+        def reply_json(self, reply):
+            """Respond only to the approved alias transport."""
+            assert self.headers["Host"] == "api.forwardemail.net"
+            credential = base64.b64encode(
+                b"tickets@ferry.fyi:synthetic alias password"
+            ).decode()
+            assert self.headers["Authorization"] == f"Basic {credential}"
+            data = json.dumps(reply).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            """Distinguish a direct original from fixed text forwarded notices."""
+            assert self.path == "/v1/emails"
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert set(payload) == {"raw"}
+            message = BytesParser(policy=email.policy.SMTP).parsebytes(
+                payload["raw"].encode()
+            )
+            message_id = message["Message-ID"].strip("<>")
+            subject = str(message["Subject"])
+            address = str(message["To"])
+            submitted.append(subject)
+            assert str(message["From"]) == "tickets@ferry.fyi"
+            # originals retain exact source fidelity independent of progress on notices
+            if subject == "Your Wave2Go receipt":
+                (attachment,) = list(message.iter_attachments())
+                assert address == "Customer@example.test"
+                assert attachment.get_payload(decode=True) == direct
+            else:
+                assert address == "Forwarder@example.test"
+                assert message["Auto-Submitted"] == "auto-replied"
+                assert message.get_content_type() == "text/plain"
+                assert not list(message.iter_attachments())
+                assert TICKET not in message.get_content()
+                assert "Customer@example.test" not in message.get_content()
+                assert "https://ferry.fyi/tickets" in message.get_content()
+            record = {
+                "id": f"fixture-mail-{len(submitted)}",
+                "messageId": message_id,
+                "status": "queued",
+                "envelope": {"from": "tickets@ferry.fyi", "to": [address]},
+                "accepted": [],
+            }
+            assert all(value["messageId"] != message_id for value in records.values())
+            lookup = record["id"] if message.is_multipart() else message_id
+            records[lookup] = record
+            # missing acknowledgement fields exercise the deterministic lookup path
+            self.reply_json(record if message.is_multipart() else {})
+
+        def do_GET(self):
+            """Confirm delivery only through the exact provider or attempt identifier."""
+            assert self.path.startswith("/v1/emails/")
+            lookup = urllib.parse.unquote(self.path.removeprefix("/v1/emails/"))
+            polled.append(lookup)
+            record = records[lookup]
+            self.reply_json(
+                {**record, "status": "sent", "accepted": record["envelope"]["to"]}
+            )
+
+    with http.server.HTTPServer(("127.0.0.1", 0), Delivery) as provider:
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(tls_folder / "server.crt", tls_folder / "server.key")
+        provider.socket = tls.wrap_socket(provider.socket, server_side=True)
+        thread = threading.Thread(target=provider.serve_forever, daemon=True)
+        thread.start()
+        try:
+            subprocess.run(
+                [binary, "--verify-disposable-ticket-email-delivery"],
+                env={
+                    **environment,
+                    "FERRY_LOCAL_TICKET_EMAIL_DELIVERY_ENDPOINT": f"127.0.0.1:{provider.server_port}",
+                    "FERRY_LOCAL_TICKET_EMAIL_DELIVERY_CA": str(tls_folder / "ca.crt"),
+                },
+                check=True,
+                timeout=24,
+            )
+        finally:
+            provider.shutdown()
+            thread.join(timeout=2)
+    assert submitted == [
+        "Your Wave2Go receipt",
+        "Some Wave2Go tickets could not be read",
+        "Could not import your Wave2Go tickets",
+        "Check your Ferry FYI account to import your tickets",
+        "Check your Ferry FYI account to import your tickets",
+    ], submitted
+    assert polled == list(records)
+    assert (
+        sql(
+            container,
+            "SELECT count(*) FROM ticket_email_deliveries WHERE state='delivered'",
+        )
+        == "5"
+    )
+
+
+def claim_and_erase(binary, identity_env, folder, sql, container, parser_port, direct):
     """Trace verified identity claims of decoded receipt codes and erasure."""
     import http.server
     import json
@@ -346,6 +561,7 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
     customer_address = "Customer@example.test"
     verified = [False]
     ambiguous = [False]
+    lookup = ["normal"]
 
     # keep each provider record scoped to its exact mailbox
     def profile(subject):
@@ -386,6 +602,10 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
             target = urllib.parse.urlsplit(self.path)
             # distinguish the outer forwarding mailbox from the known direct customer
             if target.path == "/api/v2/users-by-email":
+                # a temporary identity failure does not establish an account mismatch
+                if lookup[0] == "unavailable":
+                    self.send_error(503)
+                    return
                 address = urllib.parse.parse_qs(target.query)["email"][0]
                 assert address in (pending_address, customer_address)
                 subject = (
@@ -394,6 +614,16 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                     else customer_subject
                 )
                 records = [profile(subject)]
+                # model ambiguous, malformed and authoritative empty provider results
+                if lookup[0] == "capped":
+                    records.extend(
+                        profile(f"auth0|fixture-over-cap-{index}") for index in range(8)
+                    )
+                    records[-1]["email_verified"] = True
+                elif lookup[0] == "malformed-candidate":
+                    records[0].pop("email")
+                elif lookup[0] == "empty":
+                    records = []
                 # a second verified login for the same mailbox receives the same tickets
                 if address == pending_address and ambiguous[0]:
                     records.append(profile(second_subject))
@@ -401,7 +631,13 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                 return
             subject = urllib.parse.unquote(target.path.removeprefix("/api/v2/users/"))
             assert subject in (forwarded_subject, second_subject, customer_subject)
-            self.send_json(profile(subject))
+            value = profile(subject)
+            # require explicit boolean verification from the exact fresh profile
+            if lookup[0] == "missing-verification":
+                value.pop("email_verified")
+            elif lookup[0] == "invalid-verification":
+                value["email_verified"] = "true"
+            self.send_json(value)
 
     with http.server.HTTPServer(("127.0.0.1", 0), Identity) as issuer:
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -416,16 +652,17 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                 "FERRY_LOCAL_TICKET_EMAIL_AUTH0_CA": str(issuer_folder / "ca.crt"),
             }
 
-            def reconcile(action):
+            def reconcile(action, *, expected=0):
                 """Run only the marked native authentication fixture."""
-                subprocess.run(
+                result = subprocess.run(
                     [binary, f"--verify-disposable-ticket-email-{action}"],
                     env=environment,
-                    check=True,
+                    check=False,
                     timeout=24,
                 )
+                assert result.returncode == expected
 
-            def claim(address):
+            def claim(address, *, expected=0):
                 """Make only the selected mailbox due for one native tick."""
                 assert address in (pending_address, customer_address)
                 sql(
@@ -434,7 +671,7 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                         CASE WHEN address='{address}' THEN clock_timestamp()
                              ELSE clock_timestamp()+interval '1 hour' END""",
                 )
-                reconcile("claim")
+                reconcile("claim", expected=expected)
 
             def owned(subject):
                 """Read only one synthetic fixture wallet."""
@@ -448,19 +685,48 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                 JOIN ticket_email_mailboxes m ON m.key=p.mailbox
                 WHERE m.address='{pending_address}'"""
             assert sql(container, "SELECT count(*) FROM ticket_email_pending") == "2"
+            complete_notice = """SELECT d.state||'|'||(i.raw IS NOT NULL)::text FROM ticket_email_deliveries d
+                JOIN ticket_email_inbox i USING(sequence) WHERE i.import_state='complete'
+                  AND i.semantic LIKE '%:forward' ORDER BY i.sequence"""
+            # each incomplete result must leave the frozen code claimable without replying
+            for inconclusive in (
+                "unavailable",
+                "capped",
+                "malformed-candidate",
+                "missing-verification",
+                "invalid-verification",
+            ):
+                lookup[0] = inconclusive
+                claim(pending_address, expected=1)
+                assert sql(container, complete_notice) == ""
+                assert sql(container, forwarded_pending) == "1"
+            lookup[0] = "normal"
             claim(pending_address)
             assert sql(container, 'SELECT count(*) FROM "UserSettings"') == "0"
+            # an exact but unverified account queues one recovery notice
+            assert sql(container, complete_notice) == "pending|false"
+            claim(pending_address)
+            assert sql(container, complete_notice) == "pending|false"
+            # finish the second complete forward after the first notice is queued
+            sql(
+                container,
+                """UPDATE ticket_email_inbox SET next_at=clock_timestamp()
+                WHERE import_state='queued' AND mailbox=(SELECT key FROM ticket_email_mailboxes
+                    WHERE address='Forwarder@example.test')""",
+            )
+            reconcile("process")
+            lookup[0] = "empty"
+            claim(pending_address)
+            assert sql(container, complete_notice) == "pending|false\npending|false"
+            assert sql(container, forwarded_pending) == "1"
+            lookup[0] = "normal"
+            deliver_notices(binary, identity_env, folder, sql, container, direct)
             held_render_scheduler(binary, parser_port, environment, sql, container)
             imported = f'["{TICKET}"]|["{TICKET}"]'
             assert owned(customer_subject) == imported
             assert sql(container, forwarded_pending) == "1"
 
-            # later import is independent of the original message bytes
-            sql(
-                container,
-                """UPDATE ticket_email_inbox SET raw=NULL WHERE mailbox IN
-                   (SELECT key FROM ticket_email_mailboxes WHERE address='Forwarder@example.test')""",
-            )
+            # verification claims the retained codes even after the raw mail is released
             verified[0] = True
             ambiguous[0] = True
             claim(pending_address)
@@ -479,11 +745,19 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
                 container,
                 """INSERT INTO ticket_email_pending(mailbox,generation,code,source)
                    SELECT mailbox,generation,'2222222222222222222222',sequence
-                   FROM ticket_email_inbox WHERE mailbox=(SELECT key FROM ticket_email_mailboxes
-                     WHERE address='Forwarder@example.test')""",
+                   FROM ticket_email_inbox WHERE import_state='complete' AND mailbox=(SELECT key FROM ticket_email_mailboxes
+                     WHERE address='Forwarder@example.test') ORDER BY sequence LIMIT 1""",
             )
             reconcile("erase")
             assert sql(container, "SELECT count(*) FROM ticket_email_pending") == "0"
+            assert (
+                sql(
+                    container,
+                    """SELECT count(*) FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence)
+                   WHERE i.semantic LIKE '%:forward' AND d.state='erased'""",
+                )
+                == "4"
+            )
             assert (
                 sql(
                     container,
@@ -497,7 +771,9 @@ def claim_and_erase(binary, identity_env, folder, sql, container, parser_port):
             thread.join(timeout=2)
 
 
-def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None:
+def check_parser_transport(
+    binary: Path, python: Path, parser_port: int, *, complete_first: bool = False
+) -> None:
     """Decode actual synthetic receipts through native TLS, PDF HTTP and PostgreSQL."""
     import http.client
     import shlex
@@ -509,6 +785,12 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
     forwarded = synthetic_mail(python, forwarded=True)
     direct = synthetic_mail(python, forwarded=False)
     deferred = synthetic_mail(python, forwarded=True, held_render=True)
+    complete = synthetic_mail(python, forwarded=True, outcome="complete")
+    second_complete = synthetic_mail(
+        python, forwarded=True, outcome="complete", order="20261221-55555555"
+    )
+    first, second = (complete, forwarded) if complete_first else (forwarded, complete)
+    unsupported = synthetic_mail(python, forwarded=True, outcome="unsupported")
     with (
         fixture["database"](image_tag="postgres:16-bookworm", prepare=migrate) as (
             container,
@@ -576,19 +858,38 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
                 )
                 == 401
             )
+            check_forward_capacity(
+                port, context, first, direct, secret, fixture["sql"], container
+            )
             # repeated deliveries acknowledge existing raw custody rather than adding codes
             for body, author in [
-                (forwarded, "Forwarder@example.test"),
+                (first, "Forwarder@example.test"),
+                (second, "Forwarder@example.test"),
+                (unsupported, "Forwarder@example.test"),
                 (direct, "Wave2Go@wsdot.wa.gov"),
             ]:
-                assert (
-                    post_mail(port, context, body, secret, author, send_body=True)
-                    == 202
+                # known replays acknowledge their existing reservation and outbox intent
+                for _ in range(2):
+                    assert (
+                        post_mail(port, context, body, secret, author, send_body=True)
+                        == 202
+                    )
+            assert (
+                post_mail(
+                    port,
+                    context,
+                    second_complete,
+                    secret,
+                    "Forwarder@example.test",
+                    send_body=True,
                 )
-                assert (
-                    post_mail(port, context, body, secret, author, send_body=True)
-                    == 202
-                )
+                == 202
+            )
+            fixture["sql"](
+                container,
+                """UPDATE ticket_email_inbox SET next_at=clock_timestamp()+interval '1 hour'
+                   WHERE sequence=(SELECT max(sequence) FROM ticket_email_inbox)""",
+            )
             # hold this receipt for the actual scheduler rather than the one-shot fixture
             assert (
                 post_mail(
@@ -613,7 +914,7 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
                 container,
                 "SELECT count(*) FROM ticket_email_inbox WHERE pdf_image_hold",
             )
-            == "3"
+            == "6"
         )
         # each accepted receipt reserves its worst-case decoded codes
         assert (
@@ -621,7 +922,7 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
                 container,
                 "SELECT string_agg(pending_slots::text,',') FROM ticket_email_inbox",
             )
-            == "50,50,50"
+            == "50,50,50,50,50,50"
         )
         native_environment = {
             "LC_ALL": "C",
@@ -629,7 +930,7 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
             **environment,
         }
         # the disposable native entry point processes one already admitted fixture receipt
-        for _ in range(2):
+        for _ in range(4):
             subprocess.run(
                 [binary, "--verify-disposable-ticket-email-process"],
                 env=native_environment,
@@ -643,8 +944,19 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
             )
             == "2"
         )
-        assert sql(container, "SELECT state FROM ticket_email_deliveries") == "pending"
-        # the qr page makes each settled receipt partial and releases its reservation
+        # create notices only for settled forwards with an actual decoding issue
+        assert (
+            sql(
+                container,
+                """SELECT split_part(i.semantic,':',2)||'|'||i.import_state||'|'||d.state
+                      ||'|'||(i.raw IS NOT NULL)::text
+               FROM ticket_email_deliveries d JOIN ticket_email_inbox i USING(sequence)
+               ORDER BY 1""",
+            )
+            == "direct|partial|pending|true\nforward|partial|pending|false\nforward|unsupported|pending|false"
+        )
+        # the first forward owns the code and both forwards release their reservations
+        owner_state = "complete" if complete_first else "partial"
         assert (
             sql(
                 container,
@@ -652,10 +964,19 @@ def check_parser_transport(binary: Path, python: Path, parser_port: int) -> None
                    FROM ticket_email_pending p JOIN ticket_email_mailboxes m ON m.key=p.mailbox
                    JOIN ticket_email_inbox i ON i.sequence=p.source ORDER BY m.address""",
             )
-            == f"Customer@example.test|{TICKET}|partial|0\nForwarder@example.test|{TICKET}|partial|0"
+            == f"Customer@example.test|{TICKET}|partial|0\nForwarder@example.test|{TICKET}|{owner_state}|0"
         )
+        # the complete forward references the actual source in either decode order
+        assert sql(
+            container,
+            """SELECT i.sequence=p.source FROM ticket_email_inbox i JOIN ticket_email_pending p
+            ON p.mailbox=i.mailbox AND p.generation=i.generation AND p.source=ANY(i.notice_pending_sources)
+            WHERE i.import_state='complete'""",
+        ) == ("t" if complete_first else "f")
         assert sql(container, "SELECT count(*) FROM ticket_pdf_documents") == "0"
-        claim_and_erase(binary, native_environment, folder, sql, container, parser_port)
+        claim_and_erase(
+            binary, native_environment, folder, sql, container, parser_port, direct
+        )
     print(
         "native PDF email fixture: real decoding, outer-sender pending claim, wallet import and erasure passed"
     )
@@ -683,7 +1004,11 @@ def main() -> None:
         # run the real parser transport only when an explicit local fixture was supplied
         if args.python is not None:
             python = args.python.absolute()
+            # prove both shared-code ownership orders through the real decoder
             check_parser_transport(binary, python, args.parser_port)
+            check_parser_transport(
+                binary, python, args.parser_port, complete_first=True
+            )
             runpy.run_path(str(HERE / "ticket_pdf_upload_smoke.py"))["check"](
                 binary, python, args.parser_port
             )

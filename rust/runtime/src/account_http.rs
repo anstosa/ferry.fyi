@@ -224,6 +224,15 @@ impl Database {
         self.account.mutate_ticket_wallet(user, value).await
     }
 
+    /// keep provider verification requests inside the current account session fence
+    pub(super) async fn with_account_session<T>(
+        &self,
+        user: &ferry_application::http::application_auth::AuthorizedUser<'_>,
+        effect: impl std::future::Future<Output = T>,
+    ) -> Result<Option<T>, account_sql::DatabaseError> {
+        self.account.with_account_session(user, effect).await
+    }
+
     /// Expose only a scoped cache deletion effect, never a ticket lookup provider.
     pub(super) fn ticket_delete_effects(&self) -> account_sql::AccountOwner {
         self.account.user_owner()

@@ -11,8 +11,9 @@ const DEFAULT_INPUT="shared/contracts/backendOperations.ts";
 const V2_SHA="4f6c57bbad28dc6e64804203bfca82ab9916398cffe44890b4e644dcf2b1ec19";
 const V4_SHA="4ebc43ec60beaaee11dcee82a84ac0c318d3b7568cc0e3cf4fc701021a459c84";
 // pin the current operation source without changing boot selectors or job rows
-const CURRENT_SHA="fe98803bbf3d18a9ddf223bd0f1263be614894c154f2fe080780010a503350ba";
-const CURRENT_MANIFEST="p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
+const CURRENT_SHA="26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6";
+const CURRENT_MANIFEST="p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727";
+const ACCOUNT_PARSER_SERVER_SHA="d6fa877916e130c4345f57866fe7d13571192e73c033ad545a0bcd2544e196fd";
 const FILES={main:"server/server.ts",dev:"server/development.ts",runtime:"server/lib/serverRuntime.ts",camera:"server/lib/openaiCameraSchedule.ts"};
 const PINS={
   [FILES.main]:"ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
@@ -72,6 +73,8 @@ function sha(bytes){return createHash("sha256").update(bytes).digest("hex");}
 function pinned(file){
   const bytes=readFileSync(file);
   const source=bytes.toString("utf8");
+  // the exact account parser import and mount leave startup and schedules unchanged
+  if(file===FILES.main&&sha(bytes)===ACCOUNT_PARSER_SERVER_SHA)return source;
   // remove only the reviewed package changes
   if(file==="package.json"&&sha(bytes)!==PINS[file]){
     const suffix=" && NODE_ENV=production vite build --config server/vite.renderer.config.ts";
@@ -299,11 +302,13 @@ function validateContract(contract,profiles){
   assert.match(select(FILES.main,"startServer"),/initializeWsfSeed\(\);/u);
   assert.match(select(FILES.dev,"startDevelopmentServer"),/initializeWsfSeed\(\);/u);
   assert.equal(boot.find(row=>row.id==="invoke.deferred.automatic-leaderboard-cleanup").cadence,DEFERRED_CADENCE);
+  // the pinned parser-only delta adds three lines before every scheduler declaration
+  const scheduleLineOffset=sha(pinned(FILES.main))===ACCOUNT_PARSER_SERVER_SHA?3:0;
   // keep every recurring primary row byte-for-byte semantic
   for(const expected of SCHEDULES){
     const actual=boot.find(row=>row.id===expected.id);
     assert.deepEqual({cadence:actual.cadence,environment:actual.environment,id:actual.id,kind:actual.kind,mode:actual.mode,operationId:actual.operationId,source:actual.source,timezone:actual.timezone},
-      {cadence:expected.cadence,environment:"all",id:expected.id,kind:"scheduled",mode:expected.mode,operationId:expected.operationId,source:expected.source,timezone:expected.timezone});
+      {cadence:expected.cadence,environment:"all",id:expected.id,kind:"scheduled",mode:expected.mode,operationId:expected.operationId,source:expected.source.replace(`@${expected.line}`,`@${expected.line+scheduleLineOffset}`),timezone:expected.timezone});
   }
   // compare exact ids rather than counts for all thirty-two profiles
   for(const profile of profiles){

@@ -1974,7 +1974,7 @@ fn matches_public_feature_wire_cases() {
 #[test]
 fn exposes_all_canonical_public_operations() {
     assert_eq!(HttpMethod::Get.as_str(), "GET");
-    assert_eq!(PUBLIC_API_OPERATIONS.len(), 22);
+    assert_eq!(PUBLIC_API_OPERATIONS.len(), 24);
     let operation = PUBLIC_API_OPERATIONS
         .iter()
         .find(|operation| operation.operation_id == "deleteCurrentUser")

@@ -219,44 +219,21 @@ impl Database {
         value: &serde_json::Value,
     ) -> Result<(), super::ticket_wallet::CommandError> {
         use super::ticket_wallet::{Command, CommandError};
-        use ferry_application::{
-            api::ticket_lookup_ids::get_saved_ticket_lookup_id,
-            http::application_revocation::{subject_authorization_lock_keys, token_is_revoked},
-            persistence::admin_session_revocation_sql::ACQUIRE_SUBJECT_AUTHORIZATION_LOCK,
-        };
+        use ferry_application::api::ticket_lookup_ids::get_saved_ticket_lookup_id;
         let command = Command::parse(value)?;
         let owner = self.user_owner();
         let remove_lookup_id = command
             .removed_code()
             .map(|code| get_saved_ticket_lookup_id(code, &owner));
-        let mut database = AdmissionDatabase(Arc::clone(self));
-        let mut transaction = database
-            .begin()
-            .await
-            .map_err(|_| CommandError::Unavailable)?;
         let subject = user.subject();
-        let digest = transaction
-            .subject_digest(subject)
-            .map_err(|_| CommandError::Unavailable)?
-            .ok_or(CommandError::Unavailable)?;
-        let (first, second) = subject_authorization_lock_keys(&digest);
-        transaction
-            .acquire_subject_lock(ACQUIRE_SUBJECT_AUTHORIZATION_LOCK, first, second)
-            .await
-            .map_err(|_| CommandError::Unavailable)?;
         // do not let a token authenticated before erasure recreate the wallet
-        if token_is_revoked(
-            &mut transaction,
-            subject,
-            user.issued_at_seconds(),
-            now_millis(),
-            RevocationScope::CallerTransaction { lock: true },
-        )
-        .await
-        .map_err(|_| CommandError::Unavailable)?
-        {
+        let Some(mut transaction) = self
+            .lock_account_session(user)
+            .await
+            .map_err(|_| CommandError::Unavailable)?
+        else {
             return Err(CommandError::Unauthorized);
-        }
+        };
         let lease = transaction
             .lease
             .as_ref()
@@ -282,6 +259,51 @@ impl Database {
             .commit()
             .await
             .map_err(|_| CommandError::Unavailable)
+    }
+
+    /// hold the subject fence through a signed account's verification request
+    pub(super) async fn with_account_session<T>(
+        self: &Arc<Self>,
+        user: &ferry_application::http::application_auth::AuthorizedUser<'_>,
+        effect: impl Future<Output = T>,
+    ) -> Result<Option<T>, DatabaseError> {
+        // reject a revoked session before polling the provider effect
+        let Some(mut transaction) = self.lock_account_session(user).await? else {
+            return Ok(None);
+        };
+        let result = effect.await;
+        transaction.rollback().await?;
+        Ok(Some(result))
+    }
+
+    /// take the account deletion fence and check the current revocation watermark
+    async fn lock_account_session(
+        self: &Arc<Self>,
+        user: &ferry_application::http::application_auth::AuthorizedUser<'_>,
+    ) -> Result<Option<AdmissionTransaction>, DatabaseError> {
+        use ferry_application::{
+            http::application_revocation::{subject_authorization_lock_keys, token_is_revoked},
+            persistence::admin_session_revocation_sql::ACQUIRE_SUBJECT_AUTHORIZATION_LOCK,
+        };
+        let mut database = AdmissionDatabase(Arc::clone(self));
+        let mut transaction = database.begin().await?;
+        let subject = user.subject();
+        let digest = transaction
+            .subject_digest(subject)?
+            .ok_or(DatabaseError::Unavailable)?;
+        let (first, second) = subject_authorization_lock_keys(&digest);
+        transaction
+            .acquire_subject_lock(ACQUIRE_SUBJECT_AUTHORIZATION_LOCK, first, second)
+            .await?;
+        let revoked = token_is_revoked(
+            &mut transaction,
+            subject,
+            user.issued_at_seconds(),
+            now_millis(),
+            RevocationScope::CallerTransaction { lock: true },
+        )
+        .await?;
+        Ok((!revoked).then_some(transaction))
     }
 
     /// Check out one session inside the shared account deadline.

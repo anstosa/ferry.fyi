@@ -1,0 +1,33 @@
+{
+  "migration": {
+    "path": "server/migrations/20261231000100-add-ticket-email-notice-provenance.js",
+    "sha256": "bf1536525ffa9ec3dd8f46e7c6c08af16cf95dd64f2a2d5d71d63e2cf6db2e98"
+  },
+  "migrationCount": 66,
+  "relationCount": 247,
+  "schemaFingerprint": "e140b726cb8407aa49cc7c488c1f05fd74ccb2df0832edae11d828a3aeb90878",
+  "column": {
+    "table_name": "ticket_email_inbox",
+    "column_name": "notice_pending_sources",
+    "ordinal_position": 13,
+    "data_type": "ARRAY",
+    "udt_name": "_int8",
+    "is_nullable": "YES",
+    "column_default": null
+  },
+  "constraint": {
+    "table_name": "ticket_email_inbox",
+    "conname": "ticket_email_notice_sources_bound",
+    "contype": "c",
+    "definition": "CHECK (notice_pending_sources IS NULL OR semantic ~~ '%:forward'::text AND import_state = 'complete'::text AND cardinality(notice_pending_sources) >= 1 AND cardinality(notice_pending_sources) <= 50)"
+  },
+  "trigger": {
+    "table_name": "ticket_email_inbox",
+    "trigger_name": "ticket_email_notice_provenance_erase",
+    "action_timing": "BEFORE",
+    "event_manipulation": "UPDATE",
+    "action_statement": "EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance()"
+  },
+  "triggerDefinition": "CREATE TRIGGER ticket_email_notice_provenance_erase BEFORE UPDATE OF import_state ON public.ticket_email_inbox FOR EACH ROW WHEN (((new.import_state = 'erased'::text) AND (new.notice_pending_sources IS NOT NULL))) EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance()",
+  "triggerFunctionSha256": "fa8681174973156c0b426de7d94d0b5c8ffe7095389d70917ffefcff7a9f2e98"
+}

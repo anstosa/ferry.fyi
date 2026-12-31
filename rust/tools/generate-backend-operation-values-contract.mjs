@@ -10,6 +10,8 @@ import vm from "node:vm";
 
 import ts from "typescript";
 
+import { readPublicApiOperationsAuthority } from "./generate-public-api-operations-contract.mjs";
+
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../.."
@@ -794,107 +796,6 @@ function validateDiscovery(value) {
   );
 }
 
-// validate exact public API operation rows and optional fields
-function validatePublicApiOperations(value) {
-  const sourceId = `${SOURCES.backend}#backendPublicApiOperations`;
-  requireShape(Array.isArray(value), sourceId, "expected array");
-  const required = [
-    "advertiseInLlms",
-    "auth",
-    "cache",
-    "documentInDataSources",
-    "freshness",
-    "includeInOpenApi",
-    "method",
-    "operationId",
-    "path",
-    "rate",
-    "responseClass",
-    "summary",
-  ];
-  const optional = ["featureGate", "requestExample"];
-  const identities = new Set();
-  // validate every compiler-derived public operation
-  for (const [index, row] of value.entries()) {
-    const rowId = `${sourceId}[${index}]`;
-    expectOptionalKeys(row, required, optional, rowId);
-    expectBoolean(row.advertiseInLlms, `${rowId}.advertiseInLlms`);
-    expectBoolean(row.documentInDataSources, `${rowId}.documentInDataSources`);
-    expectBoolean(row.includeInOpenApi, `${rowId}.includeInOpenApi`);
-    // validate every required textual operation field
-    for (const name of [
-      "auth",
-      "cache",
-      "freshness",
-      "method",
-      "operationId",
-      "path",
-      "rate",
-      "responseClass",
-      "summary",
-    ]) {
-      expectString(row[name], `${rowId}.${name}`);
-    }
-    // validate the optional feature gate when present
-    if (row.featureGate !== undefined) {
-      expectString(row.featureGate, `${rowId}.featureGate`);
-    }
-    // validate request examples as actual structured JSON values
-    if (row.requestExample !== undefined) {
-      validateJsonValue(row.requestExample, `${rowId}.requestExample`, true);
-    }
-    const identity = `${row.method} ${row.path}`;
-    requireShape(
-      !identities.has(identity),
-      rowId,
-      `duplicate method/path identity ${identity}`
-    );
-    identities.add(identity);
-  }
-  return value;
-}
-
-// validate one structured JSON value used by a typed request example
-function validateJsonValue(value, sourceId, requireObject = false) {
-  // enforce the source interface's object root
-  if (requireObject) {
-    requireShape(
-      value !== null && typeof value === "object" && !Array.isArray(value),
-      sourceId,
-      "expected JSON object"
-    );
-  }
-  // primitive JSON values need no recursion
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean"
-  ) {
-    return;
-  }
-  // retain only finite JSON numbers
-  if (typeof value === "number") {
-    requireShape(Number.isFinite(value), sourceId, "non-finite JSON number");
-    return;
-  }
-  // validate every array member recursively
-  if (Array.isArray(value)) {
-    for (const [index, item] of value.entries()) {
-      validateJsonValue(item, `${sourceId}[${index}]`);
-    }
-    return;
-  }
-  requireShape(
-    value !== null && typeof value === "object",
-    sourceId,
-    "unsupported JSON value"
-  );
-  // validate every object field recursively
-  for (const [name, item] of Object.entries(value)) {
-    validateJsonValue(item, `${sourceId}.${name}`);
-  }
-}
-
 // validate exact SSR manifest rows and nonuniform optional fields
 function validateSsrManifest(value) {
   const sourceId = `${SOURCES.backend}#backendPublicSsrRouteManifest`;
@@ -1390,16 +1291,14 @@ export function generateBackendOperationValuesContractSource({
   validateDiscovery(discovery);
   validateP1Compatibility(p1);
   validateRuntimeSemantics(runtime);
-  const publicApiModule = evaluatePureModule(
-    sourceTexts.publicApi,
-    SOURCES.publicApi
-  );
+  // reuse the static public contract reader for the typed alias
+  const { operations: publicApi } = readPublicApiOperationsAuthority({
+    root,
+    readFile,
+  });
   const ssrRoutesModule = evaluatePureModule(
     sourceTexts.ssrRoutes,
     SOURCES.ssrRoutes
-  );
-  const publicApi = validatePublicApiOperations(
-    publicApiModule.publicApiOperations
   );
   const routes = validateSsrManifest(ssrRoutesModule.PUBLIC_SSR_ROUTE_MANIFEST);
   requireShape(

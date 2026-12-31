@@ -5,7 +5,7 @@
   "sourceHashes": [
     {
       "path": "server/contracts/backendEffects.ts",
-      "hash": "dd45fbe924e4dfff9b09e33284e8b38ac1829f8b7ceec41726e8063f9cb4e821"
+      "hash": "15486de293fa863c4bc91cd1d0b368db3dd70c727d006814cca2726b3744a3d4"
     },
     {
       "hash": "94c9600e1964479e6a28287bb1a4216b7344ff89cc7d7b6d64a50104275a27e1",
@@ -140,7 +140,7 @@
       "path": "server/controllers/api/tickets.ts"
     },
     {
-      "hash": "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
+      "hash": "900de8f13399769ffac39c0b989df6db8267bf9c8c1a5485cce80bf145b4743a",
       "path": "server/controllers/api/user.ts"
     },
     {
@@ -182,6 +182,10 @@
     {
       "hash": "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
       "path": "server/lib/accountDeletion.ts"
+    },
+    {
+      "hash": "b193d28419648b8807f42817087baea6e8a6b0d70648ca2b83cc01461d76b272",
+      "path": "server/lib/accountEmailVerificationCommand.ts"
     },
     {
       "hash": "8d11603aeeb726c96288d97037bf69ddd980351fddec4105951903c8d9f52d0f",
@@ -236,7 +240,7 @@
       "path": "server/lib/api.ts"
     },
     {
-      "hash": "e73393eb56345276f4844e801bd56e129b8c61d370101c72ddc95983c2712261",
+      "hash": "52178d3526d434b0094dbdc981737da95295611c9c45f7a6d32d21b5dddef03e",
       "path": "server/lib/auth0Admin.ts"
     },
     {
@@ -372,7 +376,7 @@
       "path": "server/lib/holidays.ts"
     },
     {
-      "hash": "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
+      "hash": "6a2e67846656a2b9d5ea9dd5a3f76887ed487f6d05dc06fa501c96c5ca385c55",
       "path": "server/lib/httpApiPolicy.ts"
     },
     {
@@ -932,7 +936,7 @@
       "path": "server/scripts/calculateWeatherAdjustments.ts"
     },
     {
-      "hash": "3c777a6fcb5a55ed3a772ad7b0f0392dd40b5cd974c135ed0bb527ba408c1bbe",
+      "hash": "17ad8efeb9e924a579478d6ae735c3aafc29fca5823d2a3a857693f8b9d7accd",
       "path": "server/scripts/generatePublicApiContract.ts"
     },
     {
@@ -960,7 +964,7 @@
       "path": "server/scripts/updateTideForecasts.ts"
     },
     {
-      "hash": "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
+      "hash": "d6fa877916e130c4345f57866fe7d13571192e73c033ad545a0bcd2544e196fd",
       "path": "server/server.ts"
     },
     {
@@ -1148,6 +1152,10 @@
       "path": "shared/api/schedules.ts"
     },
     {
+      "hash": "68e0ebb4bb76d612abca6ffb023a46b427f9555209b47e1a6828b5f35bd99ecb",
+      "path": "shared/contracts/accountEmailVerification.ts"
+    },
+    {
       "hash": "f76f96c7b599afae52dd62b71b67b7cd07b098a44838dc97d8369ed00514cd5b",
       "path": "shared/contracts/addressSuggestions.ts"
     },
@@ -1165,7 +1173,7 @@
     },
     {
       "path": "shared/contracts/backendOperations.ts",
-      "hash": "fe98803bbf3d18a9ddf223bd0f1263be614894c154f2fe080780010a503350ba"
+      "hash": "26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6"
     },
     {
       "hash": "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
@@ -1212,7 +1220,7 @@
       "path": "shared/contracts/ota.ts"
     },
     {
-      "hash": "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+      "hash": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
       "path": "shared/contracts/publicApiOperations.ts"
     },
     {

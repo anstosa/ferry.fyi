@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
+  "1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
+  "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -178,6 +178,19 @@ export const backendPublicApiEffectReferences = [
     operationId: "updateCurrentUser",
   },
   {
+    effectIds: ["effect.provider.auth0-userinfo-read"],
+    operationId: "getCurrentEmailVerification",
+  },
+  {
+    effectIds: [
+      "effect.db.application-read",
+      "effect.db.application-write",
+      "effect.provider.auth0-management-mutation",
+      "effect.provider.auth0-userinfo-read",
+    ],
+    operationId: "resendCurrentEmailVerification",
+  },
+  {
     effectIds: [
       "effect.db.application-read",
       "effect.db.application-write",
@@ -237,7 +250,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /healthz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:24a1f34536da022ba02acec330bd9067c279dbe75936e5d1b5ef61c6b1585a38",
     methods: ["GET", "HEAD"],
-    order: 100.0189,
+    order: 100.0191,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
     path: "/healthz",
@@ -262,7 +275,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /readyz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:558e9bc3e489ab3f5c6a159149e0e391140de5ede9589a17b546d8601c4fb132",
     methods: ["GET", "HEAD"],
-    order: 100.019,
+    order: 100.0192,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
     path: "/readyz",
@@ -287,7 +300,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:148242182ee223d22f959ef882dbba06a506dd2d5584b4b7ad5198c5fa1a1f4e",
     methods: ["GET", "HEAD"],
-    order: 140.0167,
+    order: 140.0169,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
     path: "/",
@@ -319,7 +332,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /legacy-ad-report-redirect.js; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:98bca35b5ad7e07a76c491b03f61e9bba046a8e6ec1a517ed7af1d7a48efa296",
     methods: ["GET", "HEAD"],
-    order: 140.0168,
+    order: 140.017,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
     path: "/legacy-ad-report-redirect.js",
@@ -351,7 +364,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ee251175c052bbbe7cecd26b7add0e6ad5bbbfb32be0a14078b60fc9affd0c0f",
     methods: ["GET", "HEAD"],
-    order: 150.0169,
+    order: 150.0171,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
     path: "/ad-reports",
@@ -383,7 +396,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.css; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:bc4942c3ada9aef772686954ca05ae8f8fa4c5649bd2b23517902cfae744af92",
     methods: ["GET", "HEAD"],
-    order: 150.017,
+    order: 150.0172,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
     path: "/ad-reports/report.css",
@@ -415,7 +428,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.js; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:fc3448a0a88dce993dbb1ca071f504a4451336cdea8fc2f624ba7ec34fb9b04a",
     methods: ["GET", "HEAD"],
-    order: 150.0171,
+    order: 150.0173,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
     path: "/ad-reports/report.js",
@@ -449,7 +462,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-data; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:27071efa5e7a8231f6a464770d3c66fc9fa6f9ef73f1ab28622927ed85ee41b2",
     methods: ["POST"],
-    order: 150.0172,
+    order: 150.0174,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
     path: "/ad-reports/report-data",
@@ -483,7 +496,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-export; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:d2174bb4a071ed2f9d3d4397be50c063d4684514d3fb73197655a0ac0aad2f55",
     methods: ["POST"],
-    order: 150.0173,
+    order: 150.0175,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
     path: "/ad-reports/report-export",
@@ -522,7 +535,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/production; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e3469c26fc40046f46023a714542eeb2e4fa5547b1b7c936a8d9d075944e616d",
     methods: ["POST"],
-    order: 200.0165,
+    order: 200.0167,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
     path: "/api/supporter/revenuecat/webhook/production",
@@ -563,7 +576,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/sandbox; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e0999c7ff1489941adc6d6a4051734fe5f24a7fa76d3c5dd756848e9d2dd9cbe",
     methods: ["POST"],
-    order: 200.0166,
+    order: 200.0168,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
     path: "/api/supporter/revenuecat/webhook/sandbox",
@@ -5696,9 +5709,9 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/user/tickets; auth=bearer; parser=common application/json parser before registered handler validation; registered handler chain=sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685",
     methods: ["POST"],
-    order: 840.0158,
+    order: 840.016,
     outputType:
-      "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:177",
+      "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:310",
     path: "/api/user/tickets",
     policy: [
       "telemetry",
@@ -5713,7 +5726,7 @@ export const backendHttpOperations = [
       "common-json-default-limit",
       "bearer-auth",
     ],
-    source: "server/controllers/api/user.ts:<module>@177",
+    source: "server/controllers/api/user.ts:<module>@310",
     status: "inventoried-current-node-behavior",
     surface: "api-user",
     effectScope:
@@ -6117,7 +6130,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:b226e507aedc732f13301648fb7afdbfedf7c521c2f13f53079a1e70da6873e9",
     methods: ["GET", "HEAD"],
-    order: 1200.0188,
+    order: 1200.019,
     outputType:
       "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
     path: "/index.html",
@@ -6149,7 +6162,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /robots.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0176,
+    order: 1210.0178,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/robots.txt",
@@ -6184,7 +6197,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /sitemap.xml; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0177,
+    order: 1210.0179,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/sitemap.xml",
@@ -6219,7 +6232,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /llms.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0178,
+    order: 1210.018,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/llms.txt",
@@ -6254,7 +6267,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /openapi.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0179,
+    order: 1210.0181,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/openapi.json",
@@ -6289,7 +6302,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/security.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.018,
+    order: 1210.0182,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/security.txt",
@@ -6324,7 +6337,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/assetlinks.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0181,
+    order: 1210.0183,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/assetlinks.json",
@@ -6383,7 +6396,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a",
     methods: ["GET", "HEAD"],
-    order: 1400.0174,
+    order: 1400.0176,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
     path: "/index.html",
@@ -6419,7 +6432,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /{*path}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c",
     methods: ["GET", "HEAD"],
-    order: 1400.0175,
+    order: 1400.0177,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
     path: "/{*path}",
@@ -7479,7 +7492,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.fare-catalog-refresh",
-    source: "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@231",
+    source: "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@234",
     timezone: "America/Los_Angeles",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7491,7 +7504,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.ad-exposure-cleanup",
-    source: "server/server.ts:scheduleAdExposureCleanup:scheduleJob@240",
+    source: "server/server.ts:scheduleAdExposureCleanup:scheduleJob@243",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7503,7 +7516,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.supporter-entitlement-reconcile",
-    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@259",
+    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@262",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7515,7 +7528,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.supporter-provider-action-window-cleanup",
-    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@265",
+    source: "server/server.ts:scheduleSupporterMaintenance:scheduleJob@268",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7528,7 +7541,7 @@ export const backendJobInvocations = [
     mode: "always",
     operationId: "job.automatic-leaderboard-cleanup",
     source:
-      "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@297",
+      "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@300",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7540,7 +7553,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.schedule-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@318",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7553,7 +7566,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.wsf-long-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@325",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7565,7 +7578,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.wsf-short-refresh",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@332",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7577,7 +7590,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-fallback",
     operationId: "job.clear-wsf-memory-cache",
-    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@336",
+    source: "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@339",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7589,7 +7602,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-daily-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@367",
+    source: "server/server.ts:startScheduler:scheduleJob@370",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7601,7 +7614,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.fare-catalog-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@374",
+    source: "server/server.ts:startScheduler:scheduleJob@377",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7613,7 +7626,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.schedule-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@381",
+    source: "server/server.ts:startScheduler:scheduleJob@384",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7626,7 +7639,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-long-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@388",
+    source: "server/server.ts:startScheduler:scheduleJob@391",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7638,7 +7651,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.wsf-short-notifying-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@395",
+    source: "server/server.ts:startScheduler:scheduleJob@398",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7650,7 +7663,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.camera-line-detection-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@402",
+    source: "server/server.ts:startScheduler:scheduleJob@405",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7662,7 +7675,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.openai-camera-line-detection-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@409",
+    source: "server/server.ts:startScheduler:scheduleJob@412",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7674,7 +7687,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.clear-wsf-memory-cache",
-    source: "server/server.ts:startScheduler:scheduleJob@416",
+    source: "server/server.ts:startScheduler:scheduleJob@419",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7686,7 +7699,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "scheduler-active",
     operationId: "job.demand-events-refresh",
-    source: "server/server.ts:startScheduler:scheduleJob@423",
+    source: "server/server.ts:startScheduler:scheduleJob@426",
     timezone: "server local time",
     entrypointSelector: "all-web-entrypoints",
     configurationSelector: "none",
@@ -7698,7 +7711,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.capacity-observation-retention",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@438",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@441",
     timezone: "America/Los_Angeles",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "none",
@@ -7711,7 +7724,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.google-routes-usage-export",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@452",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@455",
     timezone: "server local time",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "google-monitoring-all-three-truthy",
@@ -7723,7 +7736,7 @@ export const backendJobInvocations = [
     kind: "scheduled",
     mode: "always",
     operationId: "job.google-routes-usage-export",
-    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@458",
+    source: "server/server.ts:scheduleBoatMaintenance:scheduleJob@461",
     timezone: "America/Los_Angeles",
     entrypointSelector: "production-entrypoint",
     configurationSelector: "google-monitoring-all-three-truthy",
@@ -7799,7 +7812,7 @@ export const backendP1Compatibility = {
     "P1 route calls include 151 method declarations and 38 USE mounts rather than resolved effective methods, implicit HEAD, CORS OPTIONS, static wildcard, and SSR policy behavior",
     "P1 contains 19 registry rows and 21 schedule declarations but does not separate job definitions from startup, direct, deferred, request, and nested invocations",
     "P2 imports the current public API operations and PUBLIC_SSR_ROUTE_MANIFEST directly instead of copying or widening either authority",
-    "The current publicApiOperations array has 22 rows; 23 operationId token occurrences includes the interface property and is not an operation count",
+    "The current publicApiOperations array has 24 rows; the interface property is not an operation",
   ],
   projection: {
     adminRegistryRows: 19,
@@ -7816,27 +7829,27 @@ export const backendOperationsDiscovery = {
   effectPolicyReceipt: {
     effectCount: 43,
     exclusionCount: 2,
-    sha256: "f4f48911a8da5267fa18e8825f175e221c6b83584b87022a399a3282a23992d8",
+    sha256: "1d4d77ac68708f51be544affa2ca57a42d6e2081805e126d2ac41c687bb158ad",
     source:
       "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
   },
   operationCoverageReceipt: {
-    count: 214,
-    sha256: "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
+    count: 216,
+    sha256: "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
     source: "docs/backend-inventory/operation-coverage.json",
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "d275a509c1b44e10bbcdf5636c39a7f03a989e80a97c6975eee14a2e04c18290",
-    operationCount: 214,
-    referenceCount: 258,
+      "6f16fd983996fc55e71285b2c95d1d0dd424369df72234fd3fb8e2e4dde20d96",
+    operationCount: 216,
+    referenceCount: 262,
     status: "source-reviewed-not-execution",
   },
   publicApiAuthority: {
-    count: 22,
+    count: 24,
     source: "shared/contracts/publicApiOperations.ts:publicApiOperations",
     sourceSha256:
-      "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+      "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
   },
   sourceDiscovery: {
     asyncInitiators: [
@@ -7903,169 +7916,169 @@ export const backendOperationsDiscovery = {
       {
         callee: "scheduleJob",
         functionName: "scheduleTodayFareCatalogWarmup",
-        line: 231,
+        line: 234,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleAdExposureCleanup",
-        line: 240,
+        line: 243,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleSupporterMaintenance",
-        line: 259,
+        line: 262,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleSupporterMaintenance",
-        line: 265,
+        line: 268,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "scheduleAutomaticLeaderboardCleanup",
-        line: 293,
+        line: 296,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleAutomaticLeaderboardCleanup",
-        line: 297,
+        line: 300,
         source: "server/server.ts",
       },
       {
         callee: "beginOperationInBackground",
         functionName: "startWsfCacheRefreshJobs",
-        line: 309,
+        line: 312,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startWsfCacheRefreshJobs",
-        line: 310,
+        line: 313,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startWsfCacheRefreshJobs",
-        line: 315,
+        line: 318,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startWsfCacheRefreshJobs",
-        line: 322,
+        line: 325,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startWsfCacheRefreshJobs",
-        line: 329,
+        line: 332,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startWsfCacheRefreshJobs",
-        line: 336,
+        line: 339,
         source: "server/server.ts",
       },
       {
         callee: "beginOperationInBackground",
         functionName: "startScheduler",
-        line: 353,
+        line: 356,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startScheduler",
-        line: 354,
+        line: 357,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startScheduler",
-        line: 359,
+        line: 362,
         source: "server/server.ts",
       },
       {
         callee: "deferStartupMaintenance",
         functionName: "startScheduler",
-        line: 363,
+        line: 366,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 367,
+        line: 370,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 374,
+        line: 377,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 381,
+        line: 384,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 388,
+        line: 391,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 395,
+        line: 398,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 402,
+        line: 405,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 409,
+        line: 412,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 416,
+        line: 419,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "startScheduler",
-        line: 423,
+        line: 426,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 438,
+        line: 441,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 452,
+        line: 455,
         source: "server/server.ts",
       },
       {
         callee: "scheduleJob",
         functionName: "scheduleBoatMaintenance",
-        line: 458,
+        line: 461,
         source: "server/server.ts",
       },
       {
@@ -8262,7 +8275,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/user.ts",
         sha256:
-          "298d1063409d76f66ad963e950e06e51e9cfd758e0e18bc0f895933e94e9593f",
+          "900de8f13399769ffac39c0b989df6db8267bf9c8c1a5485cce80bf145b4743a",
       },
       {
         path: "server/controllers/api/vessels.ts",
@@ -8313,6 +8326,11 @@ export const backendOperationsDiscovery = {
         path: "server/lib/accountDeletion.ts",
         sha256:
           "ac78a9267ec9528ca318385a0ef596c3b01e67f44b6ce4e1bce992e70ae794b5",
+      },
+      {
+        path: "server/lib/accountEmailVerificationCommand.ts",
+        sha256:
+          "b193d28419648b8807f42817087baea6e8a6b0d70648ca2b83cc01461d76b272",
       },
       {
         path: "server/lib/admin/adCampaigns.ts",
@@ -8382,7 +8400,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/auth0Admin.ts",
         sha256:
-          "e73393eb56345276f4844e801bd56e129b8c61d370101c72ddc95983c2712261",
+          "52178d3526d434b0094dbdc981737da95295611c9c45f7a6d32d21b5dddef03e",
       },
       {
         path: "server/lib/auth0Config.ts",
@@ -8552,7 +8570,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/httpApiPolicy.ts",
         sha256:
-          "9d98440f4802b8f4281d0088aad79477208477cacac0c09f567f47e5d34bd77c",
+          "6a2e67846656a2b9d5ea9dd5a3f76887ed487f6d05dc06fa501c96c5ca385c55",
       },
       {
         path: "server/lib/httpCachePolicy.ts",
@@ -9252,7 +9270,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/scripts/generatePublicApiContract.ts",
         sha256:
-          "3c777a6fcb5a55ed3a772ad7b0f0392dd40b5cd974c135ed0bb527ba408c1bbe",
+          "17ad8efeb9e924a579478d6ae735c3aafc29fca5823d2a3a857693f8b9d7accd",
       },
       {
         path: "server/scripts/migrateAuth0UserSettings.ts",
@@ -9287,7 +9305,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/server.ts",
         sha256:
-          "ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",
+          "d6fa877916e130c4345f57866fe7d13571192e73c033ad545a0bcd2544e196fd",
       },
       {
         path: "server/services/leaderboardAutomaticCandidateReceipts.ts",
@@ -9522,7 +9540,7 @@ export const backendOperationsDiscovery = {
       {
         path: "shared/contracts/publicApiOperations.ts",
         sha256:
-          "c39d22e3e5199718fa30190c3256f2d48de268046ebda89a980b421b1e7e9915",
+          "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
       },
       {
         path: "shared/lib/notificationContracts.ts",
@@ -12065,7 +12083,33 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 146,
+        line: 160,
+        method: "GET",
+        paths: ["/email-verification"],
+        receiver: "userRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/user.ts",
+        handlerExpressionsSha256:
+          "78dd19fd6f1050df9e7c68d2b43c9e10cb03e39e8bc34638808c9e13d4687142",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 161,
+        method: "POST",
+        paths: ["/email-verification"],
+        receiver: "userRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/user.ts",
+        handlerExpressionsSha256:
+          "2780f17890a58ae6023d1703ee59240fa8c795614b702e8fe228c96c7df7551c",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 279,
         method: "GET",
         paths: ["/"],
         receiver: "userRouter",
@@ -12078,7 +12122,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 177,
+        line: 310,
         method: "POST",
         paths: ["/tickets"],
         receiver: "userRouter",
@@ -12091,7 +12135,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 213,
+        line: 346,
         method: "POST",
         paths: ["/"],
         receiver: "userRouter",
@@ -12104,7 +12148,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 285,
+        line: 418,
         method: "DELETE",
         paths: ["/"],
         receiver: "userRouter",
@@ -12553,7 +12597,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 148,
+        line: 149,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12566,7 +12610,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 149,
+        line: 150,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12579,7 +12623,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 150,
+        line: 151,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12592,7 +12636,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 151,
+        line: 152,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12605,7 +12649,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "production",
         functionName: "createApp",
-        line: 154,
+        line: 155,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12618,7 +12662,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 167,
+        line: 168,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12631,7 +12675,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 169,
+        line: 170,
         method: "USE",
         paths: ["/ad-reports"],
         receiver: "app",
@@ -12644,7 +12688,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 171,
+        line: 172,
         method: "USE",
         paths: ["/api/supporter/revenuecat/webhook"],
         receiver: "app",
@@ -12657,7 +12701,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 173,
+        line: 174,
         method: "USE",
         paths: ["/api/leaderboards/native"],
         receiver: "app",
@@ -12670,7 +12714,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 174,
+        line: 175,
         method: "USE",
         paths: ["/api/ads"],
         receiver: "app",
@@ -12683,7 +12727,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 176,
+        line: 177,
         method: "USE",
         paths: ["/api/notifications"],
         receiver: "app",
@@ -12696,7 +12740,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 180,
+        line: 182,
+        method: "USE",
+        paths: ["/api/user/email-verification"],
+        receiver: "app",
+        receiverKind: "application",
+        source: "server/server.ts",
+        handlerExpressionsSha256:
+          "b0da9caf3ade267fa23f72dc30f1694c7e5e682a7c5289b85853daf022b4b4f0",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "createApp",
+        line: 183,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12709,7 +12766,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 182,
+        line: 185,
         method: "USE",
         paths: ["/api"],
         receiver: "app",
@@ -12722,7 +12779,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 185,
+        line: 188,
         method: "USE",
         paths: ["/api"],
         receiver: "app",
@@ -12735,7 +12792,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 188,
+        line: 191,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12748,7 +12805,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 192,
+        line: 195,
         method: "USE",
         paths: [null],
         receiver: "app",
@@ -12761,7 +12818,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "createApp",
-        line: 194,
+        line: 197,
         method: "USE",
         paths: ["/"],
         receiver: "app",

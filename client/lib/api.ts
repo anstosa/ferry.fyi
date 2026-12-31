@@ -28,7 +28,11 @@ export function getApiBaseUrl(): string {
   return "/api";
 }
 
-const request = async (input: HttpRequest): Promise<HttpResponse> => {
+// select the bridge and let the initiating session authorize final dispatch
+const request = async (
+  input: HttpRequest,
+  canDispatch?: () => boolean
+): Promise<HttpResponse> => {
   const { Capacitor, CapacitorHttp } = await import("@capacitor/core");
   const native = Capacitor.isNativePlatform();
   const baseUrl = native ? `${process.env.BASE_URL}/api` : getApiBaseUrl();
@@ -37,6 +41,10 @@ const request = async (input: HttpRequest): Promise<HttpResponse> => {
       (entry): entry is [string, string] => typeof entry[1] === "string"
     )
   );
+  // the session can change while the transport loads
+  if (canDispatch && !canDispatch()) {
+    throw new Error("The active account changed. Refresh and try again.");
+  }
   const response = await CapacitorHttp.request({
     ...input,
     headers,
@@ -232,20 +240,25 @@ export const get = async <T = Record<string, unknown>>(
   }
 };
 
+// send a json command while its optional dispatch guard still holds
 export const post = async <T = Record<string, unknown>>(
   path: string,
   data: Record<string, unknown>,
-  accessToken?: string
+  accessToken?: string,
+  canDispatch?: () => boolean
 ): Promise<T> => {
-  const response = await request({
-    method: "POST",
-    url: path,
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeader(accessToken),
+  const response = await request(
+    {
+      method: "POST",
+      url: path,
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeader(accessToken),
+      },
+      data,
     },
-    data,
-  });
+    canDispatch
+  );
   return await processResponse(response);
 };
 

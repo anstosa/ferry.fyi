@@ -58,13 +58,13 @@ mod backend_operation_values_tests {
             BACKEND_OPERATIONS_DISCOVERY
                 .node_case_review_receipt
                 .operation_count,
-            214
+            216
         );
         assert_eq!(
             BACKEND_OPERATIONS_DISCOVERY
                 .node_case_review_receipt
                 .reference_count,
-            258
+            262
         );
         assert_eq!(
             BACKEND_PUBLIC_SSR_ROUTE_MANIFEST.len(),

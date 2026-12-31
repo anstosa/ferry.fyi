@@ -1,7 +1,7 @@
 {
-  "coverageHash": "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
+  "coverageHash": "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe",
+  "manifestVersion": "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {
@@ -861,7 +861,7 @@
         "handlerChain": [
           "async (request, response) => { const subject = response.locals.user.sub; // keep implicit read-side writes behind the same authorization fence try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, false, async (transaction) => { const settings = await getUserSettings(subject, transaction); const appMetadata = await getNormalizedAppMetadata( settings, transaction ); return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { // do not recreate settings from a revoked in-flight request if (ticketWalletErrorStatus(error) === 401) { return response.status(401).send({ error: \"unauthorized\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@146"
+        "source": "server/controllers/api/user.ts:<module>@279"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -919,7 +919,7 @@
         "handlerChain": [
           "async (request, response) => { const update = sanitizeUserUpdate(request.body); const subject = response.locals.user.sub; // preserve the existing account deletion transaction boundary try { const result = await withTicketWalletSettingsWrite( subject, response.locals.user.iat ?? 0, update.app_metadata?.tickets !== undefined, async (transaction) => { const settings = await getUserSettings(subject, transaction); const previousMetadata = normalizeAppMetadata( settings.appMetadata ?? {} ); const appMetadata = normalizeAppMetadata({ ...previousMetadata, ...(update.app_metadata ?? {}), }); // retire explicit origins during the same authorized rule mutation if (update.app_metadata?.alertRules !== undefined) { const { updateNotificationFollowRuleRevisions } = await import(\"~/services/notifications/followRules\"); await updateNotificationFollowRuleRevisions( subject, previousMetadata.alertRules ?? [], appMetadata.alertRules ?? [], transaction ); } const changes = { appMetadata, ...(update.favoriteRouteIds ? { favoriteRouteIds: update.favoriteRouteIds } : {}), }; // force explicit legacy list writes through the locked guard if (update.app_metadata?.tickets) { settings.changed(\"appMetadata\", true); } await settings.update(changes, { fields: Object.keys(changes), transaction, }); // prune only the list committed by this authorized transaction if (update.app_metadata?.tickets) { await deleteUnsavedUserTickets( subject, (appMetadata.tickets ?? []).map(getSavedTicketLookupId), transaction ); } return { settings, appMetadata }; } ); const supporter = await getSupporterSummaryForSubject(subject); return response.send( serializeUserSettings(result.settings, result.appMetadata, supporter) ); } catch (error) { const status = ticketWalletErrorStatus(error); // reject stale sessions without leaking account state if (status === 401) { return response.status(401).send({ error: \"unauthorized\" }); } // tell old clients to refresh rather than discard imported tickets if (status === 409) { return response.status(409).send({ error: \"ticket_wallet_changed\" }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@213"
+        "source": "server/controllers/api/user.ts:<module>@346"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -972,12 +972,157 @@
         }
       ]
     },
+    "getCurrentEmailVerification": {
+      "currentImplementation": {
+        "handlerChain": [
+          "getAccountEmailVerification"
+        ],
+        "source": "server/controllers/api/user.ts:<module>@160"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/user.ts",
+        "server/controllers/api/user.ts",
+        "server/lib/auth0Admin.ts#getAuth0EmailVerification+\"user_id,email,email_verified\"",
+        "server/controllers/api/user.ts#getAuth0EmailVerification(response.locals.user.sub)"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/getcurrentemailverification.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.provider.auth0-userinfo-read"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "getCurrentEmailVerification",
+      "inputDescriptor": {
+        "auth": "bearer",
+        "bodyParser": "no request body; handler-owned path and query parsing",
+        "effectiveMethods": [
+          "GET",
+          "HEAD"
+        ],
+        "implicitHead": true,
+        "path": "/api/user/email-verification",
+        "rateClass": "authenticated"
+      },
+      "kind": "public-http",
+      "outputDescriptor": {
+        "cacheClass": "private-no-store",
+        "responseClass": "resource",
+        "summary": "Get current account email verification"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/getcurrentemailverification_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "getcurrentemailverification",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/getcurrentemailverification.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "reads fresh private verification status for the authenticated account"
+          ],
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1",
+          "behavior": "The authenticated route returns the current subject's provider verification status in a private no-store response."
+        }
+      ]
+    },
+    "resendCurrentEmailVerification": {
+      "currentImplementation": {
+        "handlerChain": [
+          "admitAccountEmailVerification",
+          "limitVerificationEmail",
+          "resendAccountEmailVerification"
+        ],
+        "source": "server/controllers/api/user.ts:<module>@161"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/user.ts",
+        "server/controllers/api/user.ts",
+        "server/server.ts#app.use(\"/api/user/email-verification\", parseAccountEmailVerificationCommand)",
+        "server/lib/accountEmailVerificationCommand.ts#inflate: false+limit: 256+bytes.length === 0",
+        "server/lib/auth0Admin.ts#sendAuth0AccountVerificationEmail+\"jobs/verification-email\"",
+        "server/lib/ticketWallet.ts#withTicketWalletSettingsWrite+lockSubjectAuthorization+isApplicationTokenRevoked",
+        "server/controllers/api/user.ts#getAuth0EmailVerification(subject)+sendAuth0AccountVerificationEmail(subject)+withTicketWalletSettingsWrite("
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/resendcurrentemailverification.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [
+        "effect.db.application-read",
+        "effect.db.application-write",
+        "effect.provider.auth0-management-mutation",
+        "effect.provider.auth0-userinfo-read"
+      ],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "resendCurrentEmailVerification",
+      "inputDescriptor": {
+        "auth": "bearer",
+        "bodyParser": "non-inflated application/json, 256 byte limit before common parser; explicit empty object command",
+        "effectiveMethods": [
+          "POST"
+        ],
+        "implicitHead": false,
+        "path": "/api/user/email-verification",
+        "rateClass": "sensitive-lookup"
+      },
+      "kind": "public-http",
+      "outputDescriptor": {
+        "cacheClass": "private-no-store",
+        "responseClass": "status",
+        "summary": "Resend current account verification email"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/resendcurrentemailverification_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "resendcurrentemailverification",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/resendcurrentemailverification.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "avoids sending for verified accounts, revoked sessions, and development"
+          ],
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1",
+          "behavior": "Verified subjects, revoked sessions, and development requests never start a verification job."
+        },
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "requires a nonempty bounded command before reserving a resend"
+          ],
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1",
+          "behavior": "Empty framed bodies, malformed JSON and oversized input never reserve the cooldown or call the provider. A subsequent explicit empty JSON object sends once."
+        },
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "sends only to the current account and throttles repeated requests"
+          ],
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1",
+          "behavior": "One authorized empty command starts the verification job for the authenticated subject. Caller-supplied targets and repeated sends do not start a job."
+        }
+      ]
+    },
     "deleteCurrentUser": {
       "currentImplementation": {
         "handlerChain": [
           "async (request, response) => { response.set(\"Cache-Control\", \"no-store\"); // destructive confirmation guard if (request.body?.confirmation !== ACCOUNT_DELETION_CONFIRMATION) { return response.status(400).send({ error: \"confirmation_required\" }); } // isolate continuing billing acknowledgement try { return response.send( await deleteFerryUserAccount( response.locals.user.sub, request.body?.continuingBillingAcknowledged === true ) ); } catch (error) { // billing acknowledgement guard if (error instanceof ContinuingBillingAcknowledgementRequiredError) { return response.status(409).send({ error: \"continuing_billing_acknowledgement_required\", }); } throw error; } }"
         ],
-        "source": "server/controllers/api/user.ts:<module>@285"
+        "source": "server/controllers/api/user.ts:<module>@418"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
@@ -11369,12 +11514,12 @@
         "handlerChain": [
           "sha256:138492e436535017fb30103c7628f79d327ca84c59dc184c7472db64fff4d685"
         ],
-        "source": "server/controllers/api/user.ts:<module>@177"
+        "source": "server/controllers/api/user.ts:<module>@310"
       },
       "currentOwner": "ferry-fyi-node-backend",
       "currentStatus": "current-node-source-inventoried",
       "currentTsEvidence": [
-        "server/controllers/api/user.ts:<module>@177",
+        "server/controllers/api/user.ts:<module>@310",
         "server/controllers/api/user.ts"
       ],
       "differentialFixture": {
@@ -11412,7 +11557,7 @@
       },
       "kind": "http",
       "outputDescriptor": {
-        "boundary": "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:177",
+        "boundary": "status, headers, and body emitted by the registered api-user handler chain at server/controllers/api/user.ts:310",
         "surface": "api-user"
       },
       "plannedRustTest": {
@@ -12167,7 +12312,7 @@
             "development middleware composition",
             "keeps API, policy, Vite, and static handling in that order"
           ],
-          "sourceSha256": "d4c762434225e48c139d7b6b3a082a46a4adaf427f959853eee26342f2f966df",
+          "sourceSha256": "d12e2e0bca4dd4841f6c366d79bb504e02ca3017907bb7a3fe9d953936ac4218",
           "behavior": "The injected development web handler owns its entrypoint after API and public policy and before static fallback."
         }
       ]
@@ -13036,7 +13181,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.capacity-observation-retention",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@438",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@441",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -13130,7 +13275,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.google-routes-usage-export",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@452",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@455",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "google-monitoring-all-three-truthy"
@@ -13142,7 +13287,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.google-routes-usage-export",
-            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@458",
+            "source": "server/server.ts:scheduleBoatMaintenance:scheduleJob@461",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "google-monitoring-all-three-truthy"
@@ -13259,7 +13404,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.camera-line-detection-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@402",
+            "source": "server/server.ts:startScheduler:scheduleJob@405",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13365,7 +13510,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.openai-camera-line-detection-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@409",
+            "source": "server/server.ts:startScheduler:scheduleJob@412",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13471,7 +13616,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.clear-wsf-memory-cache",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@336",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@339",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13483,7 +13628,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.clear-wsf-memory-cache",
-            "source": "server/server.ts:startScheduler:scheduleJob@416",
+            "source": "server/server.ts:startScheduler:scheduleJob@419",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13599,7 +13744,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.demand-events-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@423",
+            "source": "server/server.ts:startScheduler:scheduleJob@426",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13728,7 +13873,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.fare-catalog-refresh",
-            "source": "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@231",
+            "source": "server/server.ts:scheduleTodayFareCatalogWarmup:scheduleJob@234",
             "timezone": "America/Los_Angeles",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13740,7 +13885,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.fare-catalog-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@374",
+            "source": "server/server.ts:startScheduler:scheduleJob@377",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13955,7 +14100,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.schedule-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@315",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@318",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -13967,7 +14112,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.schedule-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@381",
+            "source": "server/server.ts:startScheduler:scheduleJob@384",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14073,7 +14218,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.supporter-entitlement-reconcile",
-            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@259",
+            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@262",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -14169,7 +14314,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.supporter-provider-action-window-cleanup",
-            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@265",
+            "source": "server/server.ts:scheduleSupporterMaintenance:scheduleJob@268",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -14443,7 +14588,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-daily-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@367",
+            "source": "server/server.ts:startScheduler:scheduleJob@370",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14538,7 +14683,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.wsf-long-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@322",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@325",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14550,7 +14695,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-long-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@388",
+            "source": "server/server.ts:startScheduler:scheduleJob@391",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14756,7 +14901,7 @@
             "kind": "scheduled",
             "mode": "scheduler-active",
             "operationId": "job.wsf-short-notifying-refresh",
-            "source": "server/server.ts:startScheduler:scheduleJob@395",
+            "source": "server/server.ts:startScheduler:scheduleJob@398",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -14895,7 +15040,7 @@
             "kind": "scheduled",
             "mode": "scheduler-fallback",
             "operationId": "job.wsf-short-refresh",
-            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@329",
+            "source": "server/server.ts:startWsfCacheRefreshJobs:scheduleJob@332",
             "timezone": "server local time",
             "entrypointSelector": "all-web-entrypoints",
             "configurationSelector": "none"
@@ -15085,7 +15230,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.ad-exposure-cleanup",
-            "source": "server/server.ts:scheduleAdExposureCleanup:scheduleJob@240",
+            "source": "server/server.ts:scheduleAdExposureCleanup:scheduleJob@243",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"
@@ -15190,7 +15335,7 @@
             "kind": "scheduled",
             "mode": "always",
             "operationId": "job.automatic-leaderboard-cleanup",
-            "source": "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@297",
+            "source": "server/server.ts:scheduleAutomaticLeaderboardCleanup:scheduleJob@300",
             "timezone": "server local time",
             "entrypointSelector": "production-entrypoint",
             "configurationSelector": "none"

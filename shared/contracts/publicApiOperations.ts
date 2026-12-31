@@ -1,3 +1,8 @@
+import {
+  accountEmailVerificationCommandSchema,
+  accountEmailVerificationResultSchema,
+  accountEmailVerificationSchema,
+} from "./accountEmailVerification";
 import type { JsonObject } from "./json";
 
 export type PublicApiAuthClass = "bearer" | "public" | "sensitive-id";
@@ -22,7 +27,11 @@ export interface PublicApiOperation {
   path: string;
   rate: PublicApiRateClass;
   requestExample?: JsonObject;
+  requestSchema?: JsonObject;
   responseClass: "collection" | "resource" | "status";
+  responseExample?: JsonObject;
+  responseSchema?: JsonObject;
+  errorStatuses?: readonly number[];
   summary: string;
 }
 
@@ -273,6 +282,44 @@ export const publicApiOperations = [
     rate: "authenticated",
     responseClass: "resource",
     summary: "Update current user settings",
+  },
+  {
+    advertiseInLlms: true,
+    auth: "bearer",
+    cache: "private-no-store",
+    documentInDataSources: false,
+    freshness:
+      "Current Auth0 email verification for the authenticated subject only. Provider failures remain unavailable, never an unverified result.",
+    includeInOpenApi: true,
+    method: "GET",
+    operationId: "getCurrentEmailVerification",
+    path: "/api/user/email-verification",
+    rate: "authenticated",
+    responseClass: "resource",
+    responseExample: { email: "rider@example.test", verified: false },
+    responseSchema: accountEmailVerificationSchema,
+    errorStatuses: [403, 405],
+    summary: "Get current account email verification",
+  },
+  {
+    advertiseInLlms: true,
+    auth: "bearer",
+    cache: "private-no-store",
+    documentInDataSources: false,
+    freshness:
+      "Explicit, rate-limited verification email request for the authenticated subject. Accepts no target identity. Provider acceptance does not prove delivery or verification. Development sending is unavailable; do not automate resends.",
+    includeInOpenApi: true,
+    method: "POST",
+    operationId: "resendCurrentEmailVerification",
+    path: "/api/user/email-verification",
+    rate: "sensitive-lookup",
+    requestExample: {},
+    responseClass: "status",
+    requestSchema: accountEmailVerificationCommandSchema,
+    responseExample: { status: "sent" },
+    responseSchema: accountEmailVerificationResultSchema,
+    errorStatuses: [403, 405, 409, 413, 415],
+    summary: "Resend current account verification email",
   },
   {
     advertiseInLlms: true,

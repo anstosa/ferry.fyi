@@ -75,6 +75,7 @@ fn classify_normalized(method: &str, path: &str) -> ApiClass {
         .iter()
         .any(|prefix| at_or_below(path, prefix))
         || (path == "/user" && method.eq_ignore_ascii_case("DELETE"))
+        || (path == "/user/email-verification" && is_post)
     {
         return ApiClass::SensitiveLookup;
     }

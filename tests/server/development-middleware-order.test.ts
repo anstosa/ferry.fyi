@@ -39,6 +39,37 @@ const replyOn =
     request.path === path ? response.send(body) : next();
 
 describe("development middleware composition", () => {
+  // exercise the bounded parser through the actual application mount
+  it("rejects empty and oversized account commands before the api handler", async () => {
+    const admitted = vi.fn<RequestHandler>((_request, response) => {
+      response.send({ accepted: true });
+    });
+    const app = createApp({ apiHandler: admitted });
+    // parser errors must retain the private envelope without opening account effects
+    for (const [body, status, error] of [
+      ["", 400, "invalid_request"],
+      ["{", 400, "invalid_request"],
+      [" ".repeat(255) + "{}", 413, "payload_too_large"],
+    ] as const) {
+      const result = await request(app)
+        .post("/api/user/email-verification")
+        .set("Content-Type", "application/json")
+        .send(body)
+        .expect("Cache-Control", "no-store")
+        .expect(status);
+      expect(result.body).toMatchObject({
+        body: { error },
+        wsfStatus: { offline: expect.any(Boolean) },
+      });
+      expect(admitted).not.toHaveBeenCalled();
+    }
+    await request(app)
+      .post("/api/user/email-verification")
+      .send({})
+      .expect(200, { accepted: true });
+    expect(admitted).toHaveBeenCalledTimes(1);
+  });
+
   it("trusts forwarded client addresses only from the local sidecar", () => {
     const app = createApp();
     const trustProxy = app.get("trust proxy fn") as (

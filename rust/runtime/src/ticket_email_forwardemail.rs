@@ -13,6 +13,7 @@ use rustls::{ClientConfig, RootCertStore, pki_types::ServerName};
 use serde::{Deserialize, Serialize};
 use std::{
     env, io,
+    net::SocketAddr,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -33,6 +34,7 @@ const DEADLINE: Duration = Duration::from_secs(20);
 pub(super) struct Provider {
     authorization: HeaderValue,
     tls: TlsConnector,
+    fixture_endpoint: Option<SocketAddr>,
     auth_pause_until: AtomicU64,
 }
 
@@ -80,6 +82,17 @@ impl Provider {
         Self::with_roots(&password, roots)
     }
 
+    /// bind the disposable provider to a synthetic password and explicit loopback peer
+    pub(super) fn fixture(endpoint: SocketAddr, roots: RootCertStore) -> io::Result<Self> {
+        // a fixture may never resolve or contact a real provider endpoint
+        if !endpoint.ip().is_loopback() || endpoint.port() == 0 {
+            return Err(invalid());
+        }
+        let mut provider = Self::with_roots("synthetic alias password", roots)?;
+        provider.fixture_endpoint = Some(endpoint);
+        Ok(provider)
+    }
+
     /// bind the alias credential to verified tls transport
     fn with_roots(password: &str, roots: RootCertStore) -> io::Result<Self> {
         // accept one bounded provider-generated password
@@ -106,6 +119,7 @@ impl Provider {
         Ok(Self {
             authorization,
             tls: TlsConnector::from(Arc::new(tls)),
+            fixture_endpoint: None,
             auth_pause_until: AtomicU64::new(0),
         })
     }
@@ -229,12 +243,14 @@ impl Provider {
         request.body(Full::new(body)).map_err(|_| ())
     }
 
-    /// send exactly one https request to the production provider
+    /// send exactly one https request to the fixed provider or the isolated fixture
     async fn exchange(&self, request: Request<Full<Bytes>>) -> Result<(StatusCode, Bytes), ()> {
         timeout(DEADLINE, async {
-            let socket = tokio::net::TcpStream::connect((HOST, 443))
-                .await
-                .map_err(|_| ())?;
+            let socket = match self.fixture_endpoint {
+                Some(endpoint) => tokio::net::TcpStream::connect(endpoint).await,
+                None => tokio::net::TcpStream::connect((HOST, 443)).await,
+            }
+            .map_err(|_| ())?;
             self.exchange_on(socket, ServerName::try_from(HOST).map_err(|_| ())?, request)
                 .await
         })
@@ -405,6 +421,40 @@ fn invalid() -> io::Error {
     io::Error::other("invalid ticket email Forward Email configuration")
 }
 
+/// build the fixed reply for a forwarded receipt needing attention
+pub(super) fn import_notice(address: &str, import_state: &str) -> Option<Vec<u8>> {
+    // reuse the provider's final recipient validation
+    if !valid_recipient(address) {
+        return None;
+    }
+    let retry = "\r\nIf you forward a receipt again, include the original PDF attachments and send\r\nfrom the email address verified on your Ferry FYI account.\r\n";
+    // describe the durable disposition without claiming a wallet write
+    let (subject, explanation, forwarding_help) = match import_state {
+        "unsupported" => (
+            "Could not import your Wave2Go tickets",
+            "We could not read any ticket codes in the Wave2Go email you forwarded.",
+            retry,
+        ),
+        "partial" => (
+            "Some Wave2Go tickets could not be read",
+            "We could read some ticket codes in the Wave2Go email you forwarded, but could not read them all.",
+            retry,
+        ),
+        "complete" => (
+            "Check your Ferry FYI account to import your tickets",
+            "We read the ticket codes from your Wave2Go email, but could not match\r\nthe forwarding address to a verified Ferry FYI account.\r\n\r\nSign in and verify that address. Eligible tickets will import automatically\r\nafter verification. You do not need to forward this email again.\r\nIf you already verified your address, check your Tickets wallet.",
+            "",
+        ),
+        _ => return None,
+    };
+    Some(
+        format!(
+            "From: {FIXED_FROM}\r\nTo: {address}\r\nSubject: {subject}\r\nAuto-Submitted: auto-replied\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 7bit\r\n\r\n{explanation}\r\n\r\nOpen Tickets in Ferry FYI to check your wallet or upload the original Wave2Go PDF.\r\nhttps://ferry.fyi/tickets\r\n{forwarding_help}"
+        )
+        .into_bytes(),
+    )
+}
+
 /// build one bounded wrapping email without changing original receipt bytes
 pub(super) fn original_receipt(address: &str, raw: &[u8], erase: Option<&str>) -> Option<Vec<u8>> {
     // prevent recipient and header injection in the final send boundary
@@ -476,6 +526,38 @@ mod tests {
 
     const RECIPIENT: &str = "Customer@example.test";
     const PROVIDER_ID: &str = "mail_opaque-123";
+
+    #[test]
+    /// keep error replies plain, actionable and scoped to a valid recipient
+    fn import_notice_is_a_fixed_reply() {
+        // check the distinct notices for missing codes, partial results and verification
+        for (state, status_text) in [
+            ("unsupported", "any ticket codes"),
+            ("partial", "some ticket codes"),
+            ("complete", "could not match"),
+        ] {
+            let raw = import_notice(RECIPIENT, state).unwrap();
+            let message = String::from_utf8(raw).unwrap();
+            let (head, body) = message.split_once("\r\n\r\n").unwrap();
+            assert!(head.starts_with(&format!("From: {FIXED_FROM}\r\nTo: {RECIPIENT}\r\n")));
+            assert!(head.contains("\r\nAuto-Submitted: auto-replied\r\n"));
+            assert!(head.contains("\r\nContent-Type: text/plain; charset=utf-8\r\n"));
+            assert!(!head.contains("Content-Disposition:"));
+            assert!(body.contains(status_text));
+            assert!(body.contains("https://ferry.fyi/tickets\r\n"));
+            assert_eq!(
+                body.contains("You do not need to forward this email again."),
+                state == "complete"
+            );
+            assert_eq!(
+                body.contains("If you forward a receipt again"),
+                state != "complete"
+            );
+        }
+        assert!(import_notice("mail@example.test\r\nBcc: other@example.test", "partial").is_none());
+        assert!(import_notice(FIXED_FROM, "partial").is_none());
+        assert!(import_notice(RECIPIENT, "queued").is_none());
+    }
 
     /// emit an isolated provider record with synthetic values
     fn record(attempt: &str, status: &str, accepted: &[&str], recipient: &str) -> Vec<u8> {

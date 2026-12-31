@@ -459,6 +459,7 @@ export const backendEffectInventory = {
         "quoteFare",
         "recommendSailing",
         "refreshVesselsInternal",
+        "resendCurrentEmailVerification",
         "suggestStartingAddress",
         "updateCurrentUser",
       ],
@@ -832,6 +833,7 @@ export const backendEffectInventory = {
         "quoteFare",
         "recommendSailing",
         "refreshVesselsInternal",
+        "resendCurrentEmailVerification",
         "suggestStartingAddress",
         "updateCurrentUser",
       ],
@@ -2551,6 +2553,8 @@ export const backendEffectInventory = {
       effectClass: "at-least-once-ambiguous",
       evidence: [
         "server/lib/auth0Admin.ts mutation methods and accountDeletion.ts",
+        "server/lib/auth0Admin.ts sendAuth0AccountVerificationEmail calls requestManagementApi send with POST jobs/verification-email and a subject-only body",
+        "server/controllers/api/user.ts fences resendCurrentEmailVerification with withTicketWalletSettingsWrite",
       ],
       fenceTokenPropagation: "no provider fence token",
       idempotencyKeyScope: "no proven provider idempotency key",
@@ -2565,13 +2569,17 @@ export const backendEffectInventory = {
         "http.api-admin-users.post.api-admin-users-subject-force-sign-out",
         "http.api-ios-migration.post.api-ios-migration-link",
         "http.api-ios-migration.post.api-ios-migration-verification-email",
+        "resendCurrentEmailVerification",
       ],
       recovery: "compare Auth0 identity state with local account state",
       ordering:
         "token then external mutation; local transaction ordering preserved as current risk",
       outcomeCertainty: "unknown-after-handoff",
       owner: "rust-backend",
-      parityTests: ["tests/server/auth0-account-deletion.test.ts"],
+      parityTests: [
+        "tests/server/account-email-verification.test.ts",
+        "tests/server/auth0-account-deletion.test.ts",
+      ],
       quarantine: "indefinite without provider reconciliation",
       retry:
         "caller retry may duplicate mutation or observe already-applied state",
@@ -2600,7 +2608,11 @@ export const backendEffectInventory = {
       dbCommitBoundary:
         "separate DB mutation only where caller persists result",
       effectClass: "read-only-external",
-      evidence: ["server/lib/auth0Admin.ts read methods"],
+      evidence: [
+        "server/lib/auth0Admin.ts getAuth0EmailVerification uses requestManagementApi send for the fixed profile GET",
+        "server/controllers/api/user.ts current-subject read and fenced resend both reread the provider profile",
+        "server/lib/auth0Admin.ts getAuth0UserInfo and migration list reads",
+      ],
       fenceTokenPropagation: "no fence token",
       idempotencyKeyScope: "none",
       initiationBoundary: "request handed to fetch transport",
@@ -2608,12 +2620,19 @@ export const backendEffectInventory = {
       lease: "request/admin operation scoped",
       manualReconciliation:
         "manual identity reconciliation for persistent ambiguity",
-      operationIds: ["http.api-ios-migration.post.api-ios-migration-link"],
+      operationIds: [
+        "getCurrentEmailVerification",
+        "http.api-ios-migration.post.api-ios-migration-link",
+        "resendCurrentEmailVerification",
+      ],
       recovery: "return current error and inspect Auth0 health",
       ordering: "token acquisition before profile request",
       outcomeCertainty: "unknown-after-handoff",
       owner: "rust-backend",
-      parityTests: ["tests/server/admin/auth0-userinfo.test.ts"],
+      parityTests: [
+        "tests/server/account-email-verification.test.ts",
+        "tests/server/admin/auth0-userinfo.test.ts",
+      ],
       quarantine: "indefinite when transport outcome has no finite bound",
       retry: "management token refresh/retry is request specific",
       shutdown: "stop new admission; current fetch may remain untracked",
@@ -2622,7 +2641,7 @@ export const backendEffectInventory = {
         {
           kinds: ["external-fetch"],
           path: "server/lib/auth0Admin.ts",
-          symbols: ["getAuth0UserInfo"],
+          symbols: ["getAuth0UserInfo", "getManagementToken", "send"],
         },
         {
           kinds: ["external-fetch"],

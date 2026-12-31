@@ -142,7 +142,7 @@ test("renders typed data for all six values", () => {
   );
   assert.match(
     generated,
-    /pub const BACKEND_PUBLIC_API_OPERATIONS: &\[PublicApiOperation; 22\] = &PUBLIC_API_OPERATIONS;/u
+    /pub const BACKEND_PUBLIC_API_OPERATIONS: &\[PublicApiOperation; 24\] = &PUBLIC_API_OPERATIONS;/u
   );
   assert.match(
     generated,
@@ -238,12 +238,12 @@ pub mod generated_ssr_routing;
 pub mod generated_backend_operation_values;
 
 fn main() {
-    let canonical: &[generated_public_api_operations::PublicApiOperation; 22] =
+    let canonical: &[generated_public_api_operations::PublicApiOperation; 24] =
         &generated_public_api_operations::PUBLIC_API_OPERATIONS;
     let backend = generated_backend_operation_values::BACKEND_PUBLIC_API_OPERATIONS;
     assert_eq!(backend.len(), canonical.len());
     assert_eq!(backend[0], canonical[0]);
-    assert_eq!(backend[21], canonical[21]);
+    assert_eq!(backend[23], canonical[23]);
     assert_eq!(
         generated_backend_operation_values::BACKEND_PUBLIC_SSR_ROUTE_MANIFEST[0].id,
         generated_ssr_routing::PublicSsrRouteId::Home,

@@ -2,6 +2,8 @@ import clsx from "clsx";
 import React, { FunctionComponent, ReactElement, SVGAttributes } from "react";
 import { Link } from "react-router-dom";
 
+import WarningIcon from "~/static/images/icons/solid/exclamation-triangle.svg";
+
 export interface ShareOptions {
   sharedText: string;
   shareButtonText: string;
@@ -19,6 +21,7 @@ interface BaseMenuItem {
   Icon: FunctionComponent<SVGAttributes<SVGElement>>;
   label: string;
   isBottom?: boolean;
+  warning?: string;
 }
 
 interface InternalLinkMenuItem extends BaseMenuItem {
@@ -55,6 +58,12 @@ export const MenuItem = ({ item }: Props): ReactElement | null => {
     <>
       <Icon className="mr-6 w-6 shrink-0 text-center text-2xl" />
       <span className="flex-grow text-xl">{label}</span>
+      {item.warning && (
+        <span className="ml-3 inline-flex shrink-0 items-center text-yellow-medium">
+          <WarningIcon aria-hidden="true" className="h-4 w-4" />
+          <span className="sr-only">{item.warning}</span>
+        </span>
+      )}
     </>
   );
 

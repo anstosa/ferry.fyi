@@ -9,6 +9,7 @@ import { App } from "~/App";
 import { AutomaticEnrollmentIdentityCoordinator } from "~/components/AutomaticEnrollmentIdentityCoordinator";
 import { CameraDetectionDebuggerAuthorization } from "~/components/CameraDetectionDebuggerAuthorization";
 import { ErrorBoundary } from "~/components/ErrorBoundary";
+import { AccountEmailVerificationProvider } from "~/lib/accountEmailVerificationProvider";
 import { getAuth0ReturnPath, getConfiguredAuth0RedirectUri } from "~/lib/auth";
 import { FeatureFlagProvider } from "~/lib/featureFlags";
 import { AppRenderProvider } from "~/lib/renderContext";
@@ -108,9 +109,11 @@ export const BrowserPhase = ({
             <CameraDetectionDebuggerAuthorization />
             <FeatureFlagProvider>
               <UserProvider>
-                <SupporterProvider>
-                  <App suspendInitialRoute={suspendInitialRoute} />
-                </SupporterProvider>
+                <AccountEmailVerificationProvider>
+                  <SupporterProvider>
+                    <App suspendInitialRoute={suspendInitialRoute} />
+                  </SupporterProvider>
+                </AccountEmailVerificationProvider>
               </UserProvider>
             </FeatureFlagProvider>
           </Auth0Provider>

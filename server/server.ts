@@ -13,6 +13,7 @@ import {
   createAdReportRouter,
   createLegacyAdReportRedirectRouter,
 } from "~/controllers/static/adReports";
+import { parseAccountEmailVerificationCommand } from "~/lib/accountEmailVerificationCommand";
 import {
   type AdminOperationName,
   runAdminOperation,
@@ -177,6 +178,8 @@ export function createApp({
     "/api/notifications",
     express.json({ inflate: false, limit: NOTIFICATION_MAX_BODY_BYTES })
   );
+  // preserve the explicit bounded account command before general json parsing
+  app.use("/api/user/email-verification", parseAccountEmailVerificationCommand);
   app.use(express.json());
   // mount routes
   app.use("/api", apiHandler);

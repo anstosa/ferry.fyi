@@ -66,7 +66,7 @@ describe("backend persistence and effect inventory", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       effectSiteCount: effects.scan.classifiedSites.length,
-      migrationCount: 65,
+      migrationCount: 66,
       modelFileCount: 59
     });
     expect(effects.scan.unclassified).toEqual([]);
@@ -202,8 +202,8 @@ describe("backend persistence and effect inventory", () => {
     expect(markdown).not.toContain("compare the full schema fingerprint;");
   });
 
-  // keep the approved extension separate from the historical receipt
-  it("records the notification extension in the current persistence report", () => {
+  // keep each observed extension separate from the historical receipt
+  it("records the notification and mail extensions in the current persistence report", () => {
     const report = JSON.parse(
       fs.readFileSync(
         path.join(repositoryRoot, "docs/backend-inventory/persistence-current.json"),
@@ -211,7 +211,7 @@ describe("backend persistence and effect inventory", () => {
       )
     );
     expect(report.observedBaseline.migrationCount).toBe(61);
-    expect(report.migrations.count).toBe(65);
+    expect(report.migrations.count).toBe(66);
     expect(report.observedNotificationExtension).toMatchObject({
       relationCount: 243,
       migrationCount: 62,
@@ -221,14 +221,14 @@ describe("backend persistence and effect inventory", () => {
         "NotificationCurrentTrips"
       ])
     });
-    expect(report.migrations.migrations.at(-4)).toMatchObject(
+    expect(report.migrations.migrations.at(-5)).toMatchObject(
       report.observedNotificationExtension.migration
     );
     expect(report.observedNotificationExtension.retirement).toMatchObject({
       migrationCount: 63,
       relationCount: 244
     });
-    expect(report.migrations.migrations.at(-3)).toMatchObject(
+    expect(report.migrations.migrations.at(-4)).toMatchObject(
       report.observedNotificationExtension.retirement.migration
     );
     expect(report.observedNotificationExtension.admission).toMatchObject({
@@ -244,7 +244,7 @@ describe("backend persistence and effect inventory", () => {
         ])
       }
     });
-    expect(report.migrations.migrations.at(-2)).toMatchObject(
+    expect(report.migrations.migrations.at(-3)).toMatchObject(
       report.observedNotificationExtension.admission.migration
     );
     expect(report.observedNotificationExtension.quarantine).toMatchObject({
@@ -259,8 +259,25 @@ describe("backend persistence and effect inventory", () => {
         column_default: null
       }
     });
-    expect(report.migrations.migrations.at(-1)).toMatchObject(
+    expect(report.migrations.migrations.at(-2)).toMatchObject(
       report.observedNotificationExtension.quarantine.migration
+    );
+    expect(report.observedTicketEmailNoticeExtension).toMatchObject({
+      migrationCount: 66,
+      relationCount: 247,
+      column: {
+        table_name: "ticket_email_inbox",
+        column_name: "notice_pending_sources",
+        data_type: "ARRAY",
+        udt_name: "_int8",
+        is_nullable: "YES",
+        column_default: null
+      },
+      constraint: { conname: "ticket_email_notice_sources_bound" },
+      trigger: { trigger_name: "ticket_email_notice_provenance_erase" }
+    });
+    expect(report.migrations.migrations.at(-1)).toMatchObject(
+      report.observedTicketEmailNoticeExtension.migration
     );
   });
 

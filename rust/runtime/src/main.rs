@@ -3,6 +3,7 @@
 
 extern crate ferry_application;
 
+mod account_email_verification;
 mod account_http;
 mod account_sql;
 mod ad_exposure_cleanup_sql;
@@ -469,6 +470,7 @@ struct State {
     fares: Option<fare_http::Fares>,
     feature_auth: Option<feature_auth::FeatureAuth>,
     accounts: Option<Arc<account_http::Database>>,
+    account_email_resend: account_email_verification::Cooldown,
     ticket: Option<ticket_http::TicketHttp>,
     ticket_email: Option<Arc<ticket_email::Runtime>>,
     ticket_pdf_upload: Option<ticket_pdf::Upload>,
@@ -1198,6 +1200,23 @@ async fn dispatch(
                 None,
             )
         };
+        result.headers_mut().extend(output.headers);
+        return Ok(Some(result));
+    }
+    // authenticate account verification before collecting its small command body
+    if request.uri().path() == account_email_verification::PATH
+        && let HttpIngressRootOutcome::Selected(ref selected) = selected
+        && selected.owner() == HttpIngressHandoffOwner::Ordinary
+    {
+        let mut result = account_email_verification::dispatch(
+            request,
+            incoming,
+            secure,
+            peer,
+            selected.ingress(),
+            state,
+        )
+        .await;
         result.headers_mut().extend(output.headers);
         return Ok(Some(result));
     }
@@ -3469,6 +3488,7 @@ async fn run() -> io::Result<()> {
             | "--verify-disposable-ticket-email-process"
             | "--verify-disposable-ticket-email-claim"
             | "--verify-disposable-ticket-email-erase"
+            | "--verify-disposable-ticket-email-delivery"
             | "--verify-disposable-ticket-email-scheduler"
     ) {
         let dsn = env::var("FERRY_LOCAL_DATABASE_URL").map_err(|_| {
@@ -3482,6 +3502,10 @@ async fn run() -> io::Result<()> {
             }
             "--verify-disposable-ticket-email-process" => {
                 ticket_email::process_disposable(&database).await
+            }
+            // mail provider effects in this command are confined to the verified fixture
+            "--verify-disposable-ticket-email-delivery" => {
+                ticket_email::deliver_disposable(&database).await
             }
             "--verify-disposable-ticket-email-claim" | "--verify-disposable-ticket-email-erase" => {
                 let (address, roots) = configure_provider_fixture(
@@ -4250,6 +4274,7 @@ async fn run() -> io::Result<()> {
         fares,
         feature_auth,
         accounts,
+        account_email_resend: account_email_verification::Cooldown::default(),
         ticket,
         ticket_email,
         ticket_pdf_upload,

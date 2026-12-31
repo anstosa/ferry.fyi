@@ -1,3 +1,5 @@
+import type { AccountEmailVerification } from "shared/contracts/accountEmailVerification";
+
 import {
   getAuth0ManagementAudience,
   getAuth0ManagementDomain,
@@ -39,7 +41,10 @@ export interface Auth0UserProfile extends Auth0UserIdentity {
 let token: string | undefined;
 let tokenExpiresAt = 0;
 
-const getManagementToken = async (): Promise<string> => {
+const getManagementToken = async ({
+  redirect,
+  signal,
+}: Pick<RequestInit, "redirect" | "signal"> = {}): Promise<string> => {
   // cached token branch
   if (token && Date.now() < tokenExpiresAt) {
     return token;
@@ -60,6 +65,8 @@ const getManagementToken = async (): Promise<string> => {
     }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
+    redirect,
+    signal,
   });
   // token response guard
   if (!response.ok) {
@@ -95,7 +102,7 @@ const requestManagementApi = async (
   // authenticated request
   const send = async (): Promise<Response> => {
     const headers = new Headers(init.headers);
-    headers.set("Authorization", `Bearer ${await getManagementToken()}`);
+    headers.set("Authorization", `Bearer ${await getManagementToken(init)}`);
     return fetch(url, { ...init, headers });
   };
 
@@ -227,6 +234,57 @@ export const getAuth0UserProfile = async (
     identities: parseAuth0ProviderIdentities(body.identities),
     subject: body.user_id,
   };
+};
+
+// read the signed-in subject's current verification status
+export const getAuth0EmailVerification = async (
+  subject: string
+): Promise<AccountEmailVerification> => {
+  const url = new URL(
+    `users/${encodeURIComponent(subject)}`,
+    getAuth0ManagementAudience()
+  );
+  url.searchParams.set("fields", "user_id,email,email_verified");
+  url.searchParams.set("include_fields", "true");
+  const response = await requestManagementApi(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(5_000),
+  });
+  // hide provider response details from the caller
+  if (!response.ok) {
+    throw new Error("Auth0 verification status unavailable");
+  }
+  const body = (await response.json()) as UserResponse;
+  const email = body.email ?? null;
+  // a provider failure or malformed profile does not imply unverified email
+  if (
+    body.user_id !== subject ||
+    (email !== null &&
+      (typeof email !== "string" ||
+        !email.trim() ||
+        email.length > 320 ||
+        typeof body.email_verified !== "boolean"))
+  ) {
+    throw new Error("Auth0 verification profile was invalid");
+  }
+  return { email, verified: email !== null && body.email_verified === true };
+};
+
+// submit a verification job for the server-derived account subject
+export const sendAuth0AccountVerificationEmail = async (
+  subject: string
+): Promise<void> => {
+  const response = await requestManagementApi("jobs/verification-email", {
+    body: JSON.stringify({ user_id: subject }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(5_000),
+  });
+  // preserve upstream uncertainty without retrying the send
+  if (!response.ok) {
+    throw new Error("Auth0 verification email unavailable");
+  }
 };
 
 export type Auth0LinkIdentityResult = "already-linked" | "linked";

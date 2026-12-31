@@ -8,13 +8,25 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
+import {
+  ACCOUNT_EMAIL_VERIFICATION_SCHEMA_FILE,
+  accountEmailVerificationSchemaInitializer,
+} from "../../scripts/public-api-schema-authority.mjs";
+
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../.."
 );
 const SOURCE = "shared/contracts/publicApiOperations.ts";
 const JSON_SOURCE = "shared/contracts/json.ts";
+const SCHEMA_SOURCE = `shared/contracts/${ACCOUNT_EMAIL_VERIFICATION_SCHEMA_FILE}`;
 const OUTPUT = "rust/src/contract/generated_public_api_operations.rs";
+const JSON_FIELDS = [
+  "requestExample",
+  "requestSchema",
+  "responseExample",
+  "responseSchema",
+];
 
 const TYPE_BINDINGS = Object.freeze([
   { name: "PublicApiAuthClass", kind: "string-union" },
@@ -112,9 +124,11 @@ function unwrapExpression(node) {
 function compilerAuthority(root, readFile) {
   const sourcePath = path.join(root, SOURCE);
   const jsonPath = path.join(root, JSON_SOURCE);
+  const schemaPath = path.join(root, SCHEMA_SOURCE);
   const sourceTexts = new Map([
     [sourcePath, readFile(sourcePath)],
     [jsonPath, readFile(jsonPath)],
+    [schemaPath, readFile(schemaPath)],
   ]);
   const options = {
     module: ts.ModuleKind.ESNext,
@@ -138,7 +152,7 @@ function compilerAuthority(root, readFile) {
   const jsonSource = program.getSourceFile(jsonPath);
   requireShape(source, SOURCE, "compiler did not load source");
   requireShape(jsonSource, JSON_SOURCE, "compiler did not load source");
-  const ownedFiles = new Set([sourcePath, jsonPath]);
+  const ownedFiles = new Set([sourcePath, jsonPath, schemaPath]);
   const diagnostics = ts
     .getPreEmitDiagnostics(program)
     .filter((diagnostic) => ownedFiles.has(diagnostic.file?.fileName));
@@ -155,6 +169,7 @@ function compilerAuthority(root, readFile) {
     checker: program.getTypeChecker(),
     jsonSource,
     jsonText: sourceTexts.get(jsonPath),
+    schemaText: sourceTexts.get(schemaPath),
     source,
     text: sourceTexts.get(sourcePath),
   };
@@ -486,18 +501,21 @@ function validateJsonContract(authority) {
   return { object, scalar, value };
 }
 
-// prove request examples use the exact direct shared JsonObject authority
+// prove all structured metadata uses the exact direct shared JsonObject authority
 function validateJsonObjectAuthority(authority, fields, jsonDeclarations) {
-  const field = fields.find(({ name }) => name === "requestExample");
-  const sourceId = `${SOURCE}#PublicApiOperation.requestExample`;
-  requireShape(field, sourceId, "missing requestExample field");
-  requireExactReference(
-    authority,
-    field.type,
-    "JsonObject",
-    jsonDeclarations.object,
-    sourceId
-  );
+  // check required field identity even when no rows use the field
+  for (const name of JSON_FIELDS) {
+    const field = fields.find((candidate) => candidate.name === name);
+    const sourceId = `${SOURCE}#PublicApiOperation.${name}`;
+    requireShape(field, sourceId, `missing ${name} field`);
+    requireExactReference(
+      authority,
+      field.type,
+      "JsonObject",
+      jsonDeclarations.object,
+      sourceId
+    );
+  }
 }
 
 // derive helper enum names for interface-local literal unions
@@ -525,6 +543,14 @@ function rustFieldType(field, exportedUnions) {
     rust = "bool";
   } else if (field.type.kind === ts.SyntaxKind.StringKeyword) {
     rust = "&'static str";
+  } else if (
+    field.name === "errorStatuses" &&
+    ts.isTypeOperatorNode(field.type) &&
+    field.type.operator === ts.SyntaxKind.ReadonlyKeyword &&
+    ts.isArrayTypeNode(field.type.type) &&
+    field.type.type.elementType.kind === ts.SyntaxKind.NumberKeyword
+  ) {
+    rust = "&'static [u16]";
   } else if (
     ts.isTypeReferenceNode(field.type) &&
     ts.isIdentifier(field.type.typeName) &&
@@ -582,8 +608,21 @@ function propertyName(node, sourceId) {
 }
 
 // evaluate one closed JSON-compatible literal without running source code
-function literalValue(node, sourceId) {
+function literalValue(node, sourceId, checker) {
   const value = unwrapExpression(node);
+  // read the reviewed schema initializer without executing an imported module
+  if (
+    /^shared\/contracts\/publicApiOperations\.ts#publicApiOperations\[\d+\]\.(?:request|response)Schema$/u.test(
+      sourceId
+    )
+  ) {
+    const initializer = accountEmailVerificationSchemaInitializer(
+      checker,
+      value
+    );
+    // keep other references subject to literal validation
+    if (initializer) return literalValue(initializer, sourceId, checker);
+  }
   // read string literals without coercion
   if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) {
     return value.text;
@@ -613,7 +652,7 @@ function literalValue(node, sourceId) {
   // read literal arrays recursively
   if (ts.isArrayLiteralExpression(value)) {
     return value.elements.map((element, index) =>
-      literalValue(element, `${sourceId}[${index}]`)
+      literalValue(element, `${sourceId}[${index}]`, checker)
     );
   }
   // read literal objects recursively
@@ -632,7 +671,11 @@ function literalValue(node, sourceId) {
         sourceId,
         `duplicate property ${name}`
       );
-      object[name] = literalValue(member.initializer, `${sourceId}.${name}`);
+      object[name] = literalValue(
+        member.initializer,
+        `${sourceId}.${name}`,
+        checker
+      );
     }
     return object;
   }
@@ -652,7 +695,7 @@ function requireLiteral(value, allowed, sourceId) {
 }
 
 // read all source operation facts from the canonical literal array
-function readOperations(declaration, fields, literalDomains) {
+function readOperations(declaration, fields, literalDomains, checker) {
   const sourceId = `${SOURCE}#publicApiOperations`;
   const array = unwrapExpression(declaration.initializer);
   requireShape(
@@ -666,7 +709,7 @@ function readOperations(declaration, fields, literalDomains) {
   const allowed = new Set(fields.map(({ name }) => name));
   const operations = array.elements.map((element, index) => {
     const rowId = `${sourceId}[${index}]`;
-    const operation = literalValue(element, rowId);
+    const operation = literalValue(element, rowId, checker);
     requireShape(
       operation && !Array.isArray(operation) && typeof operation === "object",
       rowId,
@@ -714,13 +757,27 @@ function readOperations(declaration, fields, literalDomains) {
       rowId,
       "primitive operation field type mismatch"
     );
+    // enforce the exact runtime domains for optional metadata
+    for (const key of JSON_FIELDS) {
+      const object = operation[key];
+      requireShape(
+        object === undefined ||
+          (object && !Array.isArray(object) && typeof object === "object"),
+        `${rowId}.${key}`,
+        "expected JSON object"
+      );
+    }
+    const statuses = operation.errorStatuses;
     requireShape(
-      operation.requestExample === undefined ||
-        (operation.requestExample &&
-          !Array.isArray(operation.requestExample) &&
-          typeof operation.requestExample === "object"),
-      `${rowId}.requestExample`,
-      "expected JSON object"
+      statuses === undefined ||
+        (Array.isArray(statuses) &&
+          statuses.every(
+            (status) =>
+              Number.isInteger(status) && status >= 400 && status <= 599
+          ) &&
+          new Set(statuses).size === statuses.length),
+      `${rowId}.errorStatuses`,
+      "expected unique HTTP error status integers"
     );
     return operation;
   });
@@ -837,10 +894,11 @@ function renderOperation(operation, index, inlineTypes) {
     operation.featureGate === undefined
       ? "None"
       : `Some(${enumValue(inlineTypes.get("featureGate"), operation.featureGate, sourceId)})`;
-  const requestExample =
-    operation.requestExample === undefined
-      ? "None"
-      : `Some(${renderJsonObject(operation.requestExample, `${sourceId}.requestExample`)})`;
+  // preserve typed JSON metadata by its canonical field name
+  const jsonFields = JSON_FIELDS.map(
+    (key) =>
+      `        ${rustField(key, sourceId)}: ${operation[key] === undefined ? "None" : `Some(${renderJsonObject(operation[key], `${sourceId}.${key}`)})`},`
+  );
   return [
     "    PublicApiOperation {",
     `        advertise_in_llms: ${operation.advertiseInLlms},`,
@@ -854,8 +912,9 @@ function renderOperation(operation, index, inlineTypes) {
     `        operation_id: ${rustString(operation.operationId, sourceId)},`,
     `        path: ${rustString(operation.path, sourceId)},`,
     `        rate: ${enumValue("PublicApiRateClass", operation.rate, sourceId)},`,
-    `        request_example: ${requestExample},`,
+    ...jsonFields,
     `        response_class: ${enumValue(inlineTypes.get("responseClass"), operation.responseClass, sourceId)},`,
+    `        error_statuses: ${operation.errorStatuses === undefined ? "None" : `Some(&[${operation.errorStatuses.join(", ")}])`},`,
     `        summary: ${rustString(operation.summary, sourceId)},`,
     "    },",
   ];
@@ -876,11 +935,8 @@ function formatRustSource(source) {
   return result.stdout;
 }
 
-// generate deterministic typed Rust from compiler-proven source facts
-export function generatePublicApiOperationsContractSource({
-  root = ROOT,
-  readFile = (filename) => fs.readFileSync(filename, "utf8"),
-} = {}) {
+// read one compiler-validated authority for the Rust table and its alias
+export function readPublicApiOperationsAuthority({ root, readFile }) {
   const authority = compilerAuthority(root, readFile);
   const jsonDeclarations = validateJsonContract(authority);
   const exports = moduleExports(authority);
@@ -931,7 +987,12 @@ export function generatePublicApiOperationsContractSource({
     authority.source,
     "publicApiOperations"
   );
-  const operations = readOperations(publicDeclaration, fields, literalDomains);
+  const operations = readOperations(
+    publicDeclaration,
+    fields,
+    literalDomains,
+    authority.checker
+  );
   const collections = new Map();
   // validate and derive each executable filter without executing it
   for (const binding of COLLECTION_BINDINGS) {
@@ -945,11 +1006,37 @@ export function generatePublicApiOperationsContractSource({
         .map(({ index }) => index)
     );
   }
+  return {
+    authority,
+    collections,
+    exportedUnions,
+    fields,
+    inlineTypes,
+    literalDomains,
+    operations,
+  };
+}
+
+// generate deterministic typed Rust from compiler-proven source facts
+export function generatePublicApiOperationsContractSource({
+  root = ROOT,
+  readFile = (filename) => fs.readFileSync(filename, "utf8"),
+} = {}) {
+  const {
+    authority,
+    collections,
+    exportedUnions,
+    fields,
+    inlineTypes,
+    literalDomains,
+    operations,
+  } = readPublicApiOperationsAuthority({ root, readFile });
   const lines = [
     "// @generated by rust/tools/generate-public-api-operations-contract.mjs; do not edit.",
     "",
     `pub const PUBLIC_API_OPERATIONS_SOURCE_SHA256: &str = ${rustString(sha256(authority.text), SOURCE)};`,
     `pub const PUBLIC_API_JSON_SOURCE_SHA256: &str = ${rustString(sha256(authority.jsonText), JSON_SOURCE)};`,
+    `pub const PUBLIC_API_SCHEMA_SOURCE_SHA256: &str = ${rustString(sha256(authority.schemaText), SCHEMA_SOURCE)};`,
     "",
     "#[derive(Clone, Copy, Debug, PartialEq)]",
     "pub struct PublicApiJsonObject {",

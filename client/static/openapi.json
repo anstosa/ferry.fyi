@@ -2561,6 +2561,487 @@
         ]
       }
     },
+    "/api/user/email-verification": {
+      "get": {
+        "description": "Current Auth0 email verification for the authenticated subject only. Provider failures remain unavailable, never an unverified result. Cache class: private-no-store. Rate class: authenticated. Ferry FYI provides best-effort operational data, not an SLA.",
+        "operationId": "getCurrentEmailVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "email": "rider@example.test",
+                    "verified": false
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "body": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "email",
+                        "verified"
+                      ],
+                      "type": "object"
+                    },
+                    "wsfStatus": {
+                      "$ref": "#/components/schemas/WsfStatus"
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "wsfStatus"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "resource response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get current account email verification",
+        "tags": [
+          "ferries"
+        ]
+      },
+      "post": {
+        "description": "Explicit, rate-limited verification email request for the authenticated subject. Accepts no target identity. Provider acceptance does not prove delivery or verification. Development sending is unavailable; do not automate resends. Cache class: private-no-store. Rate class: sensitive-lookup. Ferry FYI provides best-effort operational data, not an SLA.",
+        "operationId": "resendCurrentEmailVerification",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "additionalProperties": false,
+                "maxProperties": 0,
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "status": "sent"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "body": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "sent",
+                            "already-verified"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    "wsfStatus": {
+                      "$ref": "#/components/schemas/WsfStatus"
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "wsfStatus"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "status response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "body": {
+                    "error": "api_not_found"
+                  },
+                  "wsfStatus": {
+                    "offline": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope"
+                }
+              }
+            },
+            "description": "Deterministic API error envelope. Error responses are no-store and noindex."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Resend current account verification email",
+        "tags": [
+          "ferries"
+        ]
+      }
+    },
     "/api/tickets/{ticketId}": {
       "get": {
         "description": "Sensitive holder-supplied lookup; optional bearer authentication enables a 30-minute account-scoped latest-result cache, while anonymous results are not persisted. Cache class: private-no-store. Rate class: sensitive-lookup. Ferry FYI provides best-effort operational data, not an SLA.",

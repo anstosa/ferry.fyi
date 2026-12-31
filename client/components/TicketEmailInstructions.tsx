@@ -55,6 +55,15 @@ export const TicketEmailInstructions = ({
           Ferry FYI email. Forwarded tickets go to the forwarding sender’s
           account.
         </p>
+        {/* explain production feedback without promising outbound mail in development */}
+        {development ? null : (
+          <p className="mt-2">
+            If we receive your forward but cannot read all the ticket codes or
+            match a verified account, we send a status email with next steps.
+            After you verify the same email address, retained tickets import
+            automatically; you do not need to forward them again.
+          </p>
+        )}
         <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
           Email import reads ticket barcodes and QR codes from eligible Wave2Go
           ticket PDFs, including multiple pages and attachments, and does not

@@ -1,10 +1,18 @@
 import React, { type ReactElement, useState } from "react";
 import { getSeoMetadata } from "shared/lib/seo";
 
+import {
+  ACCOUNT_EMAIL_WARNING,
+  AccountMenuWarning,
+} from "~/components/AccountMenuWarning";
 import { AdSlot } from "~/components/AdSlot";
 import { HomeHero } from "~/components/HomeHero";
 import { HomeTerminalDirectory } from "~/components/HomeTerminalDirectory";
 import { SeoHelmet } from "~/components/SeoHelmet";
+import {
+  hasUnverifiedEmail,
+  useAccountEmailVerification,
+} from "~/lib/accountEmailVerification";
 import { useFavoriteRoutes } from "~/lib/favoriteRoutes";
 import { useFeatureFlags } from "~/lib/featureFlags";
 import { useAppRenderContext } from "~/lib/renderContext";
@@ -16,6 +24,9 @@ import { Today } from "./Today";
 
 // homepage route groups
 export const Home = (): ReactElement => {
+  const needsVerification = hasUnverifiedEmail(
+    useAccountEmailVerification().profile
+  );
   // alternate host guard
   const { seoHost } = useAppRenderContext();
   if (seoHost === "howmanyboats.today") {
@@ -37,12 +48,19 @@ export const Home = (): ReactElement => {
         onOpen={() => setMenuOpen(true)}
       />
       <button
-        aria-label="Open Menu"
+        aria-label={
+          needsVerification
+            ? `Open Menu, ${ACCOUNT_EMAIL_WARNING}`
+            : "Open Menu"
+        }
         className="absolute top-0 left-0 z-20 mt-safe-top p-4 text-2xl hover:bg-lighten-high"
         onClick={() => setMenuOpen(true)}
         type="button"
       >
-        <MenuIcon />
+        <span className="relative inline-flex">
+          <MenuIcon aria-hidden="true" />
+          {needsVerification && <AccountMenuWarning />}
+        </span>
       </button>
       <HomeHero leaderboardsEnabled={leaderboardsEnabled} />
       {/* align the ad with the directory while only visible content adds a gap */}

@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "d275a509c1b44e10bbcdf5636c39a7f03a989e80a97c6975eee14a2e04c18290",
+  "operationProjectionSha256": "6f16fd983996fc55e71285b2c95d1d0dd424369df72234fd3fb8e2e4dde20d96",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
@@ -226,7 +226,7 @@
       ]
     },
     "getCurrentUser": {
-      "operationSha256": "216296eb663430d313b6d29a14b48f3fe196c65fe0c753ad6679a26046b9b987",
+      "operationSha256": "0f88bdf82db28cf018d2068863b8da1657c7bc3db167e09e6307eda3e7c6cf65",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -240,7 +240,7 @@
       ]
     },
     "updateCurrentUser": {
-      "operationSha256": "4855dab0a660dd437a64b0a9a5846ea049208d6804faa5f460bb43e82858a0e7",
+      "operationSha256": "0ac66325a1bcfb399585edbb3405819b5297bd7c63011279f3f1ceab760dcf9f",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -254,7 +254,7 @@
       ]
     },
     "deleteCurrentUser": {
-      "operationSha256": "1b8a37c02483d73fe05a16cc6bb6c57260c2abe0f3389d084f850c45f4a66b4d",
+      "operationSha256": "061ac9fd24f2fca50373271ad3f582afaed2ec2a176eba7d264a294d1aeffac9",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -2477,7 +2477,7 @@
             "development middleware composition",
             "keeps API, policy, Vite, and static handling in that order"
           ],
-          "sourceSha256": "d4c762434225e48c139d7b6b3a082a46a4adaf427f959853eee26342f2f966df",
+          "sourceSha256": "d12e2e0bca4dd4841f6c366d79bb504e02ca3017907bb7a3fe9d953936ac4218",
           "behavior": "The injected development web handler owns its entrypoint after API and public policy and before static fallback."
         }
       ]
@@ -2660,7 +2660,7 @@
       ]
     },
     "job.capacity-observation-retention": {
-      "operationSha256": "77f480500dbc1bd4a420a0cd70ba3bb8768ffe1a37e5e5f0e4a3c65e1e7d319e",
+      "operationSha256": "50778b4d872af1ae9726b7c4d706f5655ddf83caf6833eefbdd4fce20c60312e",
       "cases": [
         {
           "file": "tests/server/capacity-observations.test.ts",
@@ -2674,7 +2674,7 @@
       ]
     },
     "job.google-routes-usage-export": {
-      "operationSha256": "a043cdf9b9e6cc5dd1856543bb83f66cb3ebc850399c20da52d92c23f3bf32f2",
+      "operationSha256": "d0e38d62851f30c503c456706eb553464321a203626fcdde16b4e431570708e6",
       "cases": [
         {
           "file": "tests/server/google-routes-monitoring-export.test.ts",
@@ -2688,7 +2688,7 @@
       ]
     },
     "job.camera-line-detection-refresh": {
-      "operationSha256": "4c34a6fce60d5b107f250446f21215f85d8ea1ac8c21d93ce69ca1a52e31c78f",
+      "operationSha256": "e1c19fda73f5b57070e612709a9775aa4b06c42f1bd6e572a2796b69798f0e49",
       "cases": [
         {
           "file": "tests/server/camera-line-detection.test.ts",
@@ -2702,7 +2702,7 @@
       ]
     },
     "job.openai-camera-line-detection-refresh": {
-      "operationSha256": "9d65ca0140e7c5c3d163fc721f1eb00d87391a8a4eedc6bd87418974af457b66",
+      "operationSha256": "dd0b2f2909e75ef076cfb1a0cdecb40ec1ae0bbc94a87a1344d56b2c69c58eae",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2725,7 +2725,7 @@
       ]
     },
     "job.clear-wsf-memory-cache": {
-      "operationSha256": "17a602fbce64f56a067a502b49cd920fb94b3e7cd30ab90c50e4de6b3e46756f",
+      "operationSha256": "a8c2bb3df18e85063de337176218b520114533d9a5b658447ba3385e71c587a3",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2739,7 +2739,7 @@
       ]
     },
     "job.demand-events-refresh": {
-      "operationSha256": "ac5a382f2741b4100a732af8e996874273ca42d23da652be7f9c76ad4f7f15e9",
+      "operationSha256": "a3705dee7d9293ba0d19336110a7d78040e01364b1554591735be103318db59a",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2753,7 +2753,7 @@
       ]
     },
     "job.fare-catalog-refresh": {
-      "operationSha256": "011bf88f2c5b0fe36f03db2788c20fd34edf42f4e4c14a54b9762df5ae943d52",
+      "operationSha256": "25c701206b37b3ad2f3dc9e8c0da7ff9d5ff09808edbece201801cd840196385",
       "cases": [
         {
           "file": "tests/server/fare-cache-warmup.test.ts",
@@ -2781,7 +2781,7 @@
       ]
     },
     "job.schedule-refresh": {
-      "operationSha256": "bdc671fbef329b368b82584e8ff4b0cd9d744bae698cf7ca308eeac3f0f96161",
+      "operationSha256": "8c4465d6fa82363e368b21cd23e6793d55b2c2209aefab1be619eaad6a7736b8",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2795,7 +2795,7 @@
       ]
     },
     "job.supporter-entitlement-reconcile": {
-      "operationSha256": "c97a83dc5906b734db3ef31d3e388431d7a4abb5f9313bf47922f8039993a10e",
+      "operationSha256": "596b1743e36d9916c0d52eac24327df1820a2fa764c9a356a55237b2e100cce4",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2809,7 +2809,7 @@
       ]
     },
     "job.supporter-provider-action-window-cleanup": {
-      "operationSha256": "9645cb3e9ac24d3c5e08232d947139e7740774ae295d02675ef371a2aeb7f1b3",
+      "operationSha256": "6b83484fc35dce56424abd3ea65a4701ee8885c1b913a30c1d8cad3bc3d52f8b",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2851,7 +2851,7 @@
       ]
     },
     "job.wsf-daily-refresh": {
-      "operationSha256": "a17d7fb259ad6582602da09aa7e1f0fd4810ca0cd6d114d5df2ce17fc7412fe6",
+      "operationSha256": "bf456084af8e71c3146b44ef1d4999cc9ab0eda45fafdd0a390d01a9e370897d",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2865,7 +2865,7 @@
       ]
     },
     "job.wsf-long-refresh": {
-      "operationSha256": "0cdab9df33977765bea2ee8cd478bcf4fefa1c5ee8618de8034f11eca56574d1",
+      "operationSha256": "4ee0e8c02493b5ad639fe49da9c65468afbc9156e5b3cefb36e4da04fdabca2e",
       "cases": [
         {
           "file": "tests/server/wsf-refresh.test.ts",
@@ -2902,7 +2902,7 @@
       ]
     },
     "job.wsf-short-notifying-refresh": {
-      "operationSha256": "d85a07c94342e1f8482c7f8da43808866b6892bee88806d7211f8bb1907576de",
+      "operationSha256": "591c099ebf8f2f1087ca8845ae8c54eb15cb86f040eb0c6f785d01a20cd212cd",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -2961,7 +2961,7 @@
       ]
     },
     "job.wsf-short-refresh": {
-      "operationSha256": "fbe51fc78d170dd083754c7af1ef0f5b1bcbb60bf2e4f765e4f564fcd3e28842",
+      "operationSha256": "d77a075a7716116966f557b76b7478407a15c1c11b2f4dfdb751e21cac2d0bc9",
       "cases": [
         {
           "file": "tests/server/admin/operations.test.ts",
@@ -3007,7 +3007,7 @@
       ]
     },
     "job.ad-exposure-cleanup": {
-      "operationSha256": "5f066241045cde0d027fa749feaafc57fddc5511f261e1ea8493cf4e60c8dcef",
+      "operationSha256": "40a198a4578c45b44f48d8d448a386e47a188e426d660984a474c10ea84c8cda",
       "cases": [
         {
           "file": "tests/server/ad-tracking-service.test.ts",
@@ -3039,7 +3039,7 @@
       ]
     },
     "job.automatic-leaderboard-cleanup": {
-      "operationSha256": "e756877886cdb1961a7fd16963b551335fdf9ffc3bd29d65f953693971afdbc3",
+      "operationSha256": "66c23d8ed96ae561f72cfeec05158a97f9817c1ce830adb0dc1a4a95640d8945",
       "cases": [
         {
           "file": "tests/server/leaderboard-automatic-cleanup.test.ts",
@@ -3237,7 +3237,7 @@
       ]
     },
     "http.api-user.post.api-user-tickets": {
-      "operationSha256": "db1412bcaa6257af0dbf2a989389df8d79895b6c1aa2c6363db5e5d083ac5b65",
+      "operationSha256": "c0edbc207626fa16a75acae57f9214ec11ac2bc3e4020693b5d43df52237a058",
       "cases": [
         {
           "file": "tests/server/user-api.test.ts",
@@ -3391,6 +3391,52 @@
           ],
           "sourceSha256": "e9d3571b1f37556653706a49defe5b6f787c15a7a6f067df8539f777d52990a6",
           "behavior": "Delegates the exact trip ID under device authority and returns 204."
+        }
+      ]
+    },
+    "getCurrentEmailVerification": {
+      "operationSha256": "acbfe869b8800a8b70c204361309f7fa6377e859f3486ff53dfb1e58d9d7a2b6",
+      "cases": [
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "reads fresh private verification status for the authenticated account"
+          ],
+          "behavior": "The authenticated route returns the current subject's provider verification status in a private no-store response.",
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1"
+        }
+      ]
+    },
+    "resendCurrentEmailVerification": {
+      "operationSha256": "566c7339cdab1dff017a76ffd0ba68df480ec87853056a886605c8add21cf429",
+      "cases": [
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "sends only to the current account and throttles repeated requests"
+          ],
+          "behavior": "One authorized empty command starts the verification job for the authenticated subject. Caller-supplied targets and repeated sends do not start a job.",
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1"
+        },
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "avoids sending for verified accounts, revoked sessions, and development"
+          ],
+          "behavior": "Verified subjects, revoked sessions, and development requests never start a verification job.",
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1"
+        },
+        {
+          "file": "tests/server/account-email-verification.test.ts",
+          "titles": [
+            "account email verification",
+            "requires a nonempty bounded command before reserving a resend"
+          ],
+          "behavior": "Empty framed bodies, malformed JSON and oversized input never reserve the cooldown or call the provider. A subsequent explicit empty JSON object sends once.",
+          "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1"
         }
       ]
     }

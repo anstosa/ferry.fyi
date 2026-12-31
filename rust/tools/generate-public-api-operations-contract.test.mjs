@@ -17,6 +17,7 @@ const ROOT = path.resolve(
 );
 const SOURCE = "shared/contracts/publicApiOperations.ts";
 const JSON_SOURCE = "shared/contracts/json.ts";
+const SCHEMA_SOURCE = "shared/contracts/accountEmailVerification.ts";
 const GENERATED = path.resolve(
   process.env.FERRY_PUBLIC_API_GENERATED ??
     path.join(ROOT, "rust/src/contract/generated_public_api_operations.rs")
@@ -82,16 +83,16 @@ test("generates typed public API bindings and exact static collections", () => {
   assert.match(generated, /pub enum PublicApiRateClass \{/u);
   assert.match(generated, /pub struct PublicApiOperation \{/u);
   assert.match(generated, /PUBLIC_API_JSON_SOURCE_SHA256/u);
-  assert.match(generated, /PUBLIC_API_OPERATIONS: \[PublicApiOperation; 22\]/u);
+  assert.match(generated, /PUBLIC_API_OPERATIONS: \[PublicApiOperation; 24\]/u);
   assert.match(
     generated,
-    /ADVERTISED_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 18\]/u
+    /ADVERTISED_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 20\]/u
   );
   assert.match(
     generated,
     /DATA_SOURCES_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 6\]/u
   );
-  assert.match(generated, /OPEN_API_OPERATIONS: \[PublicApiOperation; 21\]/u);
+  assert.match(generated, /OPEN_API_OPERATIONS: \[PublicApiOperation; 23\]/u);
 });
 
 // imported JSON bytes independently participate in generated provenance
@@ -113,6 +114,32 @@ test("generates typed request example objects", () => {
   assert.match(generated, /PublicApiJsonValue::Object\(PublicApiJsonObject/u);
   assert.match(generated, /key: "confirmation"/u);
   assert.doesNotMatch(generated, /request_example_json|serde_json|_JSON\b/u);
+});
+
+// preserve verification schemas and reject executable and imprecise metadata
+test("projects only closed verification schema objects and status codes", () => {
+  const generated = generatePublicApiOperationsContractSource();
+  assert.match(generated, /PUBLIC_API_SCHEMA_SOURCE_SHA256/u);
+  assert.match(generated, /key: "maxProperties"/u);
+  assert.match(generated, /key: "verified"/u);
+  assert.match(
+    generated,
+    /error_statuses: Some\(&\[403, 405, 409, 413, 415\]\)/u
+  );
+  assert.throws(
+    () =>
+      mutate(SCHEMA_SOURCE, (source) =>
+        source.replace("maxProperties: 0", "maxProperties: Number(0)")
+      ),
+    /CallExpression literal/u
+  );
+  assert.throws(
+    () =>
+      mutate(SOURCE, (source) =>
+        source.replace("errorStatuses: [403, 405]", "errorStatuses: [200, 405]")
+      ),
+    /expected unique HTTP error status integers/u
+  );
 });
 
 // unrepresentable literal and object drift fails before Rust generation

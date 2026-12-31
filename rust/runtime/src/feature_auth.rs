@@ -183,6 +183,80 @@ impl FeatureAuth {
             .await
     }
 
+    /// authorize the exact account verification proof target
+    pub(super) async fn authorize_email_verification<'request>(
+        &self,
+        database: &ReadinessDatabase,
+        input: AuthInput<'request>,
+    ) -> Result<AuthDecision<'request>, AuthFailure<FeatureAuthFailure>> {
+        let target = self.browser_target(
+            "https://ferry.fyi/api/user/email-verification",
+            "https://dev.ferry.fyi/api/user/email-verification",
+        );
+        self.authorize_target(database, input, target, AuthMode::Required)
+            .await
+    }
+
+    /// read the signed-in account's current verification projection
+    pub(super) async fn account_email_verification(
+        &self,
+        subject: &str,
+    ) -> Result<super::account_email_verification::Verification, FeatureAuthFailure> {
+        // bind a single bounded subject to the provider's fixed user resource
+        if subject.is_empty() || subject.len() > 4 * 1024 {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let target: hyper::Uri = format!(
+            "/api/v2/users/{}?fields=user_id%2Cemail%2Cemail_verified&include_fields=true",
+            encode_uri_component(subject)
+        )
+        .parse()
+        .map_err(|_| FeatureAuthFailure::internal())?;
+        let (status, body) = self.ios_migration_effects().management_get(target).await?;
+        // provider errors never become unverified status
+        if status != StatusCode::OK {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let profile: serde_json::Value =
+            serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
+        // accept only the exact profile requested for the signed subject
+        if profile.get("user_id").and_then(serde_json::Value::as_str) != Some(subject) {
+            return Err(FeatureAuthFailure::internal());
+        }
+        let (email, verified) = match profile.get("email") {
+            Some(serde_json::Value::String(email))
+                if !email.trim().is_empty() && email.encode_utf16().count() <= 320 =>
+            {
+                (
+                    Some(email.clone()),
+                    profile
+                        .get("email_verified")
+                        .and_then(serde_json::Value::as_bool)
+                        .ok_or_else(FeatureAuthFailure::internal)?,
+                )
+            }
+            None | Some(serde_json::Value::Null) => (None, false),
+            _ => return Err(FeatureAuthFailure::internal()),
+        };
+        Ok(super::account_email_verification::Verification { email, verified })
+    }
+
+    /// permit outbound jobs only in production and the synthetic issuer fixture
+    pub(super) fn permits_account_verification_email(&self, deployed: bool) -> bool {
+        !self.development_host
+            && (deployed || matches!(self.management, ManagementIssuer::Fixture(_)))
+    }
+
+    /// submit one fixed job for the signed-in subject after its profile was checked
+    pub(super) async fn send_account_verification_email(
+        &self,
+        subject: &str,
+    ) -> Result<(), FeatureAuthFailure> {
+        self.ios_migration_effects()
+            .submit_verification_email(subject)
+            .await
+    }
+
     /// authorize only the device binding operation's exact proof target
     pub(super) async fn authorize_notification_binding<'request>(
         &self,
@@ -674,32 +748,38 @@ impl FeatureAuth {
         let values: Vec<serde_json::Value> =
             serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
         let mut subjects = std::collections::BTreeSet::new();
+        // require complete candidate data before treating the lookup as exhaustive
         for value in &values {
             let email = value
                 .get("email")
                 .and_then(serde_json::Value::as_str)
-                .and_then(super::ticket_email::canonical_address);
+                .and_then(super::ticket_email::canonical_address)
+                .ok_or_else(FeatureAuthFailure::internal)?;
+            let subject = value
+                .get("user_id")
+                .and_then(serde_json::Value::as_str)
+                .filter(|value| !value.is_empty() && value.len() <= 4096)
+                .ok_or_else(FeatureAuthFailure::internal)?;
             // never collapse aliases or case-fold the stored local part
-            if email.as_deref() == Some(address) {
-                let subject = value
-                    .get("user_id")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 4096)
-                    .ok_or_else(FeatureAuthFailure::internal)?;
+            if email == address {
                 subjects.insert(subject.to_owned());
             }
         }
-        // bound the per-claim profile reads for an unusually crowded mailbox
+        // reaching the profile budget leaves the mailbox unresolved
         if subjects.len() > MAX_TICKET_EMAIL_SUBJECTS {
-            return Ok(Vec::new());
+            return Err(FeatureAuthFailure::internal());
         }
         let mut verified = Vec::with_capacity(subjects.len());
         // each account must independently prove this verified address
         for subject in subjects {
-            if self
-                .ticket_email_verified_profile(&subject, address)
-                .await?
-            {
+            let profile = self.account_email_verification(&subject).await?;
+            let email = profile
+                .email
+                .as_deref()
+                .and_then(super::ticket_email::canonical_address)
+                .ok_or_else(FeatureAuthFailure::internal)?;
+            // a current explicit false or changed address is a definitive negative
+            if profile.verified && email == address {
                 verified.push(subject);
             }
         }
@@ -1779,6 +1859,20 @@ impl IosMigrationEffectsCapability {
             serde_json::from_slice(&body).map_err(|_| FeatureAuthFailure::internal())?;
         project_migration_profile(&value, subject).ok_or_else(FeatureAuthFailure::internal)
     }
+
+    /// send the provider job with only the previously established subject
+    async fn submit_verification_email(&self, subject: &str) -> Result<(), FeatureAuthFailure> {
+        let target = "/api/v2/jobs/verification-email"
+            .parse()
+            .map_err(|_| FeatureAuthFailure::internal())?;
+        let body = serde_json::to_vec(&serde_json::json!({ "user_id": subject }))
+            .map_err(|_| FeatureAuthFailure::internal())?;
+        // keep unsuccessful or uncertain provider results out of the success response
+        if !self.management_post(target, body).await?.is_success() {
+            return Err(FeatureAuthFailure::internal());
+        }
+        Ok(())
+    }
 }
 
 impl IosMigrationEffects for IosMigrationEffectsCapability {
@@ -1876,14 +1970,7 @@ impl IosMigrationEffects for IosMigrationEffectsCapability {
         if verified {
             return Ok(IosMigrationVerificationOutcome::AlreadyVerified);
         }
-        let target = "/api/v2/jobs/verification-email"
-            .parse()
-            .map_err(|_| FeatureAuthFailure::internal())?;
-        let body = serde_json::to_vec(&serde_json::json!({ "user_id": subject }))
-            .map_err(|_| FeatureAuthFailure::internal())?;
-        if !self.management_post(target, body).await?.is_success() {
-            return Err(FeatureAuthFailure::internal());
-        }
+        self.submit_verification_email(&subject).await?;
         Ok(IosMigrationVerificationOutcome::Sent)
     }
 

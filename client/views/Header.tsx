@@ -1,13 +1,16 @@
 import clsx from "clsx";
-import React, {
-  FunctionComponent,
-  PropsWithChildren,
-  ReactNode,
-  useState,
-} from "react";
+import React, { FunctionComponent, PropsWithChildren, useState } from "react";
 
+import {
+  ACCOUNT_EMAIL_WARNING,
+  AccountMenuWarning,
+} from "~/components/AccountMenuWarning";
 import { OnboardSailingBanner } from "~/components/OnboardSailingBanner";
 import { ReloadButton } from "~/components/ReloadButton";
+import {
+  hasUnverifiedEmail,
+  useAccountEmailVerification,
+} from "~/lib/accountEmailVerification";
 import { trackEvent } from "~/lib/analytics";
 import MenuIcon from "~/static/images/icons/solid/bars.svg";
 import { Menu, ShareOptions } from "~/views/Menu";
@@ -48,34 +51,17 @@ export const Header: FunctionComponent<PropsWithChildren<Props>> = (props) => {
   const { isReloading, children, share, items } = props;
   const [isMenuOpen, setMenuOpen] = useState<boolean>(false);
   const [hasTopBanner, setHasTopBanner] = useState<boolean>(false);
+  const needsVerification = hasUnverifiedEmail(
+    useAccountEmailVerification().profile
+  );
+  const menuLabel = needsVerification
+    ? `Open Menu, ${ACCOUNT_EMAIL_WARNING}`
+    : "Open Menu";
 
+  // open app navigation from either header control
   const openNav = () => {
     setMenuOpen(true);
     trackEvent("Navigation", "Open Menu");
-  };
-
-  const renderMenuToggle = (): ReactNode => {
-    if (isReloading) {
-      return (
-        <ReloadButton
-          isReloading={isReloading}
-          ariaLabel="Open Menu"
-          className="mr-4"
-          onClick={() => {
-            setMenuOpen(true);
-            trackEvent("Navigation", "Open Menu");
-          }}
-        />
-      );
-    } else {
-      return (
-        <MenuIcon
-          className="text-2xl inline-block mr-4 cursor-poiner"
-          onClick={openNav}
-          aria-label="Open Menu"
-        />
-      );
-    }
   };
 
   return (
@@ -102,7 +88,25 @@ export const Header: FunctionComponent<PropsWithChildren<Props>> = (props) => {
       />
       <OnboardSailingBanner onVisibilityChange={setHasTopBanner} />
       <WrapHeader hasTopBanner={hasTopBanner}>
-        {renderMenuToggle()}
+        <div className="relative mr-4 inline-flex shrink-0">
+          {isReloading ? (
+            <ReloadButton
+              ariaLabel={menuLabel}
+              isReloading={isReloading}
+              onClick={openNav}
+            />
+          ) : (
+            <button
+              aria-label={menuLabel}
+              className="inline-flex cursor-pointer text-2xl"
+              onClick={openNav}
+              type="button"
+            >
+              <MenuIcon aria-hidden="true" />
+            </button>
+          )}
+          {needsVerification && <AccountMenuWarning />}
+        </div>
         {children}
       </WrapHeader>
       <div

@@ -449,7 +449,7 @@
         "column": 28,
         "detail": "UserSettings.findOrCreate",
         "kind": "db-write",
-        "line": 104,
+        "line": 237,
         "path": "server/controllers/api/user.ts",
         "symbol": "getUserSettings"
       },
@@ -457,7 +457,7 @@
         "column": 11,
         "detail": "settings.update",
         "kind": "db-write",
-        "line": 121,
+        "line": 254,
         "path": "server/controllers/api/user.ts",
         "symbol": "getNormalizedAppMetadata"
       },
@@ -465,7 +465,7 @@
         "column": 15,
         "detail": "settings.update",
         "kind": "db-write",
-        "line": 252,
+        "line": 385,
         "path": "server/controllers/api/user.ts",
         "symbol": "withTicketWalletSettingsWrite callback"
       },
@@ -2641,7 +2641,7 @@
         "column": 30,
         "detail": "db.query",
         "kind": "raw-sql",
-        "line": 472,
+        "line": 475,
         "path": "server/server.ts",
         "symbol": "probe"
       },
@@ -3912,7 +3912,7 @@
   },
   "formatVersion": 1,
   "migrations": {
-    "count": 65,
+    "count": 66,
     "createTableCallCount": 49,
     "dataTypes": [
       "ARRAY",
@@ -13307,9 +13307,93 @@
           }
         ],
         "triggers": []
+      },
+      {
+        "columnChanges": [],
+        "constraints": [],
+        "createTables": [],
+        "functions": [
+          {
+            "line": 7,
+            "name": "ferry_clear_ticket_email_notice_provenance"
+          }
+        ],
+        "indexes": [],
+        "locks": [
+          {
+            "line": 40,
+            "pattern": "LOCK TABLE"
+          }
+        ],
+        "operations": [
+          {
+            "args": [
+              "async (transaction) => { await queryInterface.sequelize.query( ` ALTER TABLE ticket_email_inbox ADD COLUMN notice_pending_sources bigint[], ADD CONSTRAINT ticket_email_notice_sources_bound CHECK ( notice_pending_sources IS NULL OR ( semantic LIKE '%:forward' AND import_state = 'complete' AND cardinality(notice_pending_sources) BETWEEN 1 AND 50 ) ); CREATE FUNCTION ferry_clear_ticket_email_notice_provenance() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.notice_pending_sources := NULL; RETURN NEW; END; $$; -- erase provenance even when a predecessor calls the same erasure function CREATE TRIGGER ticket_email_notice_provenance_erase BEFORE UPDATE OF import_state ON ticket_email_inbox FOR EACH ROW WHEN (NEW.import_state = 'erased' AND NEW.notice_pending_sources IS NOT NULL) EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance(); `, { transaction } ); }"
+            ],
+            "line": 6,
+            "method": "transaction",
+            "receiver": "queryInterface.sequelize"
+          },
+          {
+            "args": [
+              "` ALTER TABLE ticket_email_inbox ADD COLUMN notice_pending_sources bigint[], ADD CONSTRAINT ticket_email_notice_sources_bound CHECK ( notice_pending_sources IS NULL OR ( semantic LIKE '%:forward' AND import_state = 'complete' AND cardinality(notice_pending_sources) BETWEEN 1 AND 50 ) ); CREATE FUNCTION ferry_clear_ticket_email_notice_provenance() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.notice_pending_sources := NULL; RETURN NEW; END; $$; -- erase provenance even when a predecessor calls the same erasure function CREATE TRIGGER ticket_email_notice_provenance_erase BEFORE UPDATE OF import_state ON ticket_email_inbox FOR EACH ROW WHEN (NEW.import_state = 'erased' AND NEW.notice_pending_sources IS NOT NULL) EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance(); `",
+              "{ transaction }"
+            ],
+            "line": 7,
+            "method": "query",
+            "receiver": "queryInterface.sequelize"
+          },
+          {
+            "args": [
+              "async (transaction) => { await queryInterface.sequelize.query( ` LOCK TABLE ticket_email_inbox IN ACCESS EXCLUSIVE MODE; DO $$ BEGIN -- preserve every retained provenance reference IF EXISTS (SELECT 1 FROM ticket_email_inbox WHERE notice_pending_sources IS NOT NULL) THEN RAISE EXCEPTION 'cannot remove retained ticket email notice provenance'; END IF; END; $$; DROP TRIGGER ticket_email_notice_provenance_erase ON ticket_email_inbox; DROP FUNCTION ferry_clear_ticket_email_notice_provenance(); ALTER TABLE ticket_email_inbox DROP COLUMN notice_pending_sources; `, { transaction } ); }"
+            ],
+            "line": 39,
+            "method": "transaction",
+            "receiver": "queryInterface.sequelize"
+          },
+          {
+            "args": [
+              "` LOCK TABLE ticket_email_inbox IN ACCESS EXCLUSIVE MODE; DO $$ BEGIN -- preserve every retained provenance reference IF EXISTS (SELECT 1 FROM ticket_email_inbox WHERE notice_pending_sources IS NOT NULL) THEN RAISE EXCEPTION 'cannot remove retained ticket email notice provenance'; END IF; END; $$; DROP TRIGGER ticket_email_notice_provenance_erase ON ticket_email_inbox; DROP FUNCTION ferry_clear_ticket_email_notice_provenance(); ALTER TABLE ticket_email_inbox DROP COLUMN notice_pending_sources; `",
+              "{ transaction }"
+            ],
+            "line": 40,
+            "method": "query",
+            "receiver": "queryInterface.sequelize"
+          }
+        ],
+        "path": "server/migrations/20261231000100-add-ticket-email-notice-provenance.js",
+        "rawSql": [
+          {
+            "line": 7,
+            "sha256": "b79a1054ee6fbb0154206ab46ec1c706469d193b9a39812e91f81566d678fe0b",
+            "sql": "` ALTER TABLE ticket_email_inbox ADD COLUMN notice_pending_sources bigint[], ADD CONSTRAINT ticket_email_notice_sources_bound CHECK ( notice_pending_sources IS NULL OR ( semantic LIKE '%:forward' AND import_state = 'complete' AND cardinality(notice_pending_sources) BETWEEN 1 AND 50 ) ); CREATE FUNCTION ferry_clear_ticket_email_notice_provenance() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.notice_pending_sources := NULL; RETURN NEW; END; $$; -- erase provenance even when a predecessor calls the same erasure function CREATE TRIGGER ticket_email_notice_provenance_erase BEFORE UPDATE OF import_state ON ticket_email_inbox FOR EACH ROW WHEN (NEW.import_state = 'erased' AND NEW.notice_pending_sources IS NOT NULL) EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance(); `"
+          },
+          {
+            "line": 40,
+            "sha256": "18a13fdf0f5f1076aa7fc0e6b2949e99efdadf2d89051aa2d9bc3a4db6d86abb",
+            "sql": "` LOCK TABLE ticket_email_inbox IN ACCESS EXCLUSIVE MODE; DO $$ BEGIN -- preserve every retained provenance reference IF EXISTS (SELECT 1 FROM ticket_email_inbox WHERE notice_pending_sources IS NOT NULL) THEN RAISE EXCEPTION 'cannot remove retained ticket email notice provenance'; END IF; END; $$; DROP TRIGGER ticket_email_notice_provenance_erase ON ticket_email_inbox; DROP FUNCTION ferry_clear_ticket_email_notice_provenance(); ALTER TABLE ticket_email_inbox DROP COLUMN notice_pending_sources; `"
+          }
+        ],
+        "sha256": "bf1536525ffa9ec3dd8f46e7c6c08af16cf95dd64f2a2d5d71d63e2cf6db2e98",
+        "transactions": [
+          {
+            "line": 6,
+            "receiver": "queryInterface.sequelize"
+          },
+          {
+            "line": 39,
+            "receiver": "queryInterface.sequelize"
+          }
+        ],
+        "triggers": [
+          {
+            "line": 7,
+            "name": "ticket_email_notice_provenance_erase"
+          }
+        ]
       }
     ],
-    "orderHash": "98d9733beb1b14d92eb7b0fb5bb1838d2c7ffa9e57bafc9875d1e3933fdd7839"
+    "orderHash": "2456ec5a11ca54ecd3387607ad56c3d9a2f0df73578d5df9c0123ca62ee60146"
   },
   "models": {
     "count": 59,
@@ -16170,6 +16254,40 @@
     },
     "schemaFingerprint": "adaca6e4a4b14ed82430111c89e794bd5f6094222b86bc3b58d48c0522572d06",
     "source": "tests/fixtures/backend-effects/notification-schema-extension.json"
+  },
+  "observedTicketEmailNoticeExtension": {
+    "column": {
+      "column_default": null,
+      "column_name": "notice_pending_sources",
+      "data_type": "ARRAY",
+      "is_nullable": "YES",
+      "ordinal_position": 13,
+      "table_name": "ticket_email_inbox",
+      "udt_name": "_int8"
+    },
+    "constraint": {
+      "conname": "ticket_email_notice_sources_bound",
+      "contype": "c",
+      "definition": "CHECK (notice_pending_sources IS NULL OR semantic ~~ '%:forward'::text AND import_state = 'complete'::text AND cardinality(notice_pending_sources) >= 1 AND cardinality(notice_pending_sources) <= 50)",
+      "table_name": "ticket_email_inbox"
+    },
+    "migration": {
+      "path": "server/migrations/20261231000100-add-ticket-email-notice-provenance.js",
+      "sha256": "bf1536525ffa9ec3dd8f46e7c6c08af16cf95dd64f2a2d5d71d63e2cf6db2e98"
+    },
+    "migrationCount": 66,
+    "relationCount": 247,
+    "schemaFingerprint": "e140b726cb8407aa49cc7c488c1f05fd74ccb2df0832edae11d828a3aeb90878",
+    "source": "tests/fixtures/backend-effects/ticket-email-notice-schema-extension.json",
+    "trigger": {
+      "action_statement": "EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance()",
+      "action_timing": "BEFORE",
+      "event_manipulation": "UPDATE",
+      "table_name": "ticket_email_inbox",
+      "trigger_name": "ticket_email_notice_provenance_erase"
+    },
+    "triggerDefinition": "CREATE TRIGGER ticket_email_notice_provenance_erase BEFORE UPDATE OF import_state ON public.ticket_email_inbox FOR EACH ROW WHEN (((new.import_state = 'erased'::text) AND (new.notice_pending_sources IS NOT NULL))) EXECUTE FUNCTION ferry_clear_ticket_email_notice_provenance()",
+    "triggerFunctionSha256": "fa8681174973156c0b426de7d94d0b5c8ffe7095389d70917ffefcff7a9f2e98"
   },
   "queryPlans": {
     "fixtures": [],
