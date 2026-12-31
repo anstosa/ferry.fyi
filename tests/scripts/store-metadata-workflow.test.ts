@@ -66,4 +66,14 @@ describe("store metadata dispatch", () => {
     expect(google).not.toContain("APP_STORE_CONNECT_API_KEY_BASE64");
     expect(google).not.toContain("repair-ios-provisioning-profile");
   });
+
+  // make automatic submission opt-in and specific to the play publisher
+  it("passes the automatic review choice only to the Play metadata job", () => {
+    expect(workflow).toMatch(
+      /submit_for_review:\n[^\n]+\n[^\n]+\n {8}default: false\n {8}type: boolean/
+    );
+    const mapping = "PLAY_SUBMIT_FOR_REVIEW: $" + "{{ inputs.submit_for_review }}";
+    expect(google).toContain(mapping);
+    expect(workflow.split("\n  update-google-play:\n")[0]).not.toContain(mapping);
+  });
 });

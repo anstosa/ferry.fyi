@@ -20,7 +20,9 @@ After explicitly authorized commit/push of the metadata files and publisher to a
 
 The publisher requires exactly one completed internal release named 3.8, preserves its version codes/status, and snapshots all tracks. It preserves the listing title, short description, and release-note languages other than en-US. All 18 images are uploaded inside one uncommitted edit before staged hash/order checks and validation. It records before/staged/commit/after state as an Actions artifact and verifies a fresh API snapshot after commit.
 
-The commit uses `ERROR_IF_IN_REVIEW` to avoid cancelling an existing review, and `changesNotSentForReview=true` to save metadata without submitting a wider pending review queue. A successful API readback confirms accepted metadata, not public visibility; check Play Console Publishing overview for pending review/publication. Active reviews and permission failures are blockers rather than reasons to broaden the operation.
+Both modes use `ERROR_IF_IN_REVIEW` to stop when Play has an active review. By default, the commit sets `changesNotSentForReview=true`. If Play requires automatic review submission, check the pending changes in Play Console Publishing overview and get explicit authorization to submit them before dispatching with `submit_for_review=true`. This option omits the save-only flag. Play may submit other pending changes with the listing edit.
+
+After a successful API readback, check Play Console Publishing overview for review and publication status. Active reviews and permission failures block the update.
 
 Do not commit the unrelated store-screenshots skill as part of this metadata update, and do not push these workflow/assets changes to production merely to run the metadata publisher.
 

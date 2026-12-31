@@ -137,8 +137,10 @@ async function withEdit(request, operation) {
   const edit = `${edits}/${encodeURIComponent(id)}`;
   let committed = false;
   // acknowledge the exact edit before any subsequent readback
-  const commit = async () => {
-    const result = await request("POST", `${edit}:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
+  const commit = async (submitForReview) => {
+    // omit the save-only flag for automatic review
+    const saveOnly = submitForReview === true ? "" : "changesNotSentForReview=true&";
+    const result = await request("POST", `${edit}:commit?${saveOnly}changesInReviewBehavior=ERROR_IF_IN_REVIEW`);
     committed = true;
     return result;
   };
@@ -158,7 +160,13 @@ async function withEdit(request, operation) {
 }
 
 // stage one atomic metadata edit and verify the committed state
-export async function updatePlayMetadata({ metadata, request, record, includeReleaseNotes = true }) {
+export async function updatePlayMetadata({
+  metadata,
+  request,
+  record,
+  includeReleaseNotes = true,
+  submitForReview = false
+}) {
   // stage all proposed changes inside the same edit
   const expected = await withEdit(request, async (edit, commit) => {
     const before = await readState(request, edit);
@@ -188,7 +196,7 @@ export async function updatePlayMetadata({ metadata, request, record, includeRel
     await record("staged", staged);
     verifyState(staged, intended, metadata.screenshots);
     await request("POST", `${edit}:validate`);
-    await record("commit", await commit());
+    await record("commit", await commit(submitForReview));
     return intended;
   });
 
@@ -254,6 +262,8 @@ async function createPlayRequest() {
 
 // validate local assets before the requested publish operation
 async function main() {
+  const reviewSetting = process.env.PLAY_SUBMIT_FOR_REVIEW ?? "false";
+  requireCondition(["true", "false"].includes(reviewSetting), "PLAY_SUBMIT_FOR_REVIEW must be true or false");
   const metadata = await readPlayMetadata("store-metadata/google", process.env.PLAY_VERSION ?? "");
   console.log(`Validated Google Play ${metadata.version} copy and 18 native screenshots from ${metadata.sourceRef}`);
   // allow validation without credentials
@@ -270,7 +280,13 @@ async function main() {
   const notesSetting = process.env.PLAY_UPDATE_RELEASE_NOTES ?? "true";
   requireCondition(["true", "false"].includes(notesSetting), "PLAY_UPDATE_RELEASE_NOTES must be true or false");
   const includeReleaseNotes = notesSetting === "true";
-  await updatePlayMetadata({ metadata, request, record, includeReleaseNotes });
+  await updatePlayMetadata({
+    metadata,
+    request,
+    record,
+    includeReleaseNotes,
+    submitForReview: reviewSetting === "true"
+  });
   // report only the metadata scope confirmed by readback
   const scope = includeReleaseNotes ? "internal release notes, English description, and 18 screenshots" : "English description and 18 screenshots; release notes and all tracks unchanged";
   console.log(`Google Play API readback confirmed ${metadata.version} ${scope}. Check Publishing overview for review and publication status.`);

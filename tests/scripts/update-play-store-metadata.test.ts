@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -34,7 +35,12 @@ const production = {
 };
 
 // simulate isolated edits and their committed state
-function playFixture({ releaseName = version, failUpload = false, rejectCommit = false } = {}) {
+function playFixture({
+  releaseName = version,
+  failUpload = false,
+  rejectCommit = false,
+  submitForReview = false
+} = {}) {
   const published = {
     listing: { ...listing },
     tracks: [production, { track: "internal", releases: [{ ...release, name: releaseName }] }],
@@ -54,7 +60,9 @@ function playFixture({ releaseName = version, failUpload = false, rejectCommit =
     }
     // acknowledge only a policy-safe edit commit
     if (path.includes(":commit")) {
-      expect(path).toMatch(/changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW$/);
+      const query = new URLSearchParams(path.split("?")[1]);
+      expect(query.get("changesInReviewBehavior")).toBe("ERROR_IF_IN_REVIEW");
+      expect(query.get("changesNotSentForReview")).toBe(submitForReview ? null : "true");
       // model play refusing a concurrent review
       if (rejectCommit) throw new Error("CHANGES_ALREADY_IN_REVIEW");
       Object.assign(published, staged);
@@ -127,12 +135,17 @@ describe("Google Play metadata update", () => {
   });
 
   // isolate listing permissions without changing any release
-  it("can update listing assets without writing any track", async () => {
+  it("can submit listing assets for review without writing any track", async () => {
     const metadata = await readPlayMetadata(metadataDirectory, version);
-    const fixture = playFixture();
+    const fixture = playFixture({ submitForReview: true });
     const originalTracks = structuredClone(fixture.published.tracks);
 
-    await updatePlayMetadata({ ...fixture, metadata, includeReleaseNotes: false });
+    await updatePlayMetadata({
+      ...fixture,
+      metadata,
+      includeReleaseNotes: false,
+      submitForReview: true
+    });
 
     expect(fixture.published.tracks).toEqual(originalTracks);
     expect(fixture.published.listing.fullDescription).toBe(metadata.fullDescription);
@@ -160,15 +173,34 @@ describe("Google Play metadata update", () => {
   // preserve the committed listing and screenshots on provider failure
   it.each([
     { failUpload: true, message: "Image transfer failed" },
-    { rejectCommit: true, message: "CHANGES_ALREADY_IN_REVIEW" }
+    {
+      rejectCommit: true,
+      submitForReview: true,
+      message: "CHANGES_ALREADY_IN_REVIEW"
+    }
   ])("discards an unsuccessful edit with $message", async ({ message, ...options }) => {
     const metadata = await readPlayMetadata(metadataDirectory, version);
     const fixture = playFixture(options);
     const before = structuredClone(fixture.published);
 
-    await expect(updatePlayMetadata({ ...fixture, metadata })).rejects.toThrow(message);
+    await expect(updatePlayMetadata({
+      ...fixture,
+      metadata,
+      submitForReview: options.submitForReview
+    })).rejects.toThrow(message);
     expect(fixture.published).toEqual(before);
     expect(fixture.request.mock.calls.at(-1)).toEqual(["DELETE", "/androidpublisher/v3/applications/fyi.ferry/edits/1"]);
+  });
+
+  // reject ambiguous review settings before loading credentials
+  it("rejects an invalid automatic review setting at the command line", () => {
+    const result = spawnSync(process.execPath, ["scripts/update-play-store-metadata.mjs"], {
+      encoding: "utf8",
+      env: { PLAY_VERSION: version, PLAY_SUBMIT_FOR_REVIEW: "yes" }
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("PLAY_SUBMIT_FOR_REVIEW must be true or false");
   });
 
   // detect changed jpeg bytes before authenticating

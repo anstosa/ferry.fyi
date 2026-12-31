@@ -62,6 +62,11 @@ on:
         required: true
         default: true
         type: boolean
+      submit_for_review:
+        description: Google Play metadata only. Commit with automatic review submission.
+        required: false
+        default: false
+        type: boolean
       create_version_if_missing:
         description: Apple only. Create the App Store version if missing.
         required: true
@@ -252,6 +257,7 @@ jobs:
     env:
       PLAY_VERSION: ${{ inputs.version_name }}
       PLAY_UPDATE_RELEASE_NOTES: ${{ inputs.update_release_notes }}
+      PLAY_SUBMIT_FOR_REVIEW: ${{ inputs.submit_for_review }}
 
     steps:
       - name: Check out repository
