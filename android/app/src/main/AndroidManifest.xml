@@ -26,6 +26,8 @@
 
         <!-- share the same channel for foreground and system-displayed push -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/push_notification_channel_id" />
+        <!-- use the ferry silhouette for foreground and system-displayed push -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_ferry" />
         <!-- start firebase messaging only through explicit registration -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
 

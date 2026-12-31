@@ -15,6 +15,7 @@ use super::{
         WsfSailingLifecycleTerminal,
     },
     wsf_terminal_refresh::WsfTerminalCoordinatePresence,
+    wsf_vessel_model_cache::WsfVesselPublication,
 };
 
 /// own the actual cached terminal fields shared by all three notification categories.
@@ -35,6 +36,14 @@ pub trait WsfNotificationCacheDirectory {
 
     /// retain one current lifecycle observation without requiring a complete Vessel.
     fn notification_vessel(&self, vessel_id: &str) -> Option<WsfLifecycleVesselObservation>;
+
+    /// retain the current upstream and receipt status for delay projection
+    fn notification_vessel_publication(
+        &self,
+        _vessel_id: &str,
+    ) -> Option<Rc<WsfVesselPublication>> {
+        None
+    }
 }
 
 /// supply exact clock and formatter call sites without choosing a runtime implementation.
@@ -191,6 +200,11 @@ where
     /// borrow the same validated origin used by lifecycle formatting.
     fn delay_notification_base_url(&self) -> &str {
         self.base_url.as_str()
+    }
+
+    /// resolve live delay status through the same current vessel directory
+    fn delay_notification_vessel(&self, vessel_id: &str) -> Option<Rc<WsfVesselPublication>> {
+        self.directory.notification_vessel_publication(vessel_id)
     }
 }
 

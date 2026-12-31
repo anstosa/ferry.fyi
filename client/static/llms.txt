@@ -30,9 +30,10 @@ Canonical schedule pages are directional: the first terminal is the departure si
 
 ## Freshness
 
-- Preserve the service date, route direction, retrieval time, source timestamps, response state, and `wsfStatus`. Interpret ferry dates and times in America/Los_Angeles.
+- Preserve service date, direction, retrieval time, source timestamps, response state, and `wsfStatus`. Use America/Los_Angeles.
 - Public page snapshots are reused within 03:00 and 15:00 Pacific refresh windows. Source observations may be older than the page snapshot; browser updates and live APIs may be fresher.
-- Vessel snapshot `sourceUpdatedAt` is the oldest vessel-status observation represented, not a guarantee that every vessel has just updated. Camera images and occupancy states can be delayed, stale, or unavailable.
+- Vessel snapshot `sourceUpdatedAt` is the oldest represented vessel-status observation; individual vessels may be stale. Cameras and occupancy can be delayed, stale, or unavailable.
+- Delay alerts for elapsed sailings require fresh matching GPS; thresholds are direction/date-specific.
 - Fare states include `current`, `no-fare`, `stale`, and `unavailable`. Never present stale or unavailable fare data as current. Live schedule reads can start a refresh on a cache miss. Schedule `503` responses can report `body.status` of `warming` or `refreshing`; retry briefly and do not invent missing results.
 
 ## AI API guide

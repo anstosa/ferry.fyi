@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
+  "54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
+  "p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -7827,7 +7827,7 @@ export const backendOperationsDiscovery = {
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "0ec14434ce34f7dfbdf74632509f68a6cac0b4f5be5978d226bd362c155c9431",
+      "d275a509c1b44e10bbcdf5636c39a7f03a989e80a97c6975eee14a2e04c18290",
     operationCount: 214,
     referenceCount: 258,
     status: "source-reviewed-not-execution",
@@ -7861,7 +7861,7 @@ export const backendOperationsDiscovery = {
       {
         callee: "sendPush",
         functionName: "sendDelayNotifications",
-        line: 328,
+        line: 421,
         source: "server/lib/delayNotifications.ts",
       },
       {
@@ -8427,7 +8427,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/delayNotifications.ts",
         sha256:
-          "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f",
+          "d3b18688399565e1e5ef9a8c50e001337fa5138582f99d4d4e2e485aaa75b794",
       },
       {
         path: "server/lib/demandCalendar.ts",

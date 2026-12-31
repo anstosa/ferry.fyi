@@ -3,15 +3,19 @@ import { getProjectedTiming } from "shared/lib/projectedTiming";
 
 import { sendPush } from "~/lib/push";
 import { getSubscribedTerminalPushMessages } from "~/lib/pushSubscriptions";
+import { toWsfDate } from "~/lib/wsf/date";
 import { Schedule } from "~/models/Schedule";
 import { Terminal } from "~/models/Terminal";
+import { Vessel } from "~/models/Vessel";
 
 const DELAY_THRESHOLDS = [15, 30, 45, 60];
 const ON_SCHEDULE_THRESHOLD = 15;
+const VESSEL_FRESHNESS_MS = 180_000;
 
 interface DelayCandidate {
   delayMins: number;
   departureTime: number;
+  hasTimingEvidence: boolean;
   mateId: string;
   terminalId: string;
   vesselName: string;
@@ -58,15 +62,81 @@ export const resetDelayNotificationState = (): void => {
   notifiedThresholdByRouteKey.clear();
 };
 
-// active GPS match
+// qualify both the upstream observation and its local receipt
+const hasFreshVesselStatus = (
+  vessel: Vessel | null,
+  nowMs: number
+): vessel is Vessel => {
+  return (
+    vessel !== null &&
+    vessel.inService === true &&
+    vessel.statusInService === true &&
+    [vessel.statusSourceObservedAtMs, vessel.statusUpdatedAt].every((at) => {
+      // a new receipt cannot refresh an old or future upstream row
+      return (
+        typeof at === "number" &&
+        Number.isFinite(at) &&
+        at <= nowMs &&
+        nowMs - at <= VESSEL_FRESHNESS_MS
+      );
+    })
+  );
+};
+
+// match gps only after the current vessel and directed leg are qualified
 const hasMatchingGpsDelay = (slot: Schedule["slots"][number]): boolean => {
   return slot.vessel?.gpsDelay?.signals.scheduledDepartureTime === slot.time;
 };
 
 // notification candidates
 const getScheduleDelayCandidates = (schedule: Schedule): DelayCandidate[] => {
-  const candidateSlotsByVesselId = new Map<string, Schedule["slots"][number]>();
-  schedule.slots.forEach((slot) => {
+  const nowMs = Date.now();
+  const now = nowMs / 1000;
+  const activeSlots = schedule.slots
+    .map((slot) => {
+      // retained schedule copies cannot authorize a live gps exception
+      const observed = Vessel.getByIndex(slot.vessel.id);
+      const current = hasFreshVesselStatus(observed, nowMs) ? observed : null;
+      const matchesRoute =
+        current &&
+        String(current.departingTerminalId) === schedule.terminalId &&
+        String(current.arrivingTerminalId) === schedule.mateId;
+      const gpsDelay =
+        matchesRoute &&
+        Number.isFinite(current.gpsDelay?.delaySeconds) &&
+        current.scheduledDepartureTime ===
+          current.gpsDelay?.signals.scheduledDepartureTime
+          ? current.gpsDelay
+          : undefined;
+      return {
+        ...slot,
+        hasTimingEvidence:
+          Number.isFinite(slot.crossing?.departureDelta) ||
+          Boolean(
+            gpsDelay?.signals.scheduledDepartureTime === slot.time ||
+            (current &&
+              Number.isFinite(current.departureDelta) &&
+              toWsfDate(slot.time) === toWsfDate(now))
+          ),
+        vessel: {
+          ...slot.vessel,
+          ...current,
+          departedTime: current?.departedTime,
+          departureDelta: current?.departureDelta,
+          scheduledDepartureTime: current?.scheduledDepartureTime,
+          gpsDelay,
+        },
+      };
+    })
+    .filter((slot) => {
+      // exclude elapsed anchors from both recipient matching and delay projection
+      return (!slot.hasPassed && slot.time >= now) || hasMatchingGpsDelay(slot);
+    });
+  const candidateSlotsByVesselId = new Map<
+    string,
+    (typeof activeSlots)[number]
+  >();
+  activeSlots.forEach((slot) => {
     // cancelled slot guard
     if (slot.crossing?.isCancelled) {
       return;
@@ -80,20 +150,18 @@ const getScheduleDelayCandidates = (schedule: Schedule): DelayCandidate[] => {
     if (candidateSlotsByVesselId.has(vesselId)) {
       return;
     }
-    // live or future guard
-    if (!slot.hasPassed || hasMatchingGpsDelay(slot)) {
-      candidateSlotsByVesselId.set(vesselId, slot);
-    }
+    candidateSlotsByVesselId.set(vesselId, slot);
   });
   return Array.from(candidateSlotsByVesselId.values()).map((candidateSlot) => {
     // candidate projection
     const timing = getProjectedTiming({
-      schedule: schedule.slots,
+      schedule: activeSlots,
       slot: candidateSlot,
     });
     return {
       delayMins: Math.max(0, timing.delayMins),
       departureTime: candidateSlot.time,
+      hasTimingEvidence: candidateSlot.hasTimingEvidence,
       mateId: schedule.mateId,
       terminalId: schedule.terminalId,
       vesselName: candidateSlot.vessel.name,
@@ -152,14 +220,19 @@ const getRouteDelayState = (
 // notification event
 const getDelayNotificationEvent = (
   routeState: RouteDelayState,
-  previousThreshold: number | undefined
+  previousThreshold: number | undefined,
+  hasUnknownTiming: boolean
 ): DelayNotificationEvent | null => {
   // first observation guard
   if (previousThreshold === undefined) {
     return null;
   }
   // back on schedule guard
-  if (previousThreshold >= ON_SCHEDULE_THRESHOLD && routeState.delayMins <= 0) {
+  if (
+    !hasUnknownTiming &&
+    previousThreshold >= ON_SCHEDULE_THRESHOLD &&
+    routeState.delayMins <= 0
+  ) {
     return { ...routeState, type: "on-schedule" };
   }
   const threshold = getDelayThreshold(routeState.delayMins);
@@ -174,7 +247,8 @@ const getDelayNotificationEvent = (
 const getNextNotifiedThreshold = (
   event: DelayNotificationEvent | null,
   previousThreshold: number | undefined,
-  routeState: RouteDelayState
+  routeState: RouteDelayState,
+  hasUnknownTiming: boolean
 ): number => {
   // initial state guard
   if (previousThreshold === undefined) {
@@ -187,6 +261,10 @@ const getNextNotifiedThreshold = (
   // escalation guard
   if (event?.type === "behind" && event.threshold) {
     return event.threshold;
+  }
+  // unavailable telemetry cannot rearm a previously notified delay
+  if (hasUnknownTiming) {
+    return previousThreshold;
   }
   return Math.min(previousThreshold, getDelayThreshold(routeState.delayMins));
 };
@@ -206,16 +284,31 @@ export const getDelayNotificationEvents = (
       return;
     }
     const routeState = getRouteDelayState(schedule, candidates);
-    const previousThreshold = state.get(routeState.key);
-    const event = getDelayNotificationEvent(routeState, previousThreshold);
-    activeKeys.add(routeState.key);
+    const hasUnknownTiming = candidates.some((candidate) => {
+      // unknown timing is not evidence that a vessel has recovered
+      return !candidate.hasTimingEvidence;
+    });
+    // cached dates must not reset each other's notification thresholds
+    const stateKey = `${routeState.key}:${schedule.date}`;
+    const previousThreshold = state.get(stateKey);
+    const event = getDelayNotificationEvent(
+      routeState,
+      previousThreshold,
+      hasUnknownTiming
+    );
+    activeKeys.add(stateKey);
     // event guard
     if (event) {
       events.push(event);
     }
     state.set(
-      routeState.key,
-      getNextNotifiedThreshold(event, previousThreshold, routeState)
+      stateKey,
+      getNextNotifiedThreshold(
+        event,
+        previousThreshold,
+        routeState,
+        hasUnknownTiming
+      )
     );
   });
   state.forEach((_, key) => {

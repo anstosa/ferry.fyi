@@ -618,7 +618,7 @@ internal class AutomaticAndroidCreditedSignalV1(private val context: Context) : 
             )
         }
         val notification = NotificationCompat.Builder(context, AUTOMATIC_NOTIFICATION_CHANNEL_V1)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_ferry)
             .setContentTitle("Ferry FYI")
             .setContentText("A leaderboard check-in was verified.")
             .setAutoCancel(true)

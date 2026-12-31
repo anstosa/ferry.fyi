@@ -1,10 +1,12 @@
 //! Read the actual current WSF model publications for notification categories.
 
+use std::rc::Rc;
+
 use super::{
     wsf_lifecycle_vessel_observation::WsfLifecycleVesselObservation,
     wsf_notification_cache_source::{WsfNotificationCacheDirectory, WsfNotificationCacheTerminal},
     wsf_terminal_model_cache::WsfTerminalModelCache,
-    wsf_vessel_model_cache::WsfVesselModelCacheRead,
+    wsf_vessel_model_cache::{WsfVesselModelCacheRead, WsfVesselPublication},
 };
 
 /// Resolve current models independently of retained schedule revisions.
@@ -46,6 +48,13 @@ impl<B, C, R> WsfNotificationCacheDirectory for WsfNotificationModelDirectory<'_
         self.vessels
             .get(vessel_id)
             .map(|vessel| WsfLifecycleVesselObservation::current(&vessel))
+    }
+
+    /// read the coherent live publication by stable vessel identity
+    fn notification_vessel_publication(&self, vessel_id: &str) -> Option<Rc<WsfVesselPublication>> {
+        self.vessels
+            .get(vessel_id)
+            .map(|vessel| vessel.publication())
     }
 }
 

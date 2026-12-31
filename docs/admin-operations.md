@@ -283,6 +283,16 @@ in the configured project. Existing alert rules survive migration from scalar to
 take effect as devices complete the new setup. Signed-in users can manage
 rules before their device is ready.
 
+Delay alerts select upcoming departures using the current clock; a cached
+`hasPassed` flag alone cannot keep a morning sailing eligible. An overdue
+sailing remains eligible only while fresh, in-service vessel status and GPS
+identify that exact directed scheduled leg. Both upstream observation and receipt
+must be within three minutes; a new receipt cannot refresh an old source row.
+Missing timing evidence does not announce recovery or reset a delay threshold.
+Thresholds are tracked per direction and service date, so browsing another
+date cannot reset today's delay alerts. Android small notification icons and
+browser badges use the monochrome Ferry FYI logo.
+
 The current-sailing option works while signed out. A real foreground onboard
 match can enroll the detecting installation for disembark and arrival notices.
 The server resolves the crossing from fresh public WSF vessel, departure and

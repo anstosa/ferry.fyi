@@ -23,6 +23,10 @@ const config: CapacitorConfig = {
       // permit staged manifest configuration
       allowModifyUrl: true,
     },
+    LocalNotifications: {
+      // use the same android small icon as push notifications
+      smallIcon: "ic_stat_ferry",
+    },
     PushNotifications: {
       // let the native push plugin present visible foreground notifications
       presentationOptions: ["banner", "list", "sound"],

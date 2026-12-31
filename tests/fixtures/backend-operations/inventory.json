@@ -8100,7 +8100,7 @@
       {
         "callee": "sendPush",
         "functionName": "sendDelayNotifications",
-        "line": 328,
+        "line": 421,
         "source": "server/lib/delayNotifications.ts"
       },
       {
@@ -8599,7 +8599,7 @@
       },
       {
         "path": "server/lib/delayNotifications.ts",
-        "sha256": "12f0232897b1d7ad413f56a0cccc3a8dd2d34faf4248cfca9cf8a6f8ae1d420f"
+        "sha256": "d3b18688399565e1e5ef9a8c50e001337fa5138582f99d4d4e2e485aaa75b794"
       },
       {
         "path": "server/lib/demandCalendar.ts",
@@ -13021,7 +13021,7 @@
     "sourceSha256": "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8"
   },
   "nodeCaseReviewReceipt": {
-    "operationProjectionSha256": "0ec14434ce34f7dfbdf74632509f68a6cac0b4f5be5978d226bd362c155c9431",
+    "operationProjectionSha256": "d275a509c1b44e10bbcdf5636c39a7f03a989e80a97c6975eee14a2e04c18290",
     "operationCount": 214,
     "referenceCount": 258,
     "status": "source-reviewed-not-execution"
@@ -13031,12 +13031,12 @@
     "sha256": "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
     "source": "docs/backend-inventory/operation-coverage.json"
   },
-  "semanticHash": "567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639",
-  "manifestVersion": "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639",
+  "semanticHash": "54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe",
+  "manifestVersion": "p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe",
   "operationCoverage": {
     "coverageHash": "eb807f249903f1392ac62a06ad4abf9cc69f0177b5641f6224d617b0c17eaa59",
     "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-    "manifestVersion": "p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639",
+    "manifestVersion": "p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe",
     "operations": {
       "suggestStartingAddress": {
         "currentImplementation": {

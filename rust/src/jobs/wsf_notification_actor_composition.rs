@@ -6,9 +6,9 @@ use super::{
     alert_subscription_rules::{AlertRuleCurrentTime, AlertRuleSourceTime},
     push_queue_submit::PushSendResult,
     wsf_cancellation_notifications::{
-        WsfCancellationNotificationError, WsfCancellationProjectionPort,
-        WsfCancellationNotificationReport, WsfCancellationNotificationState,
-        WsfNotificationTerminal, send_wsf_cancellation_notifications,
+        WsfCancellationNotificationError, WsfCancellationNotificationReport,
+        WsfCancellationNotificationState, WsfCancellationProjectionPort, WsfNotificationTerminal,
+        send_wsf_cancellation_notifications,
     },
     wsf_capacity_projected_timing::WsfCapacityProjectedTimingClock,
     wsf_delay_notifications::{
@@ -29,6 +29,7 @@ use super::{
         WsfSailingLifecycleNotificationError, WsfSailingLifecycleNotificationReport,
         WsfSailingLifecycleNotificationState, send_wsf_sailing_lifecycle_notifications,
     },
+    wsf_vessel_model_cache::WsfVesselPublication,
 };
 
 /// own a tri-state supplied time while the cancellation adapter awaits recipients.
@@ -407,6 +408,11 @@ where
     /// borrow the source-owned delay base URL.
     fn delay_notification_base_url(&self) -> &str {
         self.source.delay_notification_base_url()
+    }
+
+    /// delegate current vessel status to the held source
+    fn delay_notification_vessel(&self, vessel_id: &str) -> Option<Rc<WsfVesselPublication>> {
+        self.source.delay_notification_vessel(vessel_id)
     }
 }
 

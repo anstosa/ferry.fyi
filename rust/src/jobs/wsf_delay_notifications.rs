@@ -3,10 +3,12 @@
 use std::{
     cmp::Ordering,
     collections::{HashMap, HashSet},
+    rc::Rc,
 };
 
 use super::{
     wsf_capacity_projected_timing::{WsfCapacityProjectedTimingClock, wsf_projected_delay_minutes},
+    wsf_gps_delay::EARLY_DEPARTURE_TOLERANCE_SECONDS,
     wsf_notification_dispatch::{
         WsfNotificationData, WsfNotificationDispatchError, WsfNotificationDispatchPort,
         WsfNotificationDispatchReport, WsfNotificationDispatchRequest, WsfNotificationRoute,
@@ -15,10 +17,12 @@ use super::{
     wsf_public_schedule_cache::WsfPublicScheduleHandle,
     wsf_public_schedule_record::{WsfPublicScheduleRecord, WsfPublicScheduleSlot},
     wsf_schedule_pair_refresh::WsfScheduleSlotVessel,
+    wsf_vessel_model_cache::{WsfVesselPublication, WsfVesselStatusPublication},
 };
 
 const DELAY_THRESHOLDS: [i32; 4] = [15, 30, 45, 60];
 const ON_SCHEDULE_THRESHOLD: i32 = 15;
+const SOURCE_FRESHNESS_MS: i64 = 180_000;
 
 /// Preserve the terminal fields read by the source formatter.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -86,6 +90,11 @@ pub trait WsfDelayNotificationDirectory {
 
     /// Return the configured source base URL without normalization.
     fn delay_notification_base_url(&self) -> &str;
+
+    /// borrow current vessel status independently of the schedule publication
+    fn delay_notification_vessel(&self, _vessel_id: &str) -> Option<Rc<WsfVesselPublication>> {
+        None
+    }
 }
 
 /// Supply projection clocks, terminal data, recipient lookup, and final-policy pushes.
@@ -131,6 +140,7 @@ pub struct WsfDelayNotifications {
 #[derive(Clone)]
 struct DelayCandidate {
     delay_mins: f64,
+    timing_available: bool,
     departure_time: f64,
     mate_id: String,
     terminal_id: String,
@@ -150,7 +160,7 @@ impl WsfDelayNotifications {
         clock: &mut C,
     ) -> Result<Vec<WsfDelayNotificationEvent>, WsfDelayProjectionError<C::Error>>
     where
-        C: WsfCapacityProjectedTimingClock,
+        C: WsfCapacityProjectedTimingClock + WsfDelayNotificationDirectory,
     {
         let mut active_keys = HashSet::new();
         let mut events = Vec::new();
@@ -169,20 +179,31 @@ impl WsfDelayNotifications {
             if candidates.is_empty() {
                 continue;
             }
+            let timing_available = candidates
+                .iter()
+                .all(|candidate| candidate.timing_available);
             let route_state = route_delay_state(&record, candidates);
+            // cached dates must not reset each other's notification thresholds
+            let state_key = format!("{}:{}", route_state.key, record.date);
             let previous_threshold = self
                 .notified_threshold_by_route_key
-                .get(&route_state.key)
+                .get(&state_key)
                 .copied();
-            let event = delay_notification_event(&route_state, previous_threshold);
-            active_keys.insert(route_state.key.clone());
+            let event =
+                delay_notification_event(&route_state, previous_threshold, timing_available);
+            active_keys.insert(state_key.clone());
             // preserve event order before updating its route threshold
             if let Some(event) = event.as_ref() {
                 events.push(event.clone());
             }
             self.notified_threshold_by_route_key.insert(
-                route_state.key.clone(),
-                next_notified_threshold(event.as_ref(), previous_threshold, &route_state),
+                state_key,
+                next_notified_threshold(
+                    event.as_ref(),
+                    previous_threshold,
+                    &route_state,
+                    timing_available,
+                ),
             );
         }
         // remove state only after every supplied schedule was scanned
@@ -218,11 +239,8 @@ impl WsfDelayNotifications {
                 continue;
             };
             let route = event.route();
-            let request = project_wsf_delay_request(
-                route,
-                content,
-                effects.delay_notification_now_millis(),
-            );
+            let request =
+                project_wsf_delay_request(route, content, effects.delay_notification_now_millis());
             let report = dispatch_wsf_notification(&request, effects)
                 .await
                 .map_err(|source| WsfDelayNotificationError::Dispatch {
@@ -316,12 +334,33 @@ fn schedule_delay_candidates<C>(
     clock: &mut C,
 ) -> Result<Vec<DelayCandidate>, (usize, C::Error)>
 where
-    C: WsfCapacityProjectedTimingClock,
+    C: WsfCapacityProjectedTimingClock + WsfDelayNotificationDirectory,
 {
+    let now = clock.local_now_seconds();
+    let mut active_record = record.clone();
+    let route = record
+        .terminal_id
+        .parse()
+        .ok()
+        .zip(record.mate_id.parse().ok());
+    let mut evidence = Vec::with_capacity(active_record.slots.len());
+    // refresh timing on both vessel shapes while retaining original slot indices
+    for slot in &mut active_record.slots {
+        let live = clock.delay_notification_vessel(vessel_id(slot));
+        let status = live
+            .as_deref()
+            .and_then(|vessel| fresh_delay_status(vessel, now));
+        let timing = apply_live_timing(slot, status, route);
+        // an exact gps leg can keep a genuinely delayed departure active
+        if slot.time < now && timing.gps_seconds.is_none() {
+            slot.has_passed = true;
+        }
+        evidence.push(timing);
+    }
     let mut selected_vessel_ids = HashSet::new();
     let mut selected_slots = Vec::new();
     // match the source map's first accepted slot per string vessel identity
-    for (slot_index, slot) in record.slots.iter().enumerate() {
+    for (slot_index, slot) in active_record.slots.iter().enumerate() {
         // cancelled crossings never represent a delay candidate
         if slot
             .crossing
@@ -335,8 +374,8 @@ where
         if vessel_id.is_empty() || selected_vessel_ids.contains(vessel_id) {
             continue;
         }
-        // retain passed slots only while their exact GPS leg remains active
-        if !slot.has_passed || has_matching_gps_delay(slot) {
+        // use the refreshed timing flag and preserve exact overdue gps legs
+        if (!slot.has_passed && slot.time >= now) || evidence[slot_index].gps_seconds.is_some() {
             selected_vessel_ids.insert(vessel_id.to_owned());
             selected_slots.push((slot_index, slot));
         }
@@ -344,10 +383,17 @@ where
     selected_slots
         .into_iter()
         .map(|(slot_index, slot)| {
-            let delay_mins = wsf_projected_delay_minutes(record, slot, clock)
-                .map_err(|source| (slot_index, source))?;
+            let delay = projected_notification_delay(
+                &active_record,
+                slot,
+                &evidence[slot_index],
+                now,
+                clock,
+            )
+            .map_err(|source| (slot_index, source))?;
             Ok(DelayCandidate {
-                delay_mins: javascript_math_max(0.0, delay_mins),
+                delay_mins: javascript_math_max(0.0, delay.unwrap_or(0.0)),
+                timing_available: delay.is_some(),
                 departure_time: slot.time,
                 mate_id: record.mate_id.clone(),
                 terminal_id: record.terminal_id.clone(),
@@ -355,6 +401,105 @@ where
             })
         })
         .collect()
+}
+
+/// retain only the qualified timing fields needed by both vessel shapes
+struct DelaySlotTiming {
+    gps_seconds: Option<f64>,
+    departed_at: Option<f64>,
+    departure_delta: Option<f64>,
+}
+
+/// replace stale timing in the notification copy without fabricating fallback vessels
+fn apply_live_timing(
+    slot: &mut WsfPublicScheduleSlot,
+    status: Option<&WsfVesselStatusPublication>,
+    route: Option<(i64, i64)>,
+) -> DelaySlotTiming {
+    let leg = status.filter(|status| {
+        // match both terminals and the observed scheduled departure
+        route.is_some_and(|(departure, arrival)| {
+            status.departing_terminal_id.as_option() == Some(&departure)
+                && status.arriving_terminal_id.as_option() == Some(&arrival)
+                && status.scheduled_departure_time.as_option() == Some(&slot.time)
+        })
+    });
+    let gps = leg
+        .and_then(|status| status.gps_delay.as_option())
+        .filter(|delay| {
+            delay.signals.scheduled_departure_time == slot.time && delay.delay_seconds.is_finite()
+        });
+    let timing = DelaySlotTiming {
+        gps_seconds: gps.map(|delay| delay.delay_seconds),
+        departed_at: leg.and_then(|status| status.departed_time.as_option().copied()),
+        departure_delta: status
+            .and_then(|status| status.departure_delta.as_option().copied())
+            .filter(|delta| delta.is_finite()),
+    };
+    // use the shared projector's vessel fields only where the actual shape has them
+    if let WsfScheduleSlotVessel::Cached(vessel) = &mut slot.vessel {
+        vessel.gps_delay = gps.cloned();
+        vessel.departed_time = timing.departed_at;
+        vessel.departure_delta = timing.departure_delta;
+        vessel.scheduled_departure_time = leg.map(|_| slot.time);
+        vessel.is_at_dock = leg.and_then(|status| status.is_at_dock.as_option().copied());
+    }
+    timing
+}
+
+/// keep missing timing distinct from an observed zero delay
+fn projected_notification_delay<C>(
+    record: &WsfPublicScheduleRecord,
+    slot: &WsfPublicScheduleSlot,
+    timing: &DelaySlotTiming,
+    now: f64,
+    clock: &mut C,
+) -> Result<Option<f64>, C::Error>
+where
+    C: WsfCapacityProjectedTimingClock,
+{
+    let fallback = matches!(slot.vessel, WsfScheduleSlotVessel::Fallback { .. });
+    // an incomplete public vessel can still contribute its exact live timing
+    if fallback && let Some(gps) = timing.gps_seconds {
+        let observed = timing.departed_at.filter(|departure| {
+            slot.has_passed
+                && *departure > 0.0
+                && *departure >= slot.time - EARLY_DEPARTURE_TOLERANCE_SECONDS
+                && *departure <= now
+        });
+        return Ok(Some(delay_minutes(
+            observed.map_or(gps, |departure| departure - slot.time),
+        )));
+    }
+    let projected = wsf_projected_delay_minutes(record, slot, clock)?;
+    let recorded = slot
+        .crossing
+        .as_ref()
+        .and_then(|crossing| crossing.departure_delta);
+    let mut live_delta = None;
+    // vessel delay fallback still requires the current Pacific service day
+    if timing.gps_seconds.is_none()
+        && let Some(seconds) = timing.departure_delta
+    {
+        let same_day = clock.pacific_service_date(slot.time)? == clock.pacific_service_date(now)?;
+        live_delta = same_day.then(|| delay_minutes(seconds));
+    }
+    let measured = timing.gps_seconds.is_some()
+        || recorded.is_some_and(f64::is_finite)
+        || live_delta.is_some();
+    let delay = if fallback {
+        javascript_math_max(projected, live_delta.unwrap_or(0.0))
+    } else {
+        projected
+    };
+    Ok((delay.is_finite() && (measured || delay > 0.0)).then_some(delay))
+}
+
+/// round like the shared projected timing source
+fn delay_minutes(seconds: f64) -> f64 {
+    let minutes = seconds / 60.0 + f64::EPSILON;
+    let whole = minutes.floor();
+    whole + f64::from(minutes - whole >= 0.5)
 }
 
 /// Aggregate one schedule's selected vessels into its route threshold input.
@@ -406,10 +551,11 @@ fn route_delay_state(
 fn delay_notification_event(
     route: &WsfRouteDelayState,
     previous_threshold: Option<i32>,
+    timing_available: bool,
 ) -> Option<WsfDelayNotificationEvent> {
     let previous_threshold = previous_threshold?;
     // emit recovery only after the route previously reached notification range
-    if previous_threshold >= ON_SCHEDULE_THRESHOLD && route.delay_mins <= 0.0 {
+    if timing_available && previous_threshold >= ON_SCHEDULE_THRESHOLD && route.delay_mins <= 0.0 {
         return Some(WsfDelayNotificationEvent::OnSchedule {
             route: route.clone(),
         });
@@ -430,6 +576,7 @@ fn next_notified_threshold(
     event: Option<&WsfDelayNotificationEvent>,
     previous_threshold: Option<i32>,
     route: &WsfRouteDelayState,
+    timing_available: bool,
 ) -> i32 {
     let Some(previous_threshold) = previous_threshold else {
         return delay_threshold(route.delay_mins);
@@ -443,6 +590,10 @@ fn next_notified_threshold(
         && *threshold != 0
     {
         return *threshold;
+    }
+    // incomplete telemetry cannot lower the watermark and rearm a sent threshold
+    if !timing_available {
+        return previous_threshold;
     }
     previous_threshold.min(delay_threshold(route.delay_mins))
 }
@@ -478,15 +629,19 @@ fn vessel_name(slot: &WsfPublicScheduleSlot) -> &str {
     }
 }
 
-/// Match GPS authority only to its exact scheduled departure.
-fn has_matching_gps_delay(slot: &WsfPublicScheduleSlot) -> bool {
-    let WsfScheduleSlotVessel::Cached(vessel) = &slot.vessel else {
-        return false;
-    };
-    vessel
-        .gps_delay
-        .as_ref()
-        .is_some_and(|delay| delay.signals.scheduled_departure_time == slot.time)
+/// accept only fresh live status from an in-service vessel
+fn fresh_delay_status(
+    vessel: &WsfVesselPublication,
+    now: f64,
+) -> Option<&WsfVesselStatusPublication> {
+    let status = vessel.status.as_ref();
+    let upstream = status.raw_source_status?;
+    let receipt = *status.status_updated_at.as_option()?;
+    let now_ms = now * 1_000.0;
+    let fresh = [upstream.observed_at_ms, receipt]
+        .into_iter()
+        .all(|at| (0.0..=SOURCE_FRESHNESS_MS as f64).contains(&(now_ms - at as f64)));
+    (fresh && upstream.in_service && vessel.metadata.in_service).then_some(status)
 }
 
 /// Reproduce JavaScript `Math.max` NaN and signed-zero behavior.

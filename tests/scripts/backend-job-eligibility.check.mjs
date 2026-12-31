@@ -11,8 +11,8 @@ const DEFAULT_INPUT="shared/contracts/backendOperations.ts";
 const V2_SHA="4f6c57bbad28dc6e64804203bfca82ab9916398cffe44890b4e644dcf2b1ec19";
 const V4_SHA="4ebc43ec60beaaee11dcee82a84ac0c318d3b7568cc0e3cf4fc701021a459c84";
 // pin the current operation source without changing boot selectors or job rows
-const CURRENT_SHA="b5bdc6c07544bba5225467fb9e4569ecd6c190b22d4567ba4bf97c3efbc1997d";
-const CURRENT_MANIFEST="p2-567e98dae6d4775ea966685f36f1a85cd3ab19db2a702cdcddea604f5716b639";
+const CURRENT_SHA="fe98803bbf3d18a9ddf223bd0f1263be614894c154f2fe080780010a503350ba";
+const CURRENT_MANIFEST="p2-54ad71aad1ff1d109ca94ea1e7fc27515f89b0a93ec20abec2a19c4a96509cbe";
 const FILES={main:"server/server.ts",dev:"server/development.ts",runtime:"server/lib/serverRuntime.ts",camera:"server/lib/openaiCameraSchedule.ts"};
 const PINS={
   [FILES.main]:"ff68eb336286d32ded30fd68f34d5a8a198cb9e6153bb524e61989a210ece517",

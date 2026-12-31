@@ -16,6 +16,9 @@
 			"autoUpdate": false,
 			"allowModifyUrl": true
 		},
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_ferry"
+		},
 		"PushNotifications": {
 			"presentationOptions": [
 				"banner",

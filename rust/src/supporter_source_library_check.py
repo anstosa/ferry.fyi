@@ -59,7 +59,10 @@ ADDED_APPLICATION_CASES = {
     "api::camera_ai_mutation::tests::start_body_decoder_rejects_caller_owned_fields_and_malformed_ids: test",
     "api::camera_ai_read_application::tests::trial_review_requires_owner_and_shared_rate_admission: test",
     # cover repeated source refresh after a discarded notification handoff
-    "jobs::wsf_terminal_refresh::async_refresh::tests::discarded_terminal_receipt_leaves_same_flush_repeatable: test"
+    "jobs::wsf_terminal_refresh::async_refresh::tests::discarded_terminal_receipt_leaves_same_flush_repeatable: test",
+    "jobs::wsf_delay_notifications::tests::elapsed_upcoming_flags_do_not_keep_morning_watches_active: test",
+    "jobs::wsf_delay_notifications::tests::stale_copied_gps_cannot_target_a_morning_watch_at_a_later_escalation: test",
+    "jobs::wsf_delay_notifications::tests::expired_live_delay_preserves_threshold_until_observed_recovery: test"
 }
 RENAMED_APPLICATION_CASES = {
     "api::ordinary_camera_ai_mutation_application::tests::start_run_rejects_a_non_object_body: test":
