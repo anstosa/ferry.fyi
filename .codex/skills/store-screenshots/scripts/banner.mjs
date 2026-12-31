@@ -73,18 +73,45 @@ for (const frame of frames) {
   screens.push({ ...frame, jpeg: bytes.toString("base64") });
 }
 
-// keep all phones and copy inside the universal header and search art zone
-const safe = { x: 1921, y: 660, width: 1402, height: 962 };
-const apple = { x: 1942, y: 784, width: 1360, height: 714 };
-assert(apple.x >= safe.x && apple.y >= safe.y);
-assert(apple.x + apple.width <= safe.x + safe.width);
-assert(apple.y + apple.height <= safe.y + safe.height);
-assert.equal(apple.width * 630, apple.height * 1200);
+// compose each placement independently using the measured foreground bounds
+const apple = [
+  {
+    file: "header.png",
+    width: 3840,
+    height: 1646,
+    brandX: 192,
+    brandScale: 3.4,
+    phonesX: 1630,
+    phonesScale: 2.78,
+    safe: [1097, 493, 1646, 661]
+  },
+  {
+    file: "search.png",
+    width: 3840,
+    height: 2560,
+    brandX: 130,
+    brandScale: 2.64,
+    phonesX: 1180,
+    phonesScale: 3.5,
+    safe: [836, 765, 2168, 1030]
+  }
+];
+// reject padded compositions and edge-clipped devices before rendering
+for (const layout of apple) {
+  const { width, height, brandX, brandScale, phonesX, phonesScale } = layout;
+  assert.equal(width, 3840);
+  assert.equal(height, layout.file === "header.png" ? 1646 : 2560);
+  const right = phonesX + 722 * phonesScale;
+  const phoneHeight = 537 * phonesScale;
+  assert(brandX > 0 && brandX + 370 * brandScale < phonesX && right < width);
+  assert((right - brandX) / width >= 0.85 && (right - brandX) / width <= 0.95);
+  assert(phoneHeight / height >= 0.72 && phoneHeight < height);
+}
 
 // keep the default inspection path free of rendering and writes
 if (values.check) {
   console.log(
-    "Verified original banner, three reviewed iPhone JPEG hashes and Apple safe-area bounds."
+    "Verified original banner, three reviewed iPhone JPEG hashes and full-frame Apple layouts."
   );
   process.exit(0);
 }
@@ -115,116 +142,137 @@ try {
       const ctx = canvas.getContext("2d", { alpha: false });
       ctx.drawImage(artwork, 0, 0);
       ctx.imageSmoothingQuality = "high";
-      // keep the foreground phone's original rim over both tilted screens
-      for (const { shot, x, y, width, height, angle, jpeg } of screens) {
+      const photos = [];
+      // decode the full-resolution source once per scene
+      for (const { shot, jpeg } of screens) {
         const image = await decode(`data:image/jpeg;base64,${jpeg}`);
         // confirm decoded dimensions before fitting the entire capture
         if (image.width !== 1179 || image.height !== 2556)
           throw new Error(shot);
-        ctx.save();
-        // shield the central metal frame from the rear screens
-        if (angle) {
+        photos.push(image);
+      }
+      // render directly from native captures at each output resolution
+      const insertScreens = (ctx) => {
+        // keep the foreground phone rim over both tilted screens
+        for (const [
+          index,
+          { x, y, width, height, angle }
+        ] of screens.entries()) {
+          const image = photos[index];
+          ctx.save();
+          // shield the central metal frame from the rear screens
+          if (angle) {
+            ctx.beginPath();
+            ctx.rect(0, 0, 1200, 630);
+            ctx.roundRect(681, 46, 245, 537, 39);
+            ctx.clip("evenodd");
+          }
+          ctx.translate(x, y);
+          ctx.rotate((angle * Math.PI) / 180);
           ctx.beginPath();
-          ctx.rect(0, 0, 1200, 630);
-          ctx.roundRect(681, 46, 245, 537, 39);
-          ctx.clip("evenodd");
+          ctx.roundRect(0, 0, width, height, 29);
+          ctx.clip();
+          const h = (width * image.height) / image.width;
+          // continue the status and navigation background into the taller frame
+          const gap = (height - h) / 2;
+          ctx.drawImage(
+            image,
+            200,
+            2,
+            image.width - 400,
+            1,
+            0,
+            0,
+            width,
+            height / 2
+          );
+          ctx.drawImage(
+            image,
+            200,
+            image.height - 3,
+            image.width - 400,
+            1,
+            0,
+            height / 2,
+            width,
+            height / 2
+          );
+          ctx.beginPath();
+          ctx.roundRect(0, gap, width, h, width * 0.16);
+          ctx.clip();
+          ctx.drawImage(image, 0, gap, width, h);
+          ctx.restore();
         }
-        ctx.translate(x, y);
-        ctx.rotate((angle * Math.PI) / 180);
-        ctx.beginPath();
-        ctx.roundRect(0, 0, width, height, 29);
-        ctx.clip();
-        const h = (width * image.height) / image.width;
-        // continue the status and navigation background into the taller frame
-        const gap = (height - h) / 2;
-        ctx.drawImage(
-          image,
-          200,
-          2,
-          image.width - 400,
-          1,
-          0,
-          0,
-          width,
-          height / 2
-        );
-        ctx.drawImage(
-          image,
-          200,
-          image.height - 3,
-          image.width - 400,
-          1,
-          0,
-          height / 2,
-          width,
-          height / 2
-        );
-        ctx.beginPath();
-        ctx.roundRect(0, gap, width, h, width * 0.16);
-        ctx.clip();
-        ctx.drawImage(image, 0, gap, width, h);
-        ctx.restore();
+      };
+      insertScreens(ctx);
+
+      // separate the original white mark and lettering from the teal water
+      const brand = document.createElement("canvas");
+      brand.width = 440;
+      brand.height = 630;
+      const pixels = ctx.getImageData(0, 0, brand.width, brand.height);
+      // retain the antialiased contours of each letter
+      for (let offset = 0; offset < pixels.data.length; offset += 4) {
+        pixels.data[offset + 3] = Math.max(0, (pixels.data[offset] - 18) * 2);
       }
-      const universal = document.createElement("canvas");
-      universal.width = 5244;
-      universal.height = 2950;
-      const context = universal.getContext("2d", { alpha: false });
-      // carry the original open-water contours across the whole apple canvas
-      context.drawImage(
-        artwork,
-        0,
-        0,
-        425,
-        111,
-        0,
-        0,
-        universal.width,
-        universal.height
-      );
-      const depth = context.createLinearGradient(0, 0, 0, universal.height);
-      depth.addColorStop(0, "rgba(0, 61, 66, 0.05)");
-      depth.addColorStop(1, "rgba(0, 41, 51, 0.93)");
-      context.fillStyle = depth;
-      context.fillRect(0, 0, universal.width, universal.height);
-      const layer = document.createElement("canvas");
-      layer.width = canvas.width;
-      layer.height = canvas.height;
-      const overlay = layer.getContext("2d");
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      // extract the white mark and lettering from the original teal background
-      for (let y = 0; y < canvas.height; y++) {
-        // preserve solid letter centers and their antialiased edges
-        for (let x = 0; x < canvas.width; x++) {
-          const offset = (y * canvas.width + x) * 4;
-          pixels.data[offset + 3] =
-            x < 440 ? Math.max(0, (pixels.data[offset] - 18) * 2) : 0;
-        }
-      }
-      overlay.putImageData(pixels, 0, 0);
-      // preserve each original phone shell and its native inserts as one layer
+      brand.getContext("2d").putImageData(pixels, 0, 0);
+      // redraw the original device shells at the target scale
+      const shells = new Path2D();
+      // combine the tilted outlines with the central phone
       for (const { x, y, angle, width, height } of screens) {
-        overlay.save();
-        overlay.translate(x, y);
-        overlay.rotate((angle * Math.PI) / 180);
-        overlay.beginPath();
-        overlay.roundRect(-7, -8, width + 14, height + 16, 37);
-        overlay.setTransform(1, 0, 0, 1, 0, 0);
-        overlay.clip();
-        overlay.drawImage(canvas, 0, 0);
-        overlay.restore();
+        const rim = new Path2D();
+        rim.roundRect(-7, -8, width + 14, height + 16, 37);
+        shells.addPath(rim, new DOMMatrix().translate(x, y).rotate(angle));
       }
-      context.shadowColor = "rgba(0, 25, 28, 0.5)";
-      context.shadowBlur = 22;
-      context.shadowOffsetY = 10;
-      context.drawImage(layer, apple.x, apple.y, apple.width, apple.height);
-      return [
-        canvas.toDataURL().split(",")[1],
-        universal.toDataURL().split(",")[1]
-      ];
+      const outputs = [canvas.toDataURL().split(",")[1]];
+      // frame copy and phones independently on each full-bleed canvas
+      for (const {
+        width,
+        height,
+        brandX,
+        brandScale,
+        phonesX,
+        phonesScale
+      } of apple) {
+        const surface = document.createElement("canvas");
+        surface.width = width;
+        surface.height = height;
+        const context = surface.getContext("2d", { alpha: false });
+        context.imageSmoothingQuality = "high";
+        context.drawImage(artwork, 0, 0, 425, 111, 0, 0, width, height);
+        const depth = context.createLinearGradient(0, 0, 0, height);
+        depth.addColorStop(0, "rgba(0, 61, 66, 0.05)");
+        depth.addColorStop(1, "rgba(0, 41, 51, 0.93)");
+        context.fillStyle = depth;
+        context.fillRect(0, 0, width, height);
+        context.shadowColor = "rgba(0, 25, 28, 0.5)";
+        context.shadowBlur = 28;
+        context.shadowOffsetY = 14;
+        context.drawImage(
+          brand,
+          brandX - 53 * brandScale,
+          height / 2 - 283 * brandScale,
+          brand.width * brandScale,
+          brand.height * brandScale
+        );
+        context.translate(
+          phonesX - 443 * phonesScale,
+          height / 2 - 314.5 * phonesScale
+        );
+        context.scale(phonesScale, phonesScale);
+        context.fillStyle = "black";
+        context.fill(shells);
+        context.shadowColor = "transparent";
+        context.clip(shells);
+        context.drawImage(artwork, 0, 0);
+        insertScreens(context);
+        outputs.push(surface.toDataURL().split(",")[1]);
+      }
+      return outputs;
     },
     { template: master.toString("base64"), screens, apple }
   );
-  const [social, universal] = rendered.map(
+  const [social, ...placements] = rendered.map(
     // flatten every output before encoding it
     (data) => sharp(Buffer.from(data, "base64")).removeAlpha()
   );
@@ -239,7 +287,16 @@ try {
       500,
       "jpeg"
     ],
-    ["banner.png", universal.png(), 5244, 2950, "png"]
+    ...apple.map(
+      // encode each placement as rgb without alpha
+      ({ file, width, height }, index) => [
+        file,
+        placements[index].png(),
+        width,
+        height,
+        "png"
+      ]
+    )
   ];
   const results = [];
   // verify the actual encoded bytes and retain hashes for store readback
@@ -270,7 +327,6 @@ try {
     sourceRef: manifest.sourceRef,
     build: manifest.build,
     frames,
-    safe,
     apple,
     results
   };

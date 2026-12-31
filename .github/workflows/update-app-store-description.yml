@@ -21,6 +21,10 @@ on:
         required: true
         default: false
         type: boolean
+      expected_apple_placements:
+        description: Apple banner only. Paste the inspected placements JSON to replace existing artwork.
+        required: false
+        type: string
       repair_profile:
         description: Apple only. Refresh iOS push signing using the existing distribution certificate
         required: true
@@ -114,6 +118,7 @@ jobs:
       - name: Inspect or upload Apple banner
         if: inputs.platform == 'apple'
         env:
+          APP_STORE_EXPECTED_PLACEMENTS_JSON: ${{ inputs.expected_apple_placements }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}

@@ -2,7 +2,7 @@
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -20,10 +20,23 @@ import {
 const graphic = {
   sha256: "a".repeat(64),
   bytes: Buffer.from("fixture"),
-  width: 5244,
-  height: 2950
+  width: 1024,
+  height: 500
 };
 const types = ["PRODUCT_PAGE_HEADER_ASSET", "APP_STORE_SEARCH_RESULTS_ASSET"];
+
+const artwork = Object.fromEntries(
+  types.map((type, index) => [
+    type,
+    {
+      width: 3840,
+      height: index === 0 ? 1646 : 2560,
+      bytes: Buffer.from(type),
+      sha256: createHash("sha256").update(type).digest("hex"),
+      path: index === 0 ? "header.png" : "search.png"
+    }
+  ])
+);
 
 // isolate play snapshots until commit
 function play(changed = "") {
@@ -89,15 +102,36 @@ function play(changed = "") {
   });
 }
 
-// expose one processed universal image for both apple placement groups
-function apple(occupied = false, details = false, upload = false) {
+const expectedPlacements = Object.fromEntries(
+  types.map((type) => [type, { id: `old-${type}`, imageId: "old-image" }])
+);
+
+// emulate two dedicated image resources and localized placement ids
+function apple({
+  occupied = false,
+  details = false,
+  upload = false,
+  rejectSearch = false,
+  concurrent = false,
+  clearBeforeDelete = false,
+  loseDeleteResponse = false,
+  loseCreateResponse = false,
+  failProcessing = false
+} = {}) {
   const placements = new Map<string, string>();
-  // preserve a preexisting asset when the second well is occupied
+  const ids = new Map<string, string>();
+  let nextId = 0;
+  // retain the initial universal artwork in both occupied wells
   if (occupied) {
-    placements.set(types[1], "old-image");
+    for (const type of types) {
+      placements.set(type, "old-image");
+      ids.set(type, `old-${type}`);
+    }
   }
-  const specId = "universal";
   let pending = upload;
+  let current = types[0];
+  let searchReads = 0;
+  let headerReads = 0;
   const attributes = {
     features: [
       {
@@ -111,22 +145,28 @@ function apple(occupied = false, details = false, upload = false) {
     placementTypes: types.map((placementTypeId) => ({
       placementTypeId,
       acceptsAssetCategories: ["CREATIVE_ASSETS"],
-      specMappings: [{ placementGroupId: "ios", specs: [specId] }]
+      specMappings: [
+        { placementGroupId: "ios", specs: ["universal", placementTypeId] }
+      ]
     })),
-    imageSpecs: [
-      {
+    imageSpecs: [...types, "universal"].map((specId) => {
+      const { width, height } = artwork[specId] ?? {
+        width: 5244,
+        height: 2950
+      };
+      return {
         specId,
-        universalAsset: true,
+        universalAsset: specId === "universal",
         dimensions: {
-          minWidth: 5244,
-          maxWidth: 5244,
-          minHeight: 2950,
-          maxHeight: 2950
+          minWidth: width,
+          maxWidth: width,
+          minHeight: height,
+          maxHeight: height
         },
         fileExtensions: ["png"],
         maxFileSize: 50_000_000
-      }
-    ]
+      };
+    })
   };
   // exercise the real shared app and exact version lookup
   const transfer = vi.fn((url: string, options: RequestInit) => {
@@ -135,7 +175,7 @@ function apple(occupied = false, details = false, upload = false) {
     if (pathname === "/signed") {
       expect(options.method).toBe("PUT");
       expect(options.headers).toEqual({ "Content-Type": "image/png" });
-      expect(options.body).toEqual(graphic.bytes);
+      expect(options.body).toEqual(artwork[current].bytes);
       return new Response(null, { status: 200 });
     }
     // exact app lookup
@@ -182,12 +222,22 @@ function apple(occupied = false, details = false, upload = false) {
     if (pathname.endsWith("/appAssetLibraryRefData")) {
       return Response.json({ data: [{ attributes }] });
     }
-    // return the previously processed universal image
+    // resolve the placement from the requested content hash
     if (
       pathname === "/v1/appAssetLibraries/library/images" ||
-      pathname === "/v1/appAssetLibraryImages/new-image" ||
+      pathname.startsWith("/v1/appAssetLibraryImages/") ||
       pathname === "/v1/appAssetLibraryImages"
     ) {
+      // match the exact requested reference on each lookup
+      if (pathname.endsWith("/images")) {
+        current = types.find(
+          (type) =>
+            searchParams.get("filter[referenceName]") ===
+            `ferry-fyi-banner-${artwork[type].sha256}`
+        )!;
+      }
+      const image = artwork[current];
+      const specId = current;
       // report no existing reservation on first upload
       if (pathname.endsWith("/images") && pending) {
         return Response.json({ data: [] });
@@ -200,14 +250,14 @@ function apple(occupied = false, details = false, upload = false) {
         pending = false;
       }
       const data = {
-        id: "new-image",
+        id: `new-${current}`,
         attributes: {
-          referenceName: `ferry-fyi-banner-${graphic.sha256}`,
+          referenceName: `ferry-fyi-banner-${image.sha256}`,
           category: "CREATIVE_ASSETS",
-          fileSize: graphic.bytes.length,
-          specId,
+          fileSize: image.bytes.length,
+          specId: failProcessing && current === types[1] ? "bad-spec" : specId,
           state: "PREPARE_FOR_SUBMISSION",
-          imageAsset: { width: 5244, height: 2950 }
+          imageAsset: { width: image.width, height: image.height }
         }
       };
       // supply a one-part signed upload
@@ -220,7 +270,7 @@ function apple(occupied = false, details = false, upload = false) {
               method: "PUT",
               requestHeaders: [{ name: "Content-Type", value: "image/png" }],
               offset: 0,
-              length: graphic.bytes.length
+              length: image.bytes.length
             }
           ]
         });
@@ -232,12 +282,22 @@ function apple(occupied = false, details = false, upload = false) {
     // read only requested groups
     if (pathname === "/v1/appStoreVersionLocalizations/english/placements") {
       const type = searchParams.get("filter[placementType]")!;
+      // simulate a concurrent search replacement after header was linked
+      if (type === types[1] && ++searchReads === 3 && concurrent) {
+        placements.set(type, "concurrent-image");
+        ids.set(type, "concurrent-id");
+      }
+      // simulate an independent clear between the last check and the detach guard
+      if (type === types[0] && ++headerReads === 4 && clearBeforeDelete) {
+        ids.delete(type);
+        placements.delete(type);
+      }
       const id = placements.get(type);
       return Response.json({
         data: id
           ? [
               {
-                id: type,
+                id: ids.get(type),
                 attributes: {
                   placementType: type,
                   placementGroup: "ios",
@@ -250,6 +310,23 @@ function apple(occupied = false, details = false, upload = false) {
           : []
       });
     }
+    // remove only an existing placement by id
+    if (
+      pathname.startsWith("/v1/appAssetLibraryPlacements/") &&
+      options.method === "DELETE"
+    ) {
+      const type = types.find(
+        (slot) => ids.get(slot) === pathname.split("/").at(-1)
+      )!;
+      expect(type).toBeTruthy();
+      ids.delete(type);
+      placements.delete(type);
+      // simulate a lost acknowledgement after a provider write
+      if (loseDeleteResponse) {
+        throw new Error("Connection lost");
+      }
+      return new Response(null, { status: 204 });
+    }
     // accept targeted placement writes only
     if (
       pathname === "/v1/appAssetLibraryPlacements" &&
@@ -260,15 +337,30 @@ function apple(occupied = false, details = false, upload = false) {
         "english"
       );
       expect(types).toContain(data.attributes.placementType);
+      // fail only the replacement, allowing the prior image to be restored
+      if (
+        rejectSearch &&
+        data.attributes.placementType === types[1] &&
+        data.relationships.image.data.id !== "old-image"
+      ) {
+        return Response.json({}, { status: 409 });
+      }
+      expect(placements.has(data.attributes.placementType)).toBe(false);
       placements.set(
         data.attributes.placementType,
         data.relationships.image.data.id
       );
-      return Response.json({ data: { id: data.attributes.placementType } });
+      const id = String(++nextId);
+      ids.set(data.attributes.placementType, id);
+      // simulate an ambiguous empty-well insertion
+      if (loseCreateResponse) {
+        throw new Error("Connection lost");
+      }
+      return Response.json({ data: { id } });
     }
     throw new Error("Unexpected Apple request");
   });
-  return { transfer, placements };
+  return { transfer, placements, ids, attributes };
 }
 
 describe("store banner upload", () => {
@@ -312,7 +404,7 @@ describe("store banner upload", () => {
     );
     const applePath = join(
       root,
-      "store-metadata/apple/en-US/creative-assets/banner.png"
+      "store-metadata/apple/en-US/creative-assets/header.png"
     );
     try {
       await mkdir(dirname(google), { recursive: true });
@@ -333,8 +425,8 @@ describe("store banner upload", () => {
       );
       await sharp({
         create: {
-          width: 5244,
-          height: 2950,
+          width: 3840,
+          height: 1646,
           channels: 4,
           background: "#116644"
         }
@@ -342,6 +434,22 @@ describe("store banner upload", () => {
         .png()
         .toFile(applePath);
       await expect(readBanner("apple", root)).rejects.toThrow("opaque");
+      // reject sharing the header canvas with the taller search slot
+      await sharp({
+        create: {
+          width: 3840,
+          height: 1646,
+          channels: 3,
+          background: "#116644"
+        }
+      })
+        .png()
+        .toFile(applePath);
+      await writeFile(
+        join(dirname(applePath), "search.png"),
+        await readFile(applePath)
+      );
+      await expect(readBanner("apple", root)).rejects.toThrow("3840x2560");
     } finally {
       // remove only the temporary fixtures
       await rm(root, { recursive: true, force: true });
@@ -395,7 +503,7 @@ describe("store banner upload", () => {
     const { transfer } = apple();
     const report = {};
     await updateAppleBanner({
-      image: graphic,
+      image: artwork,
       report,
       transfer,
       token: "fixture",
@@ -414,10 +522,10 @@ describe("store banner upload", () => {
 
   // verify an isolated library upload without a selected draft
   it("uploads one signed part and leaves both placements pending without a version", async () => {
-    const { transfer } = apple(false, false, true);
+    const { transfer } = apple({ upload: true });
     const report = {};
     await updateAppleBanner({
-      image: graphic,
+      image: artwork,
       report,
       transfer,
       token: "fixture"
@@ -435,11 +543,11 @@ describe("store banner upload", () => {
     ).toEqual(["POST", "PUT", "PATCH"]);
   });
 
-  // exercise both equivalent placement wells and recheck on a retry
+  // exercise independent dedicated placements and recheck on retry
   it("links both placements idempotently in an existing en-US draft", async () => {
     const { transfer, placements } = apple();
     const settings = {
-      image: graphic,
+      image: artwork,
       report: {},
       transfer,
       token: "fixture",
@@ -449,7 +557,7 @@ describe("store banner upload", () => {
     await updateAppleBanner(settings);
     expect(settings.report).toMatchObject({ status: "draft-verified" });
     expect(Object.fromEntries(placements)).toEqual(
-      Object.fromEntries(types.map((t) => [t, "new-image"]))
+      Object.fromEntries(types.map((t) => [t, `new-${t}`]))
     );
     expect(
       transfer.mock.calls
@@ -461,29 +569,233 @@ describe("store banner upload", () => {
     ]);
   });
 
-  // prevent removing an occupied slot even if the other well is empty
-  it("stops before either placement write when search has different artwork", async () => {
-    const { transfer } = apple(true);
-    await expect(
-      updateAppleBanner({
-        image: graphic,
-        report: {},
+  // bind both wells to the exact preflight pair before changing the first
+  it.each([
+    { field: "id", value: "new-placement" },
+    { field: "imageId", value: "new-image" },
+    { field: "missing", value: "" }
+  ])(
+    "stops on a stale or missing inspected search identity ($field)",
+    async ({ field, value }) => {
+      const { transfer, placements, ids } = apple({ occupied: true });
+      const inspection: { placements?: Record<string, unknown> } = {};
+      const settings = {
+        image: artwork,
+        report: inspection,
         transfer,
         token: "fixture",
         versionName: "3.8"
+      };
+      await updateAppleBanner({ ...settings, inspect: true });
+      // simulate a replacement after inspection
+      if (field === "id") {
+        ids.set(types[1], value);
+      }
+      // simulate a different linked creative before apply
+      if (field === "imageId") {
+        placements.set(types[1], value);
+      }
+      await expect(
+        updateAppleBanner({
+          ...settings,
+          report: {},
+          expectedPlacements:
+            field === "missing" ? undefined : inspection.placements
+        })
+      ).rejects.toThrow("changed since inspection");
+      expect(
+        transfer.mock.calls.every(([, options]) => options.method === "GET")
+      ).toBe(true);
+    }
+  );
+
+  // reject malformed scope without even opening the provider session
+  it.each([
+    {},
+    null,
+    { ...expectedPlacements, other: null },
+    { ...expectedPlacements, [types[0]]: { id: "missing-image" } }
+  ])("rejects malformed placement inventory %#", async (snapshot) => {
+    const { transfer } = apple();
+    await expect(
+      updateAppleBanner({
+        image: artwork,
+        report: {},
+        transfer,
+        token: "fixture",
+        versionName: "3.8",
+        expectedPlacements: snapshot
       })
-    ).rejects.toThrow("Occupied");
+    ).rejects.toThrow("placement");
+    expect(transfer).not.toHaveBeenCalled();
+  });
+
+  // keep the mutation journal empty when the final identity guard rejects a removal
+  it("preserves another editor's clear immediately before detach", async () => {
+    const { transfer, placements } = apple({
+      occupied: true,
+      clearBeforeDelete: true
+    });
+    const report = {};
+    await expect(
+      updateAppleBanner({
+        image: artwork,
+        report,
+        transfer,
+        token: "fixture",
+        versionName: "3.8",
+        expectedPlacements
+      })
+    ).rejects.toThrow("changed before removal");
+    expect(placements.has(types[0])).toBe(false);
+    expect(placements.get(types[1])).toBe("old-image");
+    expect(report).not.toHaveProperty("rollback");
     expect(
       transfer.mock.calls.every(([, options]) => options.method === "GET")
     ).toBe(true);
   });
 
-  // reject apparent readiness with provider errors
-  it("reports processing problems even when Apple returns ACTIVE", async () => {
-    const { transfer } = apple(false, true);
+  // avoid guessing whether a network failure reached apple
+  it.each(["DELETE", "POST"])(
+    "reports an unconfirmed %s without a compensating write",
+    async (method) => {
+      const occupied = method === "DELETE";
+      const { transfer } = apple({
+        occupied,
+        loseDeleteResponse: occupied,
+        loseCreateResponse: !occupied
+      });
+      const report = {};
+      await expect(
+        updateAppleBanner({
+          image: artwork,
+          report,
+          transfer,
+          token: "fixture",
+          versionName: "3.8",
+          expectedPlacements: occupied ? expectedPlacements : undefined
+        })
+      ).rejects.toThrow("Connection lost");
+      expect(report).toMatchObject({
+        status: "placement-write-unverified",
+        unverifiedWrite: { method, placementType: types[0] }
+      });
+      expect(report).not.toHaveProperty("rollback");
+      expect(
+        transfer.mock.calls.filter(([, options]) => options.method !== "GET")
+      ).toHaveLength(1);
+    }
+  );
+
+  // replace only the two originally occupied creative placements
+  it("replaces shared artwork with the two matching dedicated images", async () => {
+    const { transfer, placements } = apple({ occupied: true });
+    const report = {};
+    await updateAppleBanner({
+      image: artwork,
+      expectedPlacements,
+      report,
+      transfer,
+      token: "fixture",
+      versionName: "3.8"
+    });
+    expect([...placements.entries()]).toEqual(
+      types.map((type) => [type, `new-${type}`])
+    );
+    expect(report).toMatchObject({
+      status: "draft-verified",
+      targets: types.map((type) => ({
+        specId: type,
+        imageId: `new-${type}`,
+        sha256: artwork[type].sha256,
+        assetState: "PREPARE_FOR_SUBMISSION"
+      }))
+    });
+    expect(
+      transfer.mock.calls
+        .filter(([, opts]) => opts.method === "DELETE")
+        .map(([url]) => new URL(url).pathname)
+    ).toEqual(types.map((type) => `/v1/appAssetLibraryPlacements/old-${type}`));
+  });
+
+  // confirm both target dimensions and specs before touching either existing placement
+  it("preserves both wells when Apple processes the wrong search spec", async () => {
+    const { transfer, placements } = apple({
+      occupied: true,
+      failProcessing: true
+    });
     await expect(
       updateAppleBanner({
-        image: graphic,
+        image: artwork,
+        expectedPlacements,
+        report: {},
+        transfer,
+        token: "fixture",
+        versionName: "3.8"
+      })
+    ).rejects.toThrow("verification failed");
+    expect(
+      transfer.mock.calls.every(([, options]) => options.method === "GET")
+    ).toBe(true);
+    expect([...placements.values()]).toEqual(["old-image", "old-image"]);
+  });
+
+  // recover the former library links after a failed second post
+  it("restores both prior image references when replacement of the second slot fails", async () => {
+    const { transfer, placements } = apple({
+      occupied: true,
+      rejectSearch: true
+    });
+    const report = {};
+    await expect(
+      updateAppleBanner({
+        image: artwork,
+        expectedPlacements,
+        report,
+        transfer,
+        token: "fixture",
+        versionName: "3.8"
+      })
+    ).rejects.toThrow("409");
+    expect(report).toMatchObject({ status: "rolled-back" });
+    expect([...placements.values()]).toEqual(["old-image", "old-image"]);
+    expect(
+      transfer.mock.calls
+        .filter(([, options]) => options.method === "DELETE")
+        .every(([url]) =>
+          new URL(url).pathname.startsWith("/v1/appAssetLibraryPlacements/")
+        )
+    ).toBe(true);
+  });
+
+  // never detach a concurrently changed second placement
+  it("restores only our header change when another editor changes search", async () => {
+    const { transfer, placements } = apple({
+      occupied: true,
+      concurrent: true
+    });
+    const report = {};
+    await expect(
+      updateAppleBanner({
+        image: artwork,
+        expectedPlacements,
+        report,
+        transfer,
+        token: "fixture",
+        versionName: "3.8"
+      })
+    ).rejects.toThrow("changed during upload");
+    expect(placements.get(types[0])).toBe("old-image");
+    expect(placements.get(types[1])).toBe("concurrent-image");
+    expect(report).toMatchObject({ status: "rolled-back" });
+  });
+
+  // reject apparent readiness with provider errors
+  it("reports processing problems even when Apple returns ACTIVE", async () => {
+    const { transfer } = apple({ details: true });
+    await expect(
+      updateAppleBanner({
+        image: artwork,
         report: {},
         transfer,
         token: "fixture",
@@ -518,6 +830,14 @@ it("routes banner-only dispatches exclusively to the isolated job", () => {
       platform === "google-play"
     ]);
   }
+  expect(workflow).toMatch(
+    /expected_apple_placements:[\s\S]*?required: false\s+type: string/
+  );
+  expect(jobs[0]).toContain(
+    "APP_STORE_EXPECTED_PLACEMENTS_JSON: " +
+      "$" +
+      "{{ inputs.expected_apple_placements }}"
+  );
   expect(jobs[0]).not.toMatch(
     /update-(apple|play)-store-metadata|publish-apps|update-testflight/
   );

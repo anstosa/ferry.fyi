@@ -5,7 +5,7 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout } from "node:timers/promises";
 import { pathToFileURL, URL, URLSearchParams } from "node:url";
@@ -23,10 +23,20 @@ const sharp = createRequire(require.resolve("favicons"))("sharp");
 const locale = "en-US";
 const app = "fyi.ferry";
 const edits = `/androidpublisher/v3/applications/${app}/edits`;
-const appleSlots = [
-  "PRODUCT_PAGE_HEADER_ASSET",
-  "APP_STORE_SEARCH_RESULTS_ASSET"
-];
+const appleSlots = {
+  PRODUCT_PAGE_HEADER_ASSET: {
+    path: "store-metadata/apple/en-US/creative-assets/header.png",
+    width: 3840,
+    height: 1646,
+    format: "png"
+  },
+  APP_STORE_SEARCH_RESULTS_ASSET: {
+    path: "store-metadata/apple/en-US/creative-assets/search.png",
+    width: 3840,
+    height: 2560,
+    format: "png"
+  }
+};
 const slots = {
   "google-play": {
     path: "store-metadata/google/en-US/images/featureGraphic.jpg",
@@ -34,21 +44,29 @@ const slots = {
     height: 500,
     format: "jpeg"
   },
-  apple: {
-    path: "store-metadata/apple/en-US/creative-assets/banner.png",
-    width: 5244,
-    height: 2950,
-    format: "png"
-  }
+  apple: appleSlots
 };
 
 // decode the actual artwork before loading any credentials
 export async function readBanner(platform, root = ".") {
   assert(Object.hasOwn(slots, platform), "Choose google-play or apple");
-  const target = slots[platform];
+  // require both native apple canvases to pass before authentication
+  if (platform === "apple") {
+    const images = {};
+    // decode the larger images sequentially
+    for (const [placementType, target] of Object.entries(appleSlots)) {
+      images[placementType] = await decodeBanner(target, root);
+    }
+    return images;
+  }
+  return decodeBanner(slots[platform], root);
+}
+
+// check the exact encoded dimensions and retain a content receipt
+async function decodeBanner(target, root) {
   const bytes = await readFile(resolve(root, target.path));
   // enforce the play upload limit locally
-  if (platform === "google-play")
+  if (target.format === "jpeg")
     assert(bytes.length < 8_000_000, "Play feature graphic exceeds 8 MB");
   const image = sharp(bytes, { failOn: "warning" });
   const info = await image.metadata();
@@ -241,24 +259,24 @@ async function playRequest() {
   };
 }
 
-// resolve one universal png spec accepted by both creative placements
-export function appleTargets(catalog, image) {
-  const { width, height, bytes } = image;
-  const specs = catalog.imageSpecs.filter(
-    ({ universalAsset, dimensions, fileExtensions, maxFileSize }) =>
-      universalAsset &&
-      dimensions.minWidth <= width &&
-      dimensions.maxWidth >= width &&
-      dimensions.minHeight <= height &&
-      dimensions.maxHeight >= height &&
-      fileExtensions.some((ext) => /^\.?png$/i.test(ext)) &&
-      bytes.length <= maxFileSize
-  );
+// resolve the dedicated image specification for each creative placement
+export function appleTargets(catalog, images) {
   const policies = catalog.features.find(
     ({ featureId }) => featureId === "APP_STORE_VERSIONS"
   )?.placementPolicies;
   // require one supported group per placement in the target version
-  const targets = appleSlots.map((placementType) => {
+  const targets = Object.keys(appleSlots).map((placementType) => {
+    const { width, height, bytes, sha256 } = images[placementType];
+    const specs = catalog.imageSpecs.filter(
+      ({ universalAsset, dimensions, fileExtensions, maxFileSize }) =>
+        !universalAsset &&
+        dimensions.minWidth <= width &&
+        dimensions.maxWidth >= width &&
+        dimensions.minHeight <= height &&
+        dimensions.maxHeight >= height &&
+        fileExtensions.some((ext) => /^\.?png$/i.test(ext)) &&
+        bytes.length <= maxFileSize
+    );
     const type = catalog.placementTypes.find(
       ({ placementTypeId }) => placementTypeId === placementType
     );
@@ -281,6 +299,7 @@ export function appleTargets(catalog, image) {
           .map(({ specId }) => ({
             placementType,
             placementGroup: placementGroupId,
+            sha256,
             specId
           }));
       }
@@ -292,8 +311,8 @@ export function appleTargets(catalog, image) {
     return matches[0];
   });
   assert(
-    targets[0].specId === targets[1].specId,
-    "Apple requires one shared universal specification"
+    targets[0].sha256 !== targets[1].sha256,
+    "Apple header and search must use distinct exports"
   );
   return targets;
 }
@@ -364,7 +383,7 @@ async function appleImage({
         data: {
           type,
           attributes: {
-            fileName: "banner.png",
+            fileName: basename(image.path),
             fileSize: image.bytes.length,
             category: "CREATIVE_ASSETS",
             referenceName
@@ -459,16 +478,174 @@ async function readPlacement(request, localizationId, target) {
   return null;
 }
 
+// attach one processed image to the selected placement and localization
+async function placeImage(request, localizationId, target, imageId) {
+  const { placementType, placementGroup } = target;
+  const { data } = await request("/v1/appAssetLibraryPlacements", "POST", {
+    data: {
+      type: "appAssetLibraryPlacements",
+      attributes: { placementType, placementGroup },
+      relationships: {
+        image: { data: { type: "appAssetLibraryImages", id: imageId } },
+        appStoreVersionLocalization: {
+          data: { type: "appStoreVersionLocalizations", id: localizationId }
+        }
+      }
+    }
+  });
+  assert(data?.id, `Apple did not create ${placementType}`);
+  return { id: data.id, imageId, state: data.attributes?.state };
+}
+
+// verify the exact placement after processing or restoration
+async function verifyPlacement(
+  request,
+  localizationId,
+  target,
+  expected,
+  wait
+) {
+  const { placementType } = target;
+  // wait only for the provider's processing state
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const actual = await readPlacement(request, localizationId, target);
+    assert(
+      expected?.id &&
+        actual?.id === expected.id &&
+        actual.imageId === expected.imageId,
+      `Apple ${placementType} image mismatch`
+    );
+    // accept only a healthy draft placement
+    if (actual.state !== "ASSET_PROCESSING") {
+      assert(
+        !actual.hasIssues &&
+          ["PARENT_PREPARE_FOR_SUBMISSION", "ACTIVE"].includes(actual.state),
+        `Apple ${placementType} is not ready in this draft`
+      );
+      return actual;
+    }
+    await wait(2000);
+  }
+  throw new Error(`Apple ${placementType} processing timed out`);
+}
+
+// never detach a placement that changed since the last scoped read
+async function detachPlacement(request, localizationId, target, expected) {
+  const current = await readPlacement(request, localizationId, target);
+  assert(
+    current?.id === expected.id && current.imageId === expected.imageId,
+    `Apple ${target.placementType} changed before removal`
+  );
+  await request(
+    `/v1/appAssetLibraryPlacements/${encodeURIComponent(expected.id)}`,
+    "DELETE"
+  );
+}
+
+// restore changed references in reverse order, preserving concurrent changes
+async function restorePlacements({
+  request,
+  localizationId,
+  report,
+  changed,
+  checkDraft,
+  wait
+}) {
+  report.rollback = {};
+  // attempt both restores independently even if one is blocked
+  for (const target of changed.reverse()) {
+    const type = target.placementType;
+    const original = report.before[type];
+    try {
+      // leave an unacknowledged write untouched until reconciliation
+      assert(
+        report.unverifiedWrite?.placementType !== type,
+        "Unverified Apple placement write"
+      );
+      await checkDraft();
+      const current = await readPlacement(request, localizationId, target);
+      // respect a concurrent clear of a placement that was already recreated
+      assert(
+        current || !report.placements[type]?.id,
+        "Concurrent Apple placement removal"
+      );
+      // remove only a placement whose creation this operation acknowledged
+      if (current && current.imageId !== original?.imageId) {
+        const created = report.placements[type];
+        assert(
+          current.id === created?.id && current.imageId === target.imageId,
+          "Concurrent Apple artwork change"
+        );
+        await detachPlacement(request, localizationId, target, created);
+      }
+      let restored = await readPlacement(request, localizationId, target);
+      // reattach the prior library image to an empty well
+      if (!restored && original) {
+        restored = await placeImage(
+          request,
+          localizationId,
+          target,
+          original.imageId
+        );
+      }
+      assert(
+        (restored?.imageId ?? null) === (original?.imageId ?? null),
+        "Apple restoration conflict"
+      );
+      report.rollback[type] = restored
+        ? await verifyPlacement(request, localizationId, target, restored, wait)
+        : null;
+      report.placements[type] = report.rollback[type];
+    } catch {
+      report.rollback[type] = "restoration unverified";
+    }
+  }
+  report.status = Object.values(report.rollback).includes(
+    "restoration unverified"
+  )
+    ? "rollback-incomplete"
+    : "rolled-back";
+}
+
+// restrict the preflight guard to a complete pair of placement identities
+function validateAppleSnapshot(expected) {
+  // without an inventory only empty slots or exact retries are safe
+  if (expected === undefined) return;
+  assert(
+    expected &&
+      typeof expected === "object" &&
+      !Array.isArray(expected) &&
+      Object.keys(expected).length === Object.keys(appleSlots).length,
+    "Expected a complete Apple banner placement inventory"
+  );
+  // ignore state and other provider metadata when checking identity
+  for (const type of Object.keys(appleSlots)) {
+    const entry = expected[type];
+    assert(
+      Object.hasOwn(expected, type) &&
+        (entry === null ||
+          (typeof entry?.id === "string" &&
+            entry.id.trim() &&
+            typeof entry.imageId === "string" &&
+            entry.imageId.trim())),
+      `Invalid inspected Apple placement for ${type}`
+    );
+  }
+}
+
 // inspect existing versions or target the exact requested editable draft
 export async function updateAppleBanner({
   image,
   versionName,
+  expectedPlacements,
   token,
   report,
   transfer = globalThis.fetch,
   wait = setTimeout,
   inspect = false
 }) {
+  // inventory reads never depend on a previous receipt
+  if (!inspect) validateAppleSnapshot(expectedPlacements);
   // bind authenticated calls to the existing apple transport
   const request = (path, method, body) =>
     requestAppStoreConnect({
@@ -489,13 +666,8 @@ export async function updateAppleBanner({
     version: attributes.versionString,
     state: attributes.appVersionState ?? attributes.appStoreState
   }));
-  let localizationId;
-  // use only the shared read-only lookup for a named existing draft
-  if (versionName) {
-    assert(
-      /^\d+\.\d+(?:\.\d+)?$/.test(versionName),
-      "An exact editable iOS version is required"
-    );
+  // check that the same named draft remains editable before any placement change
+  const checkDraft = async () => {
     const draft = await updateAppStoreDescription({
       apply: false,
       bundleId: app,
@@ -505,12 +677,24 @@ export async function updateAppleBanner({
       fetchImplementation: transfer
     });
     assert(
-      draft.appId === appId && draft.localizationId,
-      "Missing en-US iOS draft localization"
+      draft.appId === appId &&
+        draft.localizationId &&
+        (!report.localizationId ||
+          (draft.localizationId === report.localizationId &&
+            draft.versionId === report.versionId)),
+      "Missing or changed en-US iOS draft localization"
     );
-    localizationId = draft.localizationId;
     Object.assign(report, draft, { versionName });
+  };
+  // limit writes to an existing explicit version
+  if (versionName) {
+    assert(
+      /^\d+\.\d+(?:\.\d+)?$/.test(versionName),
+      "An exact editable iOS version is required"
+    );
+    await checkDraft();
   }
+  const { localizationId } = report;
   const library = await request(
     `/v1/apps/${encodeURIComponent(appId)}/assetLibrary`
   );
@@ -535,72 +719,121 @@ export async function updateAppleBanner({
     report.status = "inspected";
     return;
   }
-  const imageId = await appleImage({
-    request,
-    image,
-    libraryId: library.data.id,
-    transfer,
-    wait,
-    report,
-    specId: targets[0].specId
-  });
-  report.status = "library-verified";
-  // allow a library-only upload without choosing a version
-  if (!localizationId) return;
-  // preflight both wells before writing either one
+  // process both dedicated images before touching either placement
   for (const target of targets) {
-    const existing = await readPlacement(request, localizationId, target);
-    report.placements[target.placementType] = existing;
-    assert(
-      !existing || existing.imageId === imageId,
-      "Occupied Apple creative placement requires replacement in App Store Connect"
-    );
-  }
-  // attach the processed library image only to missing slots
-  for (const { placementType, placementGroup } of targets) {
-    // reuse matching placements on retries
-    if (report.placements[placementType]) continue;
-    const { data } = await request("/v1/appAssetLibraryPlacements", "POST", {
-      data: {
-        type: "appAssetLibraryPlacements",
-        attributes: { placementType, placementGroup },
-        relationships: {
-          image: { data: { type: "appAssetLibraryImages", id: imageId } },
-          appStoreVersionLocalization: {
-            data: { type: "appStoreVersionLocalizations", id: localizationId }
-          }
-        }
-      }
+    target.imageId = await appleImage({
+      request,
+      image: image[target.placementType],
+      libraryId: library.data.id,
+      transfer,
+      wait,
+      report: target,
+      specId: target.specId
     });
-    assert(data?.id, `Apple did not create ${placementType}`);
-    report.placements[placementType] = {
-      id: data.id,
-      imageId,
-      state: data.attributes?.state
-    };
   }
-  // confirm both slots independently through the scoped localization
-  for (const target of targets) {
-    const placementType = target.placementType;
-    // wait for each placement to be ready in this draft
-    for (let attempt = 0; attempt < 30; attempt++) {
-      const actual = await readPlacement(request, localizationId, target);
-      assert(
-        actual?.id === report.placements[placementType].id &&
-          actual.imageId === imageId,
-        `Apple ${placementType} image mismatch`
-      );
-      report.placements[placementType] = actual;
-      // poll only while apple is processing
-      if (actual.state !== "ASSET_PROCESSING") break;
-      await wait(2000);
+  report.status = "library-verified";
+  // allow library-only uploads without choosing a version
+  if (!localizationId) return;
+  report.before = { ...report.placements };
+  const changed = [];
+  let writingType;
+  // distinguish an inconclusive write from a rejected request or a failed read guard
+  const placementRequest = async (path, method, body) => {
+    // keep the final identity read outside the mutation journal
+    if (method !== "DELETE" && method !== "POST")
+      return request(path, method, body);
+    try {
+      const response = await request(path, method, body);
+      // a successful post without an id cannot be safely undone
+      if (method === "POST")
+        assert(response?.data?.id, "Unverified Apple placement creation");
+      return response;
+    } catch (error) {
+      // preserve ambiguous outcomes for scoped readback by the operator
+      if (!error.status || error.status >= 500 || error.status === 408) {
+        report.unverifiedWrite = { method, placementType: writingType };
+      }
+      throw error;
     }
-    const placement = report.placements[placementType];
-    assert(
-      !placement.hasIssues &&
-        ["PARENT_PREPARE_FOR_SUBMISSION", "ACTIVE"].includes(placement.state),
-      `Apple ${placementType} is not ready in this draft`
-    );
+  };
+  try {
+    // protect both existing placements from concurrent writes or unexpected states
+    for (const target of targets) {
+      const original = report.before[target.placementType];
+      const inspected = expectedPlacements?.[target.placementType];
+      assert(
+        original?.imageId === target.imageId ||
+          (original?.id === inspected?.id &&
+            original?.imageId === inspected?.imageId),
+        `Apple ${target.placementType} changed since inspection`
+      );
+      // restore only known healthy draft references if replacement fails
+      if (original && original.imageId !== target.imageId) {
+        await verifyPlacement(request, localizationId, target, original, wait);
+      }
+    }
+    // protect the initial snapshot from changes during library processing
+    for (const target of targets) {
+      const type = target.placementType;
+      const previous = report.before[type];
+      await checkDraft();
+      const current = await readPlacement(request, localizationId, target);
+      assert(
+        current?.id === previous?.id &&
+          current?.imageId === previous?.imageId &&
+          current?.state === previous?.state &&
+          !current?.hasIssues,
+        `Apple ${type} changed during upload`
+      );
+      // skip an already matching draft image
+      if (current?.imageId === target.imageId) continue;
+      writingType = type;
+      // remove only this exact localized image placement, retaining its original asset
+      if (current) {
+        await detachPlacement(
+          placementRequest,
+          localizationId,
+          target,
+          current
+        );
+        changed.push(target);
+      }
+      report.placements[type] = null;
+      report.placements[type] = await placeImage(
+        placementRequest,
+        localizationId,
+        target,
+        target.imageId
+      );
+      // journal an initially empty well only after apple acknowledges its new id
+      if (!current) changed.push(target);
+    }
+    // verify both slot and image ids in the exact draft
+    for (const target of targets) {
+      const type = target.placementType;
+      report.placements[type] = await verifyPlacement(
+        request,
+        localizationId,
+        target,
+        report.placements[type],
+        wait
+      );
+    }
+  } catch (error) {
+    // restore references after any partial replacement or verification error
+    if (changed.length) {
+      await restorePlacements({
+        request,
+        localizationId,
+        report,
+        changed,
+        checkDraft,
+        wait
+      });
+    }
+    // a lost write response requires independent reconciliation
+    if (report.unverifiedWrite) report.status = "placement-write-unverified";
+    throw error;
   }
   report.status = "draft-verified";
 }
@@ -620,8 +853,19 @@ async function main() {
       "Use --check, --inspect or --apply"
     );
     const image = await readBanner(platform);
-    const { bytes, ...receipt } = image;
-    report.asset = { ...receipt, size: bytes.length };
+    // collect only public file evidence for the chosen store
+    const receipt = ({ bytes, ...metadata }) => ({
+      ...metadata,
+      size: bytes.length
+    });
+    // report the two apple exports independently
+    if (platform === "apple") {
+      report.assets = Object.fromEntries(
+        Object.entries(image).map(([type, asset]) => [type, receipt(asset)])
+      );
+    } else {
+      report.asset = receipt(image);
+    }
     report.status = "checked";
     // allow offline validation without credentials
     if (mode !== "--check" && platform === "apple") {
@@ -636,6 +880,11 @@ async function main() {
       await updateAppleBanner({
         image,
         versionName,
+        expectedPlacements:
+          mode === "--apply" &&
+          process.env.APP_STORE_EXPECTED_PLACEMENTS_JSON?.trim()
+            ? JSON.parse(process.env.APP_STORE_EXPECTED_PLACEMENTS_JSON)
+            : undefined,
         token,
         report,
         inspect: mode === "--inspect"
@@ -654,7 +903,7 @@ async function main() {
       error.code === "ERR_ASSERTION"
         ? error.message.split("\n")[0]
         : error.code === "ENOENT"
-          ? `Missing banner file: ${slots[platform].path}`
+          ? `Missing banner file: ${error.path}`
           : `Banner operation failed at ${report.status}${error.status ? " (HTTP " + error.status + ")" : ""}`;
     throw new Error(report.error);
   } finally {

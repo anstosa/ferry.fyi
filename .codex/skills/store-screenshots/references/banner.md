@@ -27,8 +27,8 @@ retain their original provenance. Reuse needs no new emulator or Simulator run.
    doubled system bars, private content, or broken masks and overlaps. Keep
    original listing screenshots separate from this promotional composite.
 3. Export the reviewed master back to `client/static/images/social.png` and
-   adapt the same artwork to each store's canvas. Extend the background and
-   reframe the composition to fit the safe areas without stretching the UI.
+   adapt the same artwork to each store's aspect ratio. Frame the mark,
+   lettering and three phones at listing size without stretching the UI.
    Keep the master, sources, edit instructions, shot order, run IDs, file
    hashes, output dimensions and visual review in the run evidence. The native
    helper's `verify` command covers native images only.
@@ -37,10 +37,10 @@ retain their original provenance. Reuse needs no new emulator or Simulator run.
 
 Use the bundled compositor for explicitly requested scripted edits. The first
 command verifies the reviewed iPhone source hashes, original template and Apple
-safe-area bounds without producing artwork. The second places the native JPEGs
-into the angled screens and writes three exports and `banner.json` to a fresh
-directory. The Apple export carries the same phones and lettering over an
-extended contour background. Keep all key elements inside both preview crops.
+frame coverage without producing artwork. The second places native JPEGs
+into the angled screens and writes four exports and `banner.json` to a fresh
+directory. The Apple layouts position the lettering and devices separately
+and draw the screens at each placement's output resolution.
 
 ```sh
 node .codex/skills/store-screenshots/scripts/banner.mjs --check
@@ -64,11 +64,15 @@ format and absence of alpha. Inspect at listing size and in both Apple previews.
   — `store-metadata/google/en-US/images/featureGraphic.jpg`, 1024 × 500 JPEG
   or use a 24-bit RGB PNG with the matching extension. Keep the focal point
   central and check for edge clipping and play-button overlays.
-- [Apple universal creative asset](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications)
-  — `store-metadata/apple/en-US/creative-assets/banner.png`, 5244 × 2950 PNG
-  without an alpha channel. Put key artwork in the 1402 × 962 safe area at
-  (1921, 660). Extend the background to every edge. Preview both product page
-  header and search results on iPhone and iPad in portrait and landscape.
+- [Apple header and search artwork](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications)
+  — export two opaque RGB PNGs under `store-metadata/apple/en-US/creative-assets/`.
+  Use `header.png` at 3840 × 1646 with the 1646 × 661 crop guide at (1097, 493)
+  and `search.png` at 3840 × 2560 with the 2168 × 1030 guide at (836, 765).
+  Check the full frame first. The artwork should span 85–95% of its width
+  and the phones should occupy at least 72% of its height. Use the guides to
+  inspect how focal content survives narrower crops. Shrinking the entire
+  banner into a guide leaves excessive empty space. Review both placements
+  on iPhone and iPad in portrait and landscape and report any clipping.
 
 ## Upload only the requested placements
 
@@ -91,11 +95,17 @@ only when authorized. Dispatch once per platform with `apply_changes=false`
 first. Compare the selected export's SHA-256 with the reviewed file. Play checks
 the local graphic. Apple also inventories existing iOS versions. Set
 `version_name` to the exact existing editable draft for Apple placement.
+For an Apple replacement, copy the inspected report's `placements` JSON into
+`expected_apple_placements`. The apply run checks those placement and image IDs
+before removing either link. Reinspect if they change. Leave the input empty
+only for empty wells or a retry whose desired images are already selected.
 With upload authorization, repeat with `apply_changes=true`. Omitting the Apple
 version on apply uploads only to Asset Library and leaves both wells pending.
 Inspect `test-results/store-banner/report.json` in the workflow artifact even
 on failure. Check the current provider state before retrying an uncertain write.
-An occupied Apple well with different artwork requires the console workflow.
+For occupied Apple wells, inspect each current image ID and its replacement.
+The publisher records original placements and attempts to restore them on
+failure. Resolve an incomplete rollback before retrying.
 
 - **Google Play** — In the main store listing, replace only the localized
   **Feature graphic** and save. The [Publishing API image type](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
@@ -105,12 +115,12 @@ An occupied Apple well with different artwork requires the console workflow.
   review. Confirm the saved graphic in a fresh listing read.
 - **Apple App Store Connect** — In the existing editable iOS localization,
   open Product Page Information → **Header and Search Results**. Upload the
-  universal PNG once as a creative asset, select it for **Header**, enable
-  **Use header asset in search results**, then save. Alternatively, choose the
-  same asset in both wells. Read back **both** placements and their processing
+  two PNGs as creative assets. Select `header.png` for **Header** and
+  `search.png` separately for **Search Results**, then save. Disable any
+  header-reuse option. Read back **both** placements and their processing
   states. For API use, discover valid groups via `appAssetLibraryRefData` and
-  link the same `CREATIVE_ASSETS` image to `PRODUCT_PAGE_HEADER_ASSET` and
-  `APP_STORE_SEARCH_RESULTS_ASSET` on the target localization.
+  link the respective `CREATIVE_ASSETS` images to `PRODUCT_PAGE_HEADER_ASSET`
+  and `APP_STORE_SEARCH_RESULTS_ASSET` on the target localization.
   A live version requires approved artwork and a publish action. If placement
   is blocked, retain the upload in Asset Library and report each pending step.
   [Apple placement instructions](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-your-app-store-assets)
