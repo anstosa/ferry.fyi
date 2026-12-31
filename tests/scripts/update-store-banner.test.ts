@@ -11,6 +11,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  playErrorDetail,
   readBanner,
   updateAppleBanner,
   updatePlayBanner
@@ -271,6 +272,37 @@ function apple(occupied = false, details = false, upload = false) {
 }
 
 describe("store banner upload", () => {
+  // preserve the provider's actionable reason while excluding sensitive fields
+  it("limits Google Play failures to safe error fields", () => {
+    const error = {
+      status: "PERMISSION_DENIED",
+      message: "The caller does not have permission to validate this edit.",
+      details: [
+        {
+          reason: "PERMISSION_DENIED_FOR_RESOURCE",
+          metadata: { authorization: "Bearer private-header" }
+        }
+      ],
+      request: { body: "private-body" },
+      headers: { authorization: "Bearer private-header" }
+    };
+    expect(playErrorDetail({ error })).toBe(
+      ": PERMISSION_DENIED / PERMISSION_DENIED_FOR_RESOURCE / The caller does not have permission to validate this edit."
+    );
+    // suppress echoed headers even in the message field
+    for (const message of [
+      "Authorization: Bearer sensitive",
+      "https://provider.example/upload?token=private",
+      "Denied\nX-Custom-Header: sensitive",
+      '{"private_key":"sensitive"}'
+    ]) {
+      expect(playErrorDetail({ error: { ...error, message } })).toBe(
+        ": PERMISSION_DENIED / PERMISSION_DENIED_FOR_RESOURCE"
+      );
+    }
+    expect(playErrorDetail(null)).toBe("");
+  });
+
   // preflight the actual codec, opacity, size and binary digest
   it("accepts the Play export and rejects an Apple alpha channel", async () => {
     const root = await mkdtemp(join(tmpdir(), "store-banner-"));

@@ -180,6 +180,35 @@ export async function updatePlayBanner({ request, image, report }) {
   });
 }
 
+// retain only recognizable publisher diagnostics, never request or credential data
+export function playErrorDetail(payload) {
+  const error = payload?.error;
+  const fields = [];
+  // accept short provider codes from the structured error only
+  for (const code of [
+    error?.status,
+    ...(Array.isArray(error?.details)
+      ? error.details.map((entry) => entry?.reason)
+      : [])
+  ]) {
+    // discard arbitrary metadata or unexpected code shapes
+    if (typeof code === "string" && /^[A-Z][A-Z0-9_]{1,63}$/.test(code))
+      fields.push(code);
+  }
+  const message = error?.message;
+  // reject echoed headers, tokens, urls, multiline data and serialized bodies
+  if (
+    typeof message === "string" &&
+    /^[\x20-\x7e]{1,512}$/.test(message) &&
+    !/authorization|bearer|token|credential|private[_ -]?key|password|secret|cookie|signed|https?:|[{}@=\\]|[a-z0-9_-]{32,}/i.test(
+      message
+    )
+  ) {
+    fields.push(message);
+  }
+  return fields.length ? `: ${fields.join(" / ")}` : "";
+}
+
 // send account credentials only to the publisher
 async function playRequest() {
   const { GoogleAuth } = await import("google-auth-library");
@@ -201,10 +230,13 @@ async function playRequest() {
       redirect: "error",
       signal: globalThis.AbortSignal.timeout(60_000)
     });
-    assert(
-      response.ok,
-      `Play ${method} ${path.split("?")[0]} failed with HTTP ${response.status}`
-    );
+    // expose only safe error fields through the existing assertion report
+    if (!response.ok) {
+      const detail = playErrorDetail(await response.json().catch(() => null));
+      assert.fail(
+        `Play ${method} ${path.split("?")[0]} failed with HTTP ${response.status}${detail}`
+      );
+    }
     return response.status === 204 ? {} : response.json();
   };
 }
