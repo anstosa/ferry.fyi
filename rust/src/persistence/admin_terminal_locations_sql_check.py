@@ -18,7 +18,7 @@ TESTS = SRC / "persistence/admin_terminal_locations_sql_tests.rs"
 ORACLE = SRC / "persistence/admin_terminal_locations_sql_node_oracle.cjs"
 EXPECTED_RUNTIME = "ADMIN_TERMINAL_RUNTIME\t342\tb98b6d4335bb07b333b38a25fc289720e8b4354d8fbaf7651ac46d524371290d"
 SOURCE_PINS = {
-    "rust/src/jobs/wsf_terminal_refresh_actual_check.py": "fe40dc16a0b50da1090e65088f3a7e6c33cfa3ea2a38b7105acdce319a510a7e",
+    "rust/src/jobs/wsf_terminal_refresh_actual_check.py": "e3f1888794229d3221a93180a7c2c1012489737c6beae5e101ae0b5daafafea2",
     "rust/src/persistence/admin_terminal_locations_sql.rs": "3ba93bb23976535c01b533dd3d7c9308d2aab7f1272f0684366cf1fec6428d9a",
     "rust/src/persistence/admin_terminal_locations_sql_tests.rs": "ef680cee34308337b47cadce39f575d20cae05c5ffe2b9813f9d0e32c63b3ecd",
     "rust/src/persistence/admin_terminal_locations_sql_node_oracle.cjs": "27a71782d620c6d17e7c73e58e6aea184bf7ac84c1b79fd412ce0d6f05cd0553",

@@ -1,14 +1,15 @@
 import { DateTime } from "luxon";
-import { type Bulletin, Level } from "shared/contracts/bulletins";
+import type { Bulletin } from "shared/contracts/bulletins";
 import type { Terminal } from "shared/contracts/terminals";
-import { isSuppressedBulletin } from "shared/lib/bulletins";
+import { getWaitTimeBulletinChunks } from "shared/lib/bulletins";
 import { round } from "shared/lib/math";
 import { capitalize } from "shared/lib/strings";
 
-const WAIT_NUMBER_HOURS_MATCH = /^[^\d]*(\d+) (Hour|Hr) Wait.*$/i;
+const WAIT_NUMBER_HOURS_MATCH =
+  /(?<![\d/.])(\d+(?:\.\d+)?)[\s-]+(?:hours?|hrs?)\b/i;
 const WAIT_SPELL_HOURS_MATCH =
-  /^.*(one|two|three|four|five|six)( 1\/2){0,1} (Hour|Hr) Wait.*$/i;
-const WAIT_MINUTES_MATCH = /^[^\d]*(\d+) (Minute|Min) Wait.*$/i;
+  /\b(one|two|three|four|five|six)(?:\s+(1\/2|½))?[\s-]+(?:hours?|hrs?)\b/i;
+const WAIT_MINUTES_MATCH = /(?<![\d/.])(\d+)[\s-]+(?:minutes?|mins?)\b/i;
 const HOURS_BY_SPELLED: Record<string, number> = {
   one: 1,
   two: 2,
@@ -18,84 +19,33 @@ const HOURS_BY_SPELLED: Record<string, number> = {
   six: 6,
 };
 
-// active bulletin guard
-const isActiveBulletin = (bulletin: Bulletin): boolean => {
-  if (bulletin.level === Level.LOW) {
-    return false;
-  }
-  return !isSuppressedBulletin(bulletin);
-};
+export { getRouteBulletins } from "shared/lib/bulletins";
 
-// legacy bulletin body fallback
-const getBulletinBodyText = (bulletin: Bulletin): string => {
-  if (bulletin.bodyText) {
-    return bulletin.bodyText;
-  }
-  const bodyHTML = bulletin.bodyHTML ?? "";
-  const document = new DOMParser().parseFromString(bodyHTML, "text/html");
-  return document.body.textContent?.replace(/\s+/g, " ").trim() ?? "";
-};
-
-// legacy API bulletin normalization
-const normalizeBulletin = (bulletin: Bulletin): Bulletin => ({
-  ...bulletin,
-  bodyHTML: bulletin.bodyHTML ?? "",
-  bodyText: getBulletinBodyText(bulletin),
-  level: bulletin.level ?? Level.INFO,
-  routePrefix: bulletin.routePrefix ?? "All",
-});
-
-// route bulletin key
-const getBulletinKey = (bulletin: Bulletin): string => {
-  // WSF repeats route-wide alerts in the feeds for both route terminals.
-  // Terminal-specific URLs and slightly different updated times must not turn
-  // that one alert into two cards.
-  const normalize = (value: string): string =>
-    value.replace(/\s+/g, " ").trim().toLowerCase();
-  return [bulletin.level, bulletin.title, bulletin.bodyText]
-    .map(normalize)
-    .join(":");
-};
-
-// route bulletin filter
-export const getRouteBulletins = (
-  terminal: Terminal,
-  mate: Terminal | null
-): Bulletin[] => {
-  const bulletinsByKey = new Map<string, Bulletin>();
-  [terminal, mate]
-    .filter((routeTerminal): routeTerminal is Terminal => {
-      return Boolean(routeTerminal);
-    })
-    .forEach((routeTerminal) => {
-      (routeTerminal.bulletins ?? [])
-        .map(normalizeBulletin)
-        .filter(isActiveBulletin)
-        .forEach((bulletin) => {
-          bulletinsByKey.set(getBulletinKey(bulletin), bulletin);
-        });
-    });
-  return Array.from(bulletinsByKey.values()).sort((left, right) => {
-    return right.date - left.date;
-  });
-};
-
+// summarize only a current vehicle queue named by the title
 export const getWaitTime = ({ title }: Bulletin): string | null => {
-  let match = title.match(WAIT_NUMBER_HOURS_MATCH);
+  const waitTitle = getWaitTimeBulletinChunks({ title })[0];
+  // keep shuttle and ticketing waits out of the departure vehicle summary
+  if (!waitTitle) {
+    return null;
+  }
+  let match = waitTitle.match(WAIT_NUMBER_HOURS_MATCH);
+  // read explicit hours from the accepted measurement
   if (match) {
     const [, hours] = match;
     return `${hours}hr wait`;
   }
 
-  match = title.match(WAIT_SPELL_HOURS_MATCH);
+  match = waitTitle.match(WAIT_SPELL_HOURS_MATCH);
+  // keep fractional spelled hours attached to their measurement
   if (match) {
     const [, hours, minutes] = match;
     return `${HOURS_BY_SPELLED[hours.toLowerCase()]}${
-      minutes === "1/2" ? ".5" : ""
+      minutes === "1/2" || minutes === "½" ? ".5" : ""
     }hr wait`;
   }
 
-  match = title.match(WAIT_MINUTES_MATCH);
+  match = waitTitle.match(WAIT_MINUTES_MATCH);
+  // show long minute measurements as hours
   if (match) {
     const [, minutesString] = match;
     const minutes = Number(minutesString);

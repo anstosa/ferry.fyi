@@ -963,6 +963,7 @@ export const Route = ({
       )}
       <Footer
         getPath={getPath}
+        mate={mate}
         showBulletinAgeOnly={view === "schedule"}
         terminal={terminal}
       />

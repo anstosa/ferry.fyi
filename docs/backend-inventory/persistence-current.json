@@ -2561,7 +2561,7 @@
         "column": 7,
         "detail": "bulletin.update",
         "kind": "db-write",
-        "line": 111,
+        "line": 135,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -2569,7 +2569,7 @@
         "column": 7,
         "detail": "bulletin.save",
         "kind": "db-write",
-        "line": 113,
+        "line": 137,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -2577,7 +2577,7 @@
         "column": 13,
         "detail": "existingBulletin.update",
         "kind": "db-write",
-        "line": 136,
+        "line": 160,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -2585,7 +2585,7 @@
         "column": 15,
         "detail": "PersistedBulletin.update",
         "kind": "db-write",
-        "line": 149,
+        "line": 173,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -2593,7 +2593,7 @@
         "column": 11,
         "detail": "PersistedBulletin.update",
         "kind": "db-write",
-        "line": 164,
+        "line": 188,
         "path": "server/models/Bulletin.ts",
         "symbol": "markInactiveForTerminal"
       },
@@ -13812,7 +13812,7 @@
       {
         "mappings": [],
         "path": "server/models/Bulletin.ts",
-        "sha256": "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05"
+        "sha256": "0d40fc24e7b14bafd95950aa7240754a7b478860744cc3b5a8d4c7d6f08ab641"
       },
       {
         "mappings": [],

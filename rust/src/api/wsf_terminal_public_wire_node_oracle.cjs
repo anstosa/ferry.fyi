@@ -93,7 +93,10 @@ const terminalOverrides = JSON.parse(
 const cameraOverrides = JSON.parse(
   fs.readFileSync(path.join(root, "shared/data/cameras.json"), "utf8")
 );
-const bulletinHelpers = loadTypeScript("shared/lib/bulletins.ts", {});
+const bulletinContract = loadTypeScript("shared/contracts/bulletins.ts", {});
+const bulletinHelpers = loadTypeScript("shared/lib/bulletins.ts", {
+  "shared/contracts/bulletins": bulletinContract,
+});
 const aliasTerminals = {
   bbi: { abbreviation: "BBG" },
   sea: { abbreviation: "SEA" },
@@ -111,10 +114,8 @@ const { Bulletin } = loadTypeScript("server/models/Bulletin.ts", {
   "html-to-text": require("html-to-text"),
   luxon: require("luxon"),
   sequelize: require("sequelize"),
-  "shared/contracts/bulletins": {
-    Level: { HIGH: "high", INFO: "info", LOW: "low" },
-    SortedLevels: ["low", "info", "high"],
-  },
+  "shared/contracts/bulletins": bulletinContract,
+  "shared/data/terminals.json": terminalOverrides,
   "shared/lib/bulletins": bulletinHelpers,
   "shared/lib/ssrRouteMatch": {
     getPublicSsrHostProfile: () => "ferry.fyi",

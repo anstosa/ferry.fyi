@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30";
+  "5c69a1209a7ccd4070033d50e1ac234e9409e69950a0208d461e63cadf0faffa";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30";
+  "p2-5c69a1209a7ccd4070033d50e1ac234e9409e69950a0208d461e63cadf0faffa";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -7844,7 +7844,7 @@ export const backendOperationsDiscovery = {
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "48c5fe951fdd53f5ac89084417dbcc6b4b06c499cf42b0e9fbdfd15574b2015a",
+      "2dadb802136ed46134cdc913b5f7d1686743fed36b27f995e68153225a009f39",
     operationCount: 217,
     referenceCount: 264,
     status: "source-reviewed-not-execution",
@@ -9009,7 +9009,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/models/Bulletin.ts",
         sha256:
-          "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
+          "0d40fc24e7b14bafd95950aa7240754a7b478860744cc3b5a8d4c7d6f08ab641",
       },
       {
         path: "server/models/CacheableModel.ts",

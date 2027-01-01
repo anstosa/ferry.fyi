@@ -389,7 +389,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "Ferry Riders Opinion Group",
             "Fixture",
             "Ferry Riders Opinion Group",
-            WsfBulletinLevel::High,
+            WsfBulletinLevel::Low,
             true,
             "All",
             "Fixture",
@@ -425,7 +425,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "Parking notice",
             "Fixture",
             "Parking notice",
-            WsfBulletinLevel::High,
+            WsfBulletinLevel::Info,
             false,
             "All",
             "Fixture",
@@ -443,34 +443,34 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "Restroom outage",
             "Fixture",
             "Restroom outage",
-            WsfBulletinLevel::High,
-            false,
-            "All",
-            "Fixture",
-        ),
-        (
-            "restroom outage",
-            "Fixture",
-            "restroom outage",
-            WsfBulletinLevel::High,
-            false,
-            "All",
-            "Fixture",
-        ),
-        (
-            "Restoom outage",
-            "Fixture",
-            "Restoom outage",
-            WsfBulletinLevel::High,
-            false,
-            "All",
-            "Fixture",
-        ),
-        (
-            "restoom outage",
-            "Fixture",
-            "restoom outage",
             WsfBulletinLevel::Info,
+            false,
+            "All",
+            "Fixture",
+        ),
+        (
+            "restroom outage",
+            "Fixture",
+            "restroom outage",
+            WsfBulletinLevel::Info,
+            false,
+            "All",
+            "Fixture",
+        ),
+        (
+            "Restoom outage",
+            "Fixture",
+            "Restoom outage",
+            WsfBulletinLevel::High,
+            false,
+            "All",
+            "Fixture",
+        ),
+        (
+            "restoom outage",
+            "Fixture",
+            "restoom outage",
+            WsfBulletinLevel::High,
             false,
             "All",
             "Fixture",
@@ -479,7 +479,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "MUK/Unknown/CLI - Alert - Service change",
             "Fixture",
             "Service change",
-            WsfBulletinLevel::High,
+            WsfBulletinLevel::Info,
             false,
             "MUK/CLI",
             "Fixture",
@@ -488,7 +488,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "MUK / CLI - Alert - Service change",
             "Fixture",
             "MUK / CLI - Alert - Service change",
-            WsfBulletinLevel::High,
+            WsfBulletinLevel::Info,
             false,
             "All",
             "Fixture",
@@ -496,7 +496,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
         (
             "MUK/CLI - Service-Closures - Fixture",
             "",
-            "Closures - Fixture",
+            "Service-Closures - Fixture",
             WsfBulletinLevel::High,
             false,
             "MUK/CLI",
@@ -506,7 +506,7 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
             "Ferry Riders. Opinion Group",
             "Fixture",
             "Ferry Riders. Opinion Group",
-            WsfBulletinLevel::High,
+            WsfBulletinLevel::Low,
             true,
             "All",
             "Fixture",
@@ -612,6 +612,658 @@ fn normalization_matches_all_actual_title_priority_suppression_and_alias_cases()
         observed.join(",")
     );
     println!("{trace}");
+    assert_bulletin_priority_survives_serialization();
+}
+
+// classify notices through the public serializer
+fn assert_bulletin_priority_survives_serialization() {
+    let cases = [
+        (
+            "The vessel is not expected to return to service tonight",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored, but Mukilteo terminal closed. Parking is available at Clinton",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored, but Mukilteo terminal is closed and the parking lot is full",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal parking lot is closed",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Full service restored; yesterday’s 4:10 p.m. sailing was canceled",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Full service restored; today’s 4:10 p.m. sailing was canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored; yesterday’s 4:10 p.m. sailing was canceled and today’s 5:30 p.m. sailing is canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored; yesterday’s 4:10 p.m. and today’s 5:30 p.m. sailings were canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored. Today’s 5:30 p.m. departure and yesterday’s 4:10 p.m. departure were canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored. Yesterday’s 4:10 p.m. departure and today’s 5:30 p.m. departure were canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored. Yesterday’s 4:10 p.m. departure and last night’s 6:15 p.m. departure were canceled",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Full service restored; tomorrow’s 5 p.m. and yesterday’s 4:10 p.m. sailings were canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Full service restored; yesterday’s 4:10 p.m. and 6:15 p.m. sailings were canceled",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Full service restored; today’s update about yesterday’s 4:10 p.m. sailing that was canceled",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Full service restored, but Mukilteo terminal is closed to vehicles and foot passengers",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles only",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Mukilteo terminal is closed to all vehicles",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Full service restored, but Mukilteo terminal is closed to all vehicles",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and pedestrians are not permitted to enter",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and there is no pedestrian access",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles, and there is no pedestrian access",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and pedestrians are temporarily not allowed to enter",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and foot passengers should check for updates",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to all vehicles and pedestrians are permitted to enter",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Mukilteo terminal is closed to all vehicles and pedestrians may still enter",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Mukilteo terminal is closed to all vehicles, but pedestrian access remains open",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and all pedestrians",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and all walk-on passengers",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal is closed to vehicles and all pedestrians can still board",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Clinton vehicle queue has cleared",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        ("Clinton vehicle queue", "", WsfBulletinLevel::High),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. We canceled the 4:10 p.m. departure.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. Yesterday we canceled the 4:10 p.m. departure.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. departure was canceled today.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. departure was canceled yesterday.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. and 6:15 p.m. sailings were canceled today.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. Today’s 5:30 p.m. departure and yesterday’s 4:10 p.m. departure were canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. and 6:15 p.m. sailings remain canceled today.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. Yesterday the 4:10 p.m. and 6:15 p.m. sailings remained canceled.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. and 6:15 p.m. sailings were canceled yesterday.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #2 out of service",
+            "The ticket office will continue to operate.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "The route cannot operate its usual two-boat schedule.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "The route will operate its usual two-boat schedule.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #2 out of service",
+            "The remaining vessels will operate on the two-boat schedule only if staffing permits.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "The remaining vessels will operate on the two-boat schedule. Check the schedule if you are traveling tonight.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Vessel #3 out of service",
+            "The remaining vessels cannot continue to operate this morning.",
+            WsfBulletinLevel::High,
+        ),
+        ("Vessel #3 out of service", "", WsfBulletinLevel::High),
+        (
+            "Adjusted schedule",
+            "The Mukilteo terminal is closed today.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vehicle restrictions on festival weekend",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "ADA alert: vehicle restrictions at the Orcas Island terminal",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "20 Minute Wait for the accessibility shuttle",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "20 Minute Wait to board the shuttle",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        ("No longer a 20 Minute Wait", "", WsfBulletinLevel::Low),
+        ("20 Minute Wait for ticketing", "", WsfBulletinLevel::Info),
+        (
+            "20 Minute Wait for vehicles, boarding pass required",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "No longer a 20 Minute Wait and now a 60 Minute Wait for vehicles",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "20 Minute Wait to board the shuttle and a 60 Minute Wait for vehicles",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "20 Minute Wait to board the shuttle and 60 minutes for vehicles",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "60 minutes for vehicles and 20 Minute Wait to board the shuttle",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "No longer a 20 Minute Wait for vehicles and now 60 minutes",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Now 60 minutes and no longer a 20 Minute Wait for vehicles",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Modified schedule for Mukilteo–Clinton",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Modified schedule for Mukilteo–Clinton",
+            "The 4:10 p.m. sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Extra sailings added this weekend",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Modified sailing schedule today",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Modified sailing schedule today",
+            "The 4:10 p.m. sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "An additional sailing added tonight",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Overhead passenger loading unavailable during the festival",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Terminal restrooms closed during the festival",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Terminal restrooms closed during the public meeting",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Roadway closed during the open house",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Terminal restrooms closed during the public meeting on Thursday",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Roadway closed during the open house about new schedules",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Terminal restrooms closed while the public meeting on Thursday takes place",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Roadway closed for the open house about new schedules",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Overhead passenger loading unavailable after the public meeting regarding changes",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Public meeting on terminal restroom closures",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Public meeting on sailing cancellations",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Open house about terminal closures",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Public meeting on sailing cancellations; Today’s 5:30 p.m. departure is canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Today’s 5:30 p.m. departure is canceled; Open house about terminal closures",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Join us for an open house about overhead passenger loading unavailable",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Join us for an open house about terminal restrooms and passenger loading",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        ("Restroom facilities survey", "", WsfBulletinLevel::Low),
+        ("Join us at the festival", "", WsfBulletinLevel::Low),
+        (
+            "Vessel cannot resume service tonight",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel is not returning to service tonight",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "ADA alert: Clinton terminal is closed",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Mukilteo terminal closed; ADA riders should use Edmonds",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Service restored, overhead passenger loading unavailable",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Regular passenger loading resumes",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Vessel returns to service with reduced passenger capacity",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Adjusted schedule",
+            "The 4:10 p.m. sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Vessel #2 out of service",
+            "Other vessels will operate. The 4:10 p.m. sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Muk/Clin - Full service restored at 6 a.m.",
+            "The 5:30 a.m. departure was canceled during the outage.",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Muk/Clin - Full service restored, 7:00 a.m. sailing canceled",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Muk/Clin - Route not yet back in service",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Muk/Clin - Route will not return to service with 7:00 sailing",
+            "The route will return to service with the 9:00 sailing.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Faunt/Va/SW - Route on two-boat service",
+            "Some sailings are canceled under the revised schedule.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "FAU/VASH/SW - Single exit lane closures at night",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Edm/King - ADA Alert: Overhead loading temporarily unavailable",
+            "Passengers will load via the car deck.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Sea/BI - ADA Alert: Elevator out of service",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Sea/BI - ADA Alert: Elevator not yet back in service",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "Muk/Clin - ADA Alert: Restrooms Unavailable",
+            "Portable restrooms are available.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Edm/King - Boarding pass required daily during Thanksgiving week",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Kingston Terminal Status - 2-Hour Wait, Boarding Pass Required",
+            "",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "Your feedback on WSF ticketing and vehicle reservations systems",
+            "",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "All Routes - Winter sailing schedule starts Sunday",
+            "",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Sea/Brem - Route out of service",
+            "Parking remains available.",
+            WsfBulletinLevel::High,
+        ),
+    ];
+    let mut authority = Authority::default();
+    // exercise each level through bulletin serialization
+    for (title, body, level) in cases {
+        let mut input = source_input();
+        input.title = title.to_owned();
+        input.body_text = Some(body.to_owned());
+        let bulletin = serialize_wsf_bulletin_input(&input, &mut authority)
+            .expect("priority fixture serializes");
+        assert_eq!(bulletin.level, level, "{title}");
+    }
+
+    // admit provider prefixes without stripping meaningful hyphenated words
+    for (raw, title, prefix, level) in [
+        (
+            "Reduced-service schedule today",
+            "Reduced-service schedule today",
+            "All",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "MUK/CLI-Alert-Reduced-service schedule today",
+            "Reduced-service schedule today",
+            "MUK/CLI",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "MUK/CLI - One-boat service today",
+            "One-boat service today",
+            "MUK/CLI",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "Two-boat service today",
+            "Two-boat service today",
+            "All",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "All - Update - Full service restored",
+            "Full service restored",
+            "All",
+            WsfBulletinLevel::Low,
+        ),
+        (
+            "SEA/BBI-Alert-Reduced-service schedule today",
+            "Reduced-service schedule today",
+            "All",
+            WsfBulletinLevel::Info,
+        ),
+    ] {
+        let mut input = source_input();
+        input.title = raw.to_owned();
+        input.body_text = Some("The 4:10 p.m. sailing is canceled.".to_owned());
+        let wire = serialize_wsf_bulletin_input(&input, &mut authority)
+            .expect("qualified prefix fixture serializes");
+        assert_eq!(wire.title, title, "{raw}");
+        assert_eq!(wire.route_prefix, prefix, "{raw}");
+        assert_eq!(wire.level, level, "{raw}");
+        assert_eq!(
+            bulletin_level(&wire.title, &wire.body_text, &wire.body_html),
+            wire.level
+        );
+    }
+
+    // recover the same cancellation when the converter supplies no text
+    for (html, canonical, level) in [
+        (
+            "<p>Sail<strong>ing</strong>&nbsp;is canceled.</p>",
+            "Sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&NonBreakingSpace;is canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&#xA0;is canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&NewLine;is canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&#10;is canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&#10is canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing&#xAis canceled.</p>",
+            "The sailing is canceled.",
+            WsfBulletinLevel::High,
+        ),
+        (
+            "<p>The sailing<br>is canceled.</p>",
+            "The sailing\nis canceled.",
+            WsfBulletinLevel::Info,
+        ),
+        (
+            "<p>The sailing</p><p>is canceled.</p>",
+            "The sailing\n\nis canceled.",
+            WsfBulletinLevel::Info,
+        ),
+    ] {
+        let mut html_only = source_input();
+        html_only.title = "Adjusted schedule".to_owned();
+        html_only.body_html = html.to_owned();
+        html_only.body_text = None;
+        let wire = serialize_wsf_bulletin_input(&html_only, &mut authority)
+            .expect("html-only fixture serializes");
+        assert_eq!(wire.level, level, "{html}");
+        html_only.body_text = Some(canonical.to_owned());
+        let wire = serialize_wsf_bulletin_input(&html_only, &mut authority)
+            .expect("canonical text fixture serializes");
+        assert_eq!(wire.level, level, "{html}");
+    }
 }
 
 #[test]
@@ -623,9 +1275,24 @@ fn creation_guards_skip_alias_lookup_and_empty_abbreviations_match_boolean_filte
             WsfBulletinNotificationSkip::NonHighPriority,
         ),
         (
-            "MUK/CLI - Ferry Riders Opinion Group",
+            "MUK/CLI - Vessel delayed",
             1_795_550_410.0,
             WsfBulletinNotificationSkip::AppManaged,
+        ),
+        (
+            "20 Minute Wait for the accessibility shuttle",
+            1_795_550_410.0,
+            WsfBulletinNotificationSkip::NonHighPriority,
+        ),
+        (
+            "20 Minute Wait for ticketing",
+            1_795_550_410.0,
+            WsfBulletinNotificationSkip::NonHighPriority,
+        ),
+        (
+            "No longer a 20 Minute Wait",
+            1_795_550_410.0,
+            WsfBulletinNotificationSkip::NonHighPriority,
         ),
         (
             "MUK/CLI - Old service alert",
@@ -661,6 +1328,21 @@ fn creation_guards_skip_alias_lookup_and_empty_abbreviations_match_boolean_filte
         route_prefix("MUK/empty/CLI - Fixture", &mut authority),
         "MUK/CLI"
     );
+
+    // the actual queue still reaches the wait-times channel
+    let mut input = source_input();
+    input.title = "MUK/CLI - 20 Minute Wait for vehicles, boarding pass required".to_owned();
+    let preparation = WsfBulletinCache::default()
+        .get_or_update(&input, &mut authority)
+        .expect("queue fixture normalizes")
+        .creation_notification
+        .expect("new queue transfers notification custody")
+        .prepare(1_795_550_400.0, &mut authority)
+        .expect("finite guard clocks are valid");
+    let WsfBulletinCreationPreparation::Ready(queue) = preparation else {
+        panic!("vehicle queue must remain eligible");
+    };
+    assert!(super::super::wsf_bulletin_notifications::is_wait_time_bulletin(&queue));
 }
 
 #[test]

@@ -447,10 +447,44 @@ fn wait_time_helper_matches_installed_patterns() {
     )));
     let mut html = bulletin("Title", "Body", "All", None);
     html.body_html = "<p>2 Hour Wait</p>".to_owned();
+    assert!(!is_wait_time_bulletin(&html));
+    html.body_text.clear();
     assert!(is_wait_time_bulletin(&html));
     assert!(!is_wait_time_bulletin(&bulletin(
         "Fixture route closure",
         "Body",
+        "All",
+        None,
+    )));
+    // a cleared or shuttle wait does not qualify alongside a separate closure
+    for message in [
+        "No longer a 20 Minute Wait for drivers",
+        "20 Minute Wait to board the shuttle",
+    ] {
+        assert!(!is_wait_time_bulletin(&bulletin(
+            "Route suspended",
+            message,
+            "All",
+            None
+        )));
+    }
+    // an active vehicle queue still qualifies after a cleared or shuttle wait
+    for title in [
+        "No longer a 20 Minute Wait; 60 Minute Wait for vehicles",
+        "20 Minute Wait to board the shuttle; 60 Minute Wait for drivers",
+        "No longer a 20 Minute Wait and now a 60 Minute Wait for vehicles",
+        "20 Minute Wait to board the shuttle and a 60 Minute Wait for vehicles",
+        "20 Minute Wait to board the shuttle and 60 minutes for vehicles",
+        "60 minutes for vehicles and 20 Minute Wait to board the shuttle",
+        "No longer a 20 Minute Wait for vehicles and now 60 minutes",
+        "Now 60 minutes and no longer a 20 Minute Wait for vehicles",
+    ] {
+        assert!(is_wait_time_bulletin(&bulletin(title, "", "All", None)));
+    }
+    // a current wait in the body remains eligible without a wait in the title
+    assert!(is_wait_time_bulletin(&bulletin(
+        "Route suspended",
+        "No longer a 20 Minute Wait for vehicles and now 60 minutes",
         "All",
         None,
     )));
@@ -488,8 +522,8 @@ fn source_wait_time_classification_trace() {
     assert_eq!(
         observed,
         [
-            true, true, false, false, true, true, false, false, false, true, false, true, true,
-            true, false, true,
+            true, true, true, false, false, true, false, true, true, true, true, true, false, true,
+            true, true,
         ]
     );
     println!(

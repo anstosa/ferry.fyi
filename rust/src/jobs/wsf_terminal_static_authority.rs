@@ -45,6 +45,16 @@ include!("wsf_terminal_static_authority_data.rs");
 pub struct WsfTerminalStaticAuthority;
 
 impl WsfTerminalStaticAuthority {
+    // recognize a provider route token without reading the live terminal cache
+    pub(super) fn has_alias(&self, alias: &str) -> bool {
+        GENERATED_TERMINAL_OVERRIDES.iter().any(|terminal| {
+            terminal
+                .aliases
+                .iter()
+                .any(|known| known.eq_ignore_ascii_case(alias))
+        })
+    }
+
     /// Return the canonical public slug for an exact terminal ID.
     pub fn public_terminal_slug(&self, terminal_id: &str) -> Option<&'static str> {
         terminal_override(terminal_id).map(|terminal| terminal.slug)

@@ -21,6 +21,9 @@ CONTRACT_GENERATOR = ROOT / "rust/tools/generate-schedule-contract.mjs"
 GENERATED_CONTRACT = ROOT / "rust/src/contract/generated_schedule.rs"
 CONTRACT_ROOT = ROOT / "rust/src/contract/source_graph.rs"
 NEW_JOBS = ("wsf_bulletin_cache", "wsf_notification_async_queue_gateway")
+# the bulletin parser reads aliases from the held static terminal authority
+ROUTE_ALIAS_JOBS = ("wsf_terminal_model_cache", "wsf_terminal_static_authority")
+HARNESS_JOBS = (*NEW_JOBS, *ROUTE_ALIAS_JOBS)
 SQL_MODULE = "wsf_bulletin_sql"
 DIRECT_INPUTS = (
     RUNTIME,
@@ -44,9 +47,12 @@ DIRECT_INPUTS = (
     *(JOBS / f"{module}_tests.rs" for module in NEW_JOBS),
     PERSISTENCE / f"{SQL_MODULE}.rs",
     PERSISTENCE / f"{SQL_MODULE}_tests.rs",
+    *(JOBS / f"{module}.rs" for module in ROUTE_ALIAS_JOBS),
+    *(JOBS / f"{module}_tests.rs" for module in ROUTE_ALIAS_JOBS),
+    JOBS / "wsf_terminal_static_authority_data.rs",
 )
 PINNED_HASHES: tuple[str, ...] = (
-    "61e9537af64970e98dbf8f7d6d89f7ff2f393ffab4bffabd924a13b0fafe114c",
+    "af57e795ee4363caea1daef399b200ca074f150fa03cc52e4f836e2f0a70d3c2",
     "88a25211ca66457a51241b27005a786f0be4da372131d9e84e491059481611f2",
     "1fd821e377fa9d9ee48d951406dfe52839cab3c62230152598274d4951e36b41",
     "756e1b83d252cccb20daa6611ad55e07980523295927595dd78a2d9b1f4a94a1",
@@ -54,7 +60,7 @@ PINNED_HASHES: tuple[str, ...] = (
     "a6a216a920ffb460d022d0ce151a8cb71b688d4f36048c49afd04d42d4cc5219",
     "65eb26afe697c279596c14206e7204c541809b0b1a1af5ad96faf4876e784f75",
     "7a4c8f6459b86f3a403507b4a9abb2ee1ad64cfd0c430557288802e20fbb14de",
-    "5e25ca5e8cfaebbe91a359a505e2718926dfeab4dd3da7147e925e38572ed783",
+    "8d10470f6f0d356fbc4c0e558d61cc0a5584413174185515b6c1825129d24e58",
     "dd3cce8d0ecdb84d162cd1c65423c40c7b5c3817608fad0cc4281aa4b90d9a9f",
     "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
     "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
@@ -65,10 +71,15 @@ PINNED_HASHES: tuple[str, ...] = (
     "8f7b99b99af36cf43da3546917f7d44b12c66746afd4c7cf717226c4a821aefa",
     "a78b826046990b7d98c307068116bfd456a67e7c6d8f45ac2fe897aeee1a0cb2",
     "2f2ef7b2e26d7f31c4fcd1f76c1a8de722cf9da01982a5a0f489c892d8f4f4ed",
-    "88dcd7f151a5e8beeb5064aed2273ce8587507d11db7a552ac78e19a9b302ba7",
+    "2febb717b09ff33d469009ee55e5ab4ed7c1755873df09ddd9789c8cdc216d60",
     "f20c83a560f3ea33ba59d794a24e7ecb72e6ac11f6bdb6e3a622ce5ed33c1c77",
     "043f6693cfb2b941a8ddbb136299a4d902bfafcdc20929f53598aeb6209a0be2",
     "49230cac662b29e74b38ebb41d85e4f57121b0549e601f7e21aec909c60eb9a7",
+    "07092624a8a18fb3956e3a8ddbf804b5a428d9dbc93ca831a85a2ff43fe64330",
+    "62c4e1ee1406763085c68787cd7e6889a0accb9da1f8b2ab8b10de30da69668b",
+    "98440652598db9a70c25823fb8f1fb4a9931521eec1d5ea33360ce2bd5796a86",
+    "7cef2288c6f663a1d0c5615eda9e1e669441d621526e51bca1663f0fea39d0fe",
+    "78b2968c3e51ff983fd2a63fcaad1e6faf4a7d3ee46ff75df7bb2678d7b70394",
 )
 FOCUSED_COUNTS: tuple[tuple[str, int], ...] = (
     ("push_queue_submit_async::tests::", 9),
@@ -121,10 +132,11 @@ def harness_text(scratch: Path) -> str:
     ):
         raise RuntimeError("unexpected bulletin gateway module graph")
     modules = [
-        f'#[path = r"{JOBS / f"{module}.rs"}"] pub mod {module};' for module in NEW_JOBS
+        f'#[path = r"{JOBS / f"{module}.rs"}"] pub mod {module};'
+        for module in HARNESS_JOBS
     ]
     source = base.replace(job_marker, "\n".join((*modules, job_marker)), 1)
-    source = source.replace(reexports, f"{reexports}{', '.join(NEW_JOBS)}, ", 1)
+    source = source.replace(reexports, f"{reexports}{', '.join(HARNESS_JOBS)}, ", 1)
     return source.replace(
         persistence_marker,
         f'{persistence_marker}\n#[path = r"{PERSISTENCE / f"{SQL_MODULE}.rs"}"] pub mod {SQL_MODULE};',

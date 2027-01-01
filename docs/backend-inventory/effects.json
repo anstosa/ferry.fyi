@@ -1,5 +1,5 @@
 {
-  "contentHash": "3361625eea283cf145d6b5bacd9136107e635d9f466147fa8dacf471c2db055e",
+  "contentHash": "afeb52ebe2dd2577bca30d43c341309d36eb4d29978d20a6f27156edac117327",
   "effects": [
     {
       "cancellation": "process stop drops cache",
@@ -4888,7 +4888,7 @@
   "operationJoin": {
     "authority": "shared/contracts/backendOperations.ts",
     "cardinality": "many-to-many",
-    "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
+    "manifestVersion": "p2-5c69a1209a7ccd4070033d50e1ac234e9409e69950a0208d461e63cadf0faffa",
     "missingEffectIds": [],
     "operationCount": 217,
     "reverseJoinMismatches": [],
@@ -5616,7 +5616,7 @@
       "path": "server/models/Announcement.ts"
     },
     {
-      "hash": "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
+      "hash": "0d40fc24e7b14bafd95950aa7240754a7b478860744cc3b5a8d4c7d6f08ab641",
       "path": "server/models/Bulletin.ts"
     },
     {
@@ -6068,7 +6068,7 @@
       "path": "shared/contracts/api.ts"
     },
     {
-      "hash": "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd",
+      "hash": "dae4009335c9eee30332bf3d734e1d3813ec0fc2b33a8039a9836a34d5323c0b",
       "path": "shared/contracts/backendOperations.ts"
     },
     {
@@ -6188,7 +6188,7 @@
       "path": "shared/lib/arrays.ts"
     },
     {
-      "hash": "5e25ca5e8cfaebbe91a359a505e2718926dfeab4dd3da7147e925e38572ed783",
+      "hash": "8d10470f6f0d356fbc4c0e558d61cc0a5584413174185515b6c1825129d24e58",
       "path": "shared/lib/bulletins.ts"
     },
     {
@@ -6260,7 +6260,7 @@
       "path": "shared/lib/sailingRecommendationRevision.ts"
     },
     {
-      "hash": "a33ca3c81a9fb6c45942a2655e7ff6761e5fa9a4e376e5597fa32d3719fe4c5f",
+      "hash": "b450c9eaac6e04eb8fa66d7a89706d68070d0ad2491a9a8b042909a5e26a1c5a",
       "path": "shared/lib/scheduleWaitBulletins.ts"
     },
     {
@@ -12604,7 +12604,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 111,
+        "line": 135,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -12615,7 +12615,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 113,
+        "line": 137,
         "path": "server/models/Bulletin.ts",
         "symbol": "getOrUpdate"
       },
@@ -12626,7 +12626,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 136,
+        "line": 160,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -12637,7 +12637,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 149,
+        "line": 173,
         "path": "server/models/Bulletin.ts",
         "symbol": "persistActive"
       },
@@ -12648,7 +12648,7 @@
           "effect.db.wsf-refresh-commit"
         ],
         "kind": "db-write",
-        "line": 164,
+        "line": 188,
         "path": "server/models/Bulletin.ts",
         "symbol": "markInactiveForTerminal"
       },

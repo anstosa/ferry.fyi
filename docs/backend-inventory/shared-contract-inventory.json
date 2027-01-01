@@ -3491,7 +3491,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "9b7a8064d54080edd2153ebdc162fcc25fad7ad22aad143a48bc17a9a0843b62"
+          "34c0e55c769ed7a57a34074b46e6521dbb7ff957f20f34cfbaa080022b8cd0bc"
         ]
       ],
       "canonicalDeclarations": [
@@ -3501,7 +3501,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "9b7a8064d54080edd2153ebdc162fcc25fad7ad22aad143a48bc17a9a0843b62"
+          "34c0e55c769ed7a57a34074b46e6521dbb7ff957f20f34cfbaa080022b8cd0bc"
         ]
       ],
       "constructFlags": [],
@@ -3566,7 +3566,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "e9f0f95055c2fc02fbd7dda3ff7634dac20eeb912f822c6176c7cf4226d16b8d"
+          "5a074268dc07546b1e663f807ee0ff5def20a1849e0d36c8787d8444abe2d2b9"
         ]
       ],
       "canonicalDeclarations": [
@@ -3576,7 +3576,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "e9f0f95055c2fc02fbd7dda3ff7634dac20eeb912f822c6176c7cf4226d16b8d"
+          "5a074268dc07546b1e663f807ee0ff5def20a1849e0d36c8787d8444abe2d2b9"
         ]
       ],
       "constructFlags": [],
@@ -4416,7 +4416,7 @@
           "backendOperationsDiscovery",
           7832,
           14,
-          "e80ae10867efc8a4d8499a6f243a6ed6ca234219ef7c3ea9b6f1abef274a24b2"
+          "b60d59e63701280b5355589c3be2d00bc58c811201a147a67d5e2199a4afab76"
         ]
       ],
       "canonicalDeclarations": [
@@ -4426,7 +4426,7 @@
           "backendOperationsDiscovery",
           7832,
           14,
-          "e80ae10867efc8a4d8499a6f243a6ed6ca234219ef7c3ea9b6f1abef274a24b2"
+          "b60d59e63701280b5355589c3be2d00bc58c811201a147a67d5e2199a4afab76"
         ]
       ],
       "constructFlags": [
@@ -5255,6 +5255,7 @@
           "tests/client/schedule-overview.test.tsx#Bulletin",
           "tests/client/terminal-bulletin-refresh.test.ts#Bulletin",
           "tests/e2e/ssr-fixture-server.ts#Bulletin",
+          "tests/shared/bulletins.test.ts#Bulletin",
           "tests/shared/schedule-wait-bulletins.test.ts#Bulletin"
         ]
       },
@@ -5279,6 +5280,7 @@
           "tests/client/schedule-overview.test.tsx#Bulletin",
           "tests/client/terminal-bulletin-refresh.test.ts#Bulletin",
           "tests/e2e/ssr-fixture-server.ts#Bulletin",
+          "tests/shared/bulletins.test.ts#Bulletin",
           "tests/shared/schedule-wait-bulletins.test.ts#Bulletin"
         ]
       }
@@ -5342,6 +5344,8 @@
           "tests/client/schedule-overview.test.tsx#Level",
           "tests/client/terminal-bulletin-refresh.test.ts#Level",
           "tests/e2e/ssr-fixture-server.ts#Level",
+          "tests/server/bulletin-serialization.test.ts#Level",
+          "tests/shared/bulletins.test.ts#Level",
           "tests/shared/schedule-wait-bulletins.test.ts#Level"
         ]
       },
@@ -5352,7 +5356,7 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
-          "client/lib/bulletins.ts#Level",
+          "client/components/Footer.tsx#Level",
           "client/views/Bulletins.tsx#Level",
           "client/views/PublicSsrPages.tsx#Level"
         ],
@@ -5366,6 +5370,8 @@
           "tests/client/schedule-overview.test.tsx#Level",
           "tests/client/terminal-bulletin-refresh.test.ts#Level",
           "tests/e2e/ssr-fixture-server.ts#Level",
+          "tests/server/bulletin-serialization.test.ts#Level",
+          "tests/shared/bulletins.test.ts#Level",
           "tests/shared/schedule-wait-bulletins.test.ts#Level"
         ]
       }
@@ -43151,8 +43157,450 @@
         [
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
+          "classifyBulletinLevel",
+          869,
+          14,
+          "91c2498b3b721b152ac25aaa9fd5e7418a84bb9615af5678e1377faa0634670b"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "classifyBulletinLevel",
+          869,
+          14,
+          "91c2498b3b721b152ac25aaa9fd5e7418a84bb9615af5678e1377faa0634670b"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "classifyBulletinLevel",
+      "exportPath": [
+        "classifyBulletinLevel"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/bulletins.ts#classifyBulletinLevel",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/bulletins.ts",
+          "EnumDeclaration",
+          "Level",
+          1,
+          1,
+          "85fa54cd9f7ce4ac8ef79f2ded47e245103064844b5ab27762a6b8c77e67545d"
+        ],
+        [
+          "shared/lib/bulletins.ts",
+          "InterfaceDeclaration",
+          "BulletinInput",
+          23,
+          1,
+          "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D1",
+            "server/models/Bulletin.ts#classifyBulletinLevel",
+            "shared/lib/bulletins.ts#classifyBulletinLevel"
+          ]
+        },
+        "owner": "ferry-alert-impact",
+        "reason": "Shared WSF classification has actual historical Rust parity; cached visibility belongs to browser and SSR rendering.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D1",
+              "server/models/Bulletin.ts#classifyBulletinLevel"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/bulletin-impact-history.test.ts#classifyBulletinLevel",
+          "tests/shared/bulletins.test.ts#classifyBulletinLevel"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [
+          "server/models/Bulletin.ts#classifyBulletinLevel"
+        ],
+        "tests": [
+          "tests/shared/bulletin-impact-history.test.ts#classifyBulletinLevel",
+          "tests/shared/bulletins.test.ts#classifyBulletinLevel"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getRouteBulletins",
+          1258,
+          14,
+          "4a7cf8212301bd5f3cec6a00a7e94740ac44894c5d1e84fb0a74955b0c030065"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getRouteBulletins",
+          1258,
+          14,
+          "4a7cf8212301bd5f3cec6a00a7e94740ac44894c5d1e84fb0a74955b0c030065"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "getRouteBulletins",
+      "exportPath": [
+        "getRouteBulletins"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:ReadonlyArray@340:1:04365155e940",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:ReadonlyArray@110:1:c2dbabdaea7a",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:ReadonlyArray@100:1:f0b056e65b08",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:ReadonlyArray@26:1:561f12cf6245",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:ReadonlyArray@23:1:0fff0df70edc",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:ReadonlyArray@1189:1:a9fc90f93a06",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/lib/bulletins.ts#getRouteBulletins",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/bulletins.ts",
+          "EnumDeclaration",
+          "Level",
+          1,
+          1,
+          "85fa54cd9f7ce4ac8ef79f2ded47e245103064844b5ab27762a6b8c77e67545d"
+        ],
+        [
+          "shared/contracts/bulletins.ts",
+          "InterfaceDeclaration",
+          "Bulletin",
+          9,
+          1,
+          "a401eed3b15221304b634fd1a55f8cdb33693ebb99e7043a3a446989837bedf1"
+        ],
+        [
+          "shared/lib/bulletins.ts",
+          "InterfaceDeclaration",
+          "BulletinFeed",
+          1253,
+          1,
+          "8eea9095d00222e0cc8e6fd9139977c847707593232ef210f26f6415b24d2bda"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/views/PublicSsrPages.tsx#getRouteBulletins",
+            "shared/lib/bulletins.ts#getRouteBulletins"
+          ]
+        },
+        "owner": "ferry-alert-impact",
+        "reason": "Shared WSF classification has actual historical Rust parity; cached visibility belongs to browser and SSR rendering.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/views/PublicSsrPages.tsx#getRouteBulletins"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/views/PublicSsrPages.tsx#getRouteBulletins"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getVisibleBulletins",
+          1232,
+          14,
+          "9b8bdf193f002c9c2966bb5374ec064e6ac3dfbda39023e934b1d9b8314bcf73"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getVisibleBulletins",
+          1232,
+          14,
+          "9b8bdf193f002c9c2966bb5374ec064e6ac3dfbda39023e934b1d9b8314bcf73"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "getVisibleBulletins",
+      "exportPath": [
+        "getVisibleBulletins"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:ReadonlyArray@340:1:04365155e940",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:ReadonlyArray@110:1:c2dbabdaea7a",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:ReadonlyArray@100:1:f0b056e65b08",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:ReadonlyArray@26:1:561f12cf6245",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:ReadonlyArray@23:1:0fff0df70edc",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:ReadonlyArray@1189:1:a9fc90f93a06",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/lib/bulletins.ts#getVisibleBulletins",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/bulletins.ts",
+          "EnumDeclaration",
+          "Level",
+          1,
+          1,
+          "85fa54cd9f7ce4ac8ef79f2ded47e245103064844b5ab27762a6b8c77e67545d"
+        ],
+        [
+          "shared/contracts/bulletins.ts",
+          "InterfaceDeclaration",
+          "Bulletin",
+          9,
+          1,
+          "a401eed3b15221304b634fd1a55f8cdb33693ebb99e7043a3a446989837bedf1"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/views/PublicSsrPages.tsx#getVisibleBulletins",
+            "shared/lib/bulletins.ts#getVisibleBulletins"
+          ]
+        },
+        "owner": "ferry-alert-impact",
+        "reason": "Shared WSF classification has actual historical Rust parity; cached visibility belongs to browser and SSR rendering.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/views/PublicSsrPages.tsx#getVisibleBulletins"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/bulletin-serialization.test.ts#getVisibleBulletins",
+          "tests/shared/bulletins.test.ts#getVisibleBulletins"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/views/PublicSsrPages.tsx#getVisibleBulletins"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/server/bulletin-serialization.test.ts#getVisibleBulletins",
+          "tests/shared/bulletins.test.ts#getVisibleBulletins"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getWaitTimeBulletinChunks",
+          1097,
+          14,
+          "ed4e26968d8f82f5abd07dc6bcd6377bbaadfc2d312d1335fbb50f0c0b44588d"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "getWaitTimeBulletinChunks",
+          1097,
+          14,
+          "ed4e26968d8f82f5abd07dc6bcd6377bbaadfc2d312d1335fbb50f0c0b44588d"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "getWaitTimeBulletinChunks",
+      "exportPath": [
+        "getWaitTimeBulletinChunks"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/lib/bulletins.ts#getWaitTimeBulletinChunks",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "InterfaceDeclaration",
+          "BulletinInput",
+          23,
+          1,
+          "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/lib/bulletins.ts#getWaitTimeBulletinChunks",
+            "shared/lib/bulletins.ts#getWaitTimeBulletinChunks"
+          ]
+        },
+        "owner": "ferry-alert-impact",
+        "reason": "Shared WSF classification has actual historical Rust parity; cached visibility belongs to browser and SSR rendering.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/lib/bulletins.ts#getWaitTimeBulletinChunks"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/bulletins.test.ts#getWaitTimeBulletinChunks"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/bulletins.ts#getWaitTimeBulletinChunks"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/bulletins.test.ts#getWaitTimeBulletinChunks"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
           "isDelayBulletin",
-          39,
+          1075,
           14,
           "09d3e111020fddeff623a64f81c249df7ef96b82114f2a9f6765547ef7af34be"
         ]
@@ -43162,7 +43610,7 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isDelayBulletin",
-          39,
+          1075,
           14,
           "09d3e111020fddeff623a64f81c249df7ef96b82114f2a9f6765547ef7af34be"
         ]
@@ -43193,7 +43641,7 @@
           "shared/lib/bulletins.ts",
           "InterfaceDeclaration",
           "BulletinInput",
-          16,
+          23,
           1,
           "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
         ]
@@ -43244,7 +43692,7 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isSuppressedBulletin",
-          72,
+          1114,
           14,
           "6fa39c8485260f6fcc61e07c82b82608a77c4a2bfa0c4705f86f00673e7f2b88"
         ]
@@ -43254,7 +43702,7 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isSuppressedBulletin",
-          72,
+          1114,
           14,
           "6fa39c8485260f6fcc61e07c82b82608a77c4a2bfa0c4705f86f00673e7f2b88"
         ]
@@ -43285,7 +43733,7 @@
           "shared/lib/bulletins.ts",
           "InterfaceDeclaration",
           "BulletinInput",
-          16,
+          23,
           1,
           "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
         ]
@@ -43293,11 +43741,8 @@
       "review": {
         "classification": "executable-nondata",
         "implementation": {
-          "action": "retain-multiple-scopes",
+          "action": "manual-rust-port",
           "evidence": [
-            "client/components/Footer.tsx#isSuppressedBulletin",
-            "client/lib/bulletins.ts#isSuppressedBulletin",
-            "client/views/PublicSsrPages.tsx#isSuppressedBulletin",
             "docs/rust-backend-adr.md#D1",
             "server/models/Bulletin.ts#isSuppressedBulletin",
             "shared/lib/bulletins.ts#isSuppressedBulletin"
@@ -43306,14 +43751,6 @@
         "owner": "cross-runtime-contracts",
         "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
         "retainedScopes": [
-          {
-            "evidence": [
-              "client/components/Footer.tsx#isSuppressedBulletin",
-              "client/lib/bulletins.ts#isSuppressedBulletin",
-              "client/views/PublicSsrPages.tsx#isSuppressedBulletin"
-            ],
-            "scope": "browser-client"
-          },
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
@@ -43333,11 +43770,7 @@
       },
       "unknownOccurrences": [],
       "usageEvidence": {
-        "browserClient": [
-          "client/components/Footer.tsx#isSuppressedBulletin",
-          "client/lib/bulletins.ts#isSuppressedBulletin",
-          "client/views/PublicSsrPages.tsx#isSuppressedBulletin"
-        ],
+        "browserClient": [],
         "nodeRenderer": [],
         "server": [
           "server/models/Bulletin.ts#isSuppressedBulletin"
@@ -43353,7 +43786,7 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isTidalCancellationBulletin",
-          50,
+          1086,
           14,
           "f621848a5e113061d666dd9d0c755291ac23995a28bf88672a9b2cd204b1c56e"
         ]
@@ -43363,7 +43796,7 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isTidalCancellationBulletin",
-          50,
+          1086,
           14,
           "f621848a5e113061d666dd9d0c755291ac23995a28bf88672a9b2cd204b1c56e"
         ]
@@ -43394,7 +43827,7 @@
           "shared/lib/bulletins.ts",
           "InterfaceDeclaration",
           "BulletinInput",
-          16,
+          23,
           1,
           "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
         ]
@@ -43445,9 +43878,9 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isWaitTimeBulletin",
-          61,
+          1110,
           14,
-          "7f3e763f733f2e3159e6f6a6089eebf5638e9c8c52d32b99b9bb81afa810fa51"
+          "7b38e53027c6ee9d080e266cc099148d0f0c9c6b0c7bf9a26cdf6e1be4b928f3"
         ]
       ],
       "canonicalDeclarations": [
@@ -43455,9 +43888,9 @@
           "shared/lib/bulletins.ts",
           "VariableDeclaration",
           "isWaitTimeBulletin",
-          61,
+          1110,
           14,
-          "7f3e763f733f2e3159e6f6a6089eebf5638e9c8c52d32b99b9bb81afa810fa51"
+          "7b38e53027c6ee9d080e266cc099148d0f0c9c6b0c7bf9a26cdf6e1be4b928f3"
         ]
       ],
       "constructFlags": [
@@ -43486,7 +43919,7 @@
           "shared/lib/bulletins.ts",
           "InterfaceDeclaration",
           "BulletinInput",
-          16,
+          23,
           1,
           "22380b1b65866d61454769e46ed6237807c3258cfed82fd71cd36830a99f4629"
         ]
@@ -43528,6 +43961,87 @@
         "server": [
           "server/models/Bulletin.ts#isWaitTimeBulletin"
         ],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "normalizeBulletinHtml",
+          1187,
+          14,
+          "6910a47e3cfbb2c40a87c62671b17aa78742e466a65b2a3338c8292cfbca6323"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/bulletins.ts",
+          "VariableDeclaration",
+          "normalizeBulletinHtml",
+          1187,
+          14,
+          "6910a47e3cfbb2c40a87c62671b17aa78742e466a65b2a3338c8292cfbca6323"
+        ]
+      ],
+      "constructFlags": [
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "normalizeBulletinHtml",
+      "exportPath": [
+        "normalizeBulletinHtml"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/bulletins.ts#normalizeBulletinHtml",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D8",
+            "shared/lib/bulletins.ts#normalizeBulletinHtml",
+            "shared/lib/bulletins.ts#normalizeBulletinHtml"
+          ]
+        },
+        "owner": "ferry-alert-impact",
+        "reason": "Shared WSF classification has actual historical Rust parity; cached visibility belongs to browser and SSR rendering.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D8",
+              "shared/lib/bulletins.ts#normalizeBulletinHtml"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
         "tests": []
       }
     },
@@ -56012,7 +56526,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "extractWaitFromDescription",
-          330,
+          281,
           14,
           "e7a343a699cc90a49a9fbd3feb5efced8e252b1c0c1a70240a11b256eeae2b1f"
         ]
@@ -56022,7 +56536,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "extractWaitFromDescription",
-          330,
+          281,
           14,
           "e7a343a699cc90a49a9fbd3feb5efced8e252b1c0c1a70240a11b256eeae2b1f"
         ]
@@ -56113,7 +56627,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "extractWaitFromTitle",
-          326,
+          277,
           14,
           "51efef14f41ef7572a0812e5534fdc50c814d5f6b197e93cb19b65b7accf4595"
         ]
@@ -56123,7 +56637,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "extractWaitFromTitle",
-          326,
+          277,
           14,
           "51efef14f41ef7572a0812e5534fdc50c814d5f6b197e93cb19b65b7accf4595"
         ]
@@ -56214,7 +56728,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "formatScheduleWait",
-          354,
+          305,
           14,
           "1ae43c0eb828a07f2b91760e72c0b1fca986560e0c701599983e59d0db2fc2f0"
         ]
@@ -56224,7 +56738,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "formatScheduleWait",
-          354,
+          305,
           14,
           "1ae43c0eb828a07f2b91760e72c0b1fca986560e0c701599983e59d0db2fc2f0"
         ]
@@ -56315,7 +56829,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getEligibleScheduleWait",
-          501,
+          452,
           14,
           "373629f7c53ca17829d9b61934091ebfeb99edcb5098a41f181bc9fbb666afe7"
         ]
@@ -56325,7 +56839,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getEligibleScheduleWait",
-          501,
+          452,
           14,
           "373629f7c53ca17829d9b61934091ebfeb99edcb5098a41f181bc9fbb666afe7"
         ]
@@ -56531,7 +57045,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getScheduleWaitSourceTime",
-          600,
+          551,
           14,
           "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
         ]
@@ -56541,7 +57055,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getScheduleWaitSourceTime",
-          600,
+          551,
           14,
           "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
         ]
@@ -56615,7 +57129,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "projectScheduleServiceNotice",
-          575,
+          526,
           14,
           "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
         ]
@@ -56625,7 +57139,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "projectScheduleServiceNotice",
-          575,
+          526,
           14,
           "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
         ]
@@ -68741,7 +69255,7 @@
     },
     {
       "bytes": 487735,
-      "contentHash": "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd",
+      "contentHash": "dae4009335c9eee30332bf3d734e1d3813ec0fc2b33a8039a9836a34d5323c0b",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -69706,16 +70220,21 @@
       }
     },
     {
-      "bytes": 2545,
-      "contentHash": "5e25ca5e8cfaebbe91a359a505e2718926dfeab4dd3da7147e925e38572ed783",
+      "bytes": 41251,
+      "contentHash": "8d10470f6f0d356fbc4c0e558d61cc0a5584413174185515b6c1825129d24e58",
       "exportedBindingIds": [
+        "shared/lib/bulletins.ts#classifyBulletinLevel",
+        "shared/lib/bulletins.ts#getRouteBulletins",
+        "shared/lib/bulletins.ts#getVisibleBulletins",
+        "shared/lib/bulletins.ts#getWaitTimeBulletinChunks",
         "shared/lib/bulletins.ts#isDelayBulletin",
         "shared/lib/bulletins.ts#isSuppressedBulletin",
         "shared/lib/bulletins.ts#isTidalCancellationBulletin",
-        "shared/lib/bulletins.ts#isWaitTimeBulletin"
+        "shared/lib/bulletins.ts#isWaitTimeBulletin",
+        "shared/lib/bulletins.ts#normalizeBulletinHtml"
       ],
       "id": "shared/lib/bulletins.ts",
-      "lines": 81,
+      "lines": 1282,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -70151,8 +70670,8 @@
       }
     },
     {
-      "bytes": 23069,
-      "contentHash": "a33ca3c81a9fb6c45942a2655e7ff6761e5fa9a4e376e5597fa32d3719fe4c5f",
+      "bytes": 21543,
+      "contentHash": "b450c9eaac6e04eb8fa66d7a89706d68070d0ad2491a9a8b042909a5e26a1c5a",
       "exportedBindingIds": [
         "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription",
         "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle",
@@ -70163,7 +70682,7 @@
         "shared/lib/scheduleWaitBulletins.ts#ScheduleWait"
       ],
       "id": "shared/lib/scheduleWaitBulletins.ts",
-      "lines": 606,
+      "lines": 557,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -70600,18 +71119,18 @@
     }
   ],
   "counts": {
-    "bindings": 642,
+    "bindings": 647,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
         "InterfaceDeclaration": 246,
         "TypeAliasDeclaration": 111,
-        "VariableDeclaration": 277
+        "VariableDeclaration": 282
       },
-      "total": 636
+      "total": 641
     },
     "classification": {
-      "executable-nondata": 175,
+      "executable-nondata": 180,
       "explicit-semantic-library-mapping": 6,
       "generated-data": 456,
       "node-only-callable": 5
@@ -70628,10 +71147,10 @@
     "sourceFiles": 72,
     "typeBindings": 363,
     "valueBindings": {
-      "callable": 177,
+      "callable": 182,
       "noncallable": 102,
-      "total": 279
+      "total": 284
     }
   },
-  "contentHash": "e2f712ff358f51f11e7fa9faa420404f7fb108ed38607469a9fa049e74b490d4"
+  "contentHash": "34d6f2f2d06f62e9fbf77c361b566d461de0a01606d9b73770cbf3320554debc"
 }

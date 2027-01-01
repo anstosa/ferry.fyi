@@ -724,7 +724,7 @@
       "path": "server/models/Announcement.ts"
     },
     {
-      "hash": "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
+      "hash": "0d40fc24e7b14bafd95950aa7240754a7b478860744cc3b5a8d4c7d6f08ab641",
       "path": "server/models/Bulletin.ts"
     },
     {
@@ -1177,7 +1177,7 @@
     },
     {
       "path": "shared/contracts/backendOperations.ts",
-      "hash": "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd"
+      "hash": "dae4009335c9eee30332bf3d734e1d3813ec0fc2b33a8039a9836a34d5323c0b"
     },
     {
       "hash": "f2b25401e31997708ccd198094cd6b72399c1756d48364a525aa624c7cc9eda5",
@@ -1296,7 +1296,7 @@
       "path": "shared/lib/arrays.ts"
     },
     {
-      "hash": "5e25ca5e8cfaebbe91a359a505e2718926dfeab4dd3da7147e925e38572ed783",
+      "hash": "8d10470f6f0d356fbc4c0e558d61cc0a5584413174185515b6c1825129d24e58",
       "path": "shared/lib/bulletins.ts"
     },
     {
@@ -1368,7 +1368,7 @@
       "path": "shared/lib/sailingRecommendationRevision.ts"
     },
     {
-      "hash": "a33ca3c81a9fb6c45942a2655e7ff6761e5fa9a4e376e5597fa32d3719fe4c5f",
+      "hash": "b450c9eaac6e04eb8fa66d7a89706d68070d0ad2491a9a8b042909a5e26a1c5a",
       "path": "shared/lib/scheduleWaitBulletins.ts"
     },
     {

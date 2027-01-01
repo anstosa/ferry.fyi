@@ -4,7 +4,7 @@ import { DateTime } from "luxon";
 import { type Bulletin, Level } from "../contracts/bulletins";
 import type { Terminal } from "../contracts/terminals";
 import terminals from "../data/terminals.json";
-import { isSuppressedBulletin } from "./bulletins";
+import { isSuppressedBulletin, normalizeBulletinHtml } from "./bulletins";
 
 type WaitQualifier = "about" | "up to" | "at least" | "over" | "under";
 type ScheduleTerminal = Pick<Terminal, "id" | "name" | "abbreviation">;
@@ -137,55 +137,6 @@ const splitUnits = (value: string): TextUnit[] => {
   return units;
 };
 
-const HTML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  apos: "'",
-  quot: '"',
-  lt: "<",
-  gt: ">",
-  nbsp: "\u00a0",
-  ensp: "\u2002",
-  emsp: "\u2003",
-  thinsp: "\u2009",
-  ndash: "–",
-  mdash: "—",
-  frac12: "½"
-};
-
-// recover visible text from the html fallback without using a browser parser
-const normalizeHtml = (html: string): string =>
-  html
-    .replace(/<!--[^]*?(?:-->|$)/g, "")
-    .replace(/<(script|style)\b[^>]*>[^]*?(?:<\/\1\s*>|$)/gi, "")
-    .replace(/[\r\n\t]+/g, " ")
-    // keep paragraph, line and list boundaries while removing markup
-    .replace(
-      /<\/?([a-z][\w:-]*)(?:[^"'>]|"[^"]*"|'[^']*')*>/gi,
-      (_, tag: string) =>
-        /^(?:br|p|div|li|ul|ol|h[1-6]|section|article|tr|td|hr)$/i.test(tag)
-          ? "\n"
-          : ""
-    )
-    // decode entities after stripping tags so encoded markup remains plain text
-    .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, (entity, code: string) => {
-      // common text and space entities cover the wait grammar
-      if (!code.startsWith("#")) {
-        const name = code.toLowerCase();
-        return Object.prototype.hasOwnProperty.call(HTML_ENTITIES, name)
-          ? HTML_ENTITIES[name]
-          : entity;
-      }
-      const hex = code[1].toLowerCase() === "x";
-      const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
-      return point > 0 &&
-        point <= 0x10ffff &&
-        (point < 0xd800 || point > 0xdfff)
-        ? String.fromCodePoint(point)
-        : entity;
-    })
-    .replace(/(?:[ \t]*\n[ \t]*)+/g, "\n")
-    .trim();
-
 // exclude service instructions before testing for a queue signal
 const isQueueClause = (value: string, governed: boolean): boolean =>
   !SERVICE_WAIT_INSTRUCTION.test(value) &&
@@ -212,7 +163,7 @@ const classifyUnits = (value: string, titleGoverns: boolean): TextUnit[] => {
 const getBulletinText = (bulletin: Readonly<Bulletin>): BulletinText => {
   const bodyText = bulletin.bodyText?.trim()
     ? bulletin.bodyText
-    : normalizeHtml(bulletin.bodyHTML ?? "");
+    : normalizeBulletinHtml(bulletin.bodyHTML ?? "");
   const title = classifyUnits(bulletin.title, false);
   return {
     title,

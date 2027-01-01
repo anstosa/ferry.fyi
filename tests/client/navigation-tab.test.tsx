@@ -423,12 +423,12 @@ describe("navigation trip tab", () => {
     ).toBe(`${PATH}/navigation`);
   });
 
-  // cached promotions must not create or timestamp a footer alert
+  // cached promotions retain the empty alert state without a timestamp
   it("ignores opinion-group bulletins in the footer summary", async () => {
     const promotion = {
       ...terminal.bulletins[0],
       date: NOW - 60,
-      title: "Join the Ferry Riders Opinion Group",
+      title: "Join the Ferry Riders Opinion Group"
     };
     await render(
       <Footer
@@ -436,18 +436,17 @@ describe("navigation trip tab", () => {
         getPath={getPath}
       />
     );
-    expect(
-      container.querySelector('[aria-label="Alerts and bulletins"]')
-    ).toBeNull();
+    const emptyAlerts = container.querySelector(
+      '[aria-label="Alerts and bulletins"]'
+    );
+    expect(emptyAlerts?.getAttribute("title")).toBe("No alerts");
+    expect(emptyAlerts?.textContent).not.toContain("1 min ago");
 
     await render(
       <Footer
         terminal={{
           ...terminal,
-          bulletins: [
-            promotion,
-            { ...terminal.bulletins[0], date: NOW - 1200 },
-          ],
+          bulletins: [promotion, { ...terminal.bulletins[0], date: NOW - 1200 }]
         }}
         getPath={getPath}
       />
@@ -457,6 +456,178 @@ describe("navigation trip tab", () => {
         ?.textContent
     ).toContain("20 mins ago");
     expect(container.textContent).not.toContain("1 min ago");
+  });
+
+  // style the tab by the highest visible route impact in either selection state
+  it.each([
+    {
+      name: "empty",
+      mateOnlyHigh: false,
+      titles: [],
+      status: "No alerts",
+      text: "text-white",
+      background: "bg-transparent"
+    },
+    {
+      name: "hidden",
+      mateOnlyHigh: false,
+      titles: ["Full service restored", "Elevator unavailable"],
+      status: "No alerts",
+      text: "text-white",
+      background: "bg-transparent"
+    },
+    {
+      name: "advisory",
+      mateOnlyHigh: false,
+      titles: ["Boarding pass required"],
+      status: "Advisory",
+      text: "text-yellow-medium",
+      background: "bg-transparent"
+    },
+    {
+      name: "high",
+      mateOnlyHigh: false,
+      titles: ["Boarding pass required", "Route closed"],
+      status: "High impact",
+      text: "text-white",
+      background: "bg-stale-light"
+    },
+    {
+      name: "mate-only high",
+      mateOnlyHigh: true,
+      titles: ["Boarding pass required", "Route closed"],
+      status: "High impact",
+      text: "text-white",
+      background: "bg-stale-light"
+    }
+  ])(
+    "shows the $name alert style independent of date and selection",
+    async ({ titles, mateOnlyHigh, status, text, background }) => {
+      const bulletins = titles.map(
+        // put the high impact notice after the newer advisory and outside the age window
+        (title, index) => ({
+          ...terminal.bulletins[0],
+          title,
+          date: NOW - index * 86_400
+        })
+      );
+      // check inactive and selected alert tabs against the same severity rules
+      for (const path of [`${PATH}/schedule`, `${PATH}/alerts`]) {
+        // mount a new router so each initial path is actually selected
+        await act(() => root.render(null));
+        await render(
+          <Footer
+            terminal={{
+              ...terminal,
+              bulletins: mateOnlyHigh ? bulletins.slice(0, 1) : bulletins
+            }}
+            mate={{
+              ...mate,
+              bulletins: mateOnlyHigh ? bulletins.slice(1) : []
+            }}
+            getPath={getPath}
+          />,
+          path
+        );
+        const tab = container.querySelector(
+          '[aria-label="Alerts and bulletins"]'
+        );
+        expect(tab?.getAttribute("title")).toBe(status);
+        expect(tab?.getAttribute("aria-current")).toBe(
+          path.endsWith("/alerts") ? "page" : null
+        );
+        expect(tab?.classList.contains(text)).toBe(true);
+        expect(tab?.classList.contains(background)).toBe(true);
+        expect(tab?.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+          "true"
+        );
+      }
+    }
+  );
+
+  // keep nonvehicle and resolved waits out of departure queue information
+  it.each([
+    [
+      "20 Minute Wait to board the shuttle and 60 minutes for vehicles",
+      "High impact",
+      "1hr wait"
+    ],
+    [
+      "No longer a 20 Minute Wait for vehicles and now 60 minutes",
+      "High impact",
+      "1hr wait"
+    ],
+    ["20 Minute Wait for the accessibility shuttle", "Advisory", "1 min ago"],
+    ["20 Minute Wait to board the shuttle", "Advisory", "1 min ago"],
+    ["20 Minute Wait to buy tickets", "Advisory", "1 min ago"],
+    ["No longer a 20 Minute Wait", "No alerts", ""],
+    [
+      "No longer a 20 Minute Wait and now a 60 Minute Wait for vehicles",
+      "High impact",
+      "1hr wait"
+    ],
+    [
+      "20 Minute Wait to board the shuttle and a 60 Minute Wait for vehicles",
+      "High impact",
+      "1hr wait"
+    ],
+    [
+      "No longer a 20 Minute Wait; 60 Minute Wait for vehicles",
+      "High impact",
+      "1hr wait"
+    ],
+    [
+      "20 Minute Wait to board the shuttle; 60 Minute Wait for vehicles",
+      "High impact",
+      "1hr wait"
+    ],
+    [
+      "20 Minute Wait for vehicles; have your boarding pass ready",
+      "High impact",
+      "20min wait"
+    ]
+  ])(
+    "keeps the footer summary specific to active vehicle waits: %s",
+    async (title, status, summary) => {
+      await render(
+        <Footer
+          terminal={{
+            ...terminal,
+            bulletins: [{ ...terminal.bulletins[0], title, date: NOW - 60 }]
+          }}
+          getPath={getPath}
+        />
+      );
+      const tab = container.querySelector(
+        '[aria-label="Alerts and bulletins"]'
+      );
+      expect(tab?.getAttribute("title")).toBe(status);
+      expect(tab?.textContent).toBe(summary);
+    }
+  );
+
+  // do not present an arrival-terminal wait as departure information
+  it("keeps mate-only wait context out of the departure summary", async () => {
+    await render(
+      <Footer
+        terminal={{ ...terminal, bulletins: [] }}
+        mate={{
+          ...mate,
+          bulletins: [
+            {
+              ...terminal.bulletins[0],
+              title: "Bainbridge Terminal Status - One Hour Wait for Drivers",
+              date: NOW - 1800
+            }
+          ]
+        }}
+        getPath={getPath}
+      />
+    );
+    const tab = container.querySelector('[aria-label="Alerts and bulletins"]');
+    expect(tab?.getAttribute("title")).toBe("High impact");
+    expect(tab?.classList.contains("bg-stale-light")).toBe(true);
+    expect(tab?.textContent).toBe("");
   });
 
   // require the correct ferry service day before showing the origin form

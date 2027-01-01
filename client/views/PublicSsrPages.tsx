@@ -6,7 +6,7 @@ import type {
   PublicSsrSnapshot,
   PublicSsrSourceKey,
 } from "shared/contracts/ssr";
-import { isSuppressedBulletin } from "shared/lib/bulletins";
+import { getRouteBulletins, getVisibleBulletins } from "shared/lib/bulletins";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
 import { projectScheduleServiceNotice } from "shared/lib/scheduleWaitBulletins";
 import { getSeoMetadata, type SeoMetadata } from "shared/lib/seo";
@@ -230,8 +230,8 @@ const PublicNotices = (props: {
 }): ReactElement | null => {
   const notices = usePublicSsrSource("notices");
   // apply current suppression rules to saved snapshot notices
-  const bulletinsSource = (usePublicSsrSource("bulletins") ?? []).filter(
-    (bulletin) => !isSuppressedBulletin(bulletin)
+  const bulletinsSource = getVisibleBulletins(
+    usePublicSsrSource("bulletins") ?? []
   );
   // render independent service text with its original source metadata
   const bulletins = props.scheduleBulletins
@@ -766,12 +766,24 @@ export const PublicCameras = (): ReactElement => {
 
 // share the compact route overview and retain snapshot source states
 export const PublicBulletins = (): ReactElement => {
-  // prevent old snapshots from publishing suppressed promotions
-  const bulletins = (usePublicSsrSource("bulletins") ?? []).filter(
-    (bulletin) => !isSuppressedBulletin(bulletin)
-  );
   const route = usePublicSsrSource("route");
   const bulletinsOutcome = usePublicSsrSourceOutcome("bulletins");
+  // use the source feed when it is authoritative and otherwise retain saved route notices
+  const departureBulletins =
+    bulletinsOutcome?.outcome === "value" ||
+    bulletinsOutcome?.outcome === "empty" ||
+    bulletinsOutcome?.outcome === "stale-usable"
+      ? bulletinsOutcome.value
+      : route?.terminal.bulletins;
+  // match hydration by including both selected feeds without duplicate route notices
+  const bulletins = getRouteBulletins(
+    { bulletins: departureBulletins },
+    route?.mate ?? null
+  );
+  // distinguish the departure feed from saved arrival reports
+  const bulletinSourceLabel = route
+    ? "Departure terminal alerts"
+    : "Service alerts";
   const notices = usePublicSsrSource("notices");
   let bulletinContent: ReactElement;
   // usable reports remain visible even when their snapshot is stale
@@ -829,8 +841,8 @@ export const PublicBulletins = (): ReactElement => {
       <SnapshotFreshness
         primarySource="bulletins"
         sources={[
-          { key: "route", label: "Route details" },
-          { key: "bulletins", label: "Service alerts" },
+          { key: "route", label: "Route details and saved arrival alerts" },
+          { key: "bulletins", label: bulletinSourceLabel },
           { key: "notices", label: "Service notices" },
         ]}
       />
@@ -864,9 +876,7 @@ export const PublicTerminalDetails = (): ReactElement => {
   const route = usePublicSsrSource("route");
   const terminal = route?.terminal;
   // apply current alert policy to cached terminal snapshots
-  const bulletins = (terminal?.bulletins ?? []).filter(
-    (bulletin) => !isSuppressedBulletin(bulletin)
-  );
+  const bulletins = getVisibleBulletins(terminal?.bulletins ?? []);
   return (
     <SsrPage routePage>
       <SnapshotSeoHelmet fallback={getSeoMetadata("/")} />

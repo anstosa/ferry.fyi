@@ -93,6 +93,108 @@ describe("public SSR seeds", () => {
     expect(heading?.closest('[role="status"]')).toBeNull();
   });
 
+  // show a mate-only notice in initial html and collapse copies from both feeds
+  it.each([false, true])(
+    "merges route alert feeds when departure duplicates are %s",
+    (duplicate) => {
+      const notice = {
+        bodyHTML: "",
+        bodyText: "Use another route.",
+        date: 1_785_240_000,
+        level: "high",
+        routePrefix: "All",
+        terminalId: "14",
+        title: "Mukilteo terminal closed"
+      };
+      const departure = duplicate
+        ? [{ ...notice, terminalId: "5", date: notice.date - 60 }]
+        : [];
+      const publicSnapshot = {
+        ...snapshot,
+        sources: {
+          bulletins: {
+            ...source(departure),
+            outcome: duplicate ? "value" : "empty"
+          },
+          route: source({
+            terminal: {
+              id: "5",
+              name: "Clinton",
+              bulletins: departure,
+              mates: [{ id: "14" }]
+            },
+            mate: {
+              id: "14",
+              name: "Mukilteo",
+              bulletins: [notice],
+              mates: [{ id: "5" }]
+            }
+          })
+        }
+      } as typeof snapshot;
+      const page = document.createElement("div");
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicBulletins),
+        publicSnapshot
+      );
+      const list = page.querySelector('ul[aria-label="Route alerts"]');
+      expect(list?.querySelectorAll("li")).toHaveLength(1);
+      expect(list?.textContent).toContain(notice.title);
+      expect(list?.textContent).toContain("High impact");
+      expect(list?.querySelector("time")?.getAttribute("datetime")).toBe(
+        "2026-07-28T12:00:00.000Z"
+      );
+      expect(page.textContent).not.toContain("No active alerts are listed");
+      expect(
+        page.querySelector('[data-public-ssr-source="bulletins"]')?.textContent
+      ).toContain("Departure terminal alerts");
+    }
+  );
+
+  // recover one body and severity before and after browser hydration
+  it.each([
+    "&#10",
+    "&#xA",
+    "&#9",
+    "&nbsp;",
+    "&NonBreakingSpace;",
+    "&#160;",
+    "&#x2009;",
+    "&NewLine;",
+    "&#10;",
+    "&#xA;"
+  ])(
+    "renders an html-only cancellation with %s and inline tags as high impact",
+    (space) => {
+      const publicSnapshot = {
+        ...snapshot,
+        sources: {
+          bulletins: source([
+            {
+              bodyHTML: `<p>The 4:10 p.m. sai<strong>ling</strong>${space}is canceled.</p>`,
+              bodyText: "",
+              date: 1_785_240_000,
+              level: "info",
+              routePrefix: "All",
+              terminalId: "5",
+              title: "Adjusted schedule"
+            }
+          ])
+        }
+      } as typeof snapshot;
+      const page = document.createElement("div");
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicBulletins),
+        publicSnapshot
+      );
+      const list = page.querySelector('ul[aria-label="Route alerts"]');
+      expect(list?.textContent).toContain("High impact");
+      expect(list?.textContent?.replace(/\s+/g, " ")).toContain(
+        "The 4:10 p.m. sailing is canceled."
+      );
+    }
+  );
+
   // old snapshots must not reintroduce opinion-group promotions
   it.each([
     ["alerts", PublicBulletins],
@@ -188,9 +290,10 @@ describe("public SSR seeds", () => {
   // keep the source alert and display its service text on schedules
   it.each([
     {
-      title: "Mukilteo terminal elevator out of service",
-      heading: "Mukilteo terminal elevator out of service",
+      title: "Mukilteo overhead passenger loading unavailable",
+      heading: "Mukilteo overhead passenger loading unavailable",
       instruction: "Use the north ramp for accessible boarding.",
+      impact: "info",
     },
     {
       title: "Mukilteo Terminal Status - One Hour Wait for Drivers",
@@ -198,10 +301,11 @@ describe("public SSR seeds", () => {
       instruction:
         "Wait for the attendant’s signal before using the north ramp. " +
         "Please wait for vehicles to clear the north ramp before boarding.",
+      impact: "high",
     },
   ])(
     "preserves independent service text and its source time under $title",
-    ({ title, heading, instruction }) => {
+    ({ title, heading, instruction, impact }) => {
       const sourceTime = "2026-07-28T12:00:00.000Z";
       const queueSentence =
         "A 60 Minute Wait is reported at Mukilteo for vehicle traffic.";
@@ -241,7 +345,7 @@ describe("public SSR seeds", () => {
       expect(notices?.querySelectorAll("section")).toHaveLength(1);
       expect(service?.querySelector("h2")?.textContent).toBe(heading);
       expect(service?.querySelector("p")?.textContent).toBe(instruction);
-      expect(service?.textContent).toContain("high");
+      expect(service?.textContent).toContain(impact);
       expect(service?.querySelector("time")?.getAttribute("datetime")).toBe(
         sourceTime
       );
@@ -258,6 +362,53 @@ describe("public SSR seeds", () => {
       expect(list?.textContent).toContain(queueOnly.title);
     }
   );
+
+  // apply the category policy before cached high impact rows reach initial html
+  it("hides resolved and accessibility alerts while rendering passenger loading as advisory", () => {
+    const titles = [
+      "Full service restored",
+      "ADA Alert - Elevator out of service",
+      "Join our community meeting",
+      "Public meeting on sailing cancellations",
+      "Open house about terminal closures",
+      "ADA Alert - Overhead passenger loading unavailable",
+      "Winter vehicle reservations now open",
+      "The 7:05am sailing is canceled"
+    ];
+    const publicSnapshot = {
+      ...snapshot,
+      sources: {
+        bulletins: source(titles.map(
+          // simulate saved api severity from before the policy change
+          (title) => ({
+            bodyHTML: "",
+            bodyText: "Current WSF notice.",
+            date: 1_785_240_000,
+            level: "high",
+            routePrefix: "All",
+            terminalId: "5",
+            title
+          })
+        ))
+      }
+    } as typeof snapshot;
+    const page = document.createElement("div");
+    page.innerHTML = renderSeeded(
+      React.createElement(PublicBulletins),
+      publicSnapshot
+    );
+    const list = page.querySelector('ul[aria-label="Route alerts"]');
+    expect(list?.querySelectorAll("li")).toHaveLength(3);
+    expect(list?.textContent).not.toContain("Full service restored");
+    expect(list?.textContent).not.toContain("Elevator out of service");
+    expect(list?.textContent).not.toContain("community meeting");
+    expect(list?.textContent).not.toContain("Public meeting on sailing cancellations");
+    expect(list?.textContent).not.toContain("Open house about terminal closures");
+    const rows = [...(list?.querySelectorAll("li") ?? [])];
+    expect(rows[0].textContent).toContain("Advisory");
+    expect(rows[1].textContent).toContain("Advisory");
+    expect(rows[2].textContent).toContain("High impact");
+  });
 
   // initial markup must not restore the removed per-alert shortcut
   it("omits redundant alert page links from public bulletin rows", () => {

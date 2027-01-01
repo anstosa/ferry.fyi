@@ -59,6 +59,7 @@ type ScheduleWaitFixture = {
 };
 
 type FixtureState = {
+  alertFixture: "mate-only" | "duplicate" | "html-only" | "one-boat" | null;
   adEnabled: boolean;
   adHeadline: string;
   advanceAfterLoadTo: string | null;
@@ -78,6 +79,7 @@ type FixtureState = {
 
 const initialClock = "2026-07-29T09:59:59.000Z";
 const state: FixtureState = {
+  alertFixture: null,
   adEnabled: true,
   adHeadline: "Fixture dockside coffee",
   advanceAfterLoadTo: null,
@@ -132,7 +134,7 @@ const scheduleWaitBulletins = (terminalId: string): Bulletin[] | undefined => {
   };
   const descriptionReports = {
     mixed: {
-      title: `${reportName} terminal elevator out of service`,
+      title: `${reportName} overhead passenger loading unavailable`,
       bodyText: `Use the north ramp for accessible boarding. ${description}`
     },
     description: {
@@ -190,6 +192,58 @@ const fixtureRoute = (
   terminalIds
 });
 
+// publish selected route edge cases through both real snapshot and browser services
+const routeAlertBulletins = (terminalId: string): Bulletin[] | undefined => {
+  // leave all other fixture routes and scenarios unchanged
+  if (!state.alertFixture || !["7", "3"].includes(terminalId)) {
+    return undefined;
+  }
+  const notice = {
+    bodyHTML: "",
+    bodyText: "Use another route.",
+    date: Date.parse("2026-07-29T18:30:00.000Z") / 1000,
+    level: Level.HIGH,
+    routePrefix: "All",
+    terminalId,
+    title: "Bainbridge terminal closed"
+  };
+  // recover an old serialized bulletin with html as its only body
+  if (state.alertFixture === "html-only") {
+    return terminalId === "7"
+      ? [
+          {
+            ...notice,
+            level: Level.INFO,
+            title: "Adjusted schedule",
+            bodyText: "",
+            bodyHTML:
+              "<p>The 4:10 p.m. sai<strong>ling</strong>&#10is canceled.</p>"
+          }
+        ]
+      : [];
+  }
+  // retain enough body context to recover an old stripped boat count
+  if (state.alertFixture === "one-boat") {
+    return terminalId === "7"
+      ? [
+          {
+            ...notice,
+            title: "boat service today",
+            bodyText:
+              "The route will operate on a one-boat sailing schedule. The #2 vessel sailings are canceled."
+          }
+        ]
+      : [];
+  }
+  // keep departure empty unless duplicate copies are requested
+  if (terminalId === "7") {
+    return state.alertFixture === "duplicate"
+      ? [{ ...notice, date: notice.date - 60 }]
+      : [];
+  }
+  return [notice];
+};
+
 // build a deterministic terminal for the selected fixture route
 const makeTerminal = (
   id: string,
@@ -199,7 +253,7 @@ const makeTerminal = (
 ): Terminal =>
   ({
     abbreviation: name.slice(0, 3).toUpperCase(),
-    bulletins: scheduleWaitBulletins(id) ?? [
+    bulletins: routeAlertBulletins(id) ?? scheduleWaitBulletins(id) ?? [
       {
         bodyHTML: "<p>Fixture terminal notice</p>",
         bodyText: "Fixture terminal notice",
@@ -696,6 +750,7 @@ fixtureRouter.get("/__fixture__/state", (_request, response) =>
 );
 fixtureRouter.post("/__fixture__/reset", async (_request, response) => {
   Object.assign(state, {
+    alertFixture: null,
     adEnabled: true,
     adHeadline: "Fixture dockside coffee",
     advanceAfterLoadTo: null,
@@ -717,6 +772,7 @@ fixtureRouter.post("/__fixture__/reset", async (_request, response) => {
 });
 fixtureRouter.post("/__fixture__/control", async (request, response) => {
   const input = request.body as Partial<{
+    alertFixture: FixtureState["alertFixture"];
     adEnabled: boolean;
     adHeadline: string;
     advanceAfterLoadTo: string | null;
@@ -728,6 +784,10 @@ fixtureRouter.post("/__fixture__/control", async (request, response) => {
     refreshVersion: number;
     scheduleWait: ScheduleWaitFixture;
   }>;
+  // restrict alert fixtures to named public serving scenarios
+  if (["mate-only", "duplicate", "html-only", "one-boat"].includes(input.alertFixture ?? "")) {
+    state.alertFixture = input.alertFixture ?? null;
+  }
   // mutate only public fixture serving controls
   if (typeof input.adEnabled === "boolean") {
     state.adEnabled = input.adEnabled;

@@ -175,7 +175,7 @@ DIRECT_INPUTS = (
     ROOT / "rust/src/api/public_fare_catalog_service_tests.rs",
 )
 PINNED_HASHES: tuple[str, ...] = (
-    "fe40dc16a0b50da1090e65088f3a7e6c33cfa3ea2a38b7105acdce319a510a7e",
+    "e3f1888794229d3221a93180a7c2c1012489737c6beae5e101ae0b5daafafea2",
     "1b546ce84930a00289f35dd6531ac7b9ac55f81f176c995f010f3c95d8c54ae0",
     "856abc0b3a20cb6c95aa230e44bf92be9823cb8c6ce12896b43295a44604f3bc",
     "14a8739315d5bf1d25bde880838fd1b048178b1c42eaad2b45ddb1702c3207f5",

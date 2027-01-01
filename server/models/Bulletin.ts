@@ -6,7 +6,13 @@ import {
   Level,
   SortedLevels,
 } from "shared/contracts/bulletins";
-import { isSuppressedBulletin, isWaitTimeBulletin } from "shared/lib/bulletins";
+import TERMINAL_DATA_OVERRIDES from "shared/data/terminals.json";
+// prettier-ignore
+import {
+  classifyBulletinLevel,
+  isSuppressedBulletin,
+  isWaitTimeBulletin
+} from "shared/lib/bulletins";
 import {
   getPublicSsrHostProfile,
   getStaticPublicSsrTerminalSlug,
@@ -20,6 +26,24 @@ import { Terminal } from "./Terminal";
 
 const startupTime = DateTime.now().toUnixInteger();
 const ROUTE_MATCH = /^([\w/]+)\s*-\s*/;
+const SOURCE_LABEL_MATCH = /^(?:alert|correction|update)\s*-\s*/i;
+const SOURCE_ROUTE_ALIASES = new Set(
+  Object.values(TERMINAL_DATA_OVERRIDES).flatMap(({ aliases }) => aliases)
+);
+
+// recognize provider route labels through the shipping terminal catalog
+const sourceRouteMatch = (title: string): RegExpMatchArray | null => {
+  const match = title.match(ROUTE_MATCH);
+  // leave titles with no recognized route segment intact
+  if (!match) {
+    return null;
+  }
+  const route = match[1].toLowerCase();
+  return route === "all" ||
+    route.split("/").some((alias) => SOURCE_ROUTE_ALIASES.has(alias))
+    ? match
+    : null;
+};
 
 interface NormalizedBulletinInput extends BulletinInput {
   bodyText: string;
@@ -64,7 +88,7 @@ export class Bulletin extends CacheableModel implements BulletinClass {
     const bodyText =
       data.bodyText || convert(data.bodyHTML, { wordwrap: false });
     const title = Bulletin.normalizeTitle(data.title);
-    const level = Bulletin.getLevel(data);
+    const level = classifyBulletinLevel({ ...data, bodyText });
     const ignoreAll = isSuppressedBulletin({ ...data, bodyText, title });
     return {
       ...data,
@@ -206,16 +230,6 @@ export class Bulletin extends CacheableModel implements BulletinClass {
     };
   }
 
-  static getLevel({ title }: BulletinInput): Level {
-    if (/survey|call center/i.test(title)) {
-      return Level.LOW;
-    } else if (/restoom|elevator|parking|website/.test(title)) {
-      return Level.INFO;
-    } else {
-      return Level.HIGH;
-    }
-  }
-
   static sort = (bulletins: Bulletin[]): Bulletin[] =>
     bulletins.sort((a, b) => {
       if (a.level === b.level) {
@@ -224,25 +238,19 @@ export class Bulletin extends CacheableModel implements BulletinClass {
       return SortedLevels.indexOf(b.level) - SortedLevels.indexOf(a.level);
     });
 
+  // resolve metadata only for an admitted provider route label
   static getRoutePrefix = (rawTitle: string): string => {
-    const rawRouteMatch = rawTitle.match(ROUTE_MATCH);
-    if (rawRouteMatch) {
-      const [, rawRoute] = rawRouteMatch;
-      const route = rawRoute
-        // remove whitespace
-        .replace(/\s/g, "")
-        // split segments
-        .split("/")
-        // normalize abbreviations
-        .map((alias) => Terminal.getByAlias(alias)?.abbreviation)
-        // remove empty segments
-        .filter(Boolean)
-        // re-join segments
-        .join("/");
-      return route;
-    } else {
+    const rawRoute = sourceRouteMatch(rawTitle)?.[1];
+    // a global label does not refer to a terminal
+    if (!rawRoute || rawRoute.toLowerCase() === "all") {
       return "All";
     }
+    const abbreviations = rawRoute
+      .split("/")
+      .map((alias) => Terminal.getByAlias(alias)?.abbreviation)
+      .filter(Boolean)
+      .join("/");
+    return abbreviations || "All";
   };
 
   get routePrefix(): string {
@@ -264,15 +272,12 @@ export class Bulletin extends CacheableModel implements BulletinClass {
     };
   };
 
+  // remove provider labels without stripping semantic compounds
   static normalizeTitle = (title: string): string => {
-    const rawRouteMatch = title.match(ROUTE_MATCH);
-    if (rawRouteMatch) {
-      const withoutRoute = title.replace(ROUTE_MATCH, "");
-      const withoutType = withoutRoute.replace(/^\w+\s*-\s*/, "");
-      return withoutType;
-    } else {
-      return title;
-    }
+    const route = sourceRouteMatch(title);
+    return route
+      ? title.slice(route[0].length).replace(SOURCE_LABEL_MATCH, "")
+      : title;
   };
 
   static generateIndex = (data: BulletinInput): string =>

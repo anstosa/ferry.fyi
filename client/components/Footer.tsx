@@ -8,15 +8,17 @@ import React, {
   ReactNode,
 } from "react";
 import { NavLink } from "react-router-dom";
+import { Level } from "shared/contracts/bulletins";
 import type { Terminal } from "shared/contracts/terminals";
-import { isSuppressedBulletin } from "shared/lib/bulletins";
 
 import {
   type GetPath,
   ROUTE_VIEW_ORDER,
   type RouteView,
 } from "~/lib/routeViews";
+import BellCheckIcon from "~/static/images/icons/solid/bell-check.svg";
 import BellAlertIcon from "~/static/images/icons/solid/bell-exclamation.svg";
+import BellInfoIcon from "~/static/images/icons/solid/bell-info.svg";
 import ScheduleIcon from "~/static/images/icons/solid/calendar-week.svg";
 import VideoIcon from "~/static/images/icons/solid/cctv.svg";
 import FareIcon from "~/static/images/icons/solid/dollar-sign.svg";
@@ -24,7 +26,8 @@ import TerminalIcon from "~/static/images/icons/solid/garage-car.svg";
 import NavigationIcon from "~/static/images/icons/solid/location-arrow.svg";
 import MapIcon from "~/static/images/icons/solid/map.svg";
 
-import { getBulletinTime, getWaitTime } from "../lib/bulletins";
+// prettier-ignore
+import { getBulletinTime, getRouteBulletins, getWaitTime } from "../lib/bulletins";
 
 // dock route navigation above the native inset
 const WrapFooter: FunctionComponent<PropsWithChildren> = ({ children }) => (
@@ -82,6 +85,7 @@ const FooterLink: FunctionComponent<
 );
 
 interface Props {
+  mate?: Terminal | null;
   terminal: Terminal;
   getPath: GetPath;
   showBulletinAgeOnly?: boolean;
@@ -109,48 +113,46 @@ const FOOTER_LINKS: Partial<Record<RouteView, FooterLinkDefinition>> = {
 
 // fit every route tab within compact mobile screens
 export const Footer = (props: Props): ReactElement => {
-  const { terminal, getPath, showBulletinAgeOnly } = props;
-  // summarize only publishable terminal bulletins including cached responses
-  const renderBulletins = (): ReactElement | null => {
-    // exclude suppressed bulletins before selecting the latest alert
-    const bulletins = terminal.bulletins.filter(
-      (bulletin) => !isSuppressedBulletin(bulletin)
-    );
-
-    // omit the empty bulletin tab
-    if (!bulletins.length) {
-      return null;
+  const { terminal, mate, getPath, showBulletinAgeOnly } = props;
+  // match the alert page visibility across both selected terminals
+  const renderBulletins = (): ReactElement => {
+    const bulletins = getRouteBulletins(terminal, mate ?? null);
+    // keep wait and age text specific to the departure terminal
+    const latest = getRouteBulletins(terminal)[0];
+    let Icon = BellCheckIcon;
+    let colors = "bg-transparent text-white";
+    let status = "No alerts";
+    // retain the highest visible impact regardless of order or age
+    if (bulletins.some((bulletin) => bulletin.level === Level.HIGH)) {
+      Icon = BellAlertIcon;
+      colors = "bg-stale-light text-white";
+      status = "High impact";
+    } else if (bulletins.length) {
+      Icon = BellInfoIcon;
+      colors = "bg-transparent text-yellow-medium";
+      status = "Advisory";
     }
-
-    let summary: ReactNode;
-
-    let backgroundColor: string;
-    const latest = bulletins[0];
-    const hours = Math.abs(
-      DateTime.fromSeconds(latest.date).diffNow().as("hours")
-    );
-    // highlight recent bulletin context
-    if (hours < 6) {
+    let summary: ReactNode = null;
+    // retain recent source context without letting age set severity
+    if (
+      latest &&
+      Math.abs(DateTime.fromSeconds(latest.date).diffNow().as("hours")) < 6
+    ) {
       // reserve schedule wait labels for the vehicle wait card
       summary = showBulletinAgeOnly
         ? getBulletinTime(latest)
         : getWaitTime(latest) || getBulletinTime(latest);
-      backgroundColor = "bg-stale-light dark:bg-stale-dark";
-    } else {
-      summary = null;
-      backgroundColor = "";
     }
 
     return (
       <NavLink
+        key="alerts"
         aria-label="Alerts and bulletins"
-        className={({ isActive }) =>
-          clsx(
-            "relative flex h-16 min-w-0 flex-1 flex-no-wrap cursor-pointer items-center justify-center border-y-4 border-transparent px-2 sm:px-4",
-            isActive ? "text-white" : "text-lighten-high",
-            backgroundColor
-          )
-        }
+        className={clsx(
+          "relative flex h-16 min-w-0 flex-1 flex-no-wrap cursor-pointer items-center justify-center border-y-4 border-transparent px-2 sm:px-4",
+          colors
+        )}
+        title={status}
         to={getPath({ view: "alerts" })}
       >
         {({ isActive }) => (
@@ -159,7 +161,7 @@ export const Footer = (props: Props): ReactElement => {
             {summary && (
               <span className="mr-2 hidden truncate sm:inline">{summary}</span>
             )}
-            <BellAlertIcon className="text-2xl" />
+            <Icon aria-hidden="true" className="text-2xl" />
             {isActive && <FooterSelection />}
           </>
         )}
@@ -178,11 +180,9 @@ export const Footer = (props: Props): ReactElement => {
       <WrapFooter>
         <LayoutGroup id="footer-nav">
           {ROUTE_VIEW_ORDER.map((view) => {
-            // retain the conditional alert destination in its canonical position
+            // keep alerts reachable even when every notice is hidden
             if (view === "alerts") {
-              return (
-                <React.Fragment key={view}>{renderBulletins()}</React.Fragment>
-              );
+              return renderBulletins();
             }
             const definition = FOOTER_LINKS[view];
             // omit subscribe and any non-footer destinations

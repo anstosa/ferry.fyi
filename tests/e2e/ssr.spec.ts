@@ -1478,7 +1478,7 @@ for (const [instant, serviceDate, dateLabel] of [
 
 const waitLabelClock = "2026-07-29T19:00:00.000Z";
 const waitReportTime = "2026-07-29T18:30:00.000Z";
-const mixedWaitTitle = "Mukilteo terminal elevator out of service";
+const mixedWaitTitle = "Mukilteo overhead passenger loading unavailable";
 const boardingInstruction = "Use the north ramp for accessible boarding.";
 const rampWaitInstructions =
   "Wait for the attendant’s signal before using the north ramp. " +
@@ -1505,7 +1505,7 @@ for (const [
     "5",
     "Mukilteo",
     "mixed",
-    "preserve the elevator advisory in both directions"
+    "preserve the passenger loading advisory in both directions"
   ],
   [
     "3",
@@ -1617,7 +1617,7 @@ for (const [
         expect(notices?.textContent).toContain(
           "Follow the marked pedestrian walkway."
         );
-        expect(notices?.textContent).toContain(
+        expect(notices?.textContent).not.toContain(
           `Expect a 20 Minute Wait for the accessibility shuttle at ${reportName} Terminal.`
         );
       }
@@ -1632,7 +1632,7 @@ for (const [
         expect(notice?.querySelector("p")?.textContent).toBe(
           boardingInstruction
         );
-        expect(notice?.textContent).toContain("high");
+        expect(notice?.textContent).toContain("info");
         expect(notice?.querySelector("time")?.getAttribute("datetime")).toBe(
           waitReportTime
         );
@@ -2772,3 +2772,75 @@ test("refreshes at 15:00 Pacific rather than a rolling twelve-hour TTL", async (
   expect(afternoon.body).not.toBe(morning.body);
   expect(afternoon.body).toContain("Seattle refreshed");
 });
+
+// compare the same route alerts before javascript and after full hydration
+for (const [alertFixture, expectedTitle, expectedLevel] of [
+  ["mate-only", "Bainbridge terminal closed", "High impact"],
+  ["duplicate", "Bainbridge terminal closed", "High impact"],
+  ["html-only", "Adjusted schedule", "High impact"],
+  ["one-boat", "boat service today", "Advisory"]
+] as const) {
+  // exercise public source selection rather than injecting markup into the page
+  test(`route alert feed parity ${alertFixture}`, async ({ browser, page }) => {
+    await fixture("/__fixture__/control", {
+      alertFixture,
+      adEnabled: false,
+      clock: "2026-07-29T19:00:00.000Z"
+    });
+    const noScripts = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      javaScriptEnabled: false
+    });
+    const initial = await noScripts.newPage();
+    try {
+      await initial.goto("https://ferry.fyi:4177/seattle/bainbridge/alerts");
+      const initialRows = initial
+        .getByRole("list", { name: "Route alerts" })
+        .getByRole("listitem")
+        .filter({
+          has: initial.getByText("WSF", { exact: true })
+        });
+      await expect(initialRows).toHaveCount(1);
+      await expect(
+        initialRows.getByRole("heading", { name: expectedTitle, exact: true })
+      ).toBeVisible();
+      await expect(initialRows).toContainText(expectedLevel);
+      await expect(
+        initial.getByText("No active alerts are listed in this snapshot.", {
+          exact: true
+        })
+      ).toHaveCount(0);
+      // compare the real browser app against its server-rendered row
+      await page.goto("/seattle/bainbridge/alerts");
+      await expect(page.locator("#root")).toHaveAttribute(
+        "data-ferry-fyi-snapshot-consumed",
+        "true"
+      );
+      const hydratedRows = page
+        .getByRole("list", { name: "Route alerts" })
+        .getByRole("listitem")
+        .filter({
+          has: page.getByText("WSF", { exact: true })
+        });
+      await expect(hydratedRows).toHaveCount(1);
+      await expect(
+        hydratedRows.getByRole("heading", { name: expectedTitle, exact: true })
+      ).toBeVisible();
+      await expect(hydratedRows).toContainText(expectedLevel);
+      await expect(
+        page.getByRole("link", { name: "Alerts and bulletins", exact: true })
+      ).toHaveAttribute("title", expectedLevel);
+      // confirm both paths recover human-readable text from the same legacy body
+      if (alertFixture === "html-only") {
+        await expect(initialRows).toContainText(
+          "The 4:10 p.m. sailing is canceled."
+        );
+        await expect(hydratedRows).toContainText(
+          "The 4:10 p.m. sailing is canceled."
+        );
+      }
+    } finally {
+      await noScripts.close();
+    }
+  });
+}

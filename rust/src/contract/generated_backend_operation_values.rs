@@ -7,7 +7,7 @@ use super::generated_ssr_routing::{
 };
 
 pub const BACKEND_OPERATION_VALUES_SOURCE_SHA256: &str =
-    "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd";
+    "dae4009335c9eee30332bf3d734e1d3813ec0fc2b33a8039a9836a34d5323c0b";
 pub const BACKEND_OPERATION_VALUES_PUBLIC_API_SOURCE_SHA256: &str =
     "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef";
 pub const BACKEND_OPERATION_VALUES_SSR_ROUTES_SOURCE_SHA256: &str =
@@ -258,7 +258,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
     },
     node_case_review_receipt: BackendDiscoveryNodeCaseReviewReceipt {
         operation_projection_sha256:
-            "48c5fe951fdd53f5ac89084417dbcc6b4b06c499cf42b0e9fbdfd15574b2015a",
+            "2dadb802136ed46134cdc913b5f7d1686743fed36b27f995e68153225a009f39",
         operation_count: 217,
         reference_count: 264,
         status: "source-reviewed-not-execution",
@@ -1242,7 +1242,7 @@ pub const BACKEND_OPERATIONS_DISCOVERY: BackendOperationsDiscovery = BackendOper
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/Bulletin.ts",
-                sha256: "be7f2e60ac6789527bfda95aaf30cf0c5d1b25f15119171fd3b09a250aa14e05",
+                sha256: "0d40fc24e7b14bafd95950aa7240754a7b478860744cc3b5a8d4c7d6f08ab641",
             },
             BackendDiscoveryCompositionSource {
                 path: "server/models/CacheableModel.ts",

@@ -1,7 +1,7 @@
 {
   "coverageHash": "7194d6f8f4c23061b5a7ef28df338b0168ea79a13e4441ed4a1adafbd4ff46b0",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
+  "manifestVersion": "p2-5c69a1209a7ccd4070033d50e1ac234e9409e69950a0208d461e63cadf0faffa",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {

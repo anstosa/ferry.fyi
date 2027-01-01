@@ -189,7 +189,7 @@ DIRECT_INPUTS = (
     *(JOBS / f"{module}_tests.rs" for module in NEW_JOBS),
 )
 PINNED_HASHES: tuple[str, ...] = (
-    "4ca5bed07f6206877acc24bb48f06cfc275264e5580fe5f3f59abf76ba52964c",
+    "78a8e4e4d2ce187dc7985d3c68952354b83ec0ca24f939a3bd7a27ba41d853d3",
     "b8f5a34d1a374fdaabae371a6467519dbbc0989992ec5e1e7da6aeed78b52f8b",
     "4e9399a4d93bdcd4f097aa29d6eadb35c9f776633dc3a76c92e19e6e8bea862f",
     "3a0a9b1b06c76dc37575ec0e7b39acb902de8c691e2de45ca723653d22cf9847",
@@ -224,7 +224,7 @@ PINNED_HASHES: tuple[str, ...] = (
     "10b0eb59fb9fe2c498ca3a3602835e91e6a6dd31410243071103c6cd0d43cf2f",
     "4edf9653c658da7e860993c0cfd2e502180d3e5f79116f2c2e83bf7a2d33e91c",
     "a1795fee79d15d607cf101ec9950297a5bad22e16269528c6c399f7058ea6c14",
-    "8cc20661f7e5197de7885e07fc0cffc2903480277e5bab648528941a153f3a89",
+    "941b11290c42b4ef0e100d38c7bd575de61b8603ec30b3c91ad781126cf0b10b",
     "3982bd86e2f17a4cdd4b14641941e4fd19204d74bfe75716fbddc41ecfd519e6",
     "73d375682b17255981b9919b19e54ce686136bc3d786f4bea7fea65dcb130db7",
     "25e0a8717a0f75f467bfb6a7013830561ef7d04ac120873d9345cff1819b4293",
@@ -307,7 +307,7 @@ PINNED_HASHES: tuple[str, ...] = (
     "3be383b3620f23c77509b902cf37f3a6b8cba25c908395a2fcfa92bdc29cc7f4",
     "b38c505462f556023c29d0d75d534c8edf5aa99a533a93946fe8b70f0174f7a9",
     "7af7b7037ea6c26cb492120c17e650ce029cd864f50aab795c471948228b3227",
-    "fb2e1923d9e8e2dd5bdc3f40b0ff71a9c1d88768df5e9da88a13657696cbf9f0",
+    "62c4e1ee1406763085c68787cd7e6889a0accb9da1f8b2ab8b10de30da69668b",
     "e915d2fb78a84d0c8c3e685389165586db7581579e0db832a36a0a15565a4837",
     "8b08de830532cc6399df816e3de74ac3837cfdf3291772c99211dbc4a398fcb7",
     "957a5027cab8fede75c820ed5a1e8460e24f0c73950d1b1d334d5d7e88da7bd2",
@@ -431,7 +431,8 @@ def verify_pins() -> None:
 
 def harness_text(scratch: Path) -> str:
     """Compose actual provider, cache, persistence and notification task owners."""
-    base = parent()["harness_text"](scratch)
+    gateway = parent()
+    base = gateway["harness_text"](scratch)
     # retain the actual canonical shared modules needed by the linked job owners
     contract_path = str(ROOT / "rust/src/contract/mod.rs")
     canonical_path = str(ROOT / "rust/src/contract/source_graph.rs")
@@ -528,8 +529,12 @@ def harness_text(scratch: Path) -> str:
         for boundary in (marker, reexports, persistence_marker, api_marker)
     ):
         raise RuntimeError("unexpected actual WSF module graph")
+    # the inherited bulletin graph now owns the terminal alias modules
+    inherited_jobs = gateway["ROUTE_ALIAS_JOBS"]
+    direct_jobs = [module for module in NEW_JOBS if module not in inherited_jobs]
     modules = [
-        f'#[path = r"{JOBS / f"{module}.rs"}"] pub mod {module};' for module in NEW_JOBS
+        f'#[path = r"{JOBS / f"{module}.rs"}"] pub mod {module};'
+        for module in direct_jobs
     ]
     modules.append(
         f'#[path = r"{JOBS / "wsf_job_json_provider_tests.rs"}"] mod wsf_job_json_provider_tests;'
@@ -539,7 +544,7 @@ def harness_text(scratch: Path) -> str:
     )
     return (
         base.replace(marker, "\n".join((*modules, marker)), 1)
-        .replace(reexports, f"{reexports}{', '.join(NEW_JOBS)}, ", 1)
+        .replace(reexports, f"{reexports}{', '.join(direct_jobs)}, ", 1)
         .replace(
             persistence_marker,
             "\n".join(
