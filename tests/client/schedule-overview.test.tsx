@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/* eslint prettier/prettier: ["error", { "trailingComma": "none" }] */
 
 import { DateTime } from "luxon";
 import React from "react";
@@ -13,7 +14,7 @@ import { createForecastSlot } from "../fixtures/forecastSlot";
 
 type OverviewProps = React.ComponentProps<typeof ScheduleOverview>;
 const time = DateTime.fromISO("2026-10-07T12:00:00", {
-  zone: "America/Los_Angeles",
+  zone: "America/Los_Angeles"
 });
 const terminal: OverviewProps["terminal"] = {
   abbreviation: "SEA",
@@ -25,16 +26,29 @@ const terminal: OverviewProps["terminal"] = {
     {
       description: "Arrive 30–60 minutes before sailing.",
       time: 0,
-      title: "Seattle / Bainbridge",
-    },
-  ],
+      title: "Seattle / Bainbridge"
+    }
+  ]
 };
 const mate: OverviewProps["mate"] = {
   ...terminal,
   abbreviation: "BBG",
   id: "3",
   mates: [{ id: "7" }],
-  name: "Bainbridge",
+  name: "Bainbridge"
+};
+const mukilteo: OverviewProps["terminal"] = {
+  abbreviation: "MUK",
+  bulletins: [],
+  id: "14",
+  name: "Mukilteo",
+  waitTimes: []
+};
+const clinton: OverviewProps["mate"] = {
+  ...mukilteo,
+  abbreviation: "CLI",
+  id: "5",
+  name: "Clinton"
 };
 
 // construct a real typed sailing with only scenario timing changed
@@ -45,12 +59,12 @@ const getSchedule = (date = "2026-10-07"): Schedule => ({
   slots: [
     {
       ...createForecastSlot({ fullRisk: "low", spacesLeft: 50 }),
-      time: time.plus({ minutes: 30 }).toSeconds(),
-    },
+      time: time.plus({ minutes: 30 }).toSeconds()
+    }
   ],
   sourceUpdatedAt: time.minus({ minutes: 5 }).toSeconds(),
   terminalId: "7",
-  validRange: null,
+  validRange: null
 });
 
 // attach a gps delay to this sailing rather than an unrelated vessel leg
@@ -66,24 +80,34 @@ const getDelayedSchedule = (delayMins = 15): Schedule => {
       etaDelaySeconds: null,
       progress: 0,
       scheduledArrivalTime: slot.time + 1800,
-      scheduledDepartureTime: slot.time,
+      scheduledDepartureTime: slot.time
     },
-    source: "gps",
+    source: "gps"
   };
   return schedule;
 };
 
-// represent source prose without reducing it to an invented queue number
+// supply a vehicle report explicitly located at the departure terminal
 const getAlert = (overrides: Partial<Bulletin> = {}): Bulletin => ({
   bodyHTML: "",
-  bodyText: "A 60 Minute Wait is reported at Bainbridge for vehicle traffic.",
+  bodyText: "A 60 Minute Wait is reported at Seattle for vehicle traffic.",
   date: time.minus({ minutes: 20 }).toSeconds(),
   level: Level.HIGH,
   routePrefix: "SEA/BBG",
   terminalId: "7",
   title: "Vehicle wait report",
-  ...overrides,
+  ...overrides
 });
+
+// pair the headline duration with a different duration in the body
+const getMukilteoAlert = (overrides: Partial<Bulletin> = {}): Bulletin =>
+  getAlert({
+    bodyText: "A Two Hour Wait is reported at Mukilteo for vehicle traffic.",
+    routePrefix: "All",
+    terminalId: "14",
+    title: "Mukilteo Terminal Status - One Hour Wait for Drivers",
+    ...overrides
+  });
 
 // inspect semantic initial html without browser or network collaborators
 const render = (overrides: Partial<OverviewProps> = {}): HTMLElement => {
@@ -102,6 +126,10 @@ const render = (overrides: Partial<OverviewProps> = {}): HTMLElement => {
   );
   return container;
 };
+
+// inspect the wait card separately from sailing and page timestamps
+const getWaitCard = (page: HTMLElement): HTMLElement =>
+  page.querySelector<HTMLElement>('[aria-labelledby="schedule-wait-heading"]')!;
 
 describe("wait-first schedule overview", () => {
   // every positive projected delay updates both the clock and its status color
@@ -128,7 +156,7 @@ describe("wait-first schedule overview", () => {
   it("keeps a delayed sailing next after its published departure time", () => {
     const page = render({
       schedule: getDelayedSchedule(),
-      time: time.plus({ minutes: 40 }),
+      time: time.plus({ minutes: 40 })
     });
     const next = page.querySelector(
       '[aria-labelledby="schedule-next-heading"]'
@@ -192,9 +220,9 @@ describe("wait-first schedule overview", () => {
           ...createForecastSlot({
             fullRisk: "low",
             spacesLeft: 50,
-            withLiveCapacity: true,
+            withLiveCapacity: true
           }).crossing!,
-          isCancelled: true,
+          isCancelled: true
         };
       }
       const page = render({ schedule });
@@ -215,7 +243,7 @@ describe("wait-first schedule overview", () => {
     const page = render({
       reportsLoading: true,
       schedule: null,
-      scheduleLoading: true,
+      scheduleLoading: true
     });
     const busyRegions = Array.from(
       page.querySelectorAll<HTMLElement>('[role="status"][aria-busy="true"]')
@@ -315,7 +343,7 @@ describe("wait-first schedule overview", () => {
       "Route Map",
       "How much does it cost?",
       "Tickets",
-      "WSF Alerts",
+      "WSF Alerts"
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/seattle/bainbridge/navigation",
@@ -325,7 +353,7 @@ describe("wait-first schedule overview", () => {
       "/seattle/bainbridge/map",
       "/seattle/bainbridge/fare",
       "/tickets",
-      "/seattle/bainbridge/alerts",
+      "/seattle/bainbridge/alerts"
     ]);
     // all planning buttons participate in the same flex wrapping container
     expect(page.querySelectorAll("nav")).toHaveLength(1);
@@ -342,60 +370,190 @@ describe("wait-first schedule overview", () => {
     }
   });
 
-  // detect body-only reports and keep opposite-terminal context intact
-  it("shows the latest matching source alert and its actual update time", () => {
-    const latest = getAlert();
-    const page = render({
-      terminal: {
-        ...terminal,
-        bulletins: [
-          getAlert({ date: latest.date - 60, title: "Older wait alert" }),
-          latest,
-        ],
-      },
-    });
-    const wait = page.querySelector(
-      '[aria-labelledby="schedule-wait-heading"]'
+  // show the headline duration only on the named departure
+  it("keeps repeated Mukilteo reports off Clinton departures", () => {
+    const report = getMukilteoAlert();
+    const mukilteoFeed = { ...mukilteo, bulletins: [report] };
+    const clintonFeed = {
+      ...clinton,
+      bulletins: [{ ...report, terminalId: clinton.id }]
+    };
+    const wait = getWaitCard(
+      render({ terminal: mukilteoFeed, mate: clintonFeed })
     );
-    expect(wait?.textContent).toContain(latest.bodyText);
-    expect(wait?.textContent).not.toContain("Older wait alert");
-    expect(wait?.textContent).not.toContain("may describe either terminal");
-    expect(wait?.textContent).not.toContain("Conditions may have changed");
-    expect(wait?.querySelector("time")?.getAttribute("dateTime")).toBe(
+    const reverse = getWaitCard(
+      render({ terminal: clintonFeed, mate: mukilteoFeed })
+    );
+
+    expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    expect(wait.textContent).toContain("WSF wait report");
+    expect(wait.textContent).not.toContain(report.title);
+    expect(wait.textContent).not.toContain(report.bodyText);
+    expect(wait.querySelector("time")?.getAttribute("datetime")).toBe(
+      DateTime.fromSeconds(report.date, { zone: "America/Los_Angeles" }).toISO()
+    );
+    expect(reverse.textContent).toContain("No WSF wait report available");
+    expect(reverse.querySelector("time")).toBeNull();
+  });
+
+  // recognize explicitly located reports in the other feed
+  it("finds a Mukilteo wait in the Clinton feed ahead of a newer unnamed report", () => {
+    const report = getMukilteoAlert({ terminalId: clinton.id });
+    const unnamed = getMukilteoAlert({
+      bodyText: "",
+      date: report.date + 60,
+      title: "A 30 Minute Wait for Drivers boarding the ferry to Clinton."
+    });
+    const wait = getWaitCard(
+      render({
+        terminal: { ...mukilteo, bulletins: [unnamed] },
+        mate: { ...clinton, bulletins: [report] }
+      })
+    );
+
+    expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    expect(wait.querySelector("time")?.getAttribute("datetime")).toBe(
+      DateTime.fromSeconds(report.date, { zone: "America/Los_Angeles" }).toISO()
+    );
+  });
+
+  // use the queue clause from the body when the title supplies no duration
+  it("shows a body-only Bainbridge wait despite its Seattle feed ID", () => {
+    const alert = getAlert({
+      bodyText:
+        "A 60 Minute Wait is reported at Bainbridge for vehicle traffic.",
+      title: "Terminal advisory"
+    });
+    const seattleFeed = { ...terminal, bulletins: [alert] };
+    const wait = getWaitCard(render({ terminal: mate, mate: seattleFeed }));
+    const reverse = getWaitCard(render({ terminal: seattleFeed }));
+
+    expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    expect(wait.textContent).not.toContain(alert.bodyText);
+    expect(wait.textContent).not.toContain(alert.title);
+    expect(reverse.textContent).toContain("No WSF wait report available");
+    expect(reverse.querySelector("time")).toBeNull();
+  });
+
+  // resolve the location independently from the duration
+  it("uses description location evidence with a headline duration", () => {
+    const report = getMukilteoAlert({
+      bodyText: "This report applies at Mukilteo.",
+      title: "45 Minute Wait for Drivers"
+    });
+    const wait = getWaitCard(
+      render({
+        terminal: mukilteo,
+        mate: { ...clinton, bulletins: [report] }
+      })
+    );
+
+    expect(wait.querySelector("p")?.textContent).toBe("45 Minute Wait");
+  });
+
+  // sort only supported source dates and keep the chosen report intact
+  it("shows the newest eligible wait and its own valid update time", () => {
+    const latest = getAlert();
+    const wait = getWaitCard(
+      render({
+        terminal: {
+          ...terminal,
+          bulletins: [
+            getAlert({
+              date: Number.MAX_SAFE_INTEGER,
+              bodyText: latest.bodyText.replace("60", "15")
+            }),
+            getAlert({
+              date: latest.date - 60,
+              bodyText: latest.bodyText.replace("60", "45")
+            }),
+            getAlert({ date: latest.date + 60, routePrefix: "SEA/BMT" })
+          ]
+        },
+        mate: { ...mate, bulletins: [latest] }
+      })
+    );
+
+    expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    expect(wait.querySelectorAll("time")).toHaveLength(1);
+    expect(wait.querySelector("time")?.getAttribute("datetime")).toBe(
       DateTime.fromSeconds(latest.date, { zone: "America/Los_Angeles" }).toISO()
     );
   });
 
+  // preserve feed order even when both dates are unusable
+  it.each([
+    [getAlert().date, getAlert().date],
+    [0, Number.MAX_SAFE_INTEGER]
+  ])(
+    "keeps the first eligible wait on source time ties %#",
+    (firstDate, secondDate) => {
+      const first = getAlert({ date: firstDate });
+      const second = getAlert({
+        date: secondDate,
+        bodyText: first.bodyText.replace("60", "45")
+      });
+      const wait = getWaitCard(
+        render({
+          terminal: { ...terminal, bulletins: [first] },
+          mate: { ...mate, bulletins: [second] }
+        })
+      );
+
+      expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    }
+  );
+
   // unrelated destinations and inactive reports must not become this route's wait
   it.each([
     getAlert({ routePrefix: "SEA/BMT" }),
-    getAlert({ terminalId: "3" }),
     getAlert({ level: Level.LOW }),
     getAlert({ bodyText: "A ferry delay causes a 60 Minute Wait." }),
+    getAlert({
+      bodyText: "A 60 Minute Wait for Drivers boarding the ferry to Bainbridge."
+    }),
+    getAlert({
+      bodyText: "A vehicle wait of several minutes is reported at Seattle."
+    }),
+    getAlert({
+      title: "Seattle Terminal Status - One Hour Wait for Drivers",
+      bodyText: "A One Hour Wait is reported at Bainbridge for vehicle traffic."
+    }),
+    getAlert({
+      title: "Seattle terminal elevator maintenance",
+      bodyText:
+        "Expect a 20 Minute Wait for the accessibility shuttle at Seattle Terminal."
+    }),
+    getAlert({ title: "Join the Ferry Riders Opinion Group" })
   ])("excludes an unrelated or inactive wait alert %#", (alert) => {
-    const page = render({ terminal: { ...terminal, bulletins: [alert] } });
-    expect(
-      page.querySelector('[aria-labelledby="schedule-wait-heading"]')
-        ?.textContent
-    ).toContain("No WSF wait report available");
+    const wait = getWaitCard(
+      render({ terminal: { ...terminal, bulletins: [alert] } })
+    );
+    expect(wait.textContent).toContain("No WSF wait report available");
+    expect(wait.textContent).not.toContain("WSF wait report ·");
+    expect(wait.querySelector("time")).toBeNull();
   });
 
-  // terminal-wide alerts remain explicitly broader than a route report
-  it("labels a terminal-wide alert and missing report timestamp", () => {
-    const page = render({
-      terminal: {
-        ...terminal,
-        bulletins: [getAlert({ date: 0, routePrefix: "All" })],
-      },
-    });
-    const wait = page.querySelector(
-      '[aria-labelledby="schedule-wait-heading"]'
-    );
-    expect(wait?.textContent).toContain("WSF terminal-wide wait alert");
-    expect(wait?.textContent).toContain("Source update time unavailable");
-    expect(wait?.querySelector("time")).toBeNull();
-    expect(page.textContent).not.toContain("1970");
-  });
+  // show an eligible report even when its source date is unusable
+  it.each([0, Number.MAX_SAFE_INTEGER])(
+    "shows the missing timestamp fallback for %i",
+    (date) => {
+      const wait = getWaitCard(
+        render({
+          terminal: {
+            ...terminal,
+            bulletins: [getAlert({ date, routePrefix: "All" })]
+          }
+        })
+      );
+
+      expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+      expect(wait.textContent).toContain("WSF wait report");
+      expect(wait.textContent).toContain("Source update time unavailable");
+      expect(wait.querySelector("time")).toBeNull();
+      expect(wait.textContent).not.toContain("1970");
+    }
+  );
 
   // service-day rollover follows the ferry's pacific 03:00 boundary
   it("retains current reports before 03:00 on the previous service date", () => {
@@ -408,15 +566,14 @@ describe("wait-first schedule overview", () => {
       terminal: {
         ...terminal,
         bulletins: [
-          getAlert({ date: earlyTime.minus({ minutes: 10 }).toSeconds() }),
-        ],
+          getAlert({ date: earlyTime.minus({ minutes: 10 }).toSeconds() })
+        ]
       },
-      time: earlyTime,
+      time: earlyTime
     });
-    expect(
-      page.querySelector('[aria-labelledby="schedule-wait-heading"]')
-        ?.textContent
-    ).toContain("Latest WSF route wait alert");
+    const wait = getWaitCard(page);
+    expect(wait.querySelector("p")?.textContent).toBe("One Hour Wait");
+    expect(wait.querySelector("time")).not.toBeNull();
   });
 
   // dated views cannot borrow today's queue report and retain secondary-link dates
@@ -424,16 +581,12 @@ describe("wait-first schedule overview", () => {
     const page = render({
       selectedDate: "2026-10-08",
       schedule: getSchedule("2026-10-08"),
-      terminal: { ...terminal, bulletins: [getAlert()] },
+      terminal: { ...terminal, bulletins: [getAlert()] }
     });
-    expect(
-      page.querySelector('[aria-labelledby="schedule-wait-heading"]')
-        ?.textContent
-    ).toContain("Wait time not forecast");
-    expect(
-      page.querySelector('[aria-labelledby="schedule-wait-heading"]')
-        ?.textContent
-    ).not.toContain("60 Minute Wait");
+    const wait = getWaitCard(page);
+    expect(wait.textContent).toContain("Wait time not forecast");
+    expect(wait.textContent).not.toContain("One Hour Wait");
+    expect(wait.querySelector("time")).toBeNull();
     const quickLinks = page.querySelector(
       'nav[aria-label="Route quick links"]'
     );
@@ -452,7 +605,7 @@ describe("wait-first schedule overview", () => {
       "/seattle/bainbridge/map?date=2026-10-08",
       "/seattle/bainbridge/fare?date=2026-10-08",
       "/tickets",
-      "/seattle/bainbridge/alerts?date=2026-10-08",
+      "/seattle/bainbridge/alerts?date=2026-10-08"
     ]);
   });
 

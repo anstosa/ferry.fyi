@@ -39,6 +39,7 @@ const FARE_QUOTE: &str = "quoteFare";
 const PUBLIC_FEATURES: &str = "getPublicFeatures";
 const TERMINAL_LEADERBOARD: &str = "getTerminalLeaderboard";
 const VESSEL_LEADERBOARD: &str = "getVesselLeaderboard";
+const WEATHER_ADVISORIES: &str = "getRouteWeatherAdvisories";
 
 /// Already-decoded query shapes supplied by the existing ordinary request boundary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -78,6 +79,7 @@ pub enum PublicNonWsfRouteFamily {
     Features,
     TerminalLeaderboard,
     VesselLeaderboard,
+    WeatherAdvisories,
 }
 
 /// A canonical route ready for the installed anonymous middleware or a handoff.
@@ -93,6 +95,7 @@ pub enum PublicNonWsfRoute<'request> {
     Features(PublicFeatureDispatchRoute),
     TerminalLeaderboard(PublicLeaderboardDispatchRoute<'request>),
     VesselLeaderboard(PublicLeaderboardDispatchRoute<'request>),
+    WeatherAdvisories(PublicWeatherDispatchRoute),
 }
 
 impl PublicNonWsfRoute<'_> {
@@ -104,6 +107,7 @@ impl PublicNonWsfRoute<'_> {
             Self::Features(_) => PublicNonWsfRouteFamily::Features,
             Self::TerminalLeaderboard(_) => PublicNonWsfRouteFamily::TerminalLeaderboard,
             Self::VesselLeaderboard(_) => PublicNonWsfRouteFamily::VesselLeaderboard,
+            Self::WeatherAdvisories(_) => PublicNonWsfRouteFamily::WeatherAdvisories,
         }
     }
 
@@ -114,8 +118,17 @@ impl PublicNonWsfRoute<'_> {
             Self::FareQuote(route) => route.operation,
             Self::Features(route) => route.operation,
             Self::TerminalLeaderboard(route) | Self::VesselLeaderboard(route) => route.operation,
+            Self::WeatherAdvisories(route) => route.operation,
         }
     }
+}
+
+/// retain the admitted pair and transmission method
+pub struct PublicWeatherDispatchRoute {
+    operation: &'static PublicApiOperation,
+    pub departing_id: String,
+    pub arriving_id: String,
+    pub head: bool,
 }
 
 /// One admitted fare-catalog read retaining the source query and GET/HEAD variant.
@@ -292,6 +305,7 @@ pub fn dispatch_public_nonwsf<'request>(
     if !matches!(
         operation.operation_id,
         FARE_CATALOG | FARE_QUOTE | PUBLIC_FEATURES | TERMINAL_LEADERBOARD | VESSEL_LEADERBOARD
+            | WEATHER_ADVISORIES
     ) {
         return PublicNonWsfDispatch::Handoff(PublicNonWsfDispatchHandoff::NotPublicNonWsf);
     }
@@ -355,6 +369,22 @@ fn dispatch_public_operation<'request>(
                 method: leaderboard_method,
                 entity_id,
                 period_query: input.leaderboard_period_query,
+            })
+        }
+        WEATHER_ADVISORIES => {
+            let departing_id = match parameter(parameters, "departingId") {
+                Ok(id) => id,
+                Err(handoff) => return PublicNonWsfDispatch::Handoff(handoff),
+            };
+            let arriving_id = match parameter(parameters, "arrivingId") {
+                Ok(id) => id,
+                Err(handoff) => return PublicNonWsfDispatch::Handoff(handoff),
+            };
+            PublicNonWsfRoute::WeatherAdvisories(PublicWeatherDispatchRoute {
+                operation,
+                departing_id,
+                arriving_id,
+                head: method == "HEAD"
             })
         }
         _ => return PublicNonWsfDispatch::Handoff(PublicNonWsfDispatchHandoff::NotPublicNonWsf),

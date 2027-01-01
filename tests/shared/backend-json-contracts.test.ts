@@ -79,7 +79,7 @@ describe("backend recursive JSON contracts", () => {
   });
 
   // lock the source-owned request example data without changing identity
-  it("retains all 24 public operations and concrete JSON request examples", () => {
+  it("retains all 25 public operations and concrete JSON request examples", () => {
     const operations: readonly PublicApiOperation[] = publicApiOperations;
     // select operations with source-owned examples
     const operationsWithExamples = operations.filter(
@@ -97,7 +97,7 @@ describe("backend recursive JSON contracts", () => {
       })
     );
 
-    expect(publicApiOperations).toHaveLength(24);
+    expect(publicApiOperations).toHaveLength(25);
     expect(requestExamples).toEqual([
       {
         operationId: "suggestStartingAddress",

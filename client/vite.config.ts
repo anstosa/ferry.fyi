@@ -22,6 +22,7 @@ import {
   ticketImportDevProxy,
 } from "./ticketImportDevProxy";
 import { clientBuildEnvDefines, clientViteAliases } from "./vite.shared";
+import { weatherAdvisoriesDevProxy } from "./weatherAdvisoriesDevProxy";
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(configDir, "..");
@@ -323,6 +324,8 @@ export default defineConfig(() => ({
     proxy: {
       // route mail and its account fences together before the compatibility api
       ...ticketImportDevProxy(),
+      // keep weather reads on their dedicated native owner
+      ...weatherAdvisoriesDevProxy(),
       "/api":
         process.env.VITE_API_PROXY_TARGET ??
         `http://localhost:${process.env.PORT ?? "4040"}`,

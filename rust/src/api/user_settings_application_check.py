@@ -96,7 +96,7 @@ SOURCE_PINS = {
     ROOT
     / "shared/data/wsf-core.json": "f190f291d20b10275dc82f5164d7497889f1bc84bc4214ecbf035a3d14c904c3",
     ROOT
-    / "shared/data/terminals.json": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
+    / "shared/data/terminals.json": "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
     ROOT
     / "node_modules/typescript/lib/typescript.js": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
     ROOT

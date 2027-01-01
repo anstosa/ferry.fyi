@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import { Capacitor } from "@capacitor/core";
 import { DateTime } from "luxon";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useNavigate } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ShareOptions } from "../../client/views/Menu";
 
@@ -89,6 +90,7 @@ vi.mock("../../client/views/Header", () => ({
   },
 }));
 
+import { get, getRouteWeatherAdvisories, useWSF } from "../../client/lib/api";
 import { PublicSsrSeedProvider } from "../../client/lib/ssrSeed";
 import { Bulletins } from "../../client/views/Bulletins";
 import { type Bulletin, Level } from "../../shared/contracts/bulletins";
@@ -97,6 +99,10 @@ import {
   type PublicSsrSnapshot,
 } from "../../shared/contracts/ssr";
 import type { Terminal } from "../../shared/contracts/terminals";
+import type {
+  CurrentWeatherAdvisories,
+  RouteWeatherAdvisories,
+} from "../../shared/contracts/weatherAdvisories";
 
 const bulletin = (title: string): Bulletin => ({
   bodyHTML: `<p>${title}</p>`,
@@ -110,12 +116,16 @@ const bulletin = (title: string): Bulletin => ({
 
 const terminal = (
   bulletins: Bulletin[],
-  { id = "5", name = "Clinton" }: { id?: string; name?: string } = {}
+  {
+    id = "5",
+    name = "Clinton",
+    mates = [],
+  }: { id?: string; name?: string; mates?: Terminal[] } = {}
 ): Terminal =>
   ({
     bulletins,
     id,
-    mates: [],
+    mates,
     name,
     routes: {},
     terminalUrl: null,
@@ -123,6 +133,52 @@ const terminal = (
 
 const stale = bulletin("Stale seeded alert");
 const fresh = bulletin("Fresh terminal alert");
+const checkTime = Date.parse("2026-12-31T20:00:00Z");
+
+// build exact provider timestamps around the check
+const weatherTime = (seconds = 0): string =>
+  new Date(checkTime + seconds * 1000).toISOString();
+
+// model a qualified crossing warning whose message expires first
+const weatherFeed = (
+  departingId: string,
+  arrivingId: string,
+  event: string
+): CurrentWeatherAdvisories => ({
+  source: "nws",
+  status: "current",
+  departingId,
+  arrivingId,
+  checkedAt: weatherTime(),
+  freshUntil: weatherTime(45),
+  sourceUpdatedAt: null,
+  advisories: [
+    {
+      id: "urn:oid:fixture",
+      event,
+      headline: "A gale warning has been issued.",
+      area: "Puget Sound",
+      description: "Watch for <strong>large waves</strong>.",
+      instruction: "Follow the National Weather Service guidance.",
+      severity: "Moderate",
+      urgency: "Expected",
+      certainty: "Likely",
+      effectiveAt: weatherTime(),
+      sentAt: weatherTime(-10),
+      expiresAt: weatherTime(45),
+      displayUntil: weatherTime(45),
+      onsetAt: weatherTime(30),
+      endsAt: weatherTime(7200),
+      url: "https://www.weather.gov/fixture",
+      relevance: { crossing: true, terminalIds: [arrivingId] },
+    },
+  ],
+});
+
+// return the real json-string envelope shape
+const weatherEnvelope = (body: RouteWeatherAdvisories, offline = false) =>
+  new Response(JSON.stringify({ body, wsfStatus: { offline } }));
+
 const snapshot = {
   canonicalHost: "ferry.fyi",
   canonicalPath: "/clinton/alerts",
@@ -344,7 +400,7 @@ describe("bulletin hydration seed", () => {
     });
 
     expect(container.textContent).toContain(fresh.title);
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(onTerminalRefresh).toHaveBeenCalledExactlyOnceWith(manual);
     expect(
       container
@@ -430,13 +486,13 @@ describe("bulletin hydration seed", () => {
     expect(container.textContent).toContain(
       "Checking current WSF service alerts"
     );
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(
       container.querySelector('[aria-label="Loading route alerts"]')
     ).not.toBeNull();
     await act(() => resolve?.({ sourceUpdatedAt: 1, terminal: terminal([]) }));
     expect(useful.hook.mock.calls.at(-1)?.[2]).toBe(true);
-    expect(container.textContent).toContain("All clear");
+    expect(container.textContent).toContain("No WSF service alerts");
     expect(
       container.querySelector('[aria-label="Loading route alerts"]')
     ).toBeNull();
@@ -460,7 +516,7 @@ describe("bulletin hydration seed", () => {
 
     expect(container.textContent).toContain("Service alerts unavailable");
     expect(container.textContent).toContain("could not confirm");
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     const retry = container.querySelector<HTMLButtonElement>(
       "button.button-primary"
     );
@@ -504,7 +560,7 @@ describe("bulletin hydration seed", () => {
     });
 
     expect(container.textContent).toContain("Service alerts unavailable");
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(
       container.querySelector('button[aria-label="refresh bulletins"]')
     ).toBeNull();
@@ -529,9 +585,9 @@ describe("bulletin hydration seed", () => {
     expect(container.querySelector("li article h3")?.textContent).toBe(
       fresh.title
     );
-    expect(container.querySelector("li article p")?.textContent).toBe(
-      fresh.bodyText
-    );
+    expect(
+      container.querySelector("li article > p:last-child")?.textContent
+    ).toBe(fresh.bodyText);
     expect(container.querySelector("li article time")).not.toBeNull();
     expect(container.textContent).not.toContain("View terminal alerts");
     expect(container.textContent).not.toContain("View WSF alert");
@@ -558,7 +614,7 @@ describe("bulletin hydration seed", () => {
     expect(row?.className).not.toMatch(/rounded-2xl|shadow-sm|bg-white/);
     expect(row?.querySelector("h3")?.textContent).toBe(fresh.title);
     expect(row?.querySelector("time")?.getAttribute("datetime")).toBeTruthy();
-    expect(row?.querySelector("article > p")?.classList).toContain(
+    expect(row?.querySelector("article > p:last-child")?.classList).toContain(
       "break-words"
     );
     expect(row?.textContent).toContain("High impact");
@@ -706,7 +762,7 @@ describe("bulletin hydration seed", () => {
     expect(container.textContent).toContain(
       "1 saved alert; current status unavailable"
     );
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(useful.hook.mock.calls.at(-1)?.[2]).toBe(true);
     consoleError.mockRestore();
   });
@@ -747,7 +803,7 @@ describe("bulletin hydration seed", () => {
     expect(container.textContent).toContain(
       "Checking current WSF service alerts"
     );
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(
       container.querySelector('[aria-label="Loading route alerts"]')
     ).not.toBeNull();
@@ -765,7 +821,7 @@ describe("bulletin hydration seed", () => {
     });
 
     expect(container.textContent).toContain("Service alerts unavailable");
-    expect(container.textContent).not.toContain("All clear");
+    expect(container.textContent).not.toContain("No WSF service alerts");
     expect(
       container.querySelector('[aria-label="Loading route alerts"]')
     ).toBeNull();
@@ -844,7 +900,7 @@ describe("bulletin hydration seed", () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain("All clear");
+    expect(container.textContent).toContain("No WSF service alerts");
     expect(useful.hook.mock.calls.at(-1)?.[2]).toBe(true);
     expect(container.textContent).not.toContain(fresh.title);
   });
@@ -1032,5 +1088,396 @@ describe("bulletin hydration seed", () => {
     expect(onTerminalRefresh).toHaveBeenLastCalledWith(nextLive);
     expect(container.textContent).toContain(fresh.title);
     expect(container.textContent).not.toContain("Late manual Clinton alert");
+  });
+});
+
+describe("route weather advisories", () => {
+  let root: Root | undefined;
+  const fetchWeather = vi.fn();
+
+  // share only the route and wsf setup while keeping timing scenarios local
+  const liveWeatherRoute = (): Terminal => {
+    const live = terminal([fresh], {
+      mates: [terminal([], { id: "14", name: "Mukilteo" })],
+    });
+    mocks.refreshBulletins.mockResolvedValue({
+      sourceUpdatedAt: 5,
+      terminal: live,
+    });
+    return live;
+  };
+
+  // exercise the real bridge against deterministic http responses
+  beforeEach(() => {
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(false);
+    vi.stubGlobal("fetch", (url: RequestInfo | URL, options?: RequestInit) => {
+      // keep public document reads independent of the weather transport cases
+      if (new Headers(options?.headers).get("accept") === "text/html") {
+        return Promise.resolve(new Response("", { status: 503 }));
+      }
+      return fetchWeather(url, options);
+    });
+  });
+
+  // release timers and transport state after each weather case
+  afterEach(() => {
+    act(() => root?.unmount());
+    root = undefined;
+    document.body.innerHTML = "";
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    fetchWeather.mockReset();
+    mocks.refreshBulletins.mockReset();
+  });
+
+  // keep the alerts view and wsf store independent of both responses
+  it("discards a previous crossing's weather without publishing WSF status", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(checkTime);
+    const clinton = terminal([], {
+      mates: [terminal([], { id: "14", name: "Mukilteo" })],
+    });
+    const anacortes = terminal([fresh], {
+      id: "1",
+      name: "Anacortes",
+      mates: [terminal([], { id: "10", name: "Lopez Island" })],
+    });
+    const observed = vi.fn();
+    let releasePrevious: (response: ReturnType<typeof weatherEnvelope>) => void;
+    const previous = new Promise<ReturnType<typeof weatherEnvelope>>(
+      (resolve) => {
+        releasePrevious = resolve;
+      }
+    );
+    fetchWeather.mockImplementation((url) => {
+      // establish the normal service source's status first
+      if (url === "/api/terminals") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              body: [],
+              wsfStatus: { offline: false },
+            })
+          )
+        );
+      }
+      // allow the old route to settle only after the new route
+      if (url === "/api/weather-advisories/5/14") {
+        return previous;
+      }
+      expect(url).toBe("/api/weather-advisories/1/10");
+      return Promise.resolve(
+        weatherEnvelope(weatherFeed("1", "10", "Gale Warning"), true)
+      );
+    });
+    mocks.refreshBulletins.mockResolvedValue({
+      sourceUpdatedAt: 5,
+      terminal: anacortes,
+    });
+    await get("/terminals");
+    const container = document.createElement("div");
+    root = createRoot(container);
+    const controller: NavigationController = { navigate: () => undefined };
+
+    // observe actual shared status publications
+    const WsfStatusObserver = () => {
+      const status = useWSF();
+      // record changes rather than render counts
+      React.useEffect(() => {
+        observed(status.offline);
+      }, [status]);
+      return null;
+    };
+    await act(async () => {
+      root?.render(
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(WsfStatusObserver),
+          navigableView(clinton, controller)
+        )
+      );
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Checking NWS weather advisories");
+    expect(fetchWeather).toHaveBeenCalledWith(
+      "/api/weather-advisories/5/14",
+      expect.objectContaining({ cache: "no-store" })
+    );
+
+    await act(async () => {
+      controller.navigate("/anacortes/lopez-island/alerts", anacortes);
+      await Promise.resolve();
+    });
+    expect(fetchWeather.mock.calls.map(([url]) => url)).toEqual([
+      "/api/terminals",
+      "/api/weather-advisories/5/14",
+      "/api/weather-advisories/1/10",
+    ]);
+    const alertsList = container.querySelector('ul[aria-label="Route alerts"]');
+    expect(
+      container.querySelectorAll('ul[aria-label="Route alerts"]')
+    ).toHaveLength(1);
+    expect(alertsList?.querySelectorAll("article")).toHaveLength(2);
+    expect(alertsList?.querySelector("article")?.textContent).toContain(
+      "Gale Warning"
+    );
+    expect(alertsList?.querySelector("article")?.textContent).toContain("NWS");
+    expect(alertsList?.querySelectorAll("article")[1]?.textContent).toContain(
+      "WSF"
+    );
+    expect(
+      [...container.querySelectorAll("h2")].map(
+        (heading) => heading.textContent
+      )
+    ).not.toContain("Weather advisories");
+    expect(container.textContent).not.toContain(
+      "Advisories from the National Weather Service"
+    );
+    expect(container.textContent).toContain("Upcoming");
+    const weatherCard = alertsList?.querySelector("article");
+    expect(weatherCard?.querySelector("div")?.textContent).toContain(
+      "Along the crossing"
+    );
+    expect(weatherCard?.querySelector("div")?.textContent).not.toContain(
+      "Lopez Island"
+    );
+    expect(weatherCard?.querySelector("h3")?.nextElementSibling?.tagName).toBe(
+      "DL"
+    );
+    const wsfCard = alertsList?.querySelectorAll("article")[1];
+    expect(wsfCard?.querySelector("div")?.textContent).toContain(
+      "All terminals"
+    );
+    expect(wsfCard?.querySelector(":scope > div time")).toBeNull();
+    expect(
+      wsfCard?.querySelector("h3")?.nextElementSibling?.querySelector("time")
+    ).not.toBeNull();
+    expect(container.textContent).toContain(fresh.title);
+    expect(container.textContent).toContain(
+      "Watch for <strong>large waves</strong>."
+    );
+    expect(
+      container.querySelector('a[href="https://www.weather.gov/fixture"]')
+    ).not.toBeNull();
+
+    await act(async () => {
+      releasePrevious(
+        weatherEnvelope(weatherFeed("5", "14", "Late storm warning"), true)
+      );
+      await previous;
+    });
+    expect(container.textContent).not.toContain("Late storm warning");
+    expect(container.textContent).toContain("Gale Warning");
+    expect(observed).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  // expire weather before the next routine refresh without printing an all-clear
+  it("revalidates at message expiry and waits for a current empty projection", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(checkTime);
+    const live = liveWeatherRoute();
+    fetchWeather
+      .mockResolvedValueOnce(
+        weatherEnvelope({
+          ...weatherFeed("5", "14", "Gale Warning"),
+          advisories: [
+            {
+              ...weatherFeed("5", "14", "Gale Warning").advisories[0],
+              url: "https://weather.gov.example.test/warning",
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(
+        weatherEnvelope({
+          source: "nws",
+          status: "unavailable",
+          departingId: "5",
+          arrivingId: "14",
+          reason: "incomplete",
+          lastCheckedAt: weatherTime(),
+        })
+      )
+      .mockResolvedValueOnce(
+        weatherEnvelope({
+          ...weatherFeed("5", "14", ""),
+          checkedAt: weatherTime(60),
+          freshUntil: weatherTime(180),
+          advisories: [],
+        })
+      );
+    const container = document.createElement("div");
+    root = createRoot(container);
+    // resolve the lazy request adapter before advancing the clock
+    await import("@capacitor/core");
+    await act(async () => {
+      root?.render(view(live));
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Gale Warning");
+    expect(container.textContent).not.toContain("Read the NWS advisory");
+    await act(() => vi.advanceTimersByTimeAsync(44_999));
+    expect(container.textContent).toContain("Gale Warning");
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(container.textContent).not.toContain("Gale Warning");
+    expect(container.textContent).not.toContain("NWS lists no current");
+    expect(container.textContent).toContain(
+      "Current NWS weather advisories are unavailable."
+    );
+    expect(container.textContent).toContain(fresh.title);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(container.textContent).not.toContain(
+      "NWS lists no current weather advisories"
+    );
+    expect(container.textContent).not.toContain(
+      "Current NWS weather advisories are unavailable."
+    );
+    expect(container.textContent).not.toContain(
+      "Checking NWS weather advisories"
+    );
+    expect(fetchWeather).toHaveBeenCalledTimes(3);
+    expect(mocks.refreshBulletins).toHaveBeenCalledTimes(1);
+  });
+
+  // scope manual and automatic refreshes to the alerts view
+  it("pauses hidden polling and refreshes weather on wake and manual retry", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(checkTime);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const live = liveWeatherRoute();
+    fetchWeather.mockImplementation(
+      // keep the provider projection current across each refresh
+      () =>
+        Promise.resolve(
+          weatherEnvelope({
+            ...weatherFeed("5", "14", ""),
+            checkedAt: new Date().toISOString(),
+            freshUntil: new Date(Date.now() + 120_000).toISOString(),
+            advisories: [],
+          })
+        )
+    );
+    const container = document.createElement("div");
+    root = createRoot(container);
+    await import("@capacitor/core");
+    await act(async () => {
+      root?.render(view(live));
+      await Promise.resolve();
+    });
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
+    hidden.mockReturnValue(true);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
+
+    hidden.mockReturnValue(false);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await Promise.resolve();
+    });
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(mocks.refreshBulletins).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="refresh bulletins"]')
+        ?.click();
+      await Promise.resolve();
+    });
+    expect(fetchWeather).toHaveBeenCalledTimes(3);
+    expect(mocks.refreshBulletins).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain(fresh.title);
+  });
+
+  // a stalled read releases the route for its next automatic refresh
+  it("recovers from a stalled transport and ignores its late result", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(checkTime);
+    const live = liveWeatherRoute();
+    let releaseStalled!: (response: Response) => void;
+    const stalled = new Promise<Response>((resolve) => {
+      releaseStalled = resolve;
+    });
+    const warning = weatherFeed("5", "14", "Gale Warning");
+    const recovered = {
+      ...warning,
+      checkedAt: weatherTime(60),
+      freshUntil: weatherTime(120),
+      advisories: [
+        {
+          ...warning.advisories[0],
+          expiresAt: weatherTime(120),
+          displayUntil: weatherTime(120),
+        },
+      ],
+    };
+    fetchWeather
+      .mockReturnValueOnce(stalled)
+      .mockResolvedValueOnce(weatherEnvelope(recovered));
+    const container = document.createElement("div");
+    root = createRoot(container);
+    await import("@capacitor/core");
+    await act(async () => {
+      root?.render(view(live));
+      await Promise.resolve();
+    });
+    const { signal } = fetchWeather.mock.calls[0][1] as RequestInit;
+    expect(signal?.aborted).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(7_999));
+    expect(container.textContent).toContain("Checking NWS weather advisories");
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(signal?.aborted).toBe(true);
+    expect(container.textContent).toContain(
+      "Current NWS weather advisories are unavailable."
+    );
+    expect(container.textContent).toContain(fresh.title);
+
+    await act(() => vi.advanceTimersByTimeAsync(52_000));
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Gale Warning");
+    await act(async () => {
+      releaseStalled(
+        weatherEnvelope(
+          {
+            ...recovered,
+            advisories: [{ ...recovered.advisories[0], event: "Late warning" }],
+          },
+          true
+        )
+      );
+      await stalled;
+    });
+    expect(container.textContent).toContain("Gale Warning");
+    expect(container.textContent).not.toContain("Late warning");
+  });
+
+  // preserve absolute native dispatch and reject malformed or failed responses
+  it("uses the native base URL and validates the directional response", async () => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    vi.stubEnv("BASE_URL", "https://ferry.fyi");
+    const signed = weatherFeed("7", "3", "Storm Warning");
+    fetchWeather.mockResolvedValueOnce(weatherEnvelope(signed));
+    await expect(getRouteWeatherAdvisories("7", "3")).resolves.toEqual(signed);
+    expect(fetchWeather).toHaveBeenCalledWith(
+      "https://ferry.fyi/api/weather-advisories/7/3",
+      expect.objectContaining({ cache: "no-store" })
+    );
+    fetchWeather.mockResolvedValueOnce(weatherEnvelope(signed));
+    await expect(getRouteWeatherAdvisories("3", "7")).rejects.toThrow(
+      "Invalid NWS weather advisory response"
+    );
+    fetchWeather.mockResolvedValueOnce(
+      new Response("rate_limited", { status: 429 })
+    );
+    await expect(getRouteWeatherAdvisories("7", "3")).rejects.toMatchObject({
+      status: 429,
+    });
   });
 });

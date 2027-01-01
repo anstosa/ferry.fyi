@@ -84,6 +84,7 @@ const FooterLink: FunctionComponent<
 interface Props {
   terminal: Terminal;
   getPath: GetPath;
+  showBulletinAgeOnly?: boolean;
 }
 
 interface FooterLinkDefinition {
@@ -107,7 +108,8 @@ const FOOTER_LINKS: Partial<Record<RouteView, FooterLinkDefinition>> = {
 };
 
 // fit every route tab within compact mobile screens
-export const Footer = ({ terminal, getPath }: Props): ReactElement => {
+export const Footer = (props: Props): ReactElement => {
+  const { terminal, getPath, showBulletinAgeOnly } = props;
   // summarize only publishable terminal bulletins including cached responses
   const renderBulletins = (): ReactElement | null => {
     // exclude suppressed bulletins before selecting the latest alert
@@ -129,7 +131,10 @@ export const Footer = ({ terminal, getPath }: Props): ReactElement => {
     );
     // highlight recent bulletin context
     if (hours < 6) {
-      summary = getWaitTime(latest) || getBulletinTime(latest);
+      // reserve schedule wait labels for the vehicle wait card
+      summary = showBulletinAgeOnly
+        ? getBulletinTime(latest)
+        : getWaitTime(latest) || getBulletinTime(latest);
       backgroundColor = "bg-stale-light dark:bg-stale-dark";
     } else {
       summary = null;

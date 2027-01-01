@@ -30,6 +30,7 @@ describe("service-worker API cache privacy", () => {
     "/api/vessels/snapshot",
     "/api/cameras/frames?ids=1",
     "/api/terminals/1",
+    "/api/weather-advisories/7/3",
     "/api/schedule/7/3",
   ])("keeps %s on the network", (path) => {
     expect(classify(path)).toBe("network-only");

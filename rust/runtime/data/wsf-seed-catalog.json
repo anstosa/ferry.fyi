@@ -1,6 +1,6 @@
 {
   "sourceSha256": "f190f291d20b10275dc82f5164d7497889f1bc84bc4214ecbf035a3d14c904c3",
-  "terminalOverrideSha256": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
+  "terminalOverrideSha256": "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
   "cameraOverrideSha256": "6047fc5330f34e0dfc82332d72257210eaee7ab933a8aac7701ac056c149541a",
   "html": {
     "0a89166a0fed9799f282832f7ee31715317aebc91942f553a3c4982a5771b49a": "We'll conduct soil testing at the Clinton terminal starting Monday, June 8 through approximately Friday, July 3. During the work, you can expect to see crews using a large drill to collect samples on land. For in-water borings, crews will use a floating barge. \n\n * Terminal operations will continue throughout the testing. \n * We'll temporarily close one lane along southbound SR 525 to South Ferry Dock Road between June 8-12 and June 15-16. The sidewalk along SR 525 will remain open. \n * Work may generate some noise and dust, especially in the parking lot.  \n * The Humphrey Road ferry parking lot will remain open with some sections of the lot closed for 5-7 days. \n\nThis work helps us understand soil and ground conditions as we plan to construct new overhead loading and electrification structures at the terminal. Contact us at ClintonTermImprovements@wsdot.wa.gov [ClintonTermImprovements@wsdot.wa.gov] with any questions or concerns.",
@@ -116,6 +116,8 @@
     "fau": "FNT",
     "faunt": "FNT",
     "fri": "SJ",
+    "friday harbor": "SJ",
+    "fridayharbor": "SJ",
     "fridayhorbor": "SJ",
     "fdh": "SJ",
     "fhb": "SJ",

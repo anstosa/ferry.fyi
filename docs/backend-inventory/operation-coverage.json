@@ -1,7 +1,7 @@
 {
-  "coverageHash": "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
+  "coverageHash": "7194d6f8f4c23061b5a7ef28df338b0168ea79a13e4441ed4a1adafbd4ff46b0",
   "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-  "manifestVersion": "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
+  "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
   "operations": {
     "suggestStartingAddress": {
       "currentImplementation": {
@@ -131,6 +131,71 @@
           ],
           "sourceSha256": "78f6387d226f42c11f6002b8ed5c050134a54438d15d2b6909d2fe12af21e024",
           "behavior": "The base recommendation path is admitted and starts the only provider call in the shared-budget case."
+        }
+      ]
+    },
+    "getRouteWeatherAdvisories": {
+      "currentImplementation": {
+        "handlerChain": [
+          "getRouteWeatherAdvisories"
+        ],
+        "source": "server/controllers/api/weatherAdvisories.ts:<module>@37"
+      },
+      "currentOwner": "ferry-fyi-node-backend",
+      "currentStatus": "current-node-source-inventoried",
+      "currentTsEvidence": [
+        "server/controllers/api/weatherAdvisories.ts",
+        "server/controllers/api/weatherAdvisories.ts"
+      ],
+      "differentialFixture": {
+        "path": "tests/fixtures/backend-operations/differential/getrouteweatheradvisories.json",
+        "status": "planned-not-implemented"
+      },
+      "effectIds": [],
+      "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+      "id": "getRouteWeatherAdvisories",
+      "inputDescriptor": {
+        "auth": "public",
+        "bodyParser": "no request body; handler-owned path and query parsing",
+        "effectiveMethods": [
+          "GET",
+          "HEAD"
+        ],
+        "implicitHead": true,
+        "path": "/api/weather-advisories/{departingId}/{arrivingId}",
+        "rateClass": "anonymous-read"
+      },
+      "kind": "public-http",
+      "outputDescriptor": {
+        "cacheClass": "live-no-store",
+        "responseClass": "resource",
+        "summary": "Get NWS weather advisories for a ferry crossing and its terminals"
+      },
+      "plannedRustTest": {
+        "path": "rust/backend/tests/http/getrouteweatheradvisories_parity.rs",
+        "status": "planned-not-implemented"
+      },
+      "slice": "getrouteweatheradvisories",
+      "targetOwner": "ferry-fyi-rust-backend",
+      "targetRustImplementationPath": "rust/backend/src/http/getrouteweatheradvisories.rs",
+      "currentNodeCases": [
+        {
+          "file": "tests/server/weather-advisories.test.ts",
+          "titles": [
+            "legacy NWS weather advisory route",
+            "rejects unknown unrelated and repeated terminal pairs"
+          ],
+          "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+          "behavior": "Unknown, unrelated and self pairs return 404 without provider work."
+        },
+        {
+          "file": "tests/server/weather-advisories.test.ts",
+          "titles": [
+            "legacy NWS weather advisory route",
+            "returns typed unavailable in a no-store envelope for a valid pair"
+          ],
+          "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+          "behavior": "A valid canonical pair returns typed NWS unavailable in the ordinary no-store envelope without any provider request."
         }
       ]
     },

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -14,6 +15,10 @@ import {
   openApiOperations,
   publicApiOperations,
 } from "../../shared/contracts/publicApiOperations";
+import type {
+  CurrentWeatherAdvisories,
+  WeatherAdvisory,
+} from "../../shared/contracts/weatherAdvisories";
 
 const repoRoot = path.resolve(__dirname, "../..");
 const openapi = JSON.parse(
@@ -41,6 +46,103 @@ const llmsPath = (value: string) =>
     .replace("{date}", ":YYYY-MM-DD");
 
 describe("public API operation contract", () => {
+  // validate generated weather responses with the pinned schema compiler
+  it("publishes the complete weather payload and meaningful error examples", () => {
+    const weather = openapi.paths[
+      "/api/weather-advisories/{departingId}/{arrivingId}"
+    ].get as {
+      responses: Record<
+        string,
+        {
+          content: {
+            "application/json": {
+              schema: { properties: { body: unknown } };
+              example: { body: unknown };
+            };
+          };
+        }
+      >;
+    };
+    const success = weather.responses["200"].content["application/json"];
+    const require = createRequire(import.meta.url);
+    // use the installed 2020-12 compiler for the generated 3.1 schema
+    const { default: Ajv2020 } = createRequire(
+      require.resolve("workbox-build")
+    )("ajv/dist/2020");
+    const validate = new Ajv2020({ validateFormats: false }).compile(
+      success.schema.properties.body
+    );
+    const checkedAt = "2026-12-31T21:00:00Z";
+    const validUntil = "2026-12-31T21:02:00Z";
+    const advisory: WeatherAdvisory = {
+      area: "Admiralty Inlet",
+      certainty: "Likely",
+      description: "Strong winds",
+      displayUntil: validUntil,
+      effectiveAt: checkedAt,
+      endsAt: null,
+      event: "Small Craft Advisory",
+      expiresAt: validUntil,
+      headline: "Small Craft Advisory for Admiralty Inlet",
+      id: "fixture",
+      instruction: null,
+      onsetAt: null,
+      relevance: { crossing: true, terminalIds: [] },
+      sentAt: checkedAt,
+      severity: "Moderate",
+      urgency: "Expected",
+      url: null,
+    };
+    const current: CurrentWeatherAdvisories = {
+      advisories: [advisory],
+      arrivingId: "17",
+      checkedAt,
+      departingId: "11",
+      freshUntil: validUntil,
+      source: "nws",
+      sourceUpdatedAt: null,
+      status: "current",
+    };
+    expect(validate(current)).toBe(true);
+    expect(success.example.body).toMatchObject({ status: "unavailable" });
+    expect(validate(success.example.body)).toBe(true);
+    expect(
+      validate({ ...(success.example.body as object), advisories: [] })
+    ).toBe(false);
+    // require every client-consumed field even when its value can be null
+    for (const key of [
+      "instruction",
+      "severity",
+      "urgency",
+      "certainty",
+      "onsetAt",
+      "endsAt",
+      "url",
+    ] as const) {
+      const incomplete: Partial<WeatherAdvisory> = { ...advisory };
+      delete incomplete[key];
+      expect(validate({ ...current, advisories: [incomplete] })).toBe(false);
+    }
+    expect(
+      validate({
+        ...current,
+        advisories: [
+          { ...advisory, relevance: { crossing: false, terminalIds: [] } },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      weather.responses["400"].content["application/json"].example.body
+    ).toEqual({
+      error: "invalid_request",
+    });
+    expect(
+      weather.responses["404"].content["application/json"].example.body
+    ).toEqual({
+      error: "resource_not_found",
+    });
+  });
+
   // keep published account commands and results as strict as their handlers
   it("publishes the closed verification command and concrete private results", () => {
     const route = openapi.paths["/api/user/email-verification"];

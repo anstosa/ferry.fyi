@@ -130,7 +130,7 @@ fn covers_exact_generated_nonadmin_operation_inventory() {
     assert_eq!(
         counts,
         BTreeMap::from([
-            (Owner::PublicRead, 13),
+            (Owner::PublicRead, 14),
             (Owner::WsfCamera, 2),
             (Owner::WsfRefresh, 2),
             (Owner::OtaSchedule, 3),

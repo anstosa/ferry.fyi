@@ -77,6 +77,7 @@ fn expected_family(operation_id: &str) -> PublicNonWsfRouteFamily {
         PUBLIC_FEATURES => PublicNonWsfRouteFamily::Features,
         TERMINAL_LEADERBOARD => PublicNonWsfRouteFamily::TerminalLeaderboard,
         VESSEL_LEADERBOARD => PublicNonWsfRouteFamily::VesselLeaderboard,
+        WEATHER_ADVISORIES => PublicNonWsfRouteFamily::WeatherAdvisories,
         _ => panic!("unexpected public operation {operation_id}"),
     }
 }
@@ -86,6 +87,7 @@ fn selected(operation_id: &str) -> bool {
     matches!(
         operation_id,
         FARE_CATALOG | FARE_QUOTE | PUBLIC_FEATURES | TERMINAL_LEADERBOARD | VESSEL_LEADERBOARD
+            | WEATHER_ADVISORIES
     )
 }
 
@@ -132,11 +134,16 @@ fn covers_every_canonical_method() {
                 ) => {
                     assert_eq!(route.method(), PublicLeaderboardReadMethod::Head);
                 }
+                (PublicNonWsfRoute::WeatherAdvisories(route), method) => {
+                    assert_eq!(route.head, method == "HEAD");
+                    assert_eq!(route.departing_id, "fixture");
+                    assert_eq!(route.arriving_id, "fixture");
+                }
                 _ => {}
             }
         }
     }
-    assert_eq!(methods, 9);
+    assert_eq!(methods, 11);
 }
 
 // Decoded identifiers are owned before dispatch returns to an async handler.

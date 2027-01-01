@@ -263,7 +263,7 @@ fn validate_identity(
         RouteView::Alerts => (
             format!("{route_name} Ferry Service Alerts - Ferry FYI"),
             format!(
-                "Review current Washington State Ferries service bulletins, reported cancellations, and rider alerts for the {route_name} route."
+                "Check current WSF service bulletins, cancellations, and NWS weather alerts for the {route_name} crossing and both terminals."
             ),
         ),
         RouteView::Subscribe => (

@@ -74,6 +74,144 @@ export const publicApiOperations = [
     responseClass: "resource",
     summary: "Estimate terminal arrival and an eligible current-day sailing",
   },
+  // prettier-ignore
+  {
+    advertiseInLlms: true,
+    auth: "public",
+    cache: "live-no-store",
+    documentInDataSources: true,
+    freshness:
+      "Route-specific NWS weather advisories, independent of WSF service alerts. Only current results before freshUntil establish coverage; unavailable results and expired messages never establish no weather hazards. Coverage includes crossing marine waters and land at either terminal. No push notifications or forecast changes.",
+    includeInOpenApi: true,
+    method: "GET",
+    operationId: "getRouteWeatherAdvisories",
+    path: "/api/weather-advisories/{departingId}/{arrivingId}",
+    rate: "anonymous-read",
+    responseClass: "resource",
+    responseSchema: {
+      oneOf: [
+        {
+          type: "object",
+          required: [
+            "source",
+            "departingId",
+            "arrivingId",
+            "status",
+            "checkedAt",
+            "freshUntil",
+            "sourceUpdatedAt",
+            "advisories"
+          ],
+          properties: {
+            source: { const: "nws" },
+            departingId: { type: "string" },
+            arrivingId: { type: "string" },
+            status: { const: "current" },
+            checkedAt: { type: "string", format: "date-time" },
+            freshUntil: { type: "string", format: "date-time" },
+            sourceUpdatedAt: {
+              type: ["string", "null"],
+              format: "date-time"
+            },
+            advisories: {
+              type: "array",
+              items: {
+                type: "object",
+                required: [
+                  "id",
+                  "event",
+                  "headline",
+                  "area",
+                  "description",
+                  "instruction",
+                  "severity",
+                  "urgency",
+                  "certainty",
+                  "sentAt",
+                  "effectiveAt",
+                  "expiresAt",
+                  "displayUntil",
+                  "onsetAt",
+                  "endsAt",
+                  "url",
+                  "relevance"
+                ],
+                properties: {
+                  id: { type: "string", minLength: 1 },
+                  event: { type: "string", minLength: 1 },
+                  headline: { type: "string" },
+                  area: { type: "string" },
+                  description: { type: "string" },
+                  instruction: { type: ["string", "null"] },
+                  severity: { type: "string" },
+                  urgency: { type: "string" },
+                  certainty: { type: "string" },
+                  sentAt: { type: "string", format: "date-time" },
+                  effectiveAt: { type: "string", format: "date-time" },
+                  expiresAt: { type: "string", format: "date-time" },
+                  displayUntil: { type: "string", format: "date-time" },
+                  onsetAt: { type: ["string", "null"], format: "date-time" },
+                  endsAt: { type: ["string", "null"], format: "date-time" },
+                  url: { type: ["string", "null"] },
+                  relevance: {
+                    type: "object",
+                    required: ["crossing", "terminalIds"],
+                    anyOf: [
+                      { properties: { crossing: { const: true } } },
+                      { properties: { terminalIds: { minItems: 1 } } }
+                    ],
+                    properties: {
+                      crossing: { type: "boolean" },
+                      terminalIds: {
+                        type: "array",
+                        items: { type: "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          type: "object",
+          not: { required: ["advisories"] },
+          required: [
+            "source",
+            "departingId",
+            "arrivingId",
+            "status",
+            "reason",
+            "lastCheckedAt"
+          ],
+          properties: {
+            source: { const: "nws" },
+            departingId: { type: "string" },
+            arrivingId: { type: "string" },
+            status: { const: "unavailable" },
+            reason: {
+              enum: [
+                "source-unavailable",
+                "incomplete",
+                "coverage-unavailable"
+              ]
+            },
+            lastCheckedAt: { type: ["string", "null"], format: "date-time" }
+          }
+        }
+      ]
+    },
+    responseExample: {
+      source: "nws",
+      departingId: "3",
+      arrivingId: "7",
+      status: "unavailable",
+      reason: "source-unavailable",
+      lastCheckedAt: null
+    },
+    summary:
+      "Get NWS weather advisories for a ferry crossing and its terminals"
+  },
   {
     advertiseInLlms: true,
     auth: "public",

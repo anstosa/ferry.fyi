@@ -44,7 +44,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 100.0191,
+      "order": 100.0192,
       "outputType": "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
       "path": "/healthz",
       "policy": [
@@ -78,7 +78,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 100.0192,
+      "order": 100.0193,
       "outputType": "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
       "path": "/readyz",
       "policy": [
@@ -110,7 +110,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 140.0169,
+      "order": 140.017,
       "outputType": "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
       "path": "/",
       "policy": [
@@ -143,7 +143,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 140.017,
+      "order": 140.0171,
       "outputType": "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
       "path": "/legacy-ad-report-redirect.js",
       "policy": [
@@ -176,7 +176,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0171,
+      "order": 150.0172,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
       "path": "/ad-reports",
       "policy": [
@@ -210,7 +210,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0172,
+      "order": 150.0173,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
       "path": "/ad-reports/report.css",
       "policy": [
@@ -244,7 +244,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 150.0173,
+      "order": 150.0174,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
       "path": "/ad-reports/report.js",
       "policy": [
@@ -281,7 +281,7 @@
       "methods": [
         "POST"
       ],
-      "order": 150.0174,
+      "order": 150.0175,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
       "path": "/ad-reports/report-data",
       "policy": [
@@ -318,7 +318,7 @@
       "methods": [
         "POST"
       ],
-      "order": 150.0175,
+      "order": 150.0176,
       "outputType": "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
       "path": "/ad-reports/report-export",
       "policy": [
@@ -358,7 +358,7 @@
       "methods": [
         "POST"
       ],
-      "order": 200.0167,
+      "order": 200.0168,
       "outputType": "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
       "path": "/api/supporter/revenuecat/webhook/production",
       "policy": [
@@ -399,7 +399,7 @@
       "methods": [
         "POST"
       ],
-      "order": 200.0168,
+      "order": 200.0169,
       "outputType": "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
       "path": "/api/supporter/revenuecat/webhook/sandbox",
       "policy": [
@@ -6305,7 +6305,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1200.019,
+      "order": 1200.0191,
       "outputType": "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
       "path": "/index.html",
       "policy": [
@@ -6342,7 +6342,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0178,
+      "order": 1210.0179,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/robots.txt",
       "policy": [
@@ -6381,7 +6381,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0179,
+      "order": 1210.018,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/sitemap.xml",
       "policy": [
@@ -6420,7 +6420,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.018,
+      "order": 1210.0181,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/llms.txt",
       "policy": [
@@ -6459,7 +6459,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0181,
+      "order": 1210.0182,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/openapi.json",
       "policy": [
@@ -6498,7 +6498,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0182,
+      "order": 1210.0183,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/.well-known/security.txt",
       "policy": [
@@ -6537,7 +6537,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1210.0183,
+      "order": 1210.0184,
       "outputType": "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
       "path": "/.well-known/assetlinks.json",
       "policy": [
@@ -6601,7 +6601,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1400.0176,
+      "order": 1400.0177,
       "outputType": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
       "path": "/index.html",
       "policy": [
@@ -6642,7 +6642,7 @@
         "GET",
         "HEAD"
       ],
-      "order": 1400.0177,
+      "order": 1400.0178,
       "outputType": "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
       "path": "/{*path}",
       "policy": [
@@ -7916,6 +7916,10 @@
       "operationId": "recommendSailing"
     },
     {
+      "effectIds": [],
+      "operationId": "getRouteWeatherAdvisories"
+    },
+    {
       "effectIds": [
         "effect.db.application-read"
       ],
@@ -8076,7 +8080,7 @@
       "P1 route calls include 151 method declarations and 38 USE mounts rather than resolved effective methods, implicit HEAD, CORS OPTIONS, static wildcard, and SSR policy behavior",
       "P1 contains 19 registry rows and 21 schedule declarations but does not separate job definitions from startup, direct, deferred, request, and nested invocations",
       "P2 imports the current public API operations and PUBLIC_SSR_ROUTE_MANIFEST directly instead of copying or widening either authority",
-      "The current publicApiOperations array has 24 rows; the interface property is not an operation"
+      "The current publicApiOperations array has 25 rows; the interface property is not an operation"
     ],
     "projection": {
       "adminRegistryRows": 19,
@@ -8088,9 +8092,9 @@
     }
   },
   "publicApiAuthority": {
-    "count": 24,
+    "count": 25,
     "source": "shared/contracts/publicApiOperations.ts:publicApiOperations",
-    "sourceSha256": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d"
+    "sourceSha256": "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef"
   },
   "sourceDiscovery": {
     "asyncInitiators": [
@@ -8438,7 +8442,7 @@
       },
       {
         "path": "server/controllers/api/index.ts",
-        "sha256": "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8"
+        "sha256": "4873c9f8e5ee3675d220ae6ce4bbef638ac90b3cd5a403ca293910481adf9a84"
       },
       {
         "path": "server/controllers/api/iosMigration.ts",
@@ -8487,6 +8491,10 @@
       {
         "path": "server/controllers/api/vessels.ts",
         "sha256": "2ae226d07f8de5b0df57112b32d5dea9b6c32887f2477c9cde771ff3c6880b31"
+      },
+      {
+        "path": "server/controllers/api/weatherAdvisories.ts",
+        "sha256": "f57bec44205cd0fabd0529161e3c1d2e6bc4809ddc942847fa4a4dcb56f50923"
       },
       {
         "path": "server/controllers/revenueCatWebhook.ts",
@@ -8718,7 +8726,7 @@
       },
       {
         "path": "server/lib/httpApiPolicy.ts",
-        "sha256": "6a2e67846656a2b9d5ea9dd5a3f76887ed487f6d05dc06fa501c96c5ca385c55"
+        "sha256": "167b637743f7325be39a39a1fae178c3cf5080ce7eb180166c53a72d38fd04e7"
       },
       {
         "path": "server/lib/httpCachePolicy.ts",
@@ -9278,7 +9286,7 @@
       },
       {
         "path": "server/scripts/generatePublicApiContract.ts",
-        "sha256": "17ad8efeb9e924a579478d6ae735c3aafc29fca5823d2a3a857693f8b9d7accd"
+        "sha256": "506e5fe2aea0ec3948c8b417d9dc411c78ac18d5a259295a542f1d3f74d8b46c"
       },
       {
         "path": "server/scripts/migrateAuth0UserSettings.ts",
@@ -9494,7 +9502,7 @@
       },
       {
         "path": "shared/contracts/publicApiOperations.ts",
-        "sha256": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d"
+        "sha256": "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef"
       },
       {
         "path": "shared/lib/notificationContracts.ts",
@@ -11001,7 +11009,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 38,
+        "line": 39,
         "method": "USE",
         "paths": [
           null
@@ -11015,7 +11023,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 39,
+        "line": 40,
         "method": "USE",
         "paths": [
           "/ota"
@@ -11029,7 +11037,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 42,
+        "line": 43,
         "method": "USE",
         "paths": [
           null
@@ -11043,7 +11051,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 43,
+        "line": 44,
         "method": "USE",
         "paths": [
           null
@@ -11057,7 +11065,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 44,
+        "line": 45,
         "method": "USE",
         "paths": [
           null
@@ -11071,7 +11079,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 45,
+        "line": 46,
         "method": "USE",
         "paths": [
           null
@@ -11085,7 +11093,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 46,
+        "line": 47,
         "method": "USE",
         "paths": [
           null
@@ -11099,7 +11107,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 48,
+        "line": 49,
         "method": "USE",
         "paths": [
           "/cameras"
@@ -11113,7 +11121,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 49,
+        "line": 50,
         "method": "USE",
         "paths": [
           "/ads"
@@ -11127,7 +11135,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 50,
+        "line": 51,
         "method": "USE",
         "paths": [
           "/vessels"
@@ -11141,7 +11149,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 51,
+        "line": 52,
         "method": "USE",
         "paths": [
           "/terminals"
@@ -11155,7 +11163,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 52,
+        "line": 53,
         "method": "USE",
         "paths": [
           "/schedule"
@@ -11169,7 +11177,21 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 53,
+        "line": 54,
+        "method": "USE",
+        "paths": [
+          "/weather-advisories"
+        ],
+        "receiver": "apiRouter",
+        "receiverKind": "router",
+        "source": "server/controllers/api/index.ts",
+        "handlerExpressionsSha256": "fb2d92bf1fc86c5edae76c8d98d8d200a94a66fa2005ff2e2e914c04fe82a4e5"
+      },
+      {
+        "chained": false,
+        "environment": "all",
+        "functionName": "<module>",
+        "line": 55,
         "method": "USE",
         "paths": [
           "/sailing-recommendations/address-suggestions"
@@ -11183,7 +11205,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 57,
+        "line": 59,
         "method": "USE",
         "paths": [
           "/sailing-recommendations"
@@ -11197,7 +11219,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 58,
+        "line": 60,
         "method": "USE",
         "paths": [
           "/fares"
@@ -11211,7 +11233,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 59,
+        "line": 61,
         "method": "USE",
         "paths": [
           "/features"
@@ -11225,7 +11247,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 60,
+        "line": 62,
         "method": "USE",
         "paths": [
           "/tickets"
@@ -11239,7 +11261,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 61,
+        "line": 63,
         "method": "USE",
         "paths": [
           "/leaderboards"
@@ -11253,7 +11275,7 @@
         "chained": false,
         "environment": "development",
         "functionName": "<module>",
-        "line": 63,
+        "line": 65,
         "method": "USE",
         "paths": [
           "/debug"
@@ -11267,7 +11289,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 66,
+        "line": 68,
         "method": "USE",
         "paths": [
           "/admin"
@@ -11281,7 +11303,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 67,
+        "line": 69,
         "method": "USE",
         "paths": [
           "/ios-migration"
@@ -11295,7 +11317,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 69,
+        "line": 71,
         "method": "USE",
         "paths": [
           "/notifications"
@@ -11309,7 +11331,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 70,
+        "line": 72,
         "method": "USE",
         "paths": [
           "/user"
@@ -11323,7 +11345,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 71,
+        "line": 73,
         "method": "USE",
         "paths": [
           "/supporter"
@@ -11337,7 +11359,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 73,
+        "line": 75,
         "method": "USE",
         "paths": [
           null
@@ -11351,7 +11373,7 @@
         "chained": false,
         "environment": "all",
         "functionName": "<module>",
-        "line": 74,
+        "line": 76,
         "method": "USE",
         "paths": [
           null
@@ -12375,6 +12397,20 @@
       {
         "chained": false,
         "environment": "all",
+        "functionName": "<module>",
+        "line": 37,
+        "method": "GET",
+        "paths": [
+          "/:departingId/:arrivingId"
+        ],
+        "receiver": "weatherAdvisoriesRouter",
+        "receiverKind": "router",
+        "source": "server/controllers/api/weatherAdvisories.ts",
+        "handlerExpressionsSha256": "fee75224122019a83bb4d4e21036435158a2f7e38530077c58e77e63f33a794a"
+      },
+      {
+        "chained": false,
+        "environment": "all",
         "functionName": "createRevenueCatWebhookRouter",
         "line": 96,
         "method": "POST",
@@ -13068,6 +13104,7 @@
       "server/controllers/api/tickets.ts",
       "server/controllers/api/user.ts",
       "server/controllers/api/vessels.ts",
+      "server/controllers/api/weatherAdvisories.ts",
       "server/controllers/revenueCatWebhook.ts",
       "server/controllers/static/adReports.ts",
       "server/controllers/static/browser.ts",
@@ -13082,22 +13119,22 @@
     "sourceSha256": "b07f5f037d5745dfbc23a2dd9e2bc144032987b0abdb139415d6485589c7aec8"
   },
   "nodeCaseReviewReceipt": {
-    "operationProjectionSha256": "6f16fd983996fc55e71285b2c95d1d0dd424369df72234fd3fb8e2e4dde20d96",
-    "operationCount": 216,
-    "referenceCount": 262,
+    "operationProjectionSha256": "48c5fe951fdd53f5ac89084417dbcc6b4b06c499cf42b0e9fbdfd15574b2015a",
+    "operationCount": 217,
+    "referenceCount": 264,
     "status": "source-reviewed-not-execution"
   },
   "operationCoverageReceipt": {
-    "count": 216,
-    "sha256": "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
+    "count": 217,
+    "sha256": "7194d6f8f4c23061b5a7ef28df338b0168ea79a13e4441ed4a1adafbd4ff46b0",
     "source": "docs/backend-inventory/operation-coverage.json"
   },
-  "semanticHash": "1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
-  "manifestVersion": "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
+  "semanticHash": "f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
+  "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
   "operationCoverage": {
-    "coverageHash": "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
+    "coverageHash": "7194d6f8f4c23061b5a7ef28df338b0168ea79a13e4441ed4a1adafbd4ff46b0",
     "formatVersion": "ferry-fyi-backend-operation-coverage-v3",
-    "manifestVersion": "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
+    "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
     "operations": {
       "suggestStartingAddress": {
         "currentImplementation": {
@@ -13227,6 +13264,71 @@
             ],
             "sourceSha256": "78f6387d226f42c11f6002b8ed5c050134a54438d15d2b6909d2fe12af21e024",
             "behavior": "The base recommendation path is admitted and starts the only provider call in the shared-budget case."
+          }
+        ]
+      },
+      "getRouteWeatherAdvisories": {
+        "currentImplementation": {
+          "handlerChain": [
+            "getRouteWeatherAdvisories"
+          ],
+          "source": "server/controllers/api/weatherAdvisories.ts:<module>@37"
+        },
+        "currentOwner": "ferry-fyi-node-backend",
+        "currentStatus": "current-node-source-inventoried",
+        "currentTsEvidence": [
+          "server/controllers/api/weatherAdvisories.ts",
+          "server/controllers/api/weatherAdvisories.ts"
+        ],
+        "differentialFixture": {
+          "path": "tests/fixtures/backend-operations/differential/getrouteweatheradvisories.json",
+          "status": "planned-not-implemented"
+        },
+        "effectIds": [],
+        "effectScope": "domain handler effects only; shared middleware effects are inventoried separately",
+        "id": "getRouteWeatherAdvisories",
+        "inputDescriptor": {
+          "auth": "public",
+          "bodyParser": "no request body; handler-owned path and query parsing",
+          "effectiveMethods": [
+            "GET",
+            "HEAD"
+          ],
+          "implicitHead": true,
+          "path": "/api/weather-advisories/{departingId}/{arrivingId}",
+          "rateClass": "anonymous-read"
+        },
+        "kind": "public-http",
+        "outputDescriptor": {
+          "cacheClass": "live-no-store",
+          "responseClass": "resource",
+          "summary": "Get NWS weather advisories for a ferry crossing and its terminals"
+        },
+        "plannedRustTest": {
+          "path": "rust/backend/tests/http/getrouteweatheradvisories_parity.rs",
+          "status": "planned-not-implemented"
+        },
+        "slice": "getrouteweatheradvisories",
+        "targetOwner": "ferry-fyi-rust-backend",
+        "targetRustImplementationPath": "rust/backend/src/http/getrouteweatheradvisories.rs",
+        "currentNodeCases": [
+          {
+            "file": "tests/server/weather-advisories.test.ts",
+            "titles": [
+              "legacy NWS weather advisory route",
+              "rejects unknown unrelated and repeated terminal pairs"
+            ],
+            "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+            "behavior": "Unknown, unrelated and self pairs return 404 without provider work."
+          },
+          {
+            "file": "tests/server/weather-advisories.test.ts",
+            "titles": [
+              "legacy NWS weather advisory route",
+              "returns typed unavailable in a no-store envelope for a valid pair"
+            ],
+            "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+            "behavior": "A valid canonical pair returns typed NWS unavailable in the ordinary no-store envelope without any provider request."
           }
         ]
       },

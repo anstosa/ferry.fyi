@@ -34,7 +34,7 @@ export const AlertsOverview = ({
           ? `${terminal.name} to ${mate.name} WSF alerts`
           : `${terminal.name} ferry terminal alerts`
       }
-      description="Check current Washington State Ferries service changes, delays and cancellations before you travel."
+      description="Check current Washington State Ferries service changes, delays and cancellations, plus weather alerts along the crossing and at either terminal, before you travel."
     />
     <RoutePlanningLinks
       currentView="alerts"

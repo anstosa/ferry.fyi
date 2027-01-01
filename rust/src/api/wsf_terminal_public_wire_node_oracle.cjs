@@ -18,7 +18,7 @@ const sourceHashes = {
   "server/services/public/terminals.ts":
     "b83d761bb616f835e3aa42e893dd67e6c404879f961c230db4be832d7d4edc0d",
   "shared/data/terminals.json":
-    "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
+    "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
 };
 
 // read the shared cross-language byte fixtures

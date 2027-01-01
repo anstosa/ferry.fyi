@@ -33,6 +33,9 @@ REVIEWED_PUSH_DEPENDENCIES = (
     b'    "@capacitor/push-notifications": "8.1.4",\n'
     b'    "@capacitor/share": "^8.0.3",\n'
 )
+NWS_BUILD_PREFIX = "yarn nws:check-geography && "
+NWS_GEOGRAPHY_COMMAND = "node scripts/check-nws-geography.mjs"
+NWS_GEOGRAPHY_SCRIPT = f'    "nws:check-geography": "{NWS_GEOGRAPHY_COMMAND}",\n'.encode()
 WITNESS = ROOT / "tests/scripts/backend-job-eligibility.check.mjs"
 
 
@@ -51,6 +54,11 @@ def frozen_package(current: bytes) -> bytes:
     # reverse only the reviewed dependency between its original neighbors
     if projected.count(REVIEWED_PUSH_DEPENDENCIES) == 1:
         projected = projected.replace(REVIEWED_PUSH_DEPENDENCIES, FROZEN_PUSH_NEIGHBORS)
+    # reverse only the reviewed weather check and its build prefix together
+    nws_prefix = NWS_BUILD_PREFIX.encode()
+    nws_check = projected.count(NWS_GEOGRAPHY_SCRIPT) == projected.count(nws_prefix) == 1
+    if nws_check:
+        projected = projected.replace(NWS_GEOGRAPHY_SCRIPT, b"").replace(nws_prefix, b"")
     if hashlib.sha256(projected).hexdigest() != FROZEN_PACKAGE_SHA256:
         raise ValueError("the package differs beyond the reviewed package changes")
     active = json.loads(current)["scripts"]
@@ -65,6 +73,12 @@ def frozen_package(current: bytes) -> bytes:
             "test:e2e:ssr": "node scripts/run-telemetry-off.mjs -- yarn test:e2e:ssr:artifacts",
             "test:e2e:ssr:artifacts": original["test:e2e:ssr"],
             "test:e2e:accessibility": "node scripts/run-telemetry-off.mjs -- " + original["test:e2e:accessibility"],
+        })
+    # verify the weather scripts were attached to the approved keys
+    if nws_check:
+        expected.update({
+            "build": NWS_BUILD_PREFIX + original["build"],
+            "nws:check-geography": NWS_GEOGRAPHY_COMMAND,
         })
     if active != expected:
         raise ValueError("the reviewed script changes were attached elsewhere")

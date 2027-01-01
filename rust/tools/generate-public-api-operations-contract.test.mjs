@@ -83,16 +83,16 @@ test("generates typed public API bindings and exact static collections", () => {
   assert.match(generated, /pub enum PublicApiRateClass \{/u);
   assert.match(generated, /pub struct PublicApiOperation \{/u);
   assert.match(generated, /PUBLIC_API_JSON_SOURCE_SHA256/u);
-  assert.match(generated, /PUBLIC_API_OPERATIONS: \[PublicApiOperation; 24\]/u);
+  assert.match(generated, /PUBLIC_API_OPERATIONS: \[PublicApiOperation; 25\]/u);
   assert.match(
     generated,
-    /ADVERTISED_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 20\]/u
+    /ADVERTISED_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 21\]/u
   );
   assert.match(
     generated,
-    /DATA_SOURCES_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 6\]/u
+    /DATA_SOURCES_PUBLIC_API_OPERATIONS: \[PublicApiOperation; 7\]/u
   );
-  assert.match(generated, /OPEN_API_OPERATIONS: \[PublicApiOperation; 23\]/u);
+  assert.match(generated, /OPEN_API_OPERATIONS: \[PublicApiOperation; 24\]/u);
 });
 
 // imported JSON bytes independently participate in generated provenance

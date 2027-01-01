@@ -73,6 +73,14 @@ export const DataSources = (): ReactElement => (
         indication is not a confirmed cancellation.
       </li>
       <li>
+        <strong>NWS weather advisories:</strong> route Alerts pages show
+        National Weather Service messages covering crossing waters or land at
+        either terminal. Weather message validity and source freshness are
+        separate from WSF service status. Expired or unavailable weather
+        information never establishes that there are no hazards, and a weather
+        advisory does not establish a ferry cancellation.
+      </li>
+      <li>
         <strong>Ferry FYI forecasts:</strong> capacity and delay forecasts are
         Ferry FYI estimates derived from observed conditions, historical
         patterns, and forecast inputs. They are not an official boarding,
@@ -128,6 +136,12 @@ export const DataSources = (): ReactElement => (
       <li>
         <code>GET /api/vessels</code> returns known vessel status and active
         GPS-delay signals when available.
+      </li>
+      <li>
+        <code>GET /api/weather-advisories/:departingId/:arrivingId</code>
+        returns NWS advisories independently of WSF service alerts. Preserve the
+        response status, exclusive freshness deadline and message validity.
+        Unavailable coverage is not an empty current result.
       </li>
       <li>
         <code>GET /api/cameras/frames?ids=:commaSeparatedCameraIds</code>

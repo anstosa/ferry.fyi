@@ -14,18 +14,48 @@ use crate::http::{
 };
 
 use super::{
-    ordinary_api_dispatch::OrdinaryRuntimeEnvironment,
+    ordinary_api_dispatch::{
+        OrdinaryApiResolutionKind, OrdinaryRuntimeEnvironment, RouteParameterDecodeError,
+    },
     public_fare_catalog_service::PublicFareQueryEffects,
     public_fare_route::{PublicFareRoute, PublicFareRouteStatusPort},
     public_fare_route_wire::{PublicFareReadMethod, PublicFareWireResponse},
     public_feature_read::PublicFeatureReadEffects,
     public_feature_route::{PublicFeatureReadMethod, PublicFeatureRouteResponse},
     public_nonwsf_dispatch::{
-        PublicFareExecution, PublicNonWsfDispatch, PublicNonWsfDispatchInput, PublicNonWsfRoute,
+        PublicFareExecution, PublicNonWsfDispatch, PublicNonWsfDispatchHandoff,
+        PublicNonWsfDispatchInput, PublicNonWsfRoute, PublicWeatherDispatchRoute,
         dispatch_public_nonwsf,
     },
     public_schedule_json::ScheduleWireError,
 };
+
+/// select weather parameters only after public admission
+pub fn select_public_weather_read<T>(
+    request: &BoundOrdinaryApplicationRequest<'_, T>,
+    environment: OrdinaryRuntimeEnvironment,
+) -> Result<Option<PublicWeatherDispatchRoute>, RouteParameterDecodeError> {
+    let resolution = request.resolution(environment);
+    let OrdinaryApiResolutionKind::Endpoint(endpoint) = resolution.kind() else {
+        return Ok(None);
+    };
+    // reject unrelated admitted registrations before decoding weather parameters
+    if endpoint.id() != "getRouteWeatherAdvisories" {
+        return Ok(None);
+    }
+    match dispatch_public_nonwsf(&resolution, PublicNonWsfDispatchInput::without_query()) {
+        PublicNonWsfDispatch::Route(PublicNonWsfRoute::WeatherAdvisories(route)) => Ok(Some(route)),
+        PublicNonWsfDispatch::Handoff(PublicNonWsfDispatchHandoff::RouteParameters(error)) => {
+            Err(error)
+        }
+        _ => Ok(None),
+    }
+}
+
+/// keep weather timestamp serialization consistent with public documents
+pub fn weather_wire_timestamp(epoch_millis: i64) -> Option<String> {
+    crate::ssr::snapshot_scalars::ecmascript_iso(epoch_millis)
+}
 
 /// A completed read retaining every final outer and route-owned response header.
 pub struct OrdinaryPublicNonWsfReadResponse<'request> {

@@ -362,7 +362,7 @@ const getRoutePageCopy = (
     case "alerts":
       return {
         title: `${routeName} Ferry Service Alerts - ${SEO_APP_NAME}`,
-        description: `Review current Washington State Ferries service bulletins, reported cancellations, and rider alerts for the ${routeName} route.`,
+        description: `Check current WSF service bulletins, cancellations, and NWS weather alerts for the ${routeName} crossing and both terminals.`,
       };
     case "subscribe":
       return {

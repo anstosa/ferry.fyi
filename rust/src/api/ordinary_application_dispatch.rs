@@ -289,7 +289,8 @@ pub fn select_ordinary_application<'resolution, 'head, 'request>(
             | "quoteFare"
             | "getPublicFeatures"
             | "getTerminalLeaderboard"
-            | "getVesselLeaderboard" => OrdinaryApplicationFamily::PublicNonWsf,
+            | "getVesselLeaderboard"
+            | "getRouteWeatherAdvisories" => OrdinaryApplicationFamily::PublicNonWsf,
             "getCurrentUser" | "updateCurrentUser" | "deleteCurrentUser" | "getTicket" => {
                 OrdinaryApplicationFamily::Account
             }

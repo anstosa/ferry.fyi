@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "operationProjectionSha256": "6f16fd983996fc55e71285b2c95d1d0dd424369df72234fd3fb8e2e4dde20d96",
+  "operationProjectionSha256": "48c5fe951fdd53f5ac89084417dbcc6b4b06c499cf42b0e9fbdfd15574b2015a",
   "operations": {
     "suggestStartingAddress": {
       "operationSha256": "5fd830b1a4d5d337ed9078f4d6574faac0e8df9ade5e210b4a78fef1bb9caf69",
@@ -3437,6 +3437,29 @@
           ],
           "behavior": "Empty framed bodies, malformed JSON and oversized input never reserve the cooldown or call the provider. A subsequent explicit empty JSON object sends once.",
           "sourceSha256": "edc79ccf84e1aa1d4207aaf081c93c3635634f8b0ef481cb4442b73a4d2526b1"
+        }
+      ]
+    },
+    "getRouteWeatherAdvisories": {
+      "operationSha256": "5a58ba966949344bfe7bc612d52fba66f535ebdd5f2900c409e5625fc50cd563",
+      "cases": [
+        {
+          "file": "tests/server/weather-advisories.test.ts",
+          "titles": [
+            "legacy NWS weather advisory route",
+            "returns typed unavailable in a no-store envelope for a valid pair"
+          ],
+          "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+          "behavior": "A valid canonical pair returns typed NWS unavailable in the ordinary no-store envelope without any provider request."
+        },
+        {
+          "file": "tests/server/weather-advisories.test.ts",
+          "titles": [
+            "legacy NWS weather advisory route",
+            "rejects unknown unrelated and repeated terminal pairs"
+          ],
+          "sourceSha256": "951a2a1e5793b5eb922e4c4d0fb3aa081445c69a3258a32a72af90fc55ceb566",
+          "behavior": "Unknown, unrelated and self pairs return 404 without provider work."
         }
       ]
     }

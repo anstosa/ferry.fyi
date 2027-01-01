@@ -3491,7 +3491,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "46c09bc01e532292073f5d59bbf995c7f53e7749a22050f1288548bbf8ac41a0"
+          "9b7a8064d54080edd2153ebdc162fcc25fad7ad22aad143a48bc17a9a0843b62"
         ]
       ],
       "canonicalDeclarations": [
@@ -3501,7 +3501,7 @@
           "BACKEND_OPERATIONS_MANIFEST_VERSION",
           85,
           14,
-          "46c09bc01e532292073f5d59bbf995c7f53e7749a22050f1288548bbf8ac41a0"
+          "9b7a8064d54080edd2153ebdc162fcc25fad7ad22aad143a48bc17a9a0843b62"
         ]
       ],
       "constructFlags": [],
@@ -3566,7 +3566,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "abcc0b73bc021d9e48a0c8a3d92b77f78c48edb9bbcec38828d62f8140eee101"
+          "e9f0f95055c2fc02fbd7dda3ff7634dac20eeb912f822c6176c7cf4226d16b8d"
         ]
       ],
       "canonicalDeclarations": [
@@ -3576,7 +3576,7 @@
           "BACKEND_OPERATIONS_SEMANTIC_HASH",
           83,
           14,
-          "abcc0b73bc021d9e48a0c8a3d92b77f78c48edb9bbcec38828d62f8140eee101"
+          "e9f0f95055c2fc02fbd7dda3ff7634dac20eeb912f822c6176c7cf4226d16b8d"
         ]
       ],
       "constructFlags": [],
@@ -3635,7 +3635,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7747,
+          7751,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3645,7 +3645,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendBootJobSelectors",
-          7747,
+          7751,
           14,
           "f0ef4d26cf912578683bbd88314b41b389bfd5c986ae362c88e3ea1b23be22aa"
         ]
@@ -3796,9 +3796,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendHttpOperations",
-          238,
+          242,
           14,
-          "ca6717d89e8a56f9d1968509587edf6b7ee7f51518a23a079a4244311acf06ba"
+          "303da4dfa862724f303b0ab573d991e20fb29ff592afe28da3ab3a9868f16ed1"
         ]
       ],
       "canonicalDeclarations": [
@@ -3806,9 +3806,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendHttpOperations",
-          238,
+          242,
           14,
-          "ca6717d89e8a56f9d1968509587edf6b7ee7f51518a23a079a4244311acf06ba"
+          "303da4dfa862724f303b0ab573d991e20fb29ff592afe28da3ab3a9868f16ed1"
         ]
       ],
       "constructFlags": [
@@ -4046,7 +4046,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6561,
+          6565,
           14,
           "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
@@ -4056,7 +4056,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobDefinitions",
-          6561,
+          6565,
           14,
           "3e68ce2c8db1da62a18ddab9e94f274397cc410ed07390a78e022dd325f44c9e"
         ]
@@ -4307,7 +4307,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          7048,
+          7052,
           14,
           "fcbcd326d1deb3ffbafdc4d98767965a5bb6ae1ec7d86592f85787edbbaffa2d"
         ]
@@ -4317,7 +4317,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendJobInvocations",
-          7048,
+          7052,
           14,
           "fcbcd326d1deb3ffbafdc4d98767965a5bb6ae1ec7d86592f85787edbbaffa2d"
         ]
@@ -4414,9 +4414,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7828,
+          7832,
           14,
-          "95ff1f08d8b60ea136c5719ebed5d573ef776169ec25da0bb736391c772301b1"
+          "e80ae10867efc8a4d8499a6f243a6ed6ca234219ef7c3ea9b6f1abef274a24b2"
         ]
       ],
       "canonicalDeclarations": [
@@ -4424,9 +4424,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendOperationsDiscovery",
-          7828,
+          7832,
           14,
-          "95ff1f08d8b60ea136c5719ebed5d573ef776169ec25da0bb736391c772301b1"
+          "e80ae10867efc8a4d8499a6f243a6ed6ca234219ef7c3ea9b6f1abef274a24b2"
         ]
       ],
       "constructFlags": [
@@ -4487,9 +4487,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7806,
+          7810,
           14,
-          "e173913e6362070c913bcf733b9662b62da78630ec837f606fb60ab49571b8a2"
+          "9dd6532e7b40708ee57db115ff0f1daa04a9868ac4a3bdb967eb731cdd71be40"
         ]
       ],
       "canonicalDeclarations": [
@@ -4497,9 +4497,9 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendP1Compatibility",
-          7806,
+          7810,
           14,
-          "e173913e6362070c913bcf733b9662b62da78630ec837f606fb60ab49571b8a2"
+          "9dd6532e7b40708ee57db115ff0f1daa04a9868ac4a3bdb967eb731cdd71be40"
         ]
       ],
       "constructFlags": [
@@ -4638,7 +4638,7 @@
           "backendPublicApiEffectReferences",
           92,
           14,
-          "0b64d450163862a2069d28d8717d38b28157b3aeb158d07e30d1319d8af8079f"
+          "2b3e73650c969e9d00f4191019ece889d302c4324146d2237a27781da3e5d219"
         ]
       ],
       "canonicalDeclarations": [
@@ -4648,10 +4648,12 @@
           "backendPublicApiEffectReferences",
           92,
           14,
-          "0b64d450163862a2069d28d8717d38b28157b3aeb158d07e30d1319d8af8079f"
+          "2b3e73650c969e9d00f4191019ece889d302c4324146d2237a27781da3e5d219"
         ]
       ],
-      "constructFlags": [],
+      "constructFlags": [
+        "never"
+      ],
       "executableInitializer": false,
       "exportName": "backendPublicApiEffectReferences",
       "exportPath": [
@@ -4808,7 +4810,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendPublicSsrRouteManifest",
-          235,
+          239,
           14,
           "84fbf95d383fa967c9fb645d3a9fa8e1cc111f251448bfac3090ecc356ed352c"
         ]
@@ -4818,7 +4820,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendPublicSsrRouteManifest",
-          235,
+          239,
           14,
           "84fbf95d383fa967c9fb645d3a9fa8e1cc111f251448bfac3090ecc356ed352c"
         ]
@@ -4969,7 +4971,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6483,
+          6487,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -4979,7 +4981,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRouteGuards",
-          6483,
+          6487,
           14,
           "183908e6283873a8f0c6e6eab94757a3fbb0f6edadca5cfb67157797d43a5a9c"
         ]
@@ -5114,7 +5116,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7763,
+          7767,
           14,
           "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
@@ -5124,7 +5126,7 @@
           "shared/contracts/backendOperations.ts",
           "VariableDeclaration",
           "backendRuntimeSemantics",
-          7763,
+          7767,
           14,
           "8f82d2a6c605cb2e6b4dac7f30ac0265db52c50c3b2b63a0997a95804a07621d"
         ]
@@ -5251,7 +5253,9 @@
           "tests/client/bulletins-seed-refresh.test.ts#Bulletin",
           "tests/client/bulletins.test.ts#Bulletin",
           "tests/client/schedule-overview.test.tsx#Bulletin",
-          "tests/client/terminal-bulletin-refresh.test.ts#Bulletin"
+          "tests/client/terminal-bulletin-refresh.test.ts#Bulletin",
+          "tests/e2e/ssr-fixture-server.ts#Bulletin",
+          "tests/shared/schedule-wait-bulletins.test.ts#Bulletin"
         ]
       },
       "signatureCounts": {
@@ -5261,6 +5265,7 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
+          "client/components/ScheduleOverview.tsx#Bulletin",
           "client/lib/bulletins.ts#Bulletin",
           "client/views/Bulletins.tsx#Bulletin"
         ],
@@ -5272,7 +5277,9 @@
           "tests/client/bulletins-seed-refresh.test.ts#Bulletin",
           "tests/client/bulletins.test.ts#Bulletin",
           "tests/client/schedule-overview.test.tsx#Bulletin",
-          "tests/client/terminal-bulletin-refresh.test.ts#Bulletin"
+          "tests/client/terminal-bulletin-refresh.test.ts#Bulletin",
+          "tests/e2e/ssr-fixture-server.ts#Bulletin",
+          "tests/shared/schedule-wait-bulletins.test.ts#Bulletin"
         ]
       }
     },
@@ -5333,7 +5340,9 @@
           "tests/client/bulletins-seed-refresh.test.ts#Level",
           "tests/client/bulletins.test.ts#Level",
           "tests/client/schedule-overview.test.tsx#Level",
-          "tests/client/terminal-bulletin-refresh.test.ts#Level"
+          "tests/client/terminal-bulletin-refresh.test.ts#Level",
+          "tests/e2e/ssr-fixture-server.ts#Level",
+          "tests/shared/schedule-wait-bulletins.test.ts#Level"
         ]
       },
       "signatureCounts": {
@@ -5343,7 +5352,6 @@
       "unknownOccurrences": [],
       "usageEvidence": {
         "browserClient": [
-          "client/components/ScheduleOverview.tsx#Level",
           "client/lib/bulletins.ts#Level",
           "client/views/Bulletins.tsx#Level",
           "client/views/PublicSsrPages.tsx#Level"
@@ -5356,7 +5364,9 @@
           "tests/client/bulletins-seed-refresh.test.ts#Level",
           "tests/client/bulletins.test.ts#Level",
           "tests/client/schedule-overview.test.tsx#Level",
-          "tests/client/terminal-bulletin-refresh.test.ts#Level"
+          "tests/client/terminal-bulletin-refresh.test.ts#Level",
+          "tests/e2e/ssr-fixture-server.ts#Level",
+          "tests/shared/schedule-wait-bulletins.test.ts#Level"
         ]
       }
     },
@@ -22238,7 +22248,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "advertisedPublicApiOperations",
-          417,
+          555,
           14,
           "f7da6a6977ce04dcc12b15a13e81a0561f4f8233e2e2e08322d24f4bc1bbedb3"
         ]
@@ -22248,7 +22258,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "advertisedPublicApiOperations",
-          417,
+          555,
           14,
           "f7da6a6977ce04dcc12b15a13e81a0561f4f8233e2e2e08322d24f4bc1bbedb3"
         ]
@@ -22335,7 +22345,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "dataSourcesPublicApiOperations",
-          420,
+          558,
           14,
           "44c8062141e5a29f912c2874846000f578c54a49adb508f2bcda1cce48f434a0"
         ]
@@ -22345,7 +22355,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "dataSourcesPublicApiOperations",
-          420,
+          558,
           14,
           "44c8062141e5a29f912c2874846000f578c54a49adb508f2bcda1cce48f434a0"
         ]
@@ -22432,7 +22442,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "openApiOperations",
-          423,
+          561,
           14,
           "87f7c6ee7d5b7ada9e75b740d7dba032eb8e7a3d8944ed6234454a4eefb37355"
         ]
@@ -22442,7 +22452,7 @@
           "shared/contracts/publicApiOperations.ts",
           "VariableDeclaration",
           "openApiOperations",
-          423,
+          561,
           14,
           "87f7c6ee7d5b7ada9e75b740d7dba032eb8e7a3d8944ed6234454a4eefb37355"
         ]
@@ -22808,7 +22818,7 @@
           "publicApiOperations",
           38,
           14,
-          "4545c3a04472e9d3a92aab33551a5167af1fd0d23fba8a157933fc52603a3d98"
+          "d44294d3e4a21a29d3ed17721197924039253769cfe65b27cbbc53af7c4a80bf"
         ]
       ],
       "canonicalDeclarations": [
@@ -22818,7 +22828,7 @@
           "publicApiOperations",
           38,
           14,
-          "4545c3a04472e9d3a92aab33551a5167af1fd0d23fba8a157933fc52603a3d98"
+          "d44294d3e4a21a29d3ed17721197924039253769cfe65b27cbbc53af7c4a80bf"
         ]
       ],
       "constructFlags": [
@@ -23176,7 +23186,8 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/client/galley-hours.test.ts#Route",
-          "tests/client/slot-info-share.test.tsx#Route"
+          "tests/client/slot-info-share.test.tsx#Route",
+          "tests/e2e/ssr-fixture-server.ts#Route"
         ]
       },
       "signatureCounts": {
@@ -23200,7 +23211,8 @@
         ],
         "tests": [
           "tests/client/galley-hours.test.ts#Route",
-          "tests/client/slot-info-share.test.tsx#Route"
+          "tests/client/slot-info-share.test.tsx#Route",
+          "tests/e2e/ssr-fixture-server.ts#Route"
         ]
       }
     },
@@ -26285,6 +26297,7 @@
           "tests/client/feature-flags-hydration.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/map-seed-refresh.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/route-error-state.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
+          "tests/client/route-notices.test.tsx#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-browser-transition.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-entry-client.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-seed.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
@@ -26313,6 +26326,7 @@
           "tests/client/feature-flags-hydration.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/map-seed-refresh.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/route-error-state.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
+          "tests/client/route-notices.test.tsx#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-browser-transition.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-entry-client.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
           "tests/client/ssr-seed.test.ts#PUBLIC_SSR_SNAPSHOT_VERSION",
@@ -28025,7 +28039,10 @@
       },
       "unknownOccurrences": [],
       "usageEvidence": {
-        "browserClient": [],
+        "browserClient": [
+          "client/components/RouteAlertsList.tsx#PublicSsrNotices",
+          "client/lib/useRouteNotices.ts#PublicSsrNotices"
+        ],
         "nodeRenderer": [],
         "server": [
           "server/ssr/publicSnapshot.ts#PublicSsrNotices"
@@ -29997,6 +30014,7 @@
           "tests/client/leaderboard-browser-seo.test.ts#PublicSsrSnapshot",
           "tests/client/map-seed-refresh.test.ts#PublicSsrSnapshot",
           "tests/client/route-error-state.test.ts#PublicSsrSnapshot",
+          "tests/client/route-notices.test.tsx#PublicSsrSnapshot",
           "tests/client/terminal-seed-refresh.test.ts#PublicSsrSnapshot",
           "tests/client/today-render-clock.test.ts#PublicSsrSnapshot",
           "tests/e2e/useful-visits/main.tsx#PublicSsrSnapshot",
@@ -30015,6 +30033,7 @@
           "client/AppRoot.tsx#PublicSsrSnapshot",
           "client/clientRuntime.tsx#PublicSsrSnapshot",
           "client/lib/ssrSeed.tsx#PublicSsrSnapshot",
+          "client/lib/useRouteNotices.ts#PublicSsrSnapshot",
           "client/views/PublicSsrPages.tsx#PublicSsrSnapshot",
           "client/views/Today.tsx#PublicSsrSnapshot"
         ],
@@ -30034,6 +30053,7 @@
           "tests/client/leaderboard-browser-seo.test.ts#PublicSsrSnapshot",
           "tests/client/map-seed-refresh.test.ts#PublicSsrSnapshot",
           "tests/client/route-error-state.test.ts#PublicSsrSnapshot",
+          "tests/client/route-notices.test.tsx#PublicSsrSnapshot",
           "tests/client/terminal-seed-refresh.test.ts#PublicSsrSnapshot",
           "tests/client/today-render-clock.test.ts#PublicSsrSnapshot",
           "tests/e2e/useful-visits/main.tsx#PublicSsrSnapshot",
@@ -38678,6 +38698,382 @@
     {
       "bindingDeclarations": [
         [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "CurrentWeatherAdvisories",
+          30,
+          1,
+          "9ffc71448b23782c5a572644c53e9c0225e7c9a0bacea608295ea23bb7194bca"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "CurrentWeatherAdvisories",
+          30,
+          1,
+          "9ffc71448b23782c5a572644c53e9c0225e7c9a0bacea608295ea23bb7194bca"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "CurrentWeatherAdvisories",
+      "exportPath": [
+        "CurrentWeatherAdvisories"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/weatherAdvisories.ts#CurrentWeatherAdvisories",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisoriesSource",
+          24,
+          1,
+          "2e3f3462c0004d20f7eddc55c6e125ea8c027e0aeb60f3a2c68953959a588232"
+        ],
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisory",
+          1,
+          1,
+          "f10c77e76ac1f4ab750775e5987921e133557768760914fcc94f03d8b4695212"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/weatherAdvisories.ts#CurrentWeatherAdvisories"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Typed NWS advisory data mirrors the native public response and the validated browser boundary.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/client/bulletins-seed-refresh.test.ts#CurrentWeatherAdvisories",
+          "tests/server/openapi-contract.test.ts#CurrentWeatherAdvisories"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/useRouteWeatherAdvisories.ts#CurrentWeatherAdvisories"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/client/bulletins-seed-refresh.test.ts#CurrentWeatherAdvisories",
+          "tests/server/openapi-contract.test.ts#CurrentWeatherAdvisories"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "TypeAliasDeclaration",
+          "RouteWeatherAdvisories",
+          44,
+          1,
+          "ccc67421cebef28e6057fa50a418c464941e410de179d3d16608a085aa213866"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "TypeAliasDeclaration",
+          "RouteWeatherAdvisories",
+          44,
+          1,
+          "ccc67421cebef28e6057fa50a418c464941e410de179d3d16608a085aa213866"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "RouteWeatherAdvisories",
+      "exportPath": [
+        "RouteWeatherAdvisories"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/weatherAdvisories.ts#RouteWeatherAdvisories",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "CurrentWeatherAdvisories",
+          30,
+          1,
+          "9ffc71448b23782c5a572644c53e9c0225e7c9a0bacea608295ea23bb7194bca"
+        ],
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "UnavailableWeatherAdvisories",
+          38,
+          1,
+          "f58085a590d8f602e1b080a4769c308b0e5ea8beb2c36b397f2ac4d3c91812d2"
+        ],
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisoriesSource",
+          24,
+          1,
+          "2e3f3462c0004d20f7eddc55c6e125ea8c027e0aeb60f3a2c68953959a588232"
+        ],
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisory",
+          1,
+          1,
+          "f10c77e76ac1f4ab750775e5987921e133557768760914fcc94f03d8b4695212"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/weatherAdvisories.ts#RouteWeatherAdvisories"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Typed NWS advisory data mirrors the native public response and the validated browser boundary.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/client/bulletins-seed-refresh.test.ts#RouteWeatherAdvisories"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/lib/api.ts#RouteWeatherAdvisories"
+        ],
+        "nodeRenderer": [],
+        "server": [
+          "server/controllers/api/weatherAdvisories.ts#RouteWeatherAdvisories"
+        ],
+        "tests": [
+          "tests/client/bulletins-seed-refresh.test.ts#RouteWeatherAdvisories"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "UnavailableWeatherAdvisories",
+          38,
+          1,
+          "f58085a590d8f602e1b080a4769c308b0e5ea8beb2c36b397f2ac4d3c91812d2"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "UnavailableWeatherAdvisories",
+          38,
+          1,
+          "f58085a590d8f602e1b080a4769c308b0e5ea8beb2c36b397f2ac4d3c91812d2"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "UnavailableWeatherAdvisories",
+      "exportPath": [
+        "UnavailableWeatherAdvisories"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/contracts/weatherAdvisories.ts#UnavailableWeatherAdvisories",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisoriesSource",
+          24,
+          1,
+          "2e3f3462c0004d20f7eddc55c6e125ea8c027e0aeb60f3a2c68953959a588232"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/weatherAdvisories.ts#UnavailableWeatherAdvisories"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Typed NWS advisory data mirrors the native public response and the validated browser boundary.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisory",
+          1,
+          1,
+          "f10c77e76ac1f4ab750775e5987921e133557768760914fcc94f03d8b4695212"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/contracts/weatherAdvisories.ts",
+          "InterfaceDeclaration",
+          "WeatherAdvisory",
+          1,
+          1,
+          "f10c77e76ac1f4ab750775e5987921e133557768760914fcc94f03d8b4695212"
+        ]
+      ],
+      "constructFlags": [],
+      "executableInitializer": false,
+      "exportName": "WeatherAdvisory",
+      "exportPath": [
+        "WeatherAdvisory"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/contracts/weatherAdvisories.ts#WeatherAdvisory",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/contracts/weatherAdvisories.ts#WeatherAdvisory"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Typed NWS advisory data mirrors the native public response and the validated browser boundary.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/server/openapi-contract.test.ts#WeatherAdvisory"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/components/NwsWeatherAdvisories.tsx#WeatherAdvisory",
+          "client/lib/api.ts#WeatherAdvisory"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/server/openapi-contract.test.ts#WeatherAdvisory"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
           "shared/data/boardingRules.ts",
           "VariableDeclaration",
           "BOARDING_CUTOFF_SECONDS",
@@ -42900,7 +43296,6 @@
           "action": "retain-multiple-scopes",
           "evidence": [
             "client/components/Footer.tsx#isSuppressedBulletin",
-            "client/components/ScheduleOverview.tsx#isSuppressedBulletin",
             "client/lib/bulletins.ts#isSuppressedBulletin",
             "client/views/PublicSsrPages.tsx#isSuppressedBulletin",
             "docs/rust-backend-adr.md#D1",
@@ -42914,7 +43309,6 @@
           {
             "evidence": [
               "client/components/Footer.tsx#isSuppressedBulletin",
-              "client/components/ScheduleOverview.tsx#isSuppressedBulletin",
               "client/lib/bulletins.ts#isSuppressedBulletin",
               "client/views/PublicSsrPages.tsx#isSuppressedBulletin"
             ],
@@ -42941,7 +43335,6 @@
       "usageEvidence": {
         "browserClient": [
           "client/components/Footer.tsx#isSuppressedBulletin",
-          "client/components/ScheduleOverview.tsx#isSuppressedBulletin",
           "client/lib/bulletins.ts#isSuppressedBulletin",
           "client/views/PublicSsrPages.tsx#isSuppressedBulletin"
         ],
@@ -43101,9 +43494,8 @@
       "review": {
         "classification": "executable-nondata",
         "implementation": {
-          "action": "retain-multiple-scopes",
+          "action": "manual-rust-port",
           "evidence": [
-            "client/components/ScheduleOverview.tsx#isWaitTimeBulletin",
             "docs/rust-backend-adr.md#D1",
             "server/models/Bulletin.ts#isWaitTimeBulletin",
             "shared/lib/bulletins.ts#isWaitTimeBulletin"
@@ -43112,12 +43504,6 @@
         "owner": "cross-runtime-contracts",
         "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
         "retainedScopes": [
-          {
-            "evidence": [
-              "client/components/ScheduleOverview.tsx#isWaitTimeBulletin"
-            ],
-            "scope": "browser-client"
-          },
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
@@ -43137,9 +43523,7 @@
       },
       "unknownOccurrences": [],
       "usageEvidence": {
-        "browserClient": [
-          "client/components/ScheduleOverview.tsx#isWaitTimeBulletin"
-        ],
+        "browserClient": [],
         "nodeRenderer": [],
         "server": [
           "server/models/Bulletin.ts#isWaitTimeBulletin"
@@ -51048,8 +51432,9 @@
       "review": {
         "classification": "executable-nondata",
         "implementation": {
-          "action": "manual-rust-port",
+          "action": "retain-multiple-scopes",
           "evidence": [
+            "client/lib/api.ts#isObject",
             "docs/rust-backend-adr.md#D1",
             "server/controllers/api/admin.ts#isObject",
             "server/controllers/api/admin/cameraDetectionAi.ts#isObject",
@@ -51082,6 +51467,12 @@
         "owner": "rust-backend-port",
         "reason": "Callable behavior retains only the reviewed actual consumer scopes and approved Rust parity ownership.",
         "retainedScopes": [
+          {
+            "evidence": [
+              "client/lib/api.ts#isObject"
+            ],
+            "scope": "browser-client"
+          },
           {
             "evidence": [
               "docs/rust-backend-adr.md#D1",
@@ -51164,7 +51555,9 @@
         }
       ],
       "usageEvidence": {
-        "browserClient": [],
+        "browserClient": [
+          "client/lib/api.ts#isObject"
+        ],
         "nodeRenderer": [],
         "server": [
           "server/controllers/api/admin.ts#isObject",
@@ -55611,6 +56004,793 @@
           "tests/e2e/sailing-recommendations/state.ts#getSailingRecommendationRevision",
           "tests/shared/sailing-recommendation-rules.test.ts#getSailingRecommendationRevision"
         ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "extractWaitFromDescription",
+          330,
+          14,
+          "e7a343a699cc90a49a9fbd3feb5efced8e252b1c0c1a70240a11b256eeae2b1f"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "extractWaitFromDescription",
+          330,
+          14,
+          "e7a343a699cc90a49a9fbd3feb5efced8e252b1c0c1a70240a11b256eeae2b1f"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "extractWaitFromDescription",
+      "exportPath": [
+        "extractWaitFromDescription"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "WaitQualifier",
+          9,
+          1,
+          "9b0ed81cac1f9de881291701d83c0795298478714f89819bfc7d335b8994a93c"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D8",
+            "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription",
+            "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D8",
+              "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#extractWaitFromDescription"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#extractWaitFromDescription"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "extractWaitFromTitle",
+          326,
+          14,
+          "51efef14f41ef7572a0812e5534fdc50c814d5f6b197e93cb19b65b7accf4595"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "extractWaitFromTitle",
+          326,
+          14,
+          "51efef14f41ef7572a0812e5534fdc50c814d5f6b197e93cb19b65b7accf4595"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "extractWaitFromTitle",
+      "exportPath": [
+        "extractWaitFromTitle"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "WaitQualifier",
+          9,
+          1,
+          "9b0ed81cac1f9de881291701d83c0795298478714f89819bfc7d335b8994a93c"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "manual-rust-port",
+          "evidence": [
+            "docs/rust-backend-adr.md#D8",
+            "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle",
+            "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "docs/rust-backend-adr.md#D8",
+              "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle"
+            ],
+            "scope": "rust-manual-port"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#extractWaitFromTitle"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#extractWaitFromTitle"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "formatScheduleWait",
+          354,
+          14,
+          "1ae43c0eb828a07f2b91760e72c0b1fca986560e0c701599983e59d0db2fc2f0"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "formatScheduleWait",
+          354,
+          14,
+          "1ae43c0eb828a07f2b91760e72c0b1fca986560e0c701599983e59d0db2fc2f0"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "formatScheduleWait",
+      "exportPath": [
+        "formatScheduleWait"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/scheduleWaitBulletins.ts#formatScheduleWait",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "WaitQualifier",
+          9,
+          1,
+          "9b0ed81cac1f9de881291701d83c0795298478714f89819bfc7d335b8994a93c"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/components/ScheduleOverview.tsx#formatScheduleWait",
+            "shared/lib/scheduleWaitBulletins.ts#formatScheduleWait"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/components/ScheduleOverview.tsx#formatScheduleWait"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#formatScheduleWait"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/components/ScheduleOverview.tsx#formatScheduleWait"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#formatScheduleWait"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "getEligibleScheduleWait",
+          501,
+          14,
+          "373629f7c53ca17829d9b61934091ebfeb99edcb5098a41f181bc9fbb666afe7"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "getEligibleScheduleWait",
+          501,
+          14,
+          "373629f7c53ca17829d9b61934091ebfeb99edcb5098a41f181bc9fbb666afe7"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "getEligibleScheduleWait",
+      "exportPath": [
+        "getEligibleScheduleWait"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es2015.core.d.ts#InterfaceDeclaration:Array@17:1:46dab101f7f8",
+        "node_modules/typescript/lib/lib.es2015.iterable.d.ts#InterfaceDeclaration:Array@74:1:93e6d1a6e6ba",
+        "node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts#InterfaceDeclaration:Array@90:1:b1d96924e943",
+        "node_modules/typescript/lib/lib.es2016.array.include.d.ts#InterfaceDeclaration:Array@17:1:70f51e8f9f79",
+        "node_modules/typescript/lib/lib.es2019.array.d.ts#InterfaceDeclaration:Array@51:1:62418f9c84a9",
+        "node_modules/typescript/lib/lib.es5.d.ts#InterfaceDeclaration:Array@1323:1:b99402351295",
+        "node_modules/typescript/lib/lib.es5.d.ts#TypeAliasDeclaration:Pick@1604:1:53ddb0759a8b",
+        "node_modules/typescript/lib/lib.es5.d.ts#TypeAliasDeclaration:Readonly@1597:1:160195257291",
+        "node_modules/typescript/lib/lib.es5.d.ts#TypeAliasDeclaration:Record@1611:1:cc5bda814387",
+        "node_modules/typescript/lib/lib.es5.d.ts#VariableDeclaration:Array@1522:13:b584d4f1a899"
+      ],
+      "id": "shared/lib/scheduleWaitBulletins.ts#getEligibleScheduleWait",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/bulletins.ts",
+          "EnumDeclaration",
+          "Level",
+          1,
+          1,
+          "85fa54cd9f7ce4ac8ef79f2ded47e245103064844b5ab27762a6b8c77e67545d"
+        ],
+        [
+          "shared/contracts/bulletins.ts",
+          "InterfaceDeclaration",
+          "Bulletin",
+          9,
+          1,
+          "a401eed3b15221304b634fd1a55f8cdb33693ebb99e7043a3a446989837bedf1"
+        ],
+        [
+          "shared/contracts/cameras.ts",
+          "InterfaceDeclaration",
+          "Camera",
+          12,
+          1,
+          "ec1d0feaf2410035ef0ac3946b4542bcb064237374444deeeaaa7d4dc2ebc108"
+        ],
+        [
+          "shared/contracts/cameras.ts",
+          "InterfaceDeclaration",
+          "CameraImage",
+          6,
+          1,
+          "2ce50bf7c36b2af79aa43b10ab74cf5551821ae6a30581424a8a72d31767291f"
+        ],
+        [
+          "shared/contracts/cameras.ts",
+          "InterfaceDeclaration",
+          "MapPoint",
+          1,
+          1,
+          "886dd1d17f1956a13c1681990f526cbdc3bf04753c3be3fd054df1a553322952"
+        ],
+        [
+          "shared/contracts/routes.ts",
+          "InterfaceDeclaration",
+          "GalleyHoursRule",
+          1,
+          1,
+          "990b74b7c59fd29e62a6165148d28d7d242c53aa7238faf604058f5c9ef30198"
+        ],
+        [
+          "shared/contracts/routes.ts",
+          "InterfaceDeclaration",
+          "Route",
+          8,
+          1,
+          "d7f281c7bb00588a8b8a3c743b4842f426e9f55ec77f36105c6b16d0372aec7c"
+        ],
+        [
+          "shared/contracts/terminals.ts",
+          "InterfaceDeclaration",
+          "Address",
+          5,
+          1,
+          "5a61029aa7c909846838b4555e76c785e9fbf07f5d63bf8f347525c89b07fd25"
+        ],
+        [
+          "shared/contracts/terminals.ts",
+          "InterfaceDeclaration",
+          "Terminal",
+          39,
+          1,
+          "67d9b37ce59b6db4989824617ec019aef0002ba6b84ae4dc740139d18ff4040b"
+        ],
+        [
+          "shared/contracts/terminals.ts",
+          "InterfaceDeclaration",
+          "TerminalInfo",
+          19,
+          1,
+          "7d62f5be7c68fb7fafef8a1f280744e1cf3da20293d54e5138d2ac798b2f237d"
+        ],
+        [
+          "shared/contracts/terminals.ts",
+          "InterfaceDeclaration",
+          "TerminalLocation",
+          33,
+          1,
+          "d9e987bf92cebeceab455ebf82d644021e6e498c082cff3cda6246cd96830fde"
+        ],
+        [
+          "shared/contracts/terminals.ts",
+          "InterfaceDeclaration",
+          "WaitTime",
+          13,
+          1,
+          "ad7597714a2a354eb2274a606cf812a26696ab2b40ee0897c3d2e239c94985b6"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleTerminal",
+          10,
+          1,
+          "b682f8c84fe2acdc34b2d05a3b5707b9567877d0573013737c6a48729d5086fe"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ],
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "WaitQualifier",
+          9,
+          1,
+          "9b0ed81cac1f9de881291701d83c0795298478714f89819bfc7d335b8994a93c"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/components/ScheduleOverview.tsx#getEligibleScheduleWait",
+            "shared/lib/scheduleWaitBulletins.ts#getEligibleScheduleWait"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/components/ScheduleOverview.tsx#getEligibleScheduleWait"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#getEligibleScheduleWait"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/components/ScheduleOverview.tsx#getEligibleScheduleWait"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#getEligibleScheduleWait"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "getScheduleWaitSourceTime",
+          600,
+          14,
+          "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "getScheduleWaitSourceTime",
+          600,
+          14,
+          "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "getScheduleWaitSourceTime",
+      "exportPath": [
+        "getScheduleWaitSourceTime"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/scheduleWaitBulletins.ts#getScheduleWaitSourceTime",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/components/ScheduleOverview.tsx#getScheduleWaitSourceTime",
+            "shared/lib/scheduleWaitBulletins.ts#getScheduleWaitSourceTime"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/components/ScheduleOverview.tsx#getScheduleWaitSourceTime"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#getScheduleWaitSourceTime"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/components/ScheduleOverview.tsx#getScheduleWaitSourceTime"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#getScheduleWaitSourceTime"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "projectScheduleServiceNotice",
+          575,
+          14,
+          "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "VariableDeclaration",
+          "projectScheduleServiceNotice",
+          575,
+          14,
+          "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": true,
+      "exportName": "projectScheduleServiceNotice",
+      "exportPath": [
+        "projectScheduleServiceNotice"
+      ],
+      "externalDeclarationIds": [
+        "node_modules/typescript/lib/lib.es5.d.ts#TypeAliasDeclaration:Readonly@1597:1:160195257291"
+      ],
+      "id": "shared/lib/scheduleWaitBulletins.ts#projectScheduleServiceNotice",
+      "meaning": {
+        "callable": true,
+        "constructable": false,
+        "containsCallable": true,
+        "hasType": false,
+        "hasValue": true
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/contracts/bulletins.ts",
+          "EnumDeclaration",
+          "Level",
+          1,
+          1,
+          "85fa54cd9f7ce4ac8ef79f2ded47e245103064844b5ab27762a6b8c77e67545d"
+        ],
+        [
+          "shared/contracts/bulletins.ts",
+          "InterfaceDeclaration",
+          "Bulletin",
+          9,
+          1,
+          "a401eed3b15221304b634fd1a55f8cdb33693ebb99e7043a3a446989837bedf1"
+        ]
+      ],
+      "review": {
+        "classification": "executable-nondata",
+        "implementation": {
+          "action": "retain-browser-client",
+          "evidence": [
+            "client/views/PublicSsrPages.tsx#projectScheduleServiceNotice",
+            "shared/lib/scheduleWaitBulletins.ts#projectScheduleServiceNotice"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [
+          {
+            "evidence": [
+              "client/views/PublicSsrPages.tsx#projectScheduleServiceNotice"
+            ],
+            "scope": "browser-client"
+          }
+        ],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/shared/schedule-wait-bulletins.test.ts#projectScheduleServiceNotice"
+        ]
+      },
+      "signatureCounts": {
+        "call": 1,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [
+          "client/views/PublicSsrPages.tsx#projectScheduleServiceNotice"
+        ],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": [
+          "tests/shared/schedule-wait-bulletins.test.ts#projectScheduleServiceNotice"
+        ]
+      }
+    },
+    {
+      "bindingDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ]
+      ],
+      "canonicalDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "ScheduleWait",
+          12,
+          1,
+          "760445f9c0888958d09632c13a0db4c6d032349b7b501d3e1d2835bb0030d145"
+        ]
+      ],
+      "constructFlags": [
+        "number",
+        "optionalQuestionToken"
+      ],
+      "executableInitializer": false,
+      "exportName": "ScheduleWait",
+      "exportPath": [
+        "ScheduleWait"
+      ],
+      "externalDeclarationIds": [],
+      "id": "shared/lib/scheduleWaitBulletins.ts#ScheduleWait",
+      "meaning": {
+        "callable": false,
+        "constructable": false,
+        "containsCallable": false,
+        "hasType": true,
+        "hasValue": false
+      },
+      "provenance": {
+        "from": null,
+        "kind": "local"
+      },
+      "reachableSharedDeclarations": [
+        [
+          "shared/lib/scheduleWaitBulletins.ts",
+          "TypeAliasDeclaration",
+          "WaitQualifier",
+          9,
+          1,
+          "9b0ed81cac1f9de881291701d83c0795298478714f89819bfc7d335b8994a93c"
+        ]
+      ],
+      "review": {
+        "classification": "generated-data",
+        "implementation": {
+          "action": "generate-rust-data",
+          "evidence": [
+            "shared/lib/scheduleWaitBulletins.ts#ScheduleWait"
+          ]
+        },
+        "owner": "cross-runtime-contracts",
+        "reason": "Pure terminal-attributed WSF queue parsing and schedule service projection retain their actual consumers and explicit future Rust parity ownership.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      },
+      "signatureCounts": {
+        "call": 0,
+        "construct": 0
+      },
+      "unknownOccurrences": [],
+      "usageEvidence": {
+        "browserClient": [],
+        "nodeRenderer": [],
+        "server": [],
+        "tests": []
       }
     },
     {
@@ -61685,6 +62865,8 @@
         "semanticMappings": [],
         "testEvidence": [
           "tests/client/generalized-page-discovery.test.tsx#getCanonicalRouteBasePath",
+          "tests/e2e/ssr-fixture-server.ts#getCanonicalRouteBasePath",
+          "tests/e2e/ssr.spec.ts#getCanonicalRouteBasePath",
           "tests/server/local-seo-corpus.test.ts#getCanonicalRouteBasePath",
           "tests/shared/ssr-policy.test.ts#getCanonicalRouteBasePath"
         ]
@@ -61707,6 +62889,8 @@
         "server": [],
         "tests": [
           "tests/client/generalized-page-discovery.test.tsx#getCanonicalRouteBasePath",
+          "tests/e2e/ssr-fixture-server.ts#getCanonicalRouteBasePath",
+          "tests/e2e/ssr.spec.ts#getCanonicalRouteBasePath",
           "tests/server/local-seo-corpus.test.ts#getCanonicalRouteBasePath",
           "tests/shared/ssr-policy.test.ts#getCanonicalRouteBasePath"
         ]
@@ -67275,6 +68459,22 @@
       }
     },
     {
+      "bytes": 40514,
+      "contentHash": "cafd40fd20f6bcfaf12012e3de104e27baa9092f05f1b90b3da4cf3545dce28f",
+      "id": "shared/data/nws-geography.json",
+      "review": {
+        "classification": "data",
+        "implementation": null,
+        "owner": "weather-advisories",
+        "reason": "Checked-in official terminal, route and NWS zone footprints support conservative geographic qualification; the offline geography checker verifies provenance, crossings and terminal coverage.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/nws-geography.test.ts"
+        ]
+      }
+    },
+    {
       "bytes": 415,
       "contentHash": "b95e49daaf81e7ef2d3055a5e8e2fbff08f844b105a1ae36599fe612d6b42b43",
       "id": "shared/data/route-terminal-ids.json",
@@ -67291,8 +68491,8 @@
       }
     },
     {
-      "bytes": 7260,
-      "contentHash": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
+      "bytes": 7305,
+      "contentHash": "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
       "id": "shared/data/terminals.json",
       "review": {
         "classification": "data",
@@ -67540,8 +68740,8 @@
       }
     },
     {
-      "bytes": 486583,
-      "contentHash": "26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6",
+      "bytes": 487735,
+      "contentHash": "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd",
       "exportedBindingIds": [
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_FORMAT_VERSION",
         "shared/contracts/backendOperations.ts#BACKEND_OPERATIONS_MANIFEST_VERSION",
@@ -67566,7 +68766,7 @@
         "shared/contracts/backendOperations.ts#backendRuntimeSemantics"
       ],
       "id": "shared/contracts/backendOperations.ts",
-      "lines": 12878,
+      "lines": 12914,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -67979,8 +69179,8 @@
       }
     },
     {
-      "bytes": 14009,
-      "contentHash": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
+      "bytes": 18805,
+      "contentHash": "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef",
       "exportedBindingIds": [
         "shared/contracts/publicApiOperations.ts#advertisedPublicApiOperations",
         "shared/contracts/publicApiOperations.ts#dataSourcesPublicApiOperations",
@@ -67992,7 +69192,7 @@
         "shared/contracts/publicApiOperations.ts#PublicApiRateClass"
       ],
       "id": "shared/contracts/publicApiOperations.ts",
-      "lines": 426,
+      "lines": 564,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -68379,6 +69579,29 @@
         "implementation": null,
         "owner": "rust-backend-contracts",
         "reason": "Filesystem-discovered shared TypeScript source is reviewed independently of its effective exports.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      }
+    },
+    {
+      "bytes": 1066,
+      "contentHash": "be92db6b4d61ef4644a1d3a7bc5fd386ac8e7f8f93f2378617aa7236a7972f1f",
+      "exportedBindingIds": [
+        "shared/contracts/weatherAdvisories.ts#CurrentWeatherAdvisories",
+        "shared/contracts/weatherAdvisories.ts#RouteWeatherAdvisories",
+        "shared/contracts/weatherAdvisories.ts#UnavailableWeatherAdvisories",
+        "shared/contracts/weatherAdvisories.ts#WeatherAdvisory"
+      ],
+      "id": "shared/contracts/weatherAdvisories.ts",
+      "lines": 46,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "cross-runtime-contracts",
+        "reason": "Reviewed weather wire types and pure terminal-attributed schedule parsing introduce no provider, persistence or notification effects.",
         "retainedScopes": [],
         "semanticMappings": [],
         "testEvidence": [
@@ -68928,8 +70151,34 @@
       }
     },
     {
-      "bytes": 19091,
-      "contentHash": "f2fcfae38f95e313354a129ff33ef55e4c95d2ab92d81d9fdf7aca2a07ee3035",
+      "bytes": 23069,
+      "contentHash": "a33ca3c81a9fb6c45942a2655e7ff6761e5fa9a4e376e5597fa32d3719fe4c5f",
+      "exportedBindingIds": [
+        "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription",
+        "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle",
+        "shared/lib/scheduleWaitBulletins.ts#formatScheduleWait",
+        "shared/lib/scheduleWaitBulletins.ts#getEligibleScheduleWait",
+        "shared/lib/scheduleWaitBulletins.ts#getScheduleWaitSourceTime",
+        "shared/lib/scheduleWaitBulletins.ts#projectScheduleServiceNotice",
+        "shared/lib/scheduleWaitBulletins.ts#ScheduleWait"
+      ],
+      "id": "shared/lib/scheduleWaitBulletins.ts",
+      "lines": 606,
+      "review": {
+        "classification": "typescript-source",
+        "implementation": null,
+        "owner": "cross-runtime-contracts",
+        "reason": "Reviewed weather wire types and pure terminal-attributed schedule parsing introduce no provider, persistence or notification effects.",
+        "retainedScopes": [],
+        "semanticMappings": [],
+        "testEvidence": [
+          "tests/scripts/shared-types-inventory.test.ts"
+        ]
+      }
+    },
+    {
+      "bytes": 19088,
+      "contentHash": "09915e413aede3c138f6d4a9c28f172de1fa3566fd73dd3ab01f375ac44f75ea",
       "exportedBindingIds": [
         "shared/lib/seo.ts#auditIndexableSeoDescriptions",
         "shared/lib/seo.ts#getDatedSeoTitle",
@@ -69351,38 +70600,38 @@
     }
   ],
   "counts": {
-    "bindings": 631,
+    "bindings": 642,
     "canonicalDeclarations": {
       "byKind": {
         "EnumDeclaration": 2,
-        "InterfaceDeclaration": 243,
-        "TypeAliasDeclaration": 109,
-        "VariableDeclaration": 271
+        "InterfaceDeclaration": 246,
+        "TypeAliasDeclaration": 111,
+        "VariableDeclaration": 277
       },
-      "total": 625
+      "total": 636
     },
     "classification": {
-      "executable-nondata": 169,
+      "executable-nondata": 175,
       "explicit-semantic-library-mapping": 6,
-      "generated-data": 451,
+      "generated-data": 456,
       "node-only-callable": 5
     },
-    "rawJson": 9,
+    "rawJson": 10,
     "rawJsonClassification": {
       "config": 1,
-      "data": 6,
+      "data": 7,
       "fixture": 2
     },
     "sourceClassification": {
-      "typescript-source": 70
+      "typescript-source": 72
     },
-    "sourceFiles": 70,
-    "typeBindings": 358,
+    "sourceFiles": 72,
+    "typeBindings": 363,
     "valueBindings": {
-      "callable": 171,
+      "callable": 177,
       "noncallable": 102,
-      "total": 273
+      "total": 279
     }
   },
-  "contentHash": "13665e0ffc3d0dd7c1db7919e0b21ef4331231eb072a48d29b8de6f1811e2637"
+  "contentHash": "e2f712ff358f51f11e7fa9faa420404f7fb108ed38607469a9fa049e74b490d4"
 }

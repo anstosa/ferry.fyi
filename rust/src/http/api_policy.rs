@@ -107,6 +107,7 @@ fn classify_normalized(method: &str, path: &str) -> ApiClass {
             "/schedule",
             "/terminals",
             "/vessels",
+            "/weather-advisories",
         ]
         .iter()
         .any(|prefix| at_or_below(path, prefix))

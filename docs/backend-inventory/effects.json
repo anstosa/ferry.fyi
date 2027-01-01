@@ -1,5 +1,5 @@
 {
-  "contentHash": "1a57db2143b6bb8aaabc238768034fe703085929e35a51c1d76fd254ffb36763",
+  "contentHash": "3361625eea283cf145d6b5bacd9136107e635d9f466147fa8dacf471c2db055e",
   "effects": [
     {
       "cancellation": "process stop drops cache",
@@ -4888,9 +4888,9 @@
   "operationJoin": {
     "authority": "shared/contracts/backendOperations.ts",
     "cardinality": "many-to-many",
-    "manifestVersion": "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
+    "manifestVersion": "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
     "missingEffectIds": [],
-    "operationCount": 216,
+    "operationCount": 217,
     "reverseJoinMismatches": [],
     "validation": "every operation declares effectIds or an explicit empty list; every referenced effect ID exists"
   },
@@ -4988,7 +4988,7 @@
       "path": "server/controllers/api/features.ts"
     },
     {
-      "hash": "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
+      "hash": "4873c9f8e5ee3675d220ae6ce4bbef638ac90b3cd5a403ca293910481adf9a84",
       "path": "server/controllers/api/index.ts"
     },
     {
@@ -5038,6 +5038,10 @@
     {
       "hash": "2ae226d07f8de5b0df57112b32d5dea9b6c32887f2477c9cde771ff3c6880b31",
       "path": "server/controllers/api/vessels.ts"
+    },
+    {
+      "hash": "f57bec44205cd0fabd0529161e3c1d2e6bc4809ddc942847fa4a4dcb56f50923",
+      "path": "server/controllers/api/weatherAdvisories.ts"
     },
     {
       "hash": "a1e269d5dd08e9e975952e521bf350e1f6da88bdeeb2432154d6ce85e1875800",
@@ -5268,7 +5272,7 @@
       "path": "server/lib/holidays.ts"
     },
     {
-      "hash": "6a2e67846656a2b9d5ea9dd5a3f76887ed487f6d05dc06fa501c96c5ca385c55",
+      "hash": "167b637743f7325be39a39a1fae178c3cf5080ce7eb180166c53a72d38fd04e7",
       "path": "server/lib/httpApiPolicy.ts"
     },
     {
@@ -5828,7 +5832,7 @@
       "path": "server/scripts/calculateWeatherAdjustments.ts"
     },
     {
-      "hash": "17ad8efeb9e924a579478d6ae735c3aafc29fca5823d2a3a857693f8b9d7accd",
+      "hash": "506e5fe2aea0ec3948c8b417d9dc411c78ac18d5a259295a542f1d3f74d8b46c",
       "path": "server/scripts/generatePublicApiContract.ts"
     },
     {
@@ -6064,7 +6068,7 @@
       "path": "shared/contracts/api.ts"
     },
     {
-      "hash": "26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6",
+      "hash": "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd",
       "path": "shared/contracts/backendOperations.ts"
     },
     {
@@ -6112,7 +6116,7 @@
       "path": "shared/contracts/ota.ts"
     },
     {
-      "hash": "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
+      "hash": "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef",
       "path": "shared/contracts/publicApiOperations.ts"
     },
     {
@@ -6166,6 +6170,10 @@
     {
       "hash": "c9130a679a4dc58a029f373171b1a48b2bab56e37d9b8a33facae3cd4c5aeae9",
       "path": "shared/contracts/vessels.ts"
+    },
+    {
+      "hash": "be92db6b4d61ef4644a1d3a7bc5fd386ac8e7f8f93f2378617aa7236a7972f1f",
+      "path": "shared/contracts/weatherAdvisories.ts"
     },
     {
       "hash": "f549aa3d31c74ca42b427db3c92c361ed9f8b9e4021794ab2f7f8b473e5bfb9b",
@@ -6252,7 +6260,11 @@
       "path": "shared/lib/sailingRecommendationRevision.ts"
     },
     {
-      "hash": "f2fcfae38f95e313354a129ff33ef55e4c95d2ab92d81d9fdf7aca2a07ee3035",
+      "hash": "a33ca3c81a9fb6c45942a2655e7ff6761e5fa9a4e376e5597fa32d3719fe4c5f",
+      "path": "shared/lib/scheduleWaitBulletins.ts"
+    },
+    {
+      "hash": "09915e413aede3c138f6d4a9c28f172de1fa3566fd73dd3ab01f375ac44f75ea",
       "path": "shared/lib/seo.ts"
     },
     {
@@ -12933,7 +12945,7 @@
           "effect.fs.dev-diagnostics"
         ],
         "kind": "filesystem",
-        "line": 193,
+        "line": 201,
         "path": "server/scripts/generatePublicApiContract.ts",
         "symbol": "<module>"
       },
@@ -12944,7 +12956,7 @@
           "effect.fs.dev-diagnostics"
         ],
         "kind": "filesystem",
-        "line": 194,
+        "line": 202,
         "path": "server/scripts/generatePublicApiContract.ts",
         "symbol": "<module>"
       },
@@ -12955,7 +12967,7 @@
           "effect.fs.dev-diagnostics"
         ],
         "kind": "filesystem",
-        "line": 204,
+        "line": 212,
         "path": "server/scripts/generatePublicApiContract.ts",
         "symbol": "<module>"
       },

@@ -139,7 +139,7 @@ DIRECT_INPUTS = (
     / "server/migrations/20260817000600-add-server-policy-generation-to-feature-flags.js",
 )
 PINNED_HASHES: tuple[str, ...] = (
-    "af2d37e3a71e63b09f8b703d387fac09386d5977d34c4b13d42beb0a57a4c04a",
+    "fe40dc16a0b50da1090e65088f3a7e6c33cfa3ea2a38b7105acdce319a510a7e",
     "5df247982d06bb9b95e6f3847782a29d6d6d013714833b50f930521601b500c3",
     "4691bfb5d2c923abe0923fed13c73d6cfe61d4f7e90bb370bae5af247414b875",
     "214ae3d94f2e5128b05a06e55faa5185d583cd78d5de1d0b6dc45737da02574d",

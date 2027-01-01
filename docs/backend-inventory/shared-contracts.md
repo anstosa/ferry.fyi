@@ -1,14 +1,14 @@
 # Shared contract inventory
 
-This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `13665e0ffc3d0dd7c1db7919e0b21ef4331231eb072a48d29b8de6f1811e2637`.
+This P2 inventory is a filesystem-first, TypeScript-compiler view of every TypeScript source and raw JSON file under `shared/**`. It never executes or imports a shared runtime module. The canonical machine artifact is [`shared-contract-inventory.json`](./shared-contract-inventory.json), whose content hash is `e2f712ff358f51f11e7fa9faa420404f7fb108ed38607469a9fa049e74b490d4`.
 
 ## Coverage
 
-- TypeScript sources: **70**
-- effective export bindings: **631**
-- canonical declarations: **625**
-- value bindings: **273** (171 callable, 102 non-callable)
-- raw JSON/config files: **9**
+- TypeScript sources: **72**
+- effective export bindings: **642**
+- canonical declarations: **636**
+- value bindings: **279** (177 callable, 102 non-callable)
+- raw JSON/config files: **10**
 - TypeScript compiler: **6.0.3**, using `server/tsconfig.json` with all discovered shared source paths as roots
 
 The inventory includes zero-export files, named/default/alias/star/namespace re-exports, merged declarations, construct/call signatures, and reachable private/shared declarations. IDs and declaration tuples are repository-relative; no TypeScript internal symbol IDs or absolute paths are persisted. Shared symlinks are rejected and never followed.
@@ -17,9 +17,9 @@ The inventory includes zero-export files, named/default/alias/star/namespace re-
 
 | classification | bindings |
 | --- | ---: |
-| `executable-nondata` | 169 |
+| `executable-nondata` | 175 |
 | `explicit-semantic-library-mapping` | 6 |
-| `generated-data` | 451 |
+| `generated-data` | 456 |
 | `node-only-callable` | 5 |
 
 - `generated-data`: an ordinary type/data declaration owned by P4 generation. The six reviewed computed canonical exports remain generated data through exact extraction/parity mappings; `executableInitializer` is a discovery fact, not a discard disposition.
@@ -50,6 +50,7 @@ P2 records source-backed mapping contracts; it does not generate Rust declaratio
 | --- | --- | --- |
 | `shared/data/camera-detection-areas.json` | `data` | Canonical shared application data is tracked as reviewed raw JSON. |
 | `shared/data/cameras.json` | `data` | Canonical shared application data is tracked as reviewed raw JSON. |
+| `shared/data/nws-geography.json` | `data` | Checked-in official terminal, route and NWS zone footprints support conservative geographic qualification; the offline geography checker verifies provenance, crossings and terminal coverage. |
 | `shared/data/route-terminal-ids.json` | `data` | Canonical shared application data is tracked as reviewed raw JSON. |
 | `shared/data/terminals.json` | `data` | Canonical shared application data is tracked as reviewed raw JSON. |
 | `shared/data/vessels.json` | `data` | Canonical shared application data is tracked as reviewed raw JSON. |

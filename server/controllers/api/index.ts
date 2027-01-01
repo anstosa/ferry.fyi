@@ -31,6 +31,7 @@ import { terminalRouter } from "./terminals";
 import { ticketRouter } from "./tickets";
 import { userRouter } from "./user";
 import { vesselRouter } from "./vessels";
+import { weatherAdvisoriesRouter } from "./weatherAdvisories";
 
 const apiRouter = Router();
 
@@ -50,6 +51,7 @@ apiRouter.use("/ads", assignOptionalAuthUser, adsRouter);
 apiRouter.use("/vessels", vesselRouter);
 apiRouter.use("/terminals", terminalRouter);
 apiRouter.use("/schedule", scheduleRouter);
+apiRouter.use("/weather-advisories", weatherAdvisoriesRouter);
 apiRouter.use(
   "/sailing-recommendations/address-suggestions",
   addressSuggestionRouter

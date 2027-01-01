@@ -4,7 +4,11 @@ import type {
   TicketPdfResult,
   TicketWalletCommand,
 } from "shared/contracts/tickets";
-import { isEqual } from "shared/lib/objects";
+import type {
+  RouteWeatherAdvisories,
+  WeatherAdvisory,
+} from "shared/contracts/weatherAdvisories";
+import { isEqual, isObject } from "shared/lib/objects";
 
 import { captureReportedException } from "~/lib/errorReporting";
 import { getTransientScheduleStatus } from "~/lib/scheduleAvailability";
@@ -15,9 +19,11 @@ interface HttpResponse {
 }
 
 interface HttpRequest {
+  connectTimeout?: number;
   data?: Record<string, unknown>;
   headers?: Record<string, string | undefined>;
   method: "DELETE" | "GET" | "POST" | "PUT";
+  readTimeout?: number;
   url: string;
   webFetchExtra?: RequestInit;
 }
@@ -181,6 +187,160 @@ const getResponseData = (data: unknown): unknown => {
   } catch {
     return data;
   }
+};
+
+// require a timestamp with an explicit offset
+const isWeatherTimestamp = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u.test(
+    value
+  ) &&
+  Number.isFinite(Date.parse(value));
+
+// accept a missing optional provider timestamp
+const isNullableWeatherTimestamp = (value: unknown): boolean =>
+  value === null || isWeatherTimestamp(value);
+
+// validate one advisory before it can become visible
+const isRouteWeatherAdvisory = (
+  value: unknown,
+  terminalIds: string[]
+): value is WeatherAdvisory => {
+  // check the message and its geographic qualifier
+  if (!isObject(value) || !isObject(value.relevance)) {
+    return false;
+  }
+  const { relevance } = value;
+  return (
+    typeof value.id === "string" &&
+    value.id.length > 0 &&
+    typeof value.event === "string" &&
+    value.event.length > 0 &&
+    [
+      value.headline,
+      value.area,
+      value.description,
+      value.severity,
+      value.urgency,
+      value.certainty,
+    ].every(
+      // preserve only provider text
+      (field) => typeof field === "string"
+    ) &&
+    (value.instruction === null || typeof value.instruction === "string") &&
+    (value.url === null || typeof value.url === "string") &&
+    isWeatherTimestamp(value.sentAt) &&
+    isWeatherTimestamp(value.effectiveAt) &&
+    isWeatherTimestamp(value.expiresAt) &&
+    isWeatherTimestamp(value.displayUntil) &&
+    Date.parse(value.displayUntil) <= Date.parse(value.expiresAt) &&
+    isNullableWeatherTimestamp(value.onsetAt) &&
+    isNullableWeatherTimestamp(value.endsAt) &&
+    typeof relevance.crossing === "boolean" &&
+    Array.isArray(relevance.terminalIds) &&
+    (relevance.crossing || relevance.terminalIds.length > 0) &&
+    relevance.terminalIds.every(
+      // restrict the response to this crossing's terminals
+      (id) => terminalIds.includes(id)
+    )
+  );
+};
+
+// require source status and the requested direction to agree
+const isRouteWeatherAdvisories = (
+  value: unknown,
+  departingId: string,
+  arrivingId: string
+): value is RouteWeatherAdvisories => {
+  // reject any unrelated response body
+  if (
+    !isObject(value) ||
+    value.source !== "nws" ||
+    value.departingId !== departingId ||
+    value.arrivingId !== arrivingId
+  ) {
+    return false;
+  }
+  // unavailable responses cannot supply a current list
+  if (value.status === "unavailable") {
+    return (
+      ["source-unavailable", "incomplete", "coverage-unavailable"].includes(
+        value.reason
+      ) &&
+      isNullableWeatherTimestamp(value.lastCheckedAt) &&
+      !("advisories" in value)
+    );
+  }
+  // a current response must qualify the entire list
+  return (
+    value.status === "current" &&
+    isWeatherTimestamp(value.checkedAt) &&
+    isWeatherTimestamp(value.freshUntil) &&
+    Date.parse(value.freshUntil) > Date.parse(value.checkedAt) &&
+    isNullableWeatherTimestamp(value.sourceUpdatedAt) &&
+    Array.isArray(value.advisories) &&
+    value.advisories.every(
+      // reject incomplete advisory projections
+      (advisory) => isRouteWeatherAdvisory(advisory, [departingId, arrivingId])
+    ) &&
+    new Set(
+      value.advisories.map(
+        // require one row per source message
+        ({ id }) => id
+      )
+    ).size === value.advisories.length
+  );
+};
+
+const WEATHER_ADVISORY_TIMEOUT_MS = 8_000;
+
+// read the weather body without publishing envelope wsf status
+export const getRouteWeatherAdvisories = async (
+  departingId: string,
+  arrivingId: string
+): Promise<RouteWeatherAdvisories> => {
+  const path =
+    `/weather-advisories/${encodeURIComponent(departingId)}` +
+    `/${encodeURIComponent(arrivingId)}`;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    // bound both the bridge load and the request
+    timer = setTimeout(() => {
+      reject(new Error("NWS weather advisory request timed out"));
+      controller.abort();
+    }, WEATHER_ADVISORY_TIMEOUT_MS);
+  });
+  const response = await Promise.race([
+    request(
+      {
+        connectTimeout: WEATHER_ADVISORY_TIMEOUT_MS,
+        method: "GET",
+        readTimeout: WEATHER_ADVISORY_TIMEOUT_MS,
+        url: path,
+        webFetchExtra: { cache: "no-store", signal: controller.signal },
+      },
+      // refuse dispatch if the bridge only loads after the deadline
+      () => !controller.signal.aborted
+    ),
+    timeout,
+  ]).finally(
+    // release the timer on either outcome
+    () => clearTimeout(timer)
+  );
+  const data = getResponseData(response.data);
+  // preserve normal http error details
+  if (response.status < 200 || response.status >= 300) {
+    throw new ApiError(response.status, data);
+  }
+  // qualify only the nws body
+  if (
+    !isObject(data) ||
+    !isRouteWeatherAdvisories(data.body, departingId, arrivingId)
+  ) {
+    throw new Error("Invalid NWS weather advisory response");
+  }
+  return data.body;
 };
 
 export const processResponse = (response: HttpResponse): any => {

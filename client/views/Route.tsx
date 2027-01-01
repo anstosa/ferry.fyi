@@ -961,7 +961,11 @@ export const Route = ({
           </Suspense>
         </ErrorBoundary>
       )}
-      <Footer terminal={terminal} getPath={getPath} />
+      <Footer
+        getPath={getPath}
+        showBulletinAgeOnly={view === "schedule"}
+        terminal={terminal}
+      />
     </>
   );
 };

@@ -93,7 +93,8 @@ pub fn select_nonadmin_ordinary_owner(
             | "quoteFare"
             | "getPublicFeatures"
             | "getTerminalLeaderboard"
-            | "getVesselLeaderboard" => Owner::PublicRead,
+            | "getVesselLeaderboard"
+            | "getRouteWeatherAdvisories" => Owner::PublicRead,
             _ => return Selection::Other,
         },
         OrdinaryApplicationFamily::Account => {

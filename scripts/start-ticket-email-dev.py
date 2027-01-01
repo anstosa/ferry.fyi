@@ -197,6 +197,8 @@ def client(local, publish, image, api_origin):
     values.update({'NODE_ENV': 'development', 'BASE_URL': 'https://dev.ferry.fyi',
                    'TICKET_EMAIL_SETUP_ENABLED': '1' if publish else '0',
                    'TICKET_PDF_UPLOAD_ENABLED': '1', 'VITE_API_PROXY_TARGET': api_origin,
+                   'VITE_WEATHER_ADVISORIES_PROXY_TARGET': f'https://127.0.0.1:{port}',
+                   'VITE_WEATHER_ADVISORIES_PROXY_CA': '/ticket-dev/server.crt',
                    'VITE_TICKET_IMPORT_PROXY_TARGET': f'https://127.0.0.1:{port}',
                    'VITE_TICKET_IMPORT_PROXY_CA': '/ticket-dev/server.crt'})
     # refuse to remove quarantined or otherwise unrecognized containers

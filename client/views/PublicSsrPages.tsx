@@ -8,6 +8,7 @@ import type {
 } from "shared/contracts/ssr";
 import { isSuppressedBulletin } from "shared/lib/bulletins";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
+import { projectScheduleServiceNotice } from "shared/lib/scheduleWaitBulletins";
 import { getSeoMetadata, type SeoMetadata } from "shared/lib/seo";
 import {
   getCanonicalRouteBasePath,
@@ -15,6 +16,7 @@ import {
 } from "shared/lib/ssrRouteMatch";
 
 import { AdCreativeCard } from "~/components/AdCreativeCard";
+import { AlertSourceTag, AllTerminalsTag } from "~/components/AlertSourceTag";
 import { AlertsOverview } from "~/components/AlertsOverview";
 import { CameraImageFooter } from "~/components/CameraImageFooter";
 import { CameraOverview } from "~/components/CameraOverview";
@@ -23,6 +25,7 @@ import { FareRatesOverview } from "~/components/FareRatesOverview";
 import { HomeHero } from "~/components/HomeHero";
 import { HomeTerminalDirectory } from "~/components/HomeTerminalDirectory";
 import { PublicScheduleDetails } from "~/components/PublicScheduleDetails";
+import { RouteAlertsList } from "~/components/RouteAlertsList";
 import { RoutePageIntro } from "~/components/RoutePageIntro";
 import { RoutePlanningLinks } from "~/components/RoutePlanningLinks";
 import {
@@ -112,11 +115,33 @@ const PublicBulletin = ({
   compact?: boolean;
 }): ReactElement => {
   const severity = bulletin.level === Level.HIGH ? "High impact" : "Advisory";
+  const timestamp = (
+    <time
+      dateTime={
+        DateTime.fromSeconds(bulletin.date, { zone: "utc" }).toISO() ??
+        undefined
+      }
+    >
+      {formatSnapshotTime(
+        DateTime.fromSeconds(bulletin.date, { zone: "utc" }).toISO() ?? ""
+      )}
+    </time>
+  );
   return (
     <section>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <AlertSourceTag source="WSF" />
+        {compact ? <span className="font-semibold">{severity}</span> : null}
+        {compact && bulletin.routePrefix === "All" ? <AllTerminalsTag /> : null}
+      </div>
       <h2 className={compact ? "text-lg font-bold leading-snug" : undefined}>
         {bulletin.title}
       </h2>
+      {compact ? (
+        <p className="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
+          {timestamp}
+        </p>
+      ) : null}
       <p
         className={
           compact
@@ -126,27 +151,11 @@ const PublicBulletin = ({
       >
         {bulletin.bodyText}
       </p>
-      <p
-        className={
-          compact ? "mt-2 text-xs text-gray-600 dark:text-gray-300" : undefined
-        }
-      >
-        {/* retain severity labels in the compact initial alert view */}
-        {compact ? severity : bulletin.level} ·{" "}
-        <time
-          dateTime={
-            DateTime.fromSeconds(bulletin.date, { zone: "utc" }).toISO() ??
-            undefined
-          }
-        >
-          {formatSnapshotTime(
-            DateTime.fromSeconds(bulletin.date, { zone: "utc" }).toISO() ?? ""
-          )}
-        </time>
-        {compact && bulletin.routePrefix !== "All"
-          ? ` · ${bulletin.routePrefix}`
-          : null}
-      </p>
+      {compact ? null : (
+        <p>
+          {bulletin.level} · {timestamp}
+        </p>
+      )}
     </section>
   );
 };
@@ -216,17 +225,28 @@ const SnapshotFreshness = ({
 };
 
 // show public service notices
-const PublicNotices = ({
-  includeBulletins = false,
-}: {
-  includeBulletins?: boolean;
+const PublicNotices = (props: {
+  scheduleBulletins?: boolean;
 }): ReactElement | null => {
   const notices = usePublicSsrSource("notices");
   // apply current suppression rules to saved snapshot notices
   const bulletinsSource = (usePublicSsrSource("bulletins") ?? []).filter(
     (bulletin) => !isSuppressedBulletin(bulletin)
   );
-  const bulletins = includeBulletins ? bulletinsSource : [];
+  // render independent service text with its original source metadata
+  const bulletins = props.scheduleBulletins
+    ? bulletinsSource.flatMap((bulletin) => {
+        const notice = projectScheduleServiceNotice(bulletin);
+        // omit reports with no service text to display
+        if (!notice) {
+          return [];
+        }
+        const displayBulletin = { ...bulletin, ...notice };
+        const key = `${bulletin.date}:${bulletin.title}`;
+        return [<PublicBulletin bulletin={displayBulletin} key={key} />];
+      })
+    : [];
+  // omit the notice region when there is nothing to display
   if (
     (!notices ||
       (!notices.maintenance.enabled && notices.announcements.length === 0)) &&
@@ -247,12 +267,7 @@ const PublicNotices = ({
           <p>{announcement.body}</p>
         </section>
       ))}
-      {bulletins.map((bulletin) => (
-        <PublicBulletin
-          bulletin={bulletin}
-          key={`${bulletin.date}:${bulletin.title}`}
-        />
-      ))}
+      {bulletins}
     </aside>
   );
 };
@@ -598,7 +613,7 @@ export const PublicSchedule = (): ReactElement => {
       ) : (
         <RoutePageIntro title="Washington State Ferries schedule" />
       )}
-      <PublicNotices includeBulletins />
+      <PublicNotices scheduleBulletins />
       {wsfNotice}
       {route ? (
         <ul>
@@ -757,11 +772,12 @@ export const PublicBulletins = (): ReactElement => {
   );
   const route = usePublicSsrSource("route");
   const bulletinsOutcome = usePublicSsrSourceOutcome("bulletins");
+  const notices = usePublicSsrSource("notices");
   let bulletinContent: ReactElement;
   // usable reports remain visible even when their snapshot is stale
   if (bulletins.length) {
     bulletinContent = (
-      <ul className="mt-2">
+      <>
         {bulletins.map((bulletin) => (
           // match unboxed browser rows without hiding source dates or severity
           <li
@@ -771,7 +787,7 @@ export const PublicBulletins = (): ReactElement => {
             <PublicBulletin bulletin={bulletin} compact />
           </li>
         ))}
-      </ul>
+      </>
     );
   } else if (bulletinsOutcome?.outcome === "authoritatively-unavailable") {
     bulletinContent = (
@@ -818,7 +834,6 @@ export const PublicBulletins = (): ReactElement => {
           { key: "notices", label: "Service notices" },
         ]}
       />
-      <PublicNotices />
       <section className="py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-lg font-bold">Service alerts</h2>
@@ -832,7 +847,13 @@ export const PublicBulletins = (): ReactElement => {
             </Link>
           ) : null}
         </div>
-        {bulletinContent}
+        <RouteAlertsList
+          notices={notices}
+          weather={route ? "checking" : undefined}
+        >
+          {bulletins.length ? bulletinContent : null}
+        </RouteAlertsList>
+        {bulletins.length ? null : bulletinContent}
       </section>
     </SsrPage>
   );

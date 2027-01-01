@@ -37,7 +37,7 @@ describe("route alerts overview", () => {
       "Seattle to Bainbridge Island WSF alerts"
     );
     expect(page.textContent).toContain(
-      "service changes, delays and cancellations before you travel"
+      "weather alerts along the crossing and at either terminal"
     );
     expect(overview?.className).not.toMatch(/rounded|shadow|gradient/);
     expect(page.textContent).not.toContain("Route alerts");

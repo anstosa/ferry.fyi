@@ -6,6 +6,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { JSDOM } from "jsdom";
 
+import { getCanonicalRouteBasePath } from "../../shared/lib/ssrRouteMatch";
 import { expect, test } from "./telemetry-test";
 
 const privateCanary = "private-canary-must-never-cross";
@@ -1472,6 +1473,280 @@ for (const [instant, serviceDate, dateLabel] of [
     ).toBeVisible();
     expect(scheduleRequests).toEqual([`/api/schedule/7/3/${serviceDate}`]);
     expect(new URL(page.url()).searchParams.has("date")).toBe(false);
+  });
+}
+
+const waitLabelClock = "2026-07-29T19:00:00.000Z";
+const waitReportTime = "2026-07-29T18:30:00.000Z";
+const mixedWaitTitle = "Mukilteo terminal elevator out of service";
+const boardingInstruction = "Use the north ramp for accessible boarding.";
+const rampWaitInstructions =
+  "Wait for the attendant’s signal before using the north ramp. " +
+  "Please wait for vehicles to clear the north ramp before boarding.";
+const mixedWaitSentence =
+  "A 60 Minute Wait is reported at Mukilteo for vehicle traffic.";
+const rawWaitText =
+  /Terminal Status|for Drivers|fixture tollbooth|Vehicle wait (?:of several minutes|report)|for vehicle traffic/i;
+
+// check the chosen report and preserve the full service notice on alerts
+// prettier-ignore
+for (const [
+  departingId,
+  arrivingId,
+  reportName,
+  variant,
+  scenario,
+  otherDeparture
+] of [
+  ["14", "5", "Mukilteo", "one-hour", "attribute one hour to Mukilteo only"],
+  ["14", "5", "Mukilteo", "half-hour", "show age for a fractional-hour report"],
+  [
+    "14",
+    "5",
+    "Mukilteo",
+    "mixed",
+    "preserve the elevator advisory in both directions"
+  ],
+  [
+    "3",
+    "7",
+    "Bainbridge Island",
+    "description",
+    "attribute a Bainbridge Island description"
+  ],
+  ["8", "12", "Edmonds", "one-hour", "attribute one hour to Edmonds only"],
+  [
+    "17",
+    "11",
+    "Port Townsend",
+    "one-hour",
+    "attribute one hour to Port Townsend only"
+  ],
+  [
+    "16",
+    "21",
+    "Pt. Defiance",
+    "one-hour",
+    "recognize the dotted Point Defiance name"
+  ],
+  [
+    "10",
+    "1",
+    "Friday Harbor",
+    "one-hour",
+    "recognize Friday Harbor on the San Juan route"
+  ],
+  [
+    "9",
+    "20",
+    "Fauntleroy",
+    "one-hour",
+    "isolate Fauntleroy on the Southworth and Vashon routes",
+    "22"
+  ]
+] as const) {
+  // compare scoped initial html with the live route after hydration
+  test(`schedule terminal wait labels ${scenario}`, async ({ page }) => {
+    const hasRampWaitInstruction = departingId === "14" && variant === "one-hour";
+    await fixture("/__fixture__/control", {
+      clock: waitLabelClock,
+      maintenanceEnabled: true,
+      scheduleWait: { departingId, arrivingId, reportName, variant }
+    });
+    await page.clock.setFixedTime(waitLabelClock);
+    const diagnostics: string[] = [];
+    page.on("pageerror", (error) => diagnostics.push(error.message));
+    // capture hydration diagnostics alongside page errors
+    page.on("console", (message) => {
+      // include recoverable hydration errors that do not reach pageerror
+      if (
+        /hydration|did not match|react-recoverable|server rendered/i.test(
+          message.text()
+        )
+      ) {
+        diagnostics.push(message.text());
+      }
+    });
+
+    const waitLabel =
+      variant === "half-hour" ? "90 Minute Wait" : "One Hour Wait";
+    const directions = [
+      ...(otherDeparture ? [[otherDeparture, departingId] as const] : []),
+      [arrivingId, departingId],
+      [departingId, arrivingId]
+    ] as const;
+    // check both directions and any adjacent departure that sees the report
+    for (const [departure, arrival] of directions) {
+      const path = getCanonicalRouteBasePath(departure, arrival);
+      expect(path).not.toBeNull();
+      const expectedLabel =
+        departure === departingId ? waitLabel : "No WSF wait report available";
+      const browserPhaseGate = Promise.withResolvers<void>();
+      // hydrate the public schedule before allowing the live route to replace it
+      if (hasRampWaitInstruction) {
+        await page.route(
+          /\/assets\/browserApp\.[\w-]+\.js$/,
+          async (route) => {
+            await browserPhaseGate.promise;
+            await route.continue();
+          },
+          { times: 1 }
+        );
+      }
+      const response = await page.goto(path!, {
+        waitUntil: hasRampWaitInstruction ? "domcontentloaded" : "networkidle"
+      });
+      expect(response?.status()).toBe(200);
+      const markup = JSDOM.fragment(await response!.text());
+      const initialCard = markup.querySelector(
+        '[aria-labelledby="schedule-wait-heading"]'
+      );
+      expect(initialCard?.querySelector("p")?.textContent).toBe(expectedLabel);
+      expect(initialCard?.textContent).not.toMatch(rawWaitText);
+      expect(initialCard?.textContent).not.toContain(mixedWaitTitle);
+      expect(initialCard?.textContent).not.toContain(boardingInstruction);
+      const initialCardTimes = initialCard?.querySelectorAll("time");
+
+      const notices = markup.querySelector(
+        'aside[aria-label="Service notices"]'
+      );
+      expect(notices?.textContent).toContain("Fixture maintenance notice");
+      expect(notices?.textContent).toContain("Fixture public update 1");
+      // the adjacent terminal sees the report through its mate only
+      if (departure !== otherDeparture) {
+        expect(notices?.textContent).toContain(
+          "Follow the marked pedestrian walkway."
+        );
+        expect(notices?.textContent).toContain(
+          `Expect a 20 Minute Wait for the accessibility shuttle at ${reportName} Terminal.`
+        );
+      }
+      expect(notices?.textContent).not.toMatch(rawWaitText);
+      expect(notices?.textContent).not.toContain(waitLabel);
+      // retain the mixed report's service text and source metadata
+      if (variant === "mixed") {
+        const heading = [...(notices?.querySelectorAll("h2") ?? [])].find(
+          (element) => element.textContent === mixedWaitTitle
+        );
+        const notice = heading?.closest("section");
+        expect(notice?.querySelector("p")?.textContent).toBe(
+          boardingInstruction
+        );
+        expect(notice?.textContent).toContain("high");
+        expect(notice?.querySelector("time")?.getAttribute("datetime")).toBe(
+          waitReportTime
+        );
+      }
+      // retain the instructions and source metadata beneath a queue-only heading
+      if (hasRampWaitInstruction) {
+        const heading = [...(notices?.querySelectorAll("h2") ?? [])].find(
+          (element) => element.textContent === "WSF service notice"
+        );
+        const notice = heading?.closest("section");
+        expect(notice?.querySelector("p")?.textContent).toBe(rampWaitInstructions);
+        expect(notice?.textContent).toContain("high");
+        expect(notice?.querySelector("time")?.getAttribute("datetime")).toBe(
+          waitReportTime
+        );
+      }
+
+      await expect(page.locator("#root")).toHaveAttribute(
+        "data-ferry-fyi-snapshot-consumed",
+        "true"
+      );
+      // verify the projected notice survives snapshot hydration
+      if (hasRampWaitInstruction) {
+        try {
+          const notice = page
+            .getByRole("complementary", { name: "Service notices" })
+            .locator("section")
+            .filter({
+              has: page.getByRole("heading", {
+                name: "WSF service notice",
+                exact: true
+              })
+            });
+          await expect(
+            notice.getByText(rampWaitInstructions, { exact: true })
+          ).toBeVisible();
+          await expect(notice).toContainText("high");
+          await expect(notice.locator("time")).toHaveAttribute(
+            "datetime",
+            waitReportTime
+          );
+        } finally {
+          browserPhaseGate.resolve();
+        }
+      }
+      const card = page.getByRole("region", {
+        name: "Vehicle wait",
+        exact: true
+      });
+      await expect(
+        card.getByText(expectedLabel, { exact: true })
+      ).toBeVisible();
+      await expect(card).not.toContainText(rawWaitText);
+      await expect(card).not.toContainText(mixedWaitTitle);
+      await expect(card).not.toContainText(boardingInstruction);
+      const cardTime = card.locator("time");
+      // verify the positive card carries the original source instant
+      if (departure === departingId) {
+        expect(initialCardTimes).toHaveLength(1);
+        expect(
+          Date.parse(initialCardTimes?.[0]?.getAttribute("datetime") ?? "")
+        ).toBe(Date.parse(waitReportTime));
+        await expect(cardTime).toBeVisible();
+        const displayedReportTime = await cardTime.getAttribute("datetime");
+        expect(Date.parse(displayedReportTime ?? "")).toBe(
+          Date.parse(waitReportTime)
+        );
+      } else {
+        expect(initialCard?.textContent).not.toContain(waitLabel);
+        expect(initialCardTimes).toHaveLength(0);
+        await expect(card.getByText(waitLabel, { exact: true })).toHaveCount(0);
+        await expect(cardTime).toHaveCount(0);
+      }
+
+      const alerts = page.getByRole("link", { name: "Alerts and bulletins" });
+      await expect(alerts).toHaveText(
+        departure === otherDeparture ? "" : "30 mins ago"
+      );
+      await expect(alerts).toHaveAttribute("href", `${path}/alerts`);
+    }
+
+    // verify the non-schedule badge and the original mixed alert after navigation
+    if (
+      departingId === "14" &&
+      (variant === "one-hour" || variant === "mixed")
+    ) {
+      const alerts = page.getByRole("link", { name: "Alerts and bulletins" });
+      await alerts.click();
+      await expect(page).toHaveURL(/\/mukilteo\/alerts$/);
+      // the same one-hour source still supplies the compact alerts badge
+      if (variant === "one-hour") {
+        await expect(alerts).toHaveText("1hr wait");
+        await expect(page.getByText(
+          `A vehicle wait of several minutes is reported at Mukilteo near the fixture tollbooth. ${rampWaitInstructions}`,
+          { exact: true }
+        )).toBeVisible();
+      } else {
+        const heading = page.getByRole("heading", {
+          name: mixedWaitTitle,
+          exact: true
+        });
+        await expect(heading).toBeVisible();
+        const report = page.getByRole("listitem").filter({
+          has: heading
+        });
+        await expect(
+          report.getByText(`${boardingInstruction} ${mixedWaitSentence}`, {
+            exact: true
+          })
+        ).toBeVisible();
+      }
+    }
+
+    expect(diagnostics).toEqual([]);
   });
 }
 

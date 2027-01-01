@@ -47,7 +47,7 @@ const EXPECTED_COUNTS = Object.freeze({
   backendHttpOperations: 162,
   backendJobDefinitions: 29,
   backendJobInvocations: 60,
-  backendPublicApiEffectReferences: 24,
+  backendPublicApiEffectReferences: 25,
   backendRouteGuards: 1,
 });
 const BOOT_KINDS = new Set(["startup", "deferred-startup", "scheduled"]);

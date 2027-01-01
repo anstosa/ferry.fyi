@@ -153,7 +153,7 @@ fn all_generated_terminals_apply_exact_static_fields() {
         }
     }
     assert_eq!(location_count, 5);
-    assert_eq!(alias_count, 71);
+    assert_eq!(alias_count, 73);
 }
 
 /// A known save uses copy-on-write while preserving all provider-owned nonoverride fields.

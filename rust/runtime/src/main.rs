@@ -68,6 +68,9 @@ mod noaa_tide_job_fixture;
 mod notification_delivery;
 mod notification_http;
 mod notification_sql;
+mod nws_alerts;
+mod nws_geography;
+mod nws_http;
 mod open_meteo_https;
 mod openai_camera_annotation_json;
 mod openai_camera_https;
@@ -468,6 +471,7 @@ struct State {
     revenuecat: Option<revenuecat_http::RevenueCatHttp>,
     paid_places: Option<paid_places_http::PaidPlacesHttp>,
     fares: Option<fare_http::Fares>,
+    weather: nws_http::Weather,
     feature_auth: Option<feature_auth::FeatureAuth>,
     accounts: Option<Arc<account_http::Database>>,
     account_email_resend: account_email_verification::Cooldown,
@@ -1594,6 +1598,18 @@ async fn dispatch(
                         _ => None,
                     };
                     let operation = state.telemetry.as_ref().and(operation_id);
+                    // run weather only through its admitted public route
+                    if operation_id == Some("getRouteWeatherAdvisories") {
+                        return if state
+                            .weather
+                            .write(&request, environment, wsf_status, &mut output)
+                            .await?
+                        {
+                            state.finish_operation(output, operation)
+                        } else {
+                            Ok(None)
+                        };
+                    }
                     // refresh POSTs never borrow custody from another schedule or provider lane
                     if owner == NonAdminOrdinaryOwner::WsfRefresh {
                         let written = state
@@ -4272,6 +4288,7 @@ async fn run() -> io::Result<()> {
         revenuecat,
         paid_places,
         fares,
+        weather: nws_http::Weather::configure(deployed, development_host)?,
         feature_auth,
         accounts,
         account_email_resend: account_email_verification::Cooldown::default(),

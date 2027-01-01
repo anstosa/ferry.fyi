@@ -57,7 +57,7 @@ const snapshot = {
 } as import("../../shared/contracts/ssr").PublicSsrSnapshot;
 
 // render one snapshot-backed public component
-const renderSeeded = (element: React.ReactElement): string =>
+const renderSeeded = (element: React.ReactElement, seed = snapshot): string =>
   renderToStaticMarkup(
     React.createElement(
       MemoryRouter,
@@ -65,7 +65,7 @@ const renderSeeded = (element: React.ReactElement): string =>
       React.createElement(
         HelmetProvider,
         null,
-        React.createElement(PublicSsrSeedProvider, { snapshot }, element)
+        React.createElement(PublicSsrSeedProvider, { snapshot: seed }, element)
       )
     )
   );
@@ -118,9 +118,26 @@ describe("public SSR seeds", () => {
       ...snapshot,
       sources: {
         bulletins: source([promotion, serviceAlert]),
+        notices: source({
+          announcements: [
+            {
+              id: "fixture",
+              title: "App service notice",
+              body: "Check the updated route guidance.",
+            },
+          ],
+          maintenance: { enabled: false, message: "" },
+        }),
         route: source({
-          mate: { id: "14", name: "Mukilteo", mates: [{ id: "5" }] },
+          mate: {
+            abbreviation: "MUK",
+            bulletins: [],
+            id: "14",
+            name: "Mukilteo",
+            mates: [{ id: "5" }],
+          },
           terminal: {
+            abbreviation: "CLI",
             bulletins: [promotion, serviceAlert],
             id: "5",
             info: {},
@@ -148,7 +165,99 @@ describe("public SSR seeds", () => {
     expect(markup).toContain("Terminal construction");
     expect(markup).not.toContain("Ferry Riders Opinion Group");
     expect(markup).not.toContain("Have your say");
+    // keep app notices and provider bulletins in the same initial alert list
+    if (Page === PublicBulletins) {
+      const page = document.createElement("div");
+      page.innerHTML = markup;
+      const list = page.querySelector('ul[aria-label="Route alerts"]');
+      expect(list?.textContent).toContain("Ferry FYI");
+      expect(list?.textContent).toContain("App service notice");
+      expect(list?.textContent).toContain("WSF");
+      expect(list?.textContent).toContain("Terminal construction");
+      expect(page.querySelector('[aria-label="Service notices"]')).toBeNull();
+      expect(
+        [...page.querySelectorAll("h2")].map((heading) => heading.textContent)
+      ).not.toContain("Weather advisories");
+    }
+    // reserve neutral weather availability only for alerts
+    expect(markup.includes("Checking NWS weather advisories")).toBe(
+      Page === PublicBulletins
+    );
   });
+
+  // keep the source alert and display its service text on schedules
+  it.each([
+    {
+      title: "Mukilteo terminal elevator out of service",
+      heading: "Mukilteo terminal elevator out of service",
+      instruction: "Use the north ramp for accessible boarding.",
+    },
+    {
+      title: "Mukilteo Terminal Status - One Hour Wait for Drivers",
+      heading: "WSF service notice",
+      instruction:
+        "Wait for the attendant’s signal before using the north ramp. " +
+        "Please wait for vehicles to clear the north ramp before boarding.",
+    },
+  ])(
+    "preserves independent service text and its source time under $title",
+    ({ title, heading, instruction }) => {
+      const sourceTime = "2026-07-28T12:00:00.000Z";
+      const queueSentence =
+        "A 60 Minute Wait is reported at Mukilteo for vehicle traffic.";
+      const mixed = {
+        bodyHTML: "",
+        bodyText: `${instruction} ${queueSentence}`,
+        date: Date.parse(sourceTime) / 1000,
+        level: "high",
+        routePrefix: "All",
+        terminalId: "14",
+        title,
+      };
+      const queueOnly = {
+        ...mixed,
+        bodyText: "",
+        title: "Vehicle wait of several minutes",
+      };
+      const publicSnapshot = {
+        ...snapshot,
+        sources: {
+          bulletins: source([mixed, queueOnly]),
+          notices: source({
+            announcements: [],
+            maintenance: { enabled: true, message: "Scheduled maintenance" },
+          }),
+        },
+      } as typeof snapshot;
+
+      const page = document.createElement("div");
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicSchedule),
+        publicSnapshot
+      );
+      const notices = page.querySelector('[aria-label="Service notices"]');
+      const service = notices?.querySelector("section");
+      expect(notices?.textContent).toContain("Scheduled maintenance");
+      expect(notices?.querySelectorAll("section")).toHaveLength(1);
+      expect(service?.querySelector("h2")?.textContent).toBe(heading);
+      expect(service?.querySelector("p")?.textContent).toBe(instruction);
+      expect(service?.textContent).toContain("high");
+      expect(service?.querySelector("time")?.getAttribute("datetime")).toBe(
+        sourceTime
+      );
+      expect(notices?.textContent).not.toContain(queueOnly.title);
+      expect(notices?.textContent).not.toContain(queueSentence);
+
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicBulletins),
+        publicSnapshot
+      );
+      const list = page.querySelector('ul[aria-label="Route alerts"]');
+      expect(list?.textContent).toContain(mixed.title);
+      expect(list?.textContent).toContain(mixed.bodyText);
+      expect(list?.textContent).toContain(queueOnly.title);
+    }
+  );
 
   // initial markup must not restore the removed per-alert shortcut
   it("omits redundant alert page links from public bulletin rows", () => {
@@ -184,6 +293,13 @@ describe("public SSR seeds", () => {
     expect(markup).toContain("Use the alternate loading area.");
     expect(markup).not.toContain('href="https://ferry.fyi/clinton/alerts"');
     expect(markup).not.toContain("Related alert page");
+    const page = document.createElement("div");
+    page.innerHTML = markup;
+    const list = page.querySelector('ul[aria-label="Route alerts"]');
+    expect(list?.textContent).toContain("All terminals");
+    expect(
+      list?.querySelector("h2")?.nextElementSibling?.querySelector("time")
+    ).not.toBeNull();
   });
 
   it("reads only versioned, anonymous snapshot data from the document", () => {
@@ -200,13 +316,15 @@ describe("public SSR seeds", () => {
 
   // previous ticket snapshots must not hydrate the signed-in wallet route
   it("rejects an obsolete public ticket snapshot", () => {
-    document.body.innerHTML = `<script id="${PUBLIC_SSR_SNAPSHOT_SCRIPT_ID}" type="application/json">${JSON.stringify({
-      ...snapshot,
-      routeId: "tickets",
-      canonicalPath: "/tickets",
-      normalizedUrl: { path: "/tickets", query: {} },
-      metadata: { ...snapshot.metadata, canonicalPath: "/tickets" },
-    })}</script>`;
+    document.body.innerHTML = `<script id="${PUBLIC_SSR_SNAPSHOT_SCRIPT_ID}" type="application/json">${JSON.stringify(
+      {
+        ...snapshot,
+        routeId: "tickets",
+        canonicalPath: "/tickets",
+        normalizedUrl: { path: "/tickets", query: {} },
+        metadata: { ...snapshot.metadata, canonicalPath: "/tickets" },
+      }
+    )}</script>`;
     expect(readPublicSsrSeed(document)).toBeUndefined();
   });
 

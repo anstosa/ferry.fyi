@@ -136,8 +136,8 @@ where
                 OrdinaryPublicLeaderboardRead::Other(request) => request,
             }
         }
-        // fare quote retains its separately admitted body and limiter application owner
-        PublicNonWsfRouteFamily::FareQuote => request,
+        // route-specific transports retain their own terminal ownership
+        PublicNonWsfRouteFamily::FareQuote | PublicNonWsfRouteFamily::WeatherAdvisories => request,
     };
     Ok(Some(OrdinaryParsedDispatch::Admitted(remaining)))
 }

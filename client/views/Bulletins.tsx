@@ -18,10 +18,12 @@ import {
   AlertsLoadingContent,
   AlertsResultsSkeleton,
 } from "~/components/AlertsLoadingContent";
+import { AlertSourceTag, AllTerminalsTag } from "~/components/AlertSourceTag";
 import { AlertsOverview } from "~/components/AlertsOverview";
 import { FreshnessPill } from "~/components/FreshnessPill";
 import { HeaderDropdown } from "~/components/HeaderDropdown";
 import { NotificationPermissionWarning } from "~/components/NotificationPermissionWarning";
+import { RouteAlertsList } from "~/components/RouteAlertsList";
 import { Toast } from "~/components/Toast";
 import { getBulletinTime, getRouteBulletins } from "~/lib/bulletins";
 import type { GetPath } from "~/lib/routeViews";
@@ -29,6 +31,8 @@ import { getPublicSsrSourceOutcome, usePublicSsrSnapshot } from "~/lib/ssrSeed";
 import { getSlug, refreshBulletins, useTerminals } from "~/lib/terminals";
 import { useUsefulContent } from "~/lib/usefulVisits";
 import { useUser } from "~/lib/user";
+import { useRouteNotices } from "~/lib/useRouteNotices";
+import { useRouteWeatherAdvisories } from "~/lib/useRouteWeatherAdvisories";
 import UnsubscribedIcon from "~/static/images/icons/regular/bell.svg";
 import SubscribedIcon from "~/static/images/icons/solid/bell.svg";
 import BellAlertIcon from "~/static/images/icons/solid/bell-exclamation.svg";
@@ -164,6 +168,7 @@ export const Bulletins = ({
 }: Props): ReactElement => {
   const location = useLocation();
   const snapshot = usePublicSsrSnapshot();
+  const notices = useRouteNotices(normalizePath(location.pathname));
   const initialTerminalRef = useRef(terminal);
   const activeTerminalIdRef = useRef(terminal?.id);
   activeTerminalIdRef.current = terminal?.id;
@@ -203,6 +208,11 @@ export const Bulletins = ({
   const routeKey = `${normalizePath(location.pathname)}:${terminal?.id ?? ""}:${
     mate?.id ?? ""
   }`;
+  const weatherMate = mate ?? terminal?.mates?.[0];
+  const { weather, refreshWeather } = useRouteWeatherAdvisories(
+    terminal?.id,
+    weatherMate?.id
+  );
   const activeRouteKeyRef = useRef(routeKey);
   activeRouteKeyRef.current = routeKey;
   const refreshGenerationRef = useRef(0);
@@ -365,8 +375,9 @@ export const Bulletins = ({
     )
   );
 
-  // refresh active alerts on demand
+  // refresh both sources independently on demand
   const refresh = async (): Promise<void> => {
+    refreshWeather();
     const terminalId = displayTerminal.id;
     const refreshGeneration = ++refreshGenerationRef.current;
     // accept only the latest request for the active feed
@@ -417,6 +428,7 @@ export const Bulletins = ({
       >
         <article>
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+            <AlertSourceTag source="WSF" />
             <span
               className={clsx(
                 "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-bold",
@@ -426,21 +438,16 @@ export const Bulletins = ({
               <Icon aria-hidden="true" className="h-3 w-3" />
               {label}
             </span>
-            <time
-              className="font-semibold text-gray-600 dark:text-gray-300"
-              dateTime={bulletinTime.toISO() ?? undefined}
-            >
-              {getBulletinTime(bulletin, time)}
-            </time>
-            {routePrefix !== "All" && (
-              <span className="font-semibold text-blue-dark dark:text-[#b8e4f0]">
-                {routePrefix}
-              </span>
-            )}
+            {routePrefix === "All" ? <AllTerminalsTag /> : null}
           </div>
           <h3 className="text-lg font-bold leading-snug text-gray-darkest dark:text-white">
             {title}
           </h3>
+          <p className="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
+            <time dateTime={bulletinTime.toISO() ?? undefined}>
+              {getBulletinTime(bulletin, time)}
+            </time>
+          </p>
           <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-gray-dark dark:text-[#e0f0f4]">
             {bodyText}
           </p>
@@ -521,9 +528,12 @@ export const Bulletins = ({
               hasAlerts={hasConfiguredAlerts}
             />
             {/* preserve saved alerts while their current source state resolves */}
-            {activeBulletins.length > 0 ? (
-              <ul className="mt-2">{activeBulletins.map(renderBulletin)}</ul>
-            ) : null}
+            <RouteAlertsList
+              notices={notices}
+              weather={weatherMate ? weather : undefined}
+            >
+              {activeBulletins.map(renderBulletin)}
+            </RouteAlertsList>
             {/* pending empty data remains unknown rather than an all-clear */}
             {activeBulletins.length === 0 &&
             !hasCurrentBulletinStatus &&
@@ -562,7 +572,7 @@ export const Bulletins = ({
                   className="mx-auto mb-2 h-7 w-7 text-blue-dark dark:text-[#6fb8c8]"
                 />
                 <h3 className="text-lg font-bold text-gray-darkest dark:text-white">
-                  All clear
+                  No WSF service alerts
                 </h3>
                 <p className="mt-1 text-sm text-gray-dark dark:text-[#b8d5de]">
                   WSF has no active medium or high priority alerts for this

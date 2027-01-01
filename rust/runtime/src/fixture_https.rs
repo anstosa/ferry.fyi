@@ -30,6 +30,7 @@ pub(super) enum Authority {
     Wave2Go,
     RevenueCat,
     OpenMeteoForecast,
+    NwsAlerts,
     NoaaCoops,
     NagerHolidays,
     MlbStats,
@@ -56,6 +57,7 @@ impl Authority {
             Self::Wave2Go => "wave2go.wsdot.com",
             Self::RevenueCat => "api.revenuecat.com",
             Self::OpenMeteoForecast => "api.open-meteo.com",
+            Self::NwsAlerts => "api.weather.gov",
             Self::NoaaCoops => "api.tidesandcurrents.noaa.gov",
             Self::NagerHolidays => "date.nager.at",
             Self::MlbStats => "statsapi.mlb.com",
@@ -281,6 +283,15 @@ impl HttpsClient {
         Self::configure(None, roots, provider)
     }
 
+    /// build the alerts client with system trust
+    pub(super) fn production_nws(roots: RootCertStore) -> Result<Self, FixtureHttpsError> {
+        // require a configured trust store
+        if roots.is_empty() {
+            return Err(FixtureHttpsError::Configuration);
+        }
+        Self::configure(None, roots, Authority::NwsAlerts)
+    }
+
     /// Connect only to the three installed public demand-calendar origins.
     pub(super) fn production_demand(
         roots: RootCertStore,
@@ -463,6 +474,28 @@ impl HttpsClient {
             .header("host", self.host)
             .header("accept", accept)
             .header("accept-encoding", "identity")
+            .header("connection", "close")
+            .body(Full::new(Bytes::new()))
+            .map_err(|_| FixtureHttpsError::Configuration)?;
+        timeout_at(deadline, self.start(request))
+            .await
+            .map_err(|_| FixtureHttpsError::HeaderTimeout)?
+    }
+
+    /// fetch one fixed regional collection
+    pub(super) async fn get_nws_alerts(
+        &self,
+        deadline: Instant,
+    ) -> Result<HttpsResponse, FixtureHttpsError> {
+        // keep the alerts authority fixed
+        if self.host != Authority::NwsAlerts.host() {
+            return Err(FixtureHttpsError::Configuration);
+        }
+        let request = Request::get("/alerts/active?area=WA,PZ&status=actual")
+            .header("host", self.host)
+            .header("accept", "application/geo+json")
+            .header("accept-encoding", "identity")
+            .header("user-agent", "Ferry FYI (https://ferry.fyi)")
             .header("connection", "close")
             .body(Full::new(Bytes::new()))
             .map_err(|_| FixtureHttpsError::Configuration)?;

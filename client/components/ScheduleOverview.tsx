@@ -1,11 +1,11 @@
 import clsx from "clsx";
 import { DateTime } from "luxon";
 import React, { type ReactElement } from "react";
-import { Level } from "shared/contracts/bulletins";
+import type { Bulletin } from "shared/contracts/bulletins";
 import type { Schedule, Slot } from "shared/contracts/schedules";
 import type { PublicSsrTerminal } from "shared/contracts/ssr";
-import { isSuppressedBulletin, isWaitTimeBulletin } from "shared/lib/bulletins";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
+import * as scheduleWait from "shared/lib/scheduleWaitBulletins";
 import {
   getCanonicalRouteBasePath,
   getStaticPublicSsrTerminalSlug,
@@ -47,17 +47,13 @@ interface Props {
 
 // preserve report age rather than treating the page clock as source freshness
 const SourceTime = ({ value }: { value: number }): ReactElement => {
-  // reject missing timestamps before luxon parses the source value
-  if (!Number.isFinite(value) || value <= 0) {
+  const sourceTime = scheduleWait.getScheduleWaitSourceTime(value);
+  // use the same valid dates for display and report selection
+  if (sourceTime === null) {
     return <span>Source update time unavailable</span>;
   }
-  const reported = DateTime.fromSeconds(value, {
-    zone: "America/Los_Angeles",
-  });
-  // missing source timestamps must not become january 1970 reports
-  if (!reported.isValid) {
-    return <span>Source update time unavailable</span>;
-  }
+  const zone = "America/Los_Angeles";
+  const reported = DateTime.fromSeconds(sourceTime, { zone });
   return (
     <time dateTime={reported.toISO() ?? undefined}>
       {reported.toFormat("MMM d, yyyy · h:mm a ZZZZ")}
@@ -86,22 +82,25 @@ export const ScheduleOverview = ({
   const routePath = getCanonicalRouteBasePath(terminal.id, mate.id);
   // discover the reverse schedule from the same canonical relationship
   const reversePath = getCanonicalRouteBasePath(mate.id, terminal.id);
-  // restrict alerts to this departure feed and a known route or terminal-wide scope
-  const waitAlert = terminal.bulletins
-    .filter((bulletin) => {
-      const routeTerminals = bulletin.routePrefix.split("/");
-      return (
-        bulletin.terminalId === terminal.id &&
-        bulletin.level !== Level.LOW &&
-        !isSuppressedBulletin(bulletin) &&
-        isWaitTimeBulletin(bulletin) &&
-        (bulletin.routePrefix === "All" ||
-          (routeTerminals.includes(terminal.abbreviation) &&
-            routeTerminals.includes(mate.abbreviation)))
-      );
-    })
-    // show the newest source alert without extracting a synthetic queue duration
-    .sort((left, right) => right.date - left.date)[0];
+  let waitReport: {
+    bulletin: Bulletin;
+    sourceTime: number;
+    wait: scheduleWait.ScheduleWait;
+  } | null = null;
+  // check both feeds for reports about this departure
+  for (const bulletin of [...terminal.bulletins, ...mate.bulletins]) {
+    const wait = scheduleWait.getEligibleScheduleWait(bulletin, terminal, mate);
+    // rank only eligible reports
+    if (!wait) {
+      continue;
+    }
+    const sourceTime =
+      scheduleWait.getScheduleWaitSourceTime(bulletin.date) ?? 0;
+    // keep the first report on ties and prefer valid dates
+    if (!waitReport || sourceTime > waitReport.sourceTime) {
+      waitReport = { bulletin, sourceTime, wait };
+    }
+  }
   let nextSlot: Slot | null | undefined = null;
   // use current departure state only for the current pacific service day
   if (schedule) {
@@ -225,26 +224,20 @@ export const ScheduleOverview = ({
               />
             </SkeletonGroup>
           )}
-          {isCurrentDay && !reportsLoading && !waitAlert && (
+          {isCurrentDay && !reportsLoading && !waitReport && (
             <p className="mt-1 text-base font-bold leading-snug">
               No WSF wait report available
             </p>
           )}
-          {/* preserve the source report and its actual terminal context */}
-          {isCurrentDay && !reportsLoading && waitAlert && (
+          {/* show the selected wait and its source time together */}
+          {isCurrentDay && !reportsLoading && waitReport && (
             <>
               <p className="mt-1 text-base font-bold leading-snug">
-                {waitAlert.title}
-              </p>
-              <p className="mt-1 whitespace-pre-line text-xs leading-snug">
-                {waitAlert.bodyText}
+                {scheduleWait.formatScheduleWait(waitReport.wait)}
               </p>
               <p className="mt-2 text-xs leading-snug text-gray-300">
-                {waitAlert.routePrefix === "All"
-                  ? "WSF terminal-wide wait alert"
-                  : "Latest WSF route wait alert"}
-                {" · "}
-                <SourceTime value={waitAlert.date} />
+                WSF wait report ·{" "}
+                <SourceTime value={waitReport.bulletin.date} />
               </p>
             </>
           )}

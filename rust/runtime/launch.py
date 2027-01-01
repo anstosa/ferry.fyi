@@ -299,6 +299,8 @@ def main() -> None:
                 wsf_smoke["check"](binary)
                 weather_smoke = runpy.run_path(str(DIRECTORY / "open_meteo_smoke.py"))
                 weather_smoke["check"](binary)
+                nws_smoke = runpy.run_path(str(DIRECTORY / "nws_http_smoke.py"))
+                nws_smoke["check"](binary)
                 tide_smoke = runpy.run_path(str(DIRECTORY / "noaa_tide_smoke.py"))
                 tide_smoke["check"](binary)
                 places_smoke = runpy.run_path(str(DIRECTORY / "google_places_smoke.py"))

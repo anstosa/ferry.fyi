@@ -17,9 +17,9 @@ Use time-sensitive ferry information for planning. Boarding remains uncertain.
 - **Receive ferry notifications:** Account alerts and follows reach every ready account device. Foreground onboard detection enrolls only that device for disembark and arrival notices, even signed out or locked. Notices use public WSF data without background location tracking. Grant OS permission and complete proof. Apple mobile Web Push requires Home Screen installation. Native delivery requires platform configuration.
 - **Help:** See [Install](https://ferry.fyi/install), [Support](https://ferry.fyi/support), and [About](https://ferry.fyi/about). [Supporter](https://ferry.fyi/supporter) requires sign-in. Plans can load during account outages and use current storefront pricing and availability. [Privacy](https://ferry.fyi/privacy) and [Terms](https://ferry.fyi/terms) cover accounts, analytics, ads, and subscriptions.
 
-Home and terminal pages link to canonical and available reverse schedules. “Open X previous sailings” reveals more history. Missing WSF waits mean unavailable.
+Schedules include reverse routes/history. WSF vehicle waits require an explicitly named departure terminal; otherwise unavailable.
 
-Canonical schedule pages are directional: the first terminal is the departure side and the second is the arrival side. A one-mate terminal may use only its departure slug. Terminal-detail pages describe one terminal. `/cameras` shows camera observations and freshness; `/map` shows vessels and terminals; `/alerts` shows public bulletins; `/subscribe` covers personal alerts; `/fare` covers fare planning. API requests use terminal ids, not page slugs.
+Canonical schedule pages are directional: departure/arrival; single-mate routes allow departure alone. Terminal-detail pages describe terminals. `/cameras` shows camera observations; `/map`, vessels and terminals; `/alerts`, source-tagged NWS weather advisories first alongside WSF bulletins and Ferry FYI notices; `/subscribe`, personal alerts; `/fare`, fares. APIs require terminal ids.
 
 ## Reference pages
 
@@ -49,6 +49,7 @@ Respect deployment-configurable rate limits. Anonymous reads, upstream-triggerin
 - `GET /api/terminals` — Terminals keyed by id, with `cameras[]` metadata and route relationships. Coordinates describe docks; private booth settings remain hidden.
 - `GET /api/terminals/:terminalId` — One terminal, including `body.bulletins` and `body.waitTimes`.
 - `GET /api/terminals/bulletins/freshness` — Latest bulletin source timestamp.
+- `GET /api/weather-advisories/:departingId/:arrivingId` — NWS water/terminal advisories: anonymous, no-store. Coverage requires `body.status=current` before exclusive `freshUntil`; unavailable/expired never means hazard-free. Preserve issue/onset/end/expiry/check times. No WSF disruption inference or weather pushes.
 - `GET /api/schedule/:departingId/:arrivingId` — Today's directional schedule.
 - `GET /api/schedule/:departingId/:arrivingId/:YYYY-MM-DD` — Schedule for a service date.
 - `GET /api/vessels` — Known vessels and current status.

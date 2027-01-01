@@ -10,11 +10,15 @@ import {
   Router,
   static as serveStatic,
 } from "express";
+import { type Bulletin, Level } from "shared/contracts/bulletins";
 import type { FareDefaultRate, FareFreshness } from "shared/contracts/fares";
+import type { Route } from "shared/contracts/routes";
 import type { PublicSsrRendererArtifact } from "shared/contracts/ssrRenderer";
 import type { Terminal } from "shared/contracts/terminals";
+import routeCatalog from "shared/data/route-terminal-ids.json";
 import terminalCatalog from "shared/data/terminals.json";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
+import { getCanonicalRouteBasePath } from "shared/lib/ssrRouteMatch";
 
 import { createStaticRouter } from "../../server/controllers/static";
 import { createApp } from "../../server/server";
@@ -47,6 +51,13 @@ const rendererPath = path.join(
 );
 const artifacts = new SsrArtifacts({ clientDirectory, rendererPath });
 
+type ScheduleWaitFixture = {
+  departingId: string;
+  arrivingId: string;
+  reportName: string;
+  variant: "one-hour" | "half-hour" | "mixed" | "description";
+};
+
 type FixtureState = {
   adEnabled: boolean;
   adHeadline: string;
@@ -57,9 +68,11 @@ type FixtureState = {
   failLoads: number;
   failRenders: number;
   fills: number;
+  maintenanceEnabled: boolean;
   pastSailings: boolean;
   refreshVersion: number;
   requests: number;
+  scheduleWait: ScheduleWaitFixture | null;
   telemetry: SsrTelemetryEvent[];
 };
 
@@ -74,9 +87,11 @@ const state: FixtureState = {
   failLoads: 0,
   failRenders: 0,
   fills: 0,
+  maintenanceEnabled: false,
   pastSailings: false,
   refreshVersion: 1,
   requests: 0,
+  scheduleWait: null,
   telemetry: [],
 };
 
@@ -90,6 +105,91 @@ const identity = (id: string, name: string) => ({
 const fixtureTerminalName = (terminalId: string): string =>
   terminalCatalog[terminalId as keyof typeof terminalCatalog].name;
 
+// share one directional report across both enclosing feeds
+// prettier-ignore
+const scheduleWaitBulletins = (terminalId: string): Bulletin[] | undefined => {
+  const fixture = state.scheduleWait;
+  // publish the report in the two selected feeds
+  if (
+    !fixture ||
+    (terminalId !== fixture.departingId && terminalId !== fixture.arrivingId)
+  ) {
+    return undefined;
+  }
+  const { reportName, variant } = fixture;
+  const sourceTime = Date.parse("2026-07-29T18:30:00.000Z") / 1000;
+  const statusAmount = variant === "half-hour" ? "One 1/2 Hour" : "One Hour";
+  const description = `A 60 Minute Wait is reported at ${reportName} for vehicle traffic.`;
+  // include service instructions alongside the original mukilteo report
+  const rampInstructions =
+    fixture.departingId === "14" && variant === "one-hour"
+      ? " Wait for the attendant’s signal before using the north ramp. " +
+        "Please wait for vehicles to clear the north ramp before boarding."
+      : "";
+  const statusReport = {
+    title: `${reportName} Terminal Status - ${statusAmount} Wait for Drivers`,
+    bodyText: `A vehicle wait of several minutes is reported at ${reportName} near the fixture tollbooth.${rampInstructions}`
+  };
+  const descriptionReports = {
+    mixed: {
+      title: `${reportName} terminal elevator out of service`,
+      bodyText: `Use the north ramp for accessible boarding. ${description}`
+    },
+    description: {
+      title: "Vehicle wait report",
+      bodyText: description
+    }
+  };
+  const report =
+    variant === "mixed" || variant === "description"
+      ? descriptionReports[variant]
+      : statusReport;
+  // order source reports newest first with each copy's enclosing terminal id
+  return [
+    report,
+    {
+      title: "Accessibility shuttle advisory",
+      bodyText: `Expect a 20 Minute Wait for the accessibility shuttle at ${reportName} Terminal.`
+    },
+    {
+      title: "Dock lighting work",
+      bodyText: "Follow the marked pedestrian walkway."
+    },
+    {
+      title: `60 Minute Wait for Drivers boarding the ferry to ${fixtureTerminalName(fixture.arrivingId)}`,
+      bodyText: ""
+    },
+    {
+      title: "Vehicle wait of several minutes",
+      bodyText: ""
+    }
+  ].map(({ title, bodyText }, index) => ({
+    title,
+    bodyText,
+    bodyHTML: bodyText ? `<p>${bodyText}</p>` : "",
+    date: sourceTime - index * 60,
+    level: index === 0 ? Level.HIGH : Level.INFO,
+    routePrefix: "All",
+    terminalId
+  }));
+};
+
+// share synthetic schedule attributes across default and catalog routes
+// prettier-ignore
+const fixtureRoute = (
+  id: string,
+  name: string,
+  terminalIds: string[]
+): Route => ({
+  abbreviation: "FIX",
+  averageVehicleCapacity: 100,
+  crossingTime: 35,
+  date: "2026-07-29",
+  description: `${name} fixture route`,
+  id,
+  terminalIds
+});
+
 // build a deterministic terminal for the selected fixture route
 const makeTerminal = (
   id: string,
@@ -99,7 +199,7 @@ const makeTerminal = (
 ): Terminal =>
   ({
     abbreviation: name.slice(0, 3).toUpperCase(),
-    bulletins: [
+    bulletins: scheduleWaitBulletins(id) ?? [
       {
         bodyHTML: "<p>Fixture terminal notice</p>",
         bodyText: "Fixture terminal notice",
@@ -159,15 +259,11 @@ const makeTerminal = (
     name,
     popularity: 1,
     routes: {
-      [options.routeId ?? (id === "3" || id === "7" ? "5" : "7")]: {
-        abbreviation: "FIX",
-        averageVehicleCapacity: 100,
-        crossingTime: 35,
-        date: "2026-07-29",
-        description: `${name} fixture route`,
-        id: options.routeId ?? (id === "3" || id === "7" ? "5" : "7"),
-        terminalIds: [id, ...mateIds],
-      },
+      [options.routeId ?? (id === "3" || id === "7" ? "5" : "7")]: fixtureRoute(
+        options.routeId ?? (id === "3" || id === "7" ? "5" : "7"),
+        name,
+        [id, ...mateIds]
+      ),
     },
     terminalUrl: "https://wsdot.wa.gov/ferries",
     vesselWatchUrl: "https://wsdot.wa.gov/ferries/vesselwatch",
@@ -181,7 +277,7 @@ const makeTerminal = (
   }) as Terminal;
 
 // include the reported search and startup paths in the local corpus
-const terminals = (): Record<string, Terminal> => ({
+const defaultTerminals = (): Record<string, Terminal> => ({
   "1": makeTerminal("1", "Anacortes", ["10"], { routeId: "9" }),
   "3": makeTerminal("3", "Bainbridge", ["7"]),
   "4": makeTerminal("4", "Bremerton", ["7"], { routeId: "3" }),
@@ -203,6 +299,52 @@ const terminals = (): Record<string, Terminal> => ({
   "20": makeTerminal("20", "Southworth", ["9"], { routeId: "13" }),
   "22": makeTerminal("22", "Vashon", ["9"], { routeId: "14" }),
 });
+
+// expand only the selected route family to its canonical topology
+// prettier-ignore
+const terminals = (): Record<string, Terminal> => {
+  const result = defaultTerminals();
+  const fixture = state.scheduleWait;
+  // keep the smaller corpus for unrelated artifact tests
+  if (!fixture) {
+    return result;
+  }
+  const { departingId, arrivingId } = fixture;
+  const routes = Object.entries(routeCatalog);
+  const relatedIds = new Set(
+    routes
+      .filter(([, { terminalIds }]) =>
+        terminalIds.includes(departingId) || terminalIds.includes(arrivingId)
+      )
+      .flatMap(([, { terminalIds }]) => terminalIds)
+  );
+  // add each nearby terminal with the catalog's routes and mate choices
+  for (const id of relatedIds) {
+    const servingRoutes = routes.filter(([, { terminalIds }]) =>
+      terminalIds.includes(id)
+    );
+    const distinctIds = new Set(
+      servingRoutes.flatMap(([, { terminalIds }]) => terminalIds)
+    );
+    distinctIds.delete(id);
+    const mateIds = [...distinctIds];
+    const terminal =
+      result[id] ?? makeTerminal(id, fixtureTerminalName(id), mateIds);
+    result[id] = {
+      ...terminal,
+      mates: mateIds.map((mateId) =>
+        identity(mateId, fixtureTerminalName(mateId))
+      ),
+      routes: Object.fromEntries(
+        servingRoutes.map(([routeId, { terminalIds }]) => [
+          routeId,
+          fixtureRoute(routeId, terminal.name, terminalIds)
+        ])
+      )
+    } as Terminal;
+  }
+  return result;
+};
 
 // build public schedule facts with optional completed history
 const schedule = (departingId: string, arrivingId: string, date: string) => {
@@ -402,10 +544,14 @@ const services: PublicSsrSnapshotServices = {
         title: "Fixture service update",
       },
     ],
+    // prettier-ignore
+    maintenance: {
+      enabled: state.maintenanceEnabled,
+      message: state.maintenanceEnabled ? "Fixture maintenance notice" : ""
+    },
     crawlerPolicy: { aiCrawlers: "allow", disallowPaths: [] },
     leaderboardIndexingEnabled: true,
     leaderboardSharingEnabled: true,
-    maintenance: { enabled: false, message: "" },
   }),
   getFareCatalog: async (request) => ({
     defaultRates: {
@@ -559,9 +705,11 @@ fixtureRouter.post("/__fixture__/reset", async (_request, response) => {
     failLoads: 0,
     failRenders: 0,
     fills: 0,
+    maintenanceEnabled: false,
     pastSailings: false,
     refreshVersion: 1,
     requests: 0,
+    scheduleWait: null,
     telemetry: [],
   });
   runtime = await makeRuntime();
@@ -575,12 +723,33 @@ fixtureRouter.post("/__fixture__/control", async (request, response) => {
     clock: string;
     failLoads: number;
     failRenders: number;
+    maintenanceEnabled: boolean;
     pastSailings: boolean;
     refreshVersion: number;
+    scheduleWait: ScheduleWaitFixture;
   }>;
   // mutate only public fixture serving controls
   if (typeof input.adEnabled === "boolean") {
     state.adEnabled = input.adEnabled;
+  }
+  // opt into maintenance and directional wait notices independently
+  if (typeof input.maintenanceEnabled === "boolean") {
+    state.maintenanceEnabled = input.maintenanceEnabled;
+  }
+  const waitFixture = input.scheduleWait;
+  // accept wait fixtures for canonical route pairs
+  if (
+    waitFixture &&
+    typeof waitFixture.departingId === "string" &&
+    typeof waitFixture.arrivingId === "string" &&
+    typeof waitFixture.reportName === "string" &&
+    waitFixture.reportName.trim() &&
+    ["one-hour", "half-hour", "mixed", "description"].includes(
+      waitFixture.variant
+    ) &&
+    getCanonicalRouteBasePath(waitFixture.departingId, waitFixture.arrivingId)
+  ) {
+    state.scheduleWait = waitFixture;
   }
   // opt into compact-history browser coverage
   if (typeof input.pastSailings === "boolean") {

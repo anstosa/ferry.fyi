@@ -271,6 +271,19 @@ state and does not delete already imported labeling copies.
 
 ## Notification pause and dashboard
 
+NWS weather advisories are read-only, demand-driven data for the route Alerts
+page. The native Rust owner shares a regional snapshot across admitted route
+reads; no new scheduled job or owner refresh control is registered. The legacy
+Node operation returns typed unavailable without a provider call. NWS messages
+never enter WSF bulletin storage, subscriptions, notification queues, capacity
+forecasts or the shared service-status writer. Source failures and incomplete
+or expired geographic evidence remain unavailable rather than an all-clear.
+If bounded cancellation-history storage overflows, the cache retains an
+`incomplete` state and stops provider reads for its lifetime. A later active
+collection cannot prove a discarded cancellation irrelevant, so it cannot
+automatically restore continuity. This state remains separate from ordinary
+retryable provider failures.
+
 The notification pause is a persisted global policy. The Firebase submission
 boundary reads that policy immediately before every provider call, including
 queued retries. Once the pause commits, queued or retried messages are
@@ -347,6 +360,10 @@ runtime also checks the app's bundle ID before configuring Firebase.
 Published announcements and an enabled maintenance notice render as escaped,
 server-rendered public notices. Unpublished announcements are not included in
 public content. Announcement title and body are plain text, not HTML.
+Live Alerts entries without a matching document seed read the same anonymous
+public Alerts document for notices. Client navigation refreshes this projection
+under the existing public-document refresh windows; no admin response or draft
+content is used by the client.
 
 Crawler policy is restricted to the following persisted choices:
 

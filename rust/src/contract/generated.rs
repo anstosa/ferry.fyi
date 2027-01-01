@@ -14,10 +14,10 @@ pub struct WsfStatus {
 
 pub const SOURCE_PROVENANCE: ContractSourceProvenance = ContractSourceProvenance {
     backend_operations_format_version: "ferry-fyi-backend-operations-v5",
-    backend_operations_manifest_version: "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
-    backend_operations_semantic_hash: "1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727",
-    backend_source_sha256: "26ecd062588b2b87a0617d3a2a994045d626f0e2c2acbf59d89401c11294c2b6",
-    public_source_sha256: "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
+    backend_operations_manifest_version: "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
+    backend_operations_semantic_hash: "f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30",
+    backend_source_sha256: "2f4ab2dd496c98f9a67f185c38f49c2b621eb0170c10bd753c10733b7b7dc9fd",
+    public_source_sha256: "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef",
     public_schema_source_sha256: "68e0ebb4bb76d612abca6ffb023a46b427f9555209b47e1a6828b5f35bd99ecb",
     shared_api_source_sha256: "fdd3990c8a35037a52bafd41f61dd9dcef6d9ac6a02289c4f70808c631a35cc4",
 };
@@ -76,6 +76,31 @@ pub const PUBLIC_API_OPERATIONS: &[PublicApiOperation] = &[
         response_schema_json: None,
         error_statuses: None,
         summary: "Estimate terminal arrival and an eligible current-day sailing",
+    },
+    PublicApiOperation {
+        advertise_in_llms: true,
+        auth: AuthClass::Public,
+        cache: CacheClass::LiveNoStore,
+        document_in_data_sources: true,
+        effect_ids: &[],
+        feature_gate: None,
+        freshness: "Route-specific NWS weather advisories, independent of WSF service alerts. Only current results before freshUntil establish coverage; unavailable results and expired messages never establish no weather hazards. Coverage includes crossing marine waters and land at either terminal. No push notifications or forecast changes.",
+        include_in_open_api: true,
+        method: HttpMethod::Get,
+        operation_id: "getRouteWeatherAdvisories",
+        path: "/api/weather-advisories/{departingId}/{arrivingId}",
+        rate: RateClass::AnonymousRead,
+        request_example_json: None,
+        request_schema_json: None,
+        response_class: ResponseClass::Resource,
+        response_example_json: Some(
+            "{\"source\":\"nws\",\"departingId\":\"3\",\"arrivingId\":\"7\",\"status\":\"unavailable\",\"reason\":\"source-unavailable\",\"lastCheckedAt\":null}",
+        ),
+        response_schema_json: Some(
+            "{\"oneOf\":[{\"type\":\"object\",\"required\":[\"source\",\"departingId\",\"arrivingId\",\"status\",\"checkedAt\",\"freshUntil\",\"sourceUpdatedAt\",\"advisories\"],\"properties\":{\"source\":{\"const\":\"nws\"},\"departingId\":{\"type\":\"string\"},\"arrivingId\":{\"type\":\"string\"},\"status\":{\"const\":\"current\"},\"checkedAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"freshUntil\":{\"type\":\"string\",\"format\":\"date-time\"},\"sourceUpdatedAt\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"advisories\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"event\",\"headline\",\"area\",\"description\",\"instruction\",\"severity\",\"urgency\",\"certainty\",\"sentAt\",\"effectiveAt\",\"expiresAt\",\"displayUntil\",\"onsetAt\",\"endsAt\",\"url\",\"relevance\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"event\":{\"type\":\"string\",\"minLength\":1},\"headline\":{\"type\":\"string\"},\"area\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"instruction\":{\"type\":[\"string\",\"null\"]},\"severity\":{\"type\":\"string\"},\"urgency\":{\"type\":\"string\"},\"certainty\":{\"type\":\"string\"},\"sentAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"effectiveAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"expiresAt\":{\"type\":\"string\",\"format\":\"date-time\"},\"displayUntil\":{\"type\":\"string\",\"format\":\"date-time\"},\"onsetAt\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"endsAt\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"url\":{\"type\":[\"string\",\"null\"]},\"relevance\":{\"type\":\"object\",\"required\":[\"crossing\",\"terminalIds\"],\"anyOf\":[{\"properties\":{\"crossing\":{\"const\":true}}},{\"properties\":{\"terminalIds\":{\"minItems\":1}}}],\"properties\":{\"crossing\":{\"type\":\"boolean\"},\"terminalIds\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}}}}}}},{\"type\":\"object\",\"not\":{\"required\":[\"advisories\"]},\"required\":[\"source\",\"departingId\",\"arrivingId\",\"status\",\"reason\",\"lastCheckedAt\"],\"properties\":{\"source\":{\"const\":\"nws\"},\"departingId\":{\"type\":\"string\"},\"arrivingId\":{\"type\":\"string\"},\"status\":{\"const\":\"unavailable\"},\"reason\":{\"enum\":[\"source-unavailable\",\"incomplete\",\"coverage-unavailable\"]},\"lastCheckedAt\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}}}]}",
+        ),
+        error_statuses: None,
+        summary: "Get NWS weather advisories for a ferry crossing and its terminals",
     },
     PublicApiOperation {
         advertise_in_llms: true,

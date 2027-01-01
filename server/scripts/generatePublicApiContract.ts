@@ -9,11 +9,12 @@ import {
 const repoRoot = path.resolve(__dirname, "../..");
 const outputPath = path.join(repoRoot, "client/static/openapi.json");
 
-const errorResponse = {
+// keep the default example for operations without a specific error code
+const errorResponseFor = (error = "api_not_found") => ({
   content: {
     "application/json": {
       example: {
-        body: { error: "api_not_found" },
+        body: { error },
         wsfStatus: { offline: false },
       },
       schema: { $ref: "#/components/schemas/ApiEnvelope" },
@@ -21,7 +22,8 @@ const errorResponse = {
   },
   description:
     "Deterministic API error envelope. Error responses are no-store and noindex.",
-};
+});
+const errorResponse = errorResponseFor();
 
 interface OpenApiParameter {
   in: "path" | "query";
@@ -77,6 +79,8 @@ const paths: Record<string, Record<string, unknown>> = {};
 for (const operation of publicApiOperations.filter(
   ({ includeInOpenApi }) => includeInOpenApi
 ) as readonly PublicApiOperation[]) {
+  // describe the admitted weather route's request and resource failures
+  const isWeatherRead = operation.operationId === "getRouteWeatherAdvisories";
   const method = operation.method.toLowerCase();
   paths[operation.path] ??= {};
   paths[operation.path][method] = {
@@ -121,9 +125,13 @@ for (const operation of publicApiOperations.filter(
         },
         description: `${operation.responseClass} response`,
       },
-      "400": errorResponse,
+      "400": isWeatherRead
+        ? errorResponseFor("invalid_request")
+        : errorResponse,
       "401": errorResponse,
-      "404": errorResponse,
+      "404": isWeatherRead
+        ? errorResponseFor("resource_not_found")
+        : errorResponse,
       "429": errorResponse,
       "500": errorResponse,
       "503": errorResponse,

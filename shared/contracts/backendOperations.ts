@@ -81,9 +81,9 @@ export interface BackendPublicApiEffectReference {
 export const BACKEND_OPERATIONS_FORMAT_VERSION =
   "ferry-fyi-backend-operations-v5";
 export const BACKEND_OPERATIONS_SEMANTIC_HASH =
-  "1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727";
+  "f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30";
 export const BACKEND_OPERATIONS_MANIFEST_VERSION =
-  "p2-1d3037612f2c73e7b1b9a673e205f0d72179616c06c85944e7233ae191114727";
+  "p2-f82677cc8089cd31079a62ec7cf86a2b59b6a14b7a788401376fc624b01b7c30";
 
 // retain the existing public api authority by identity
 export const backendPublicApiOperations = publicApiOperations;
@@ -107,6 +107,10 @@ export const backendPublicApiEffectReferences = [
       "effect.provider.google-routes-call",
     ],
     operationId: "recommendSailing",
+  },
+  {
+    effectIds: [],
+    operationId: "getRouteWeatherAdvisories",
   },
   {
     effectIds: ["effect.db.application-read"],
@@ -250,7 +254,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /healthz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:24a1f34536da022ba02acec330bd9067c279dbe75936e5d1b5ef61c6b1585a38",
     methods: ["GET", "HEAD"],
-    order: 100.0191,
+    order: 100.0192,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:84",
     path: "/healthz",
@@ -275,7 +279,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /readyz; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:558e9bc3e489ab3f5c6a159149e0e391140de5ede9589a17b546d8601c4fb132",
     methods: ["GET", "HEAD"],
-    order: 100.0192,
+    order: 100.0193,
     outputType:
       "status, headers, and body emitted by the registered health handler chain at server/lib/serverRuntime.ts:88",
     path: "/readyz",
@@ -300,7 +304,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:148242182ee223d22f959ef882dbba06a506dd2d5584b4b7ad5198c5fa1a1f4e",
     methods: ["GET", "HEAD"],
-    order: 140.0169,
+    order: 140.017,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:356",
     path: "/",
@@ -332,7 +336,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /legacy-ad-report-redirect.js; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:98bca35b5ad7e07a76c491b03f61e9bba046a8e6ec1a517ed7af1d7a48efa296",
     methods: ["GET", "HEAD"],
-    order: 140.017,
+    order: 140.0171,
     outputType:
       "status, headers, and body emitted by the registered legacy-ad-report-host handler chain at server/controllers/static/adReports.ts:360",
     path: "/legacy-ad-report-redirect.js",
@@ -364,7 +368,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ee251175c052bbbe7cecd26b7add0e6ad5bbbfb32be0a14078b60fc9affd0c0f",
     methods: ["GET", "HEAD"],
-    order: 150.0171,
+    order: 150.0172,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:378",
     path: "/ad-reports",
@@ -396,7 +400,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.css; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:bc4942c3ada9aef772686954ca05ae8f8fa4c5649bd2b23517902cfae744af92",
     methods: ["GET", "HEAD"],
-    order: 150.0172,
+    order: 150.0173,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:382",
     path: "/ad-reports/report.css",
@@ -428,7 +432,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /ad-reports/report.js; auth=report-share-token-for-data-and-export; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:fc3448a0a88dce993dbb1ca071f504a4451336cdea8fc2f624ba7ec34fb9b04a",
     methods: ["GET", "HEAD"],
-    order: 150.0173,
+    order: 150.0174,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:386",
     path: "/ad-reports/report.js",
@@ -462,7 +466,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-data; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:27071efa5e7a8231f6a464770d3c66fc9fa6f9ef73f1ab28622927ed85ee41b2",
     methods: ["POST"],
-    order: 150.0174,
+    order: 150.0175,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:390",
     path: "/ad-reports/report-data",
@@ -496,7 +500,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /ad-reports/report-export; auth=report-share-token-for-data-and-export; parser=local application/json, 4 KiB limit; registered handler chain=sha256:02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a -> sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:d2174bb4a071ed2f9d3d4397be50c063d4684514d3fb73197655a0ac0aad2f55",
     methods: ["POST"],
-    order: 150.0175,
+    order: 150.0176,
     outputType:
       "status, headers, and body emitted by the registered ad-reports handler chain at server/controllers/static/adReports.ts:405",
     path: "/ad-reports/report-export",
@@ -535,7 +539,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/production; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e3469c26fc40046f46023a714542eeb2e4fa5547b1b7c936a8d9d075944e616d",
     methods: ["POST"],
-    order: 200.0167,
+    order: 200.0168,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:96",
     path: "/api/supporter/revenuecat/webhook/production",
@@ -576,7 +580,7 @@ export const backendHttpOperations = [
     inputType:
       "POST /api/supporter/revenuecat/webhook/sandbox; auth=revenuecat-signature; parser=raw application/json bytes, 256 KiB limit; registered handler chain=sha256:cc79c176b387b977d533e35726e0da5ee914180da6625f5915443ed67f5c3889 -> sha256:ad196b967ceb866fbab214a6491fd2265e691532ed8bea8b3df39df877abb2ed -> sha256:e0999c7ff1489941adc6d6a4051734fe5f24a7fa76d3c5dd756848e9d2dd9cbe",
     methods: ["POST"],
-    order: 200.0168,
+    order: 200.0169,
     outputType:
       "status, headers, and body emitted by the registered revenuecat-webhook handler chain at server/controllers/revenueCatWebhook.ts:97",
     path: "/api/supporter/revenuecat/webhook/sandbox",
@@ -6130,7 +6134,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:b226e507aedc732f13301648fb7afdbfedf7c521c2f13f53079a1e70da6873e9",
     methods: ["GET", "HEAD"],
-    order: 1200.019,
+    order: 1200.0191,
     outputType:
       "status, headers, and body emitted by the registered static handler chain at server/controllers/static/index.ts:146",
     path: "/index.html",
@@ -6162,7 +6166,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /robots.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0178,
+    order: 1210.0179,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/robots.txt",
@@ -6197,7 +6201,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /sitemap.xml; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0179,
+    order: 1210.018,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/sitemap.xml",
@@ -6232,7 +6236,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /llms.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.018,
+    order: 1210.0181,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/llms.txt",
@@ -6267,7 +6271,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /openapi.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0181,
+    order: 1210.0182,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/openapi.json",
@@ -6302,7 +6306,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/security.txt; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0182,
+    order: 1210.0183,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/security.txt",
@@ -6337,7 +6341,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /.well-known/assetlinks.json; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:ec39a08ec86fc0a90259775047dd8bfcd75c95cba25633402673fcf93861d479",
     methods: ["GET", "HEAD"],
-    order: 1210.0183,
+    order: 1210.0184,
     outputType:
       "status, headers, and body emitted by the registered static-policy handler chain at server/controllers/static/index.ts:69",
     path: "/.well-known/assetlinks.json",
@@ -6396,7 +6400,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /index.html; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:5f564ee6c3bf6a6575e6bdecf890103e525a517281ae0bd09492c159bbe2211a",
     methods: ["GET", "HEAD"],
-    order: 1400.0176,
+    order: 1400.0177,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:241",
     path: "/index.html",
@@ -6432,7 +6436,7 @@ export const backendHttpOperations = [
     inputType:
       "GET|HEAD /{*path}; auth=public-or-route-specific; parser=no request body; registered handler owns path/query parsing; registered handler chain=sha256:43b3bca5e9bae5e11862712eda1ee27e2ba669cd6923eab18e0b654460a2147c",
     methods: ["GET", "HEAD"],
-    order: 1400.0177,
+    order: 1400.0178,
     outputType:
       "status, headers, and body emitted by the registered browser handler chain at server/controllers/static/browser.ts:251",
     path: "/{*path}",
@@ -7812,7 +7816,7 @@ export const backendP1Compatibility = {
     "P1 route calls include 151 method declarations and 38 USE mounts rather than resolved effective methods, implicit HEAD, CORS OPTIONS, static wildcard, and SSR policy behavior",
     "P1 contains 19 registry rows and 21 schedule declarations but does not separate job definitions from startup, direct, deferred, request, and nested invocations",
     "P2 imports the current public API operations and PUBLIC_SSR_ROUTE_MANIFEST directly instead of copying or widening either authority",
-    "The current publicApiOperations array has 24 rows; the interface property is not an operation",
+    "The current publicApiOperations array has 25 rows; the interface property is not an operation",
   ],
   projection: {
     adminRegistryRows: 19,
@@ -7834,22 +7838,22 @@ export const backendOperationsDiscovery = {
       "server/contracts/backendEffects.ts:backendEffectInventory excluding operationIds",
   },
   operationCoverageReceipt: {
-    count: 216,
-    sha256: "830d307662e6569113dbb7ee8ec8bb3327f5a62820111df142ddc5e8a6b9df03",
+    count: 217,
+    sha256: "7194d6f8f4c23061b5a7ef28df338b0168ea79a13e4441ed4a1adafbd4ff46b0",
     source: "docs/backend-inventory/operation-coverage.json",
   },
   nodeCaseReviewReceipt: {
     operationProjectionSha256:
-      "6f16fd983996fc55e71285b2c95d1d0dd424369df72234fd3fb8e2e4dde20d96",
-    operationCount: 216,
-    referenceCount: 262,
+      "48c5fe951fdd53f5ac89084417dbcc6b4b06c499cf42b0e9fbdfd15574b2015a",
+    operationCount: 217,
+    referenceCount: 264,
     status: "source-reviewed-not-execution",
   },
   publicApiAuthority: {
-    count: 24,
+    count: 25,
     source: "shared/contracts/publicApiOperations.ts:publicApiOperations",
     sourceSha256:
-      "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
+      "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef",
   },
   sourceDiscovery: {
     asyncInitiators: [
@@ -8220,7 +8224,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/controllers/api/index.ts",
         sha256:
-          "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
+          "4873c9f8e5ee3675d220ae6ce4bbef638ac90b3cd5a403ca293910481adf9a84",
       },
       {
         path: "server/controllers/api/iosMigration.ts",
@@ -8281,6 +8285,11 @@ export const backendOperationsDiscovery = {
         path: "server/controllers/api/vessels.ts",
         sha256:
           "2ae226d07f8de5b0df57112b32d5dea9b6c32887f2477c9cde771ff3c6880b31",
+      },
+      {
+        path: "server/controllers/api/weatherAdvisories.ts",
+        sha256:
+          "f57bec44205cd0fabd0529161e3c1d2e6bc4809ddc942847fa4a4dcb56f50923",
       },
       {
         path: "server/controllers/revenueCatWebhook.ts",
@@ -8570,7 +8579,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/lib/httpApiPolicy.ts",
         sha256:
-          "6a2e67846656a2b9d5ea9dd5a3f76887ed487f6d05dc06fa501c96c5ca385c55",
+          "167b637743f7325be39a39a1fae178c3cf5080ce7eb180166c53a72d38fd04e7",
       },
       {
         path: "server/lib/httpCachePolicy.ts",
@@ -9270,7 +9279,7 @@ export const backendOperationsDiscovery = {
       {
         path: "server/scripts/generatePublicApiContract.ts",
         sha256:
-          "17ad8efeb9e924a579478d6ae735c3aafc29fca5823d2a3a857693f8b9d7accd",
+          "506e5fe2aea0ec3948c8b417d9dc411c78ac18d5a259295a542f1d3f74d8b46c",
       },
       {
         path: "server/scripts/migrateAuth0UserSettings.ts",
@@ -9540,7 +9549,7 @@ export const backendOperationsDiscovery = {
       {
         path: "shared/contracts/publicApiOperations.ts",
         sha256:
-          "a346b24ac9d15a961e3d9fcf3fc29918b861e305406560b89273b46804256a4d",
+          "18ab922a6fed4233ccf72c62f53042b4800e2e41c843a8f740197e8bb8a828ef",
       },
       {
         path: "shared/lib/notificationContracts.ts",
@@ -10939,7 +10948,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 38,
+        line: 39,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10952,7 +10961,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 39,
+        line: 40,
         method: "USE",
         paths: ["/ota"],
         receiver: "apiRouter",
@@ -10965,7 +10974,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 42,
+        line: 43,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10978,7 +10987,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 43,
+        line: 44,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -10991,7 +11000,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 44,
+        line: 45,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -11004,7 +11013,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 45,
+        line: 46,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -11017,7 +11026,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 46,
+        line: 47,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -11030,7 +11039,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 48,
+        line: 49,
         method: "USE",
         paths: ["/cameras"],
         receiver: "apiRouter",
@@ -11043,7 +11052,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 49,
+        line: 50,
         method: "USE",
         paths: ["/ads"],
         receiver: "apiRouter",
@@ -11056,7 +11065,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 50,
+        line: 51,
         method: "USE",
         paths: ["/vessels"],
         receiver: "apiRouter",
@@ -11069,7 +11078,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 51,
+        line: 52,
         method: "USE",
         paths: ["/terminals"],
         receiver: "apiRouter",
@@ -11082,7 +11091,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 52,
+        line: 53,
         method: "USE",
         paths: ["/schedule"],
         receiver: "apiRouter",
@@ -11095,7 +11104,20 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 53,
+        line: 54,
+        method: "USE",
+        paths: ["/weather-advisories"],
+        receiver: "apiRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/index.ts",
+        handlerExpressionsSha256:
+          "fb2d92bf1fc86c5edae76c8d98d8d200a94a66fa2005ff2e2e914c04fe82a4e5",
+      },
+      {
+        chained: false,
+        environment: "all",
+        functionName: "<module>",
+        line: 55,
         method: "USE",
         paths: ["/sailing-recommendations/address-suggestions"],
         receiver: "apiRouter",
@@ -11108,7 +11130,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 57,
+        line: 59,
         method: "USE",
         paths: ["/sailing-recommendations"],
         receiver: "apiRouter",
@@ -11121,7 +11143,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 58,
+        line: 60,
         method: "USE",
         paths: ["/fares"],
         receiver: "apiRouter",
@@ -11134,7 +11156,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 59,
+        line: 61,
         method: "USE",
         paths: ["/features"],
         receiver: "apiRouter",
@@ -11147,7 +11169,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 60,
+        line: 62,
         method: "USE",
         paths: ["/tickets"],
         receiver: "apiRouter",
@@ -11160,7 +11182,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 61,
+        line: 63,
         method: "USE",
         paths: ["/leaderboards"],
         receiver: "apiRouter",
@@ -11173,7 +11195,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "development",
         functionName: "<module>",
-        line: 63,
+        line: 65,
         method: "USE",
         paths: ["/debug"],
         receiver: "apiRouter",
@@ -11186,7 +11208,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 66,
+        line: 68,
         method: "USE",
         paths: ["/admin"],
         receiver: "apiRouter",
@@ -11199,7 +11221,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 67,
+        line: 69,
         method: "USE",
         paths: ["/ios-migration"],
         receiver: "apiRouter",
@@ -11212,7 +11234,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 69,
+        line: 71,
         method: "USE",
         paths: ["/notifications"],
         receiver: "apiRouter",
@@ -11225,7 +11247,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 70,
+        line: 72,
         method: "USE",
         paths: ["/user"],
         receiver: "apiRouter",
@@ -11238,7 +11260,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 71,
+        line: 73,
         method: "USE",
         paths: ["/supporter"],
         receiver: "apiRouter",
@@ -11251,7 +11273,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 73,
+        line: 75,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -11264,7 +11286,7 @@ export const backendOperationsDiscovery = {
         chained: false,
         environment: "all",
         functionName: "<module>",
-        line: 74,
+        line: 76,
         method: "USE",
         paths: [null],
         receiver: "apiRouter",
@@ -12212,6 +12234,19 @@ export const backendOperationsDiscovery = {
       {
         chained: false,
         environment: "all",
+        functionName: "<module>",
+        line: 37,
+        method: "GET",
+        paths: ["/:departingId/:arrivingId"],
+        receiver: "weatherAdvisoriesRouter",
+        receiverKind: "router",
+        source: "server/controllers/api/weatherAdvisories.ts",
+        handlerExpressionsSha256:
+          "fee75224122019a83bb4d4e21036435158a2f7e38530077c58e77e63f33a794a",
+      },
+      {
+        chained: false,
+        environment: "all",
         functionName: "createRevenueCatWebhookRouter",
         line: 96,
         method: "POST",
@@ -12860,6 +12895,7 @@ export const backendOperationsDiscovery = {
       "server/controllers/api/tickets.ts",
       "server/controllers/api/user.ts",
       "server/controllers/api/vessels.ts",
+      "server/controllers/api/weatherAdvisories.ts",
       "server/controllers/revenueCatWebhook.ts",
       "server/controllers/static/adReports.ts",
       "server/controllers/static/browser.ts",

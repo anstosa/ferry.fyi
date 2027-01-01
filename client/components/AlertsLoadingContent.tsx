@@ -49,7 +49,7 @@ export const AlertsLoadingContent = ({
       <section className="border-b border-black/10 p-4 dark:border-white/10">
         <RoutePageIntro
           title="WSF service alerts"
-          description="Check current Washington State Ferries service changes, delays and cancellations before you travel."
+          description="Check current Washington State Ferries service changes, delays and cancellations, plus weather alerts along the crossing and at either terminal, before you travel."
         />
       </section>
     )}

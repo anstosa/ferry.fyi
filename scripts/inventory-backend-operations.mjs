@@ -281,6 +281,12 @@ const TOPOLOGY = {
     prefix: "/api/terminals",
     surface: "api-terminals",
   },
+  "server/controllers/api/weatherAdvisories.ts#<module>": {
+    environment: "all",
+    order: 605,
+    prefix: "/api/weather-advisories",
+    surface: "api-weather-advisories"
+  },
   "server/controllers/api/tickets.ts#<module>": {
     environment: "all",
     order: 650,
@@ -2095,6 +2101,7 @@ const EXACT_EFFECT_BINDINGS = {
 };
 
 const PUBLIC_EFFECT_BINDINGS = {
+  getRouteWeatherAdvisories: { effectIds: [] },
   deleteCurrentUser: {
     effectIds: [
       EFFECT_IDS.applicationRead,
@@ -3015,7 +3022,7 @@ const CAMERA_ROUTE_GUARD_SOURCE_PINS = Object.freeze({
   "server/controllers/api/debug.ts":
     "0f072fa1bd0f8889c75154bbaaaeeb482062f8943dfcdeced0ad1531a739c49e",
   "server/controllers/api/index.ts":
-    "a2be1fbd1bfcaa537166007db2c4502daf26e3cbb7caf8f0d9dab852f0bd96f8",
+    "4873c9f8e5ee3675d220ae6ce4bbef638ac90b3cd5a403ca293910481adf9a84",
   "server/controllers/api/admin.ts":
     "ba2326057dc2f15352c4b79836760d8445c5517928793c2a10018a1a7cb8b248",
 });
@@ -3125,7 +3132,7 @@ const CAMERA_ROUTE_GUARD_REGISTRATIONS = Object.freeze([
       functionName: "<module>",
       handlerExpressionsSha256:
         "a59c365a58a5b1d62304b273e7e4b0032398b85bea7acf6f070ee152fe0c8b66",
-      line: 63,
+      line: 65,
       receiverKind: "router",
     },
   },
@@ -3142,7 +3149,7 @@ const CAMERA_ROUTE_GUARD_REGISTRATIONS = Object.freeze([
       functionName: "<module>",
       handlerExpressionsSha256:
         "04e20f51a1cf5eedf6955bd94598bf6ad91b03e08849346caa0d3843df7b573c",
-      line: 66,
+      line: 68,
       receiverKind: "router",
     },
   },
@@ -3925,7 +3932,7 @@ const BOOT_ELIGIBILITY_SOURCE_PINS = {
   "server/main.ts": "f55b67b17e0b97cf5117e74b37f21dbfe6754a76c8b58a3416c952316f81159e",
   "server/devServer.ts": "14cf245af80c35697c9e2bcec6d75239a73a7ec985670664e4684144c82d63af",
   "server/vite.config.ts": "d2022813c679cc441db3632b92856025ceff057967beaee8b84385ee898555d0",
-  "package.json": "63726e9061154433a9a13b6a5066fe5ecfd9fa95b1d52c57dc5135b713d29a27"
+  "package.json": "01692c1a4c063ecfa1d01d4d44a5ead6798516ac0e06ec8fa97e44254010c185"
 };
 const FROZEN_SSR_SCRIPTS =
   '    "test:e2e:ssr": "yarn build && yarn build:e2e:ssr && playwright test --config playwright.ssr.config.ts",\n' +

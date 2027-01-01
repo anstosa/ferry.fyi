@@ -190,6 +190,7 @@ export const classifyApiRequest = ({
       "/leaderboards",
       "/schedule",
       "/terminals",
+      "/weather-advisories",
       "/vessels",
     ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
   ) {

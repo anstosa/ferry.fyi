@@ -18,7 +18,7 @@ TESTS = SRC / "persistence/admin_terminal_locations_sql_tests.rs"
 ORACLE = SRC / "persistence/admin_terminal_locations_sql_node_oracle.cjs"
 EXPECTED_RUNTIME = "ADMIN_TERMINAL_RUNTIME\t342\tb98b6d4335bb07b333b38a25fc289720e8b4354d8fbaf7651ac46d524371290d"
 SOURCE_PINS = {
-    "rust/src/jobs/wsf_terminal_refresh_actual_check.py": "af2d37e3a71e63b09f8b703d387fac09386d5977d34c4b13d42beb0a57a4c04a",
+    "rust/src/jobs/wsf_terminal_refresh_actual_check.py": "fe40dc16a0b50da1090e65088f3a7e6c33cfa3ea2a38b7105acdce319a510a7e",
     "rust/src/persistence/admin_terminal_locations_sql.rs": "3ba93bb23976535c01b533dd3d7c9308d2aab7f1272f0684366cf1fec6428d9a",
     "rust/src/persistence/admin_terminal_locations_sql_tests.rs": "ef680cee34308337b47cadce39f575d20cae05c5ffe2b9813f9d0e32c63b3ecd",
     "rust/src/persistence/admin_terminal_locations_sql_node_oracle.cjs": "27a71782d620c6d17e7c73e58e6aea184bf7ac84c1b79fd412ce0d6f05cd0553",
@@ -38,7 +38,7 @@ SOURCE_PINS = {
     "server/models/TerminalLocationSetting.ts": "c76bf08a41bc856dd2e946a77e381e4524240106120eee2b7eaf7a3e94176abd",
     "server/migrations/20261003000400-create-terminal-location-settings.js": "55e60b361890e068b7d4f2a61c3d9f1fbeaebf9490b261309e0493cf8ac057f9",
     "shared/contracts/terminalLocations.ts": "62f617944d1feddd4f4e8f8d9988d153c28f7cb060e4df0b174fc7e7f4168d7c",
-    "shared/data/terminals.json": "65777a87484c493560585930175c1484f5ebfbe5202a7584403030f197b2a8b7",
+    "shared/data/terminals.json": "50cb9d00563bdfefb78e226a5b126e1408bdae09e527e64811ef9c6113ae6d36",
     "node_modules/typescript/lib/typescript.js": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
 }
 FILTER = "persistence::admin_terminal_locations_sql::tests::"

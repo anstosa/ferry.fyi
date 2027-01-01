@@ -50,7 +50,7 @@ ACCEPTED_DEPENDENCIES = {
     SSR
     / "route_match.rs": "6d0bf3843eb47932ebb46e4ddd5457a8764d181033be9b34600ff7968c5df42c",
     SSR
-    / "snapshot_directional_alert_documents.rs": "9daaf65edf33735ed18744422a26ca062454425934195856703e280780a7ab5a",
+    / "snapshot_directional_alert_documents.rs": "6fc1083b71375b8d8aafa355d2fb88e57b302eda57a60fde434c5e16669e968f",
     SSR
     / "snapshot_directional_schedule_loader.rs": "fb054392d4dfba28d378b227cad4d3cf5bf5711a0a251df3123fdc822ca42f9e",
     SSR
