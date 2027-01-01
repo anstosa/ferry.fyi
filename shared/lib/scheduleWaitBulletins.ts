@@ -485,18 +485,35 @@ export const getEligibleScheduleWait = (
 };
 
 // join retained clauses while preserving adjacent source punctuation and spacing
-const projectUnits = (units: TextUnit[]): string => {
+const projectUnits = (
+  units: TextUnit[],
+  preserveBulletLines = false
+): string => {
+  const bulletStart = /^\s*\*\s+\S/;
   let result = "";
   let previous = -1;
+  let crossedLine = false;
   // preserve source separators between consecutive service clauses
   for (const [index, unit] of units.entries()) {
+    const startsLine = unit.separator.includes("\n");
+    crossedLine ||= startsLine;
     // omit queue units and empty framing
     if (unit.queue || !unit.search) {
       continue;
     }
-    const separator = previous === index - 1 ? unit.separator : " ";
+    let { separator } = unit;
+    // keep the line break across removed clauses beside a displayed bullet
+    if (previous !== index - 1) {
+      const keepBreak =
+        preserveBulletLines &&
+        crossedLine &&
+        ((startsLine && bulletStart.test(unit.text)) ||
+          bulletStart.test(result.slice(result.lastIndexOf("\n") + 1)));
+      separator = keepBreak ? "\n" : " ";
+    }
     result += separator + unit.text;
     previous = index;
+    crossedLine = false;
   }
   return result.trim();
 };
@@ -537,7 +554,7 @@ export const projectScheduleServiceNotice = (
   );
   markQueueFraming(text.description);
   const title = projectUnits(text.title);
-  const bodyText = projectUnits(text.description);
+  const bodyText = projectUnits(text.description, true);
   // a generic heading alone cannot carry an independent service notice
   if (!bodyText && GENERIC_HEADING.test(searchable(title))) {
     return null;

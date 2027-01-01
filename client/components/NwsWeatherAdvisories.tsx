@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import React, { type ReactElement } from "react";
 import type { WeatherAdvisory } from "shared/contracts/weatherAdvisories";
 
+import { AlertBody } from "~/components/AlertBody";
 import { AlertSourceTag } from "~/components/AlertSourceTag";
 import type { WeatherAdvisoriesState } from "~/lib/useRouteWeatherAdvisories";
 
@@ -92,14 +93,16 @@ const AdvisoryCard = ({
         ) : null}
 
         {advisory.description ? (
-          <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed">
-            {advisory.description}
-          </p>
+          <AlertBody
+            className="mt-2 text-sm leading-relaxed"
+            text={advisory.description}
+          />
         ) : null}
         {advisory.instruction ? (
-          <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed">
-            {advisory.instruction}
-          </p>
+          <AlertBody
+            className="mt-2 text-sm leading-relaxed"
+            text={advisory.instruction}
+          />
         ) : null}
         {sourceUrl ? (
           <a

@@ -21,6 +21,7 @@ vi.mock("@capacitor/core", () => ({
   CapacitorHttp: { request: transport.request }
 }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const noticeGuidanceUrl = "https://ferry.fyi/support";
 
 // build an anonymous alerts document with the public owner's exact payload shape
 const seed = (
@@ -61,7 +62,11 @@ const seed = (
       sourceUpdatedAt: null,
       value: {
         announcements: [
-          { id: "public-notice", title, body: "Published public guidance" }
+          {
+            id: "public-notice",
+            title,
+            body: `* Published public guidance [${noticeGuidanceUrl}]`
+          }
         ],
         maintenance: { enabled: true, message: "Planned app maintenance" }
       }
@@ -131,6 +136,13 @@ describe("published notices on live Alerts", () => {
       expect(container.querySelectorAll("article")).toHaveLength(2);
       expect(container.textContent).toContain("Ferry FYI");
       expect(container.textContent).toContain("All terminals");
+      const guidance = container.querySelector("article ul > li");
+      expect(guidance?.textContent).toBe(
+        `Published public guidance ${noticeGuidanceUrl}`
+      );
+      expect(guidance?.querySelector("a")?.getAttribute("href")).toBe(
+        noticeGuidanceUrl
+      );
       expect(transport.request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: native ? "https://ferry.fyi/clinton/alerts" : "/clinton/alerts",

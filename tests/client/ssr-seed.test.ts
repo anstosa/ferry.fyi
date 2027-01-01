@@ -363,6 +363,55 @@ describe("public SSR seeds", () => {
     }
   );
 
+  // retain bullet boundaries on either side of a hidden schedule queue report
+  it.each(["before", "after"])(
+    "keeps an alert bullet %s a filtered queue line on the public schedule",
+    (position) => {
+      const title = "Terminal construction";
+      const prose = "Use the north ramp.";
+      const queue = "Vehicle wait of 30 minutes.";
+      const bullet = "* Keep right.";
+      const lines =
+        position === "before" ? [bullet, queue, prose] : [prose, queue, bullet];
+      const publicSnapshot = {
+        ...snapshot,
+        sources: {
+          bulletins: source([
+            {
+              title,
+              bodyHTML: "",
+              bodyText: lines.join("\n"),
+              date: 1_785_240_000,
+              level: "high",
+              routePrefix: "All",
+              terminalId: "5"
+            }
+          ])
+        }
+      } as typeof snapshot;
+      const page = document.createElement("div");
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicSchedule),
+        publicSnapshot
+      );
+      const notice = page.querySelector('[aria-label="Service notices"] section');
+      expect(notice?.querySelector("h2")?.textContent).toBe(title);
+      expect(notice?.textContent).not.toContain(queue);
+      expect(notice?.querySelector("ul > li")?.textContent).toBe("Keep right.");
+      expect(notice?.querySelector("p")?.textContent?.trim()).toBe(prose);
+
+      page.innerHTML = renderSeeded(
+        React.createElement(PublicBulletins),
+        publicSnapshot
+      );
+      const full = page.querySelector('ul[aria-label="Route alerts"] section');
+      expect(full?.querySelector("h2")?.textContent).toBe(title);
+      expect(full?.textContent).toContain(queue);
+      expect(full?.textContent).toContain(prose);
+      expect(full?.querySelector("ul > li")?.textContent).toBe("Keep right.");
+    }
+  );
+
   // apply the category policy before cached high impact rows reach initial html
   it("hides resolved and accessibility alerts while rendering passenger loading as advisory", () => {
     const titles = [
@@ -410,47 +459,92 @@ describe("public SSR seeds", () => {
     expect(rows[2].textContent).toContain("High impact");
   });
 
-  // initial markup must not restore the removed per-alert shortcut
-  it("omits redundant alert page links from public bulletin rows", () => {
+  // format provider text in initial html while keeping other text literal
+  it("renders alert bullets and safe links in public bulletin rows", () => {
+    const title = "Terminal construction";
+    const scheduleUrl = "https://wsdot.wa.gov/schedule?route=cli&day=1";
+    const mapUrl = "http://wsdot.wa.gov/map";
+    const ipv6Url = "https://[2001:db8::1]/";
+    const singleLabelUrl = "https://foobar";
+    const nestedToken = "[https://nested.example/]";
+    const invalidTokens = [
+      "[mailto:help@example.com]",
+      "[https://?]",
+      "[https:///wsdot.wa.gov]",
+      "[https://wsdot.wa.gov\\map]",
+      "[https://source.example@@other.example/]",
+      "[https://example.com/\u001f]",
+      "[https://example.com/[https://other.example]]"
+    ].join(" ");
     const publicSnapshot = {
       ...snapshot,
       sources: {
         bulletins: source([
           {
-            bodyText: "Use the alternate loading area.",
+            bodyText:
+              "Use the alternate loading area.\r\n" +
+              "Watch for <strong>signs</strong>.\r\n\r\n" +
+              ` * Schedule [${scheduleUrl}]\r\n` +
+              " * Allow 2 * 3 minutes\r\n\r\n" +
+              `See [${mapUrl}] and [${ipv6Url}].\r\n` +
+              `${invalidTokens}\r\n[https://example.com/\r\n * ${nestedToken}\r\n` +
+              `] Continue at [${singleLabelUrl}].`,
             date: 1_785_240_000,
             level: "high",
             routePrefix: "All",
             terminalId: "5",
-            title: "Terminal construction",
-            url: "https://ferry.fyi/clinton/alerts",
-          },
-        ]),
-      },
+            title,
+            url: "https://ferry.fyi/clinton/alerts"
+          }
+        ])
+      }
     } as import("../../shared/contracts/ssr").PublicSsrSnapshot;
-    const markup = renderToStaticMarkup(
-      React.createElement(
-        MemoryRouter,
-        null,
-        React.createElement(
-          PublicSsrSeedProvider,
-          { snapshot: publicSnapshot },
-          React.createElement(PublicBulletins)
-        )
-      )
+    const markup = renderSeeded(
+      React.createElement(PublicBulletins),
+      publicSnapshot
     );
 
-    expect(markup).toContain("Terminal construction");
-    expect(markup).toContain("Use the alternate loading area.");
     expect(markup).not.toContain('href="https://ferry.fyi/clinton/alerts"');
     expect(markup).not.toContain("Related alert page");
     const page = document.createElement("div");
     page.innerHTML = markup;
     const list = page.querySelector('ul[aria-label="Route alerts"]');
-    expect(list?.textContent).toContain("All terminals");
+    const row = [...(list?.querySelectorAll("h2") ?? [])]
+      // find the fixture bulletin without depending on its body wrapper
+      .find((heading) => heading.textContent === title)
+      ?.closest("section");
+    expect(row?.textContent).toContain("All terminals");
+    expect(row?.textContent).toContain(
+      "Use the alternate loading area.\nWatch for <strong>signs</strong>."
+    );
+    expect(row?.querySelector("strong")).toBeNull();
+    expect(row?.querySelector("ul")?.children).toHaveLength(2);
+    expect(row?.querySelector("ul li:last-child")?.textContent).toBe(
+      "Allow 2 * 3 minutes"
+    );
+    expect(row?.querySelector("li a")?.getAttribute("href")).toBe(scheduleUrl);
+    expect(row?.textContent).toContain(
+      `See ${mapUrl} and ${ipv6Url}.\n${invalidTokens}\n[https://example.com/`
+    );
+    expect(row?.querySelectorAll("ul > li")[2]?.textContent).toBe(nestedToken);
+    expect(row?.textContent).toContain(
+      `] Continue at ${singleLabelUrl}.`
+    );
     expect(
-      list?.querySelector("h2")?.nextElementSibling?.querySelector("time")
-    ).not.toBeNull();
+      Array.from(
+        row?.querySelectorAll("a") ?? [],
+        // verify that every link has its exact url label and destination
+        (link) => [link.textContent, link.getAttribute("href")]
+      )
+    ).toEqual([
+      [scheduleUrl, scheduleUrl],
+      [mapUrl, mapUrl],
+      [ipv6Url, ipv6Url],
+      [singleLabelUrl, singleLabelUrl]
+    ]);
+    expect(row?.querySelector("time")?.getAttribute("datetime")).toBe(
+      "2026-07-28T12:00:00.000Z"
+    );
   });
 
   it("reads only versioned, anonymous snapshot data from the document", () => {

@@ -2,6 +2,7 @@
 import React, { type ReactElement, type ReactNode } from "react";
 import type { PublicSsrNotices } from "shared/contracts/ssr";
 
+import { AlertBody } from "~/components/AlertBody";
 import { AlertSourceTag, AllTerminalsTag } from "~/components/AlertSourceTag";
 import {
   NwsWeatherAdvisories,
@@ -51,9 +52,10 @@ export const RouteAlertsList = ({
               <h3 className="text-lg font-bold leading-snug text-gray-darkest dark:text-white">
                 {notice.title}
               </h3>
-              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed">
-                {notice.body}
-              </p>
+              <AlertBody
+                className="mt-2 text-sm leading-relaxed"
+                text={notice.body}
+              />
             </article>
           </li>
         )

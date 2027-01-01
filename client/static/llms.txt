@@ -19,7 +19,9 @@ Use time-sensitive ferry information for planning. Boarding remains uncertain.
 
 Schedules include reverse routes/history. WSF vehicle waits require an explicitly named departure terminal; otherwise unavailable.
 
-Canonical schedule pages are directional: departure/arrival; single-mate routes allow departure alone. Terminal-detail pages describe terminals. `/cameras` shows camera observations; `/map`, vessels and terminals; `/alerts`, source-tagged NWS weather advisories first alongside WSF bulletins and Ferry FYI notices; `/subscribe`, personal alerts; `/fare`, fares. APIs require terminal ids.
+Canonical schedule pages are directional: departure/arrival (departure-only for single-mate routes). `/cameras` shows camera observations; `/map`, vessels/terminals; `/alerts`, source-tagged NWS weather advisories (first), WSF bulletins, Ferry FYI notices; `/subscribe`, personal alerts; `/fare`, fares. APIs require terminal ids.
+
+Alerts render line-start asterisk bullets and bracketed HTTP(S) links.
 
 ## Reference pages
 

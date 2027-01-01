@@ -697,6 +697,22 @@ describe("schedule service notice projection", () => {
     });
   });
 
+  // preserve both edges of a bullet when a vehicle wait line is removed
+  it.each([
+    ["Use the north ramp.", "* Keep right."],
+    ["* Keep right.", "Use the north ramp."],
+    ["* Keep right. Follow the signs.", "Use the north ramp."]
+  ])("preserves the line break between %s and %s", (before, after) => {
+    expect(
+      projectScheduleServiceNotice(
+        bulletin({
+          title: mixedTitle,
+          bodyText: `${before}\nVehicle wait of 30 minutes.\n${after}`
+        })
+      )
+    ).toEqual({ title: mixedTitle, bodyText: `${before}\n${after}` });
+  });
+
   it("retains a separable part of a mixed heading", () => {
     expect(
       projectScheduleServiceNotice(

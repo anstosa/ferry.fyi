@@ -134,6 +134,7 @@ const terminal = (
 const stale = bulletin("Stale seeded alert");
 const fresh = bulletin("Fresh terminal alert");
 const checkTime = Date.parse("2026-12-31T20:00:00Z");
+const weatherGuidanceUrl = "https://www.weather.gov/fixture/guidance";
 
 // build exact provider timestamps around the check
 const weatherTime = (seconds = 0): string =>
@@ -158,8 +159,8 @@ const weatherFeed = (
       event,
       headline: "A gale warning has been issued.",
       area: "Puget Sound",
-      description: "Watch for <strong>large waves</strong>.",
-      instruction: "Follow the National Weather Service guidance.",
+      description: "* Watch for <strong>large waves</strong>.",
+      instruction: `Follow the National Weather Service guidance [${weatherGuidanceUrl}].`,
       severity: "Moderate",
       urgency: "Expected",
       certainty: "Likely",
@@ -320,7 +321,10 @@ describe("bulletin hydration seed", () => {
 
   // notify the retained route only after accepting automatic and manual results
   it("publishes accepted refresh results to the route owner", async () => {
-    const initial = terminal([fresh]);
+    const scheduleUrl = "https://wsdot.wa.gov/schedule";
+    const initial = terminal([
+      { ...fresh, bodyText: `* Check the schedule [${scheduleUrl}]` }
+    ]);
     const manual = terminal([]);
     mocks.refreshBulletins
       .mockResolvedValueOnce({ sourceUpdatedAt: 2, terminal: initial })
@@ -336,6 +340,9 @@ describe("bulletin hydration seed", () => {
       );
     });
     expect(onTerminalRefresh).toHaveBeenCalledExactlyOnceWith(initial);
+    expect(
+      container.querySelector("article ul > li a")?.getAttribute("href")
+    ).toBe(scheduleUrl);
     await act(() => {
       container
         .querySelector<HTMLButtonElement>('[aria-label="refresh bulletins"]')
@@ -1255,12 +1262,16 @@ describe("route weather advisories", () => {
       wsfCard?.querySelector("h3")?.nextElementSibling?.querySelector("time")
     ).not.toBeNull();
     expect(container.textContent).toContain(fresh.title);
-    expect(container.textContent).toContain(
+    expect(weatherCard?.querySelector("ul > li")?.textContent).toBe(
       "Watch for <strong>large waves</strong>."
     );
     expect(
-      container.querySelector('a[href="https://www.weather.gov/fixture"]')
-    ).not.toBeNull();
+      weatherCard?.querySelector(`a[href="${weatherGuidanceUrl}"]`)?.textContent
+    ).toBe(weatherGuidanceUrl);
+    expect(
+      weatherCard?.querySelector('a[href="https://www.weather.gov/fixture"]')
+        ?.textContent
+    ).toBe("Read the NWS advisory");
 
     await act(async () => {
       releasePrevious(

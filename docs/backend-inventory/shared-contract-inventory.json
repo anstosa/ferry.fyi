@@ -57045,7 +57045,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getScheduleWaitSourceTime",
-          551,
+          568,
           14,
           "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
         ]
@@ -57055,7 +57055,7 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "getScheduleWaitSourceTime",
-          551,
+          568,
           14,
           "0b26c2c10f04fce0ed2d99ccb6caa92637a1b589eb2438a0cf933e3f0aaf72c5"
         ]
@@ -57129,9 +57129,9 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "projectScheduleServiceNotice",
-          526,
+          543,
           14,
-          "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
+          "b2d0758394e901a68995c02151cc88857b19c73c6cde5e2ba7ebc0a5d756faa4"
         ]
       ],
       "canonicalDeclarations": [
@@ -57139,9 +57139,9 @@
           "shared/lib/scheduleWaitBulletins.ts",
           "VariableDeclaration",
           "projectScheduleServiceNotice",
-          526,
+          543,
           14,
-          "364a631c050be525299e2786a70764eb82420a746c0fcf7ecac3407f02491985"
+          "b2d0758394e901a68995c02151cc88857b19c73c6cde5e2ba7ebc0a5d756faa4"
         ]
       ],
       "constructFlags": [
@@ -70670,8 +70670,8 @@
       }
     },
     {
-      "bytes": 21543,
-      "contentHash": "b450c9eaac6e04eb8fa66d7a89706d68070d0ad2491a9a8b042909a5e26a1c5a",
+      "bytes": 22085,
+      "contentHash": "c07da8cc7fb0aecbb1294000cf1b855e9e4e92370eb6b60abd6b55d56e4265de",
       "exportedBindingIds": [
         "shared/lib/scheduleWaitBulletins.ts#extractWaitFromDescription",
         "shared/lib/scheduleWaitBulletins.ts#extractWaitFromTitle",
@@ -70682,7 +70682,7 @@
         "shared/lib/scheduleWaitBulletins.ts#ScheduleWait"
       ],
       "id": "shared/lib/scheduleWaitBulletins.ts",
-      "lines": 557,
+      "lines": 574,
       "review": {
         "classification": "typescript-source",
         "implementation": null,
@@ -71152,5 +71152,5 @@
       "total": 284
     }
   },
-  "contentHash": "34d6f2f2d06f62e9fbf77c361b566d461de0a01606d9b73770cbf3320554debc"
+  "contentHash": "8816ae64f8a190a964ef8594c4405250089e009446ec60beaa3cf1170feb72ab"
 }

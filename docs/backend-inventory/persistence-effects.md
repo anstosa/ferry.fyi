@@ -29,7 +29,7 @@ No captured PostgreSQL EXPLAIN plans are included in this source inventory. Stat
 - reviewed source status: reviewed
 - discovered sites: 856
 - unclassified sites: 0
-- content hash: `afeb52ebe2dd2577bca30d43c341309d36eb4d29978d20a6f27156edac117327`
+- content hash: `c59d04ace3779048d71573055f6bba7a36cd1110b9b1b41e2180824434c0b295`
 
 The scheduler-owner lock controls initiation only. DB fencing does not retract external calls, provider acceptance is not delivery, and no effect has a generic exactly-once guarantee. Unknown outcomes retain the effect-specific quarantine/manual-reconciliation rule in the ledger.
 

@@ -14,6 +14,7 @@ import type { Terminal } from "shared/contracts/terminals";
 import { isRuleForRoute } from "shared/lib/alertSubscriptions";
 import { getRecommendationServiceDate } from "shared/lib/sailingRecommendationRevision";
 
+import { AlertBody } from "~/components/AlertBody";
 import {
   AlertsLoadingContent,
   AlertsResultsSkeleton,
@@ -448,9 +449,10 @@ export const Bulletins = ({
               {getBulletinTime(bulletin, time)}
             </time>
           </p>
-          <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-gray-dark dark:text-[#e0f0f4]">
-            {bodyText}
-          </p>
+          <AlertBody
+            className="mt-2 text-sm leading-relaxed text-gray-dark dark:text-[#e0f0f4]"
+            text={bodyText}
+          />
         </article>
       </li>
     );

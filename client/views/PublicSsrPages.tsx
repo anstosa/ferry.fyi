@@ -16,6 +16,7 @@ import {
 } from "shared/lib/ssrRouteMatch";
 
 import { AdCreativeCard } from "~/components/AdCreativeCard";
+import { AlertBody } from "~/components/AlertBody";
 import { AlertSourceTag, AllTerminalsTag } from "~/components/AlertSourceTag";
 import { AlertsOverview } from "~/components/AlertsOverview";
 import { CameraImageFooter } from "~/components/CameraImageFooter";
@@ -142,15 +143,10 @@ const PublicBulletin = ({
           {timestamp}
         </p>
       ) : null}
-      <p
-        className={
-          compact
-            ? "mt-2 whitespace-pre-line break-words text-sm leading-relaxed"
-            : "whitespace-pre-line"
-        }
-      >
-        {bulletin.bodyText}
-      </p>
+      <AlertBody
+        className={compact ? "mt-2 text-sm leading-relaxed" : undefined}
+        text={bulletin.bodyText}
+      />
       {compact ? null : (
         <p>
           {bulletin.level} · {timestamp}
