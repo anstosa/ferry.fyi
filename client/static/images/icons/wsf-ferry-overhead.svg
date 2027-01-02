@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 256" fill="none" preserveAspectRatio="none">
-  <path class="vessel-marker-hull" d="M18 0H46L49 16C58 26 62 40 62 58V198C62 216 58 230 49 240L46 256H18L15 240C6 230 2 216 2 198V58C2 40 6 26 15 16Z" vector-effect="non-scaling-stroke"/>
-  <path class="vessel-marker-car-deck" d="M19 4H45L48 17L52 31H12L16 17ZM12 225H52L48 239L45 252H19L16 239Z" vector-effect="non-scaling-stroke"/>
-  <path class="vessel-marker-deck" d="M12 62L17 45H47L52 62V194L47 211H17L12 194Z" vector-effect="non-scaling-stroke"/>
-  <path class="vessel-marker-bridge" d="M9 47L15 35H49L55 47V58H9ZM9 198H55V209L49 221H15L9 209Z" vector-effect="non-scaling-stroke"/>
+  <path class="vessel-marker-hull" d="M18 0H46L49 16C58 26 62 40 62 58V198C62 216 58 230 49 240L46 256H18L15 240C6 230 2 216 2 198V58C2 40 6 26 15 16Z" fill="#fff" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <path class="vessel-marker-car-deck" d="M19 4H45L48 17L52 31H12L16 17ZM12 225H52L48 239L45 252H19L16 239Z" fill="#62686c" vector-effect="non-scaling-stroke"/>
+  <path class="vessel-marker-deck" d="M12 62L17 45H47L52 62V194L47 211H17L12 194Z" fill="#f1f6f3" stroke="currentColor" stroke-width="0.7" vector-effect="non-scaling-stroke"/>
+  <path class="vessel-marker-bridge" d="M9 47L15 35H49L55 47V58H9ZM9 198H55V209L49 221H15L9 209Z" fill="#016f52" vector-effect="non-scaling-stroke"/>
 </svg>

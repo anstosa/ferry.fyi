@@ -618,7 +618,21 @@ describe("map hydration seed freshness", () => {
     expect(ferryIcon?.getAttribute("viewBox")).toBe("0 0 64 256");
     expect(ferryIcon?.getAttribute("aria-hidden")).toBe("true");
     expect(ferryIcon?.getAttribute("focusable")).toBe("false");
-    expect(ferryIcon?.querySelector(".vessel-marker-hull")).not.toBeNull();
+    const hull = ferryIcon?.querySelector(".vessel-marker-hull");
+    const deck = ferryIcon?.querySelector(".vessel-marker-deck");
+    expect(hull?.getAttribute("fill")).toBe("#fff");
+    expect(hull?.getAttribute("stroke")).toBe("currentColor");
+    expect(hull?.getAttribute("stroke-width")).toBe("1.5");
+    expect(hull?.getAttribute("stroke-linejoin")).toBe("round");
+    expect(deck?.getAttribute("fill")).toBe("#f1f6f3");
+    expect(deck?.getAttribute("stroke")).toBe("currentColor");
+    expect(deck?.getAttribute("stroke-width")).toBe("0.7");
+    expect(
+      ferryIcon?.querySelector(".vessel-marker-bridge")?.getAttribute("fill")
+    ).toBe("#016f52");
+    expect(
+      ferryIcon?.querySelector(".vessel-marker-car-deck")?.getAttribute("fill")
+    ).toBe("#62686c");
     expect(
       movingMarker?.querySelector(".vessel-marker-direction")
     ).not.toBeNull();

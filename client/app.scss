@@ -505,29 +505,6 @@ html {
     }
   }
 
-  // model the matching loading ramps and long passenger deck from above
-  .vessel-marker-icon .vessel-marker-hull {
-    fill: #fff;
-    stroke: currentcolor;
-    stroke-linejoin: round;
-    stroke-width: 1.5px;
-  }
-
-  .vessel-marker-icon .vessel-marker-deck {
-    fill: #f1f6f3;
-    stroke: currentcolor;
-    stroke-width: 0.7px;
-  }
-
-  .vessel-marker-icon .vessel-marker-bridge {
-    fill: #016f52;
-  }
-
-  // expose solid dark gray vehicle decks at both loading ends
-  .vessel-marker-icon .vessel-marker-car-deck {
-    fill: #62686c;
-  }
-
   // distinguish the selected hull without obscuring its deck or status
   .vessel-marker-icon--selected .vessel-marker-hull {
     fill: #e5f4ff;
