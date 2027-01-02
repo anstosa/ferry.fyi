@@ -7667,7 +7667,9 @@
       "usageEvidence": {
         "browserClient": [
           "client/lib/maps.ts#MapPoint",
-          "client/lib/onboardSailing.ts#MapPoint"
+          "client/lib/onboardSailing.ts#MapPoint",
+          "client/lib/vesselMapGeometry.ts#MapPoint",
+          "client/lib/vesselMarkerMotion.ts#MapPoint"
         ],
         "nodeRenderer": [],
         "server": [
@@ -71152,5 +71154,5 @@
       "total": 284
     }
   },
-  "contentHash": "8816ae64f8a190a964ef8594c4405250089e009446ec60beaa3cf1170feb72ab"
+  "contentHash": "285dc268fd8a72a467b560195fb1efb89a8c463e324fd79ded9880fd9350016b"
 }

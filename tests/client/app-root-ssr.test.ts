@@ -563,11 +563,15 @@ describe("AppRoot server rendering", () => {
           routeSnapshot
         );
         expect(markup).toContain(expectation.text);
-        // tickets stay reachable before the browser takes over each tab
-        expect(
-          JSDOM.fragment(markup).querySelector('main nav a[href="/tickets"]')
-            ?.textContent
-        ).toBe("Tickets");
+        const ticketShortcut = JSDOM.fragment(markup).querySelector(
+          'main nav a[href="/tickets"]'
+        );
+        // map hydration keeps its surface clear of the ticket shortcut
+        if (path.endsWith("/map")) {
+          expect(ticketShortcut).toBeNull();
+        } else {
+          expect(ticketShortcut?.textContent).toBe("Tickets");
+        }
         // route titles keep one inset before hydration rather than nested padding
         if (!path.endsWith("/map") && !path.endsWith("/subscribe")) {
           const title = JSDOM.fragment(markup).querySelector("h1");

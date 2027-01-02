@@ -1,50 +1,52 @@
 # Ferry FYI
 
-> Ferry FYI is an independent Washington State Ferries planning app with schedules, bulletins, vessel locations, cameras, forecasts, fares, tickets, and alerts.
+> Independent Washington State Ferries planning with schedules, bulletins, vessel locations, cameras, forecasts, fares, tickets, and alerts.
 
-Use time-sensitive ferry information for planning. Boarding remains uncertain.
+Use time-sensitive information for planning. Boarding remains uncertain.
 
 ## Tasks
 
-- **Plan a crossing:** Choose terminals, date, and travel mode on [ferry schedules](https://ferry.fyi/). Compare WSF waits, cancellations, delays, cameras, and capacity forecasts. “Next sailing” puts late projected times in orange above scheduled times. Treat projections as estimates and use reported waits for queue conditions. Preserve timestamps and each alert’s terminal.
-- **Check onboard food service:** Open the sailing’s Vessel tab. The galley chip compares published hours now with the selected or remaining crossing. Yellow signals changing or limited availability. Countdowns show imminent openings or underway closings. Published hours are scheduled guidance, and missing hours mean availability is unknown.
-- **Estimate which sailing to catch:** Use the explicit form on a [Navigation page](https://ferry.fyi/seattle/bainbridge/navigation) for driving, walking, cycling, or transit. Availability depends on provider configuration. Estimates omit booth-line, parking, and reservation delays; probabilities are modeled, not measured boarding success. Never automate precise-origin requests.
-- **Check conditions:** Use [WSF alerts](https://ferry.fyi/clinton/alerts), cameras, or the map. Resolved, accessibility-only, outreach/events are hidden. Loading, service-change, access, facilities, ticketing and seasonal notices are advisories. Cancellations/suspensions/delays/queues remain high; existing suppression applies. Tab: white bell-check/transparent (none), yellow bell-info/transparent (advisory), white bell-exclamation/red (high), highest visible WSF level. Hidden/missing reports never establish accessibility or hazard-free travel; confirm with WSF. Preserve route/timestamps. Camera timestamps are source/first-observed; capacities static.
-- **Find terminal details:** Use a [terminal page](https://ferry.fyi/seattle/terminal) for dock directions, parking, transport, accessibility, facilities, and route links. WSF arrival guidance is general advice. Keep its source date and confirm changeable details with the operator.
-- **Estimate a fare:** Compare adult passenger and standard vehicle-with-driver rates. Choose route/date quantities for a custom one-way or round-trip quote. Defaults are comparisons. Free means an explicit zero fare for the displayed trip mode.
-- **Ticket email import:** When setup is shown, eligible Wave2Go PDF ticket numbers join verified accounts matching the customer's email or forwarding sender. Production replies explain unsupported/partial imports or pending verification. No PDF storage. Send private receipts only after setup.
-- **Manage personal travel:** [Account](https://ferry.fyi/account) shows email verification and offers resending on request. [Tickets](https://ferry.fyi/tickets), favorites, and alerts require holder authorization. Unavailable lookups do not invalidate codes. iOS uses password login; Google users can use [account migration](https://ferry.fyi/ios).
-- **Receive ferry notifications:** Account alerts and follows reach every ready account device. Foreground onboard detection enrolls only that device for disembark and arrival notices, even signed out or locked. Notices use public WSF data without background location tracking. Grant OS permission and complete proof. Apple mobile Web Push requires Home Screen installation. Native delivery requires platform configuration.
-- **Help:** See [Install](https://ferry.fyi/install), [Support](https://ferry.fyi/support), and [About](https://ferry.fyi/about). [Supporter](https://ferry.fyi/supporter) requires sign-in. Plans can load during account outages and use current storefront pricing and availability. [Privacy](https://ferry.fyi/privacy) and [Terms](https://ferry.fyi/terms) cover accounts, analytics, ads, and subscriptions.
+- **Plan a crossing** on [ferry schedules](https://ferry.fyi/). Select terminals, date, and mode. Compare WSF waits, cancellations, delays, cameras, and capacity forecasts. “Next sailing” places late estimates in orange above scheduled times. Use reported waits for queues. Preserve timestamps and alert terminals.
+- **Check food service** in the sailing’s Vessel tab. The galley chip compares current published hours with the selected or remaining crossing. Yellow signals changing or limited availability. Countdowns show upcoming openings or underway closings. Hours are guidance. Missing hours leave availability unknown.
+- **Estimate which sailing to catch** on [Navigation](https://ferry.fyi/seattle/bainbridge/navigation) using the form for driving, walking, cycling, or transit. Availability depends on provider setup. Estimates omit booth-line, parking, and reservation delays. Boarding probabilities are model estimates. Never automate precise-origin requests.
+- **Check conditions** via [WSF alerts](https://ferry.fyi/clinton/alerts), cameras, or map. Resolved, accessibility-only, and outreach/event notices are hidden. Loading, service-change, access, facilities, ticketing, and seasonal notices are advisories. Cancellations/suspensions/delays/queues remain high subject to suppression. The tab shows the highest visible WSF level: white bell-check/transparent (none), yellow bell-info/transparent (advisory), white bell-exclamation/red (high). Confirm accessibility/hazards with WSF even when reports are hidden or absent. Preserve routes/timestamps. Camera timestamps are source/first-observed. Capacities are static.
+- **Find dock directions, parking, transport, accessibility, facilities, and routes** on [terminal pages](https://ferry.fyi/seattle/terminal). WSF arrival guidance is general advice. Preserve source dates and confirm changeable details with WSF.
+- **Estimate a fare** using adult passenger and standard vehicle-with-driver comparisons or custom route/date quantities for one-way and round-trip quotes. Free requires an explicit zero fare for that mode.
+- **Import ticket email** once setup appears. Eligible Wave2Go PDF ticket numbers join verified accounts matching the customer email or forwarding sender. Production replies explain unsupported/partial imports or pending verification. PDFs aren’t stored. Send private receipts only after setup.
+- **Manage personal travel** in [Account](https://ferry.fyi/account), with email verification and on-demand link resending. [Tickets](https://ferry.fyi/tickets), favorites, and alerts require holder authorization. Unavailable lookups leave code validity unknown. iOS uses password login. Google users can use [account migration](https://ferry.fyi/ios).
+- **Receive ferry notifications** on every ready account device for account alerts/follows. Foreground onboard detection enrolls only its device for disembark/arrival notices, including signed-out or locked use. Notices rely on public WSF data without background location tracking. Grant OS permission and complete proof. Apple mobile Web Push requires Home Screen installation. Native delivery requires platform setup.
+- **Help** via [Install](https://ferry.fyi/install), [Support](https://ferry.fyi/support), [About](https://ferry.fyi/about). [Supporter](https://ferry.fyi/supporter) requires sign-in. Plans can show current storefront pricing and availability during account outages. [Privacy](https://ferry.fyi/privacy) and [Terms](https://ferry.fyi/terms) cover accounts, analytics, ads, and subscriptions.
 
-Schedules include reverse routes/history. WSF vehicle waits require an explicitly named departure terminal; otherwise unavailable.
+Schedules include reverse routes/history. WSF vehicle waits require an explicitly named departure terminal.
 
-Canonical schedule pages are directional: departure/arrival (departure-only for single-mate routes). `/cameras` shows camera observations; `/map`, vessels/terminals; `/alerts`, source-tagged NWS weather advisories (first), WSF bulletins, Ferry FYI notices; `/subscribe`, personal alerts; `/fare`, fares. APIs require terminal ids.
+Canonical schedule pages are directional (departure/arrival, or departure-only for single-mate routes). `/cameras` shows camera observations. `/map` shows vessels and terminals. `/alerts` lists source-tagged NWS weather advisories first, WSF bulletins, and Ferry FYI notices. `/subscribe` manages personal alerts. `/fare` shows fares. APIs require terminal ids.
+
+Markers can precede tiles. Positions require coordinates. Live GPS covers route legs, including San Juan inter-island sailings, independently of schedules. One route-exclusive terminal suffices. Schedule assignments supplement incomplete endpoints. Check source freshness. Illustrative overhead hulls show green bridges, solid dark gray end decks, slim underway arrows, and docked anchors. Crossing anchors shift smoothly from departure end through center to arrival end, with interpolated positions and headings. Docked hull ends meet the nearest reported terminal. Pins and labels overlay hulls. White uppercase names stay centered and parallel at a fixed gap below or above to avoid overlap.
 
 Alerts render line-start asterisk bullets and bracketed HTTP(S) links.
 
 ## Reference pages
 
-- [Forecasting](https://ferry.fyi/forecasting): Capacity, delay, weather, and tide methodology and limitations.
-- [Data sources and API guide](https://ferry.fyi/data-sources): Provenance, freshness, API use, and citation guidance.
-- [Clinton–Mukilteo operating context](https://ferry.fyi/today): Route operating information.
-- [Sitemap](https://ferry.fyi/sitemap.xml): Public schedules, terminal pages, and informational pages.
+- Capacity, delay, weather, and tide methods and limits in [Forecasting](https://ferry.fyi/forecasting).
+- Provenance, freshness, API use, and citations in [Data sources and API guide](https://ferry.fyi/data-sources).
+- [Clinton–Mukilteo operating context](https://ferry.fyi/today).
+- [Sitemap](https://ferry.fyi/sitemap.xml) of public schedules, terminals, and information.
 
 ## Freshness
 
 - Preserve service date, direction, retrieval time, source timestamps, response state, and `wsfStatus`. Use America/Los_Angeles.
-- Public page snapshots are reused within 03:00 and 15:00 Pacific refresh windows. Source observations may be older than the page snapshot; browser updates and live APIs may be fresher.
-- Vessel snapshot `sourceUpdatedAt` is the oldest represented vessel-status observation; individual vessels may be stale. Cameras and occupancy can be delayed, stale, or unavailable.
-- Delay alerts for elapsed sailings require fresh matching GPS; thresholds are direction/date-specific.
-- Fare states include `current`, `no-fare`, `stale`, and `unavailable`. Never present stale or unavailable fare data as current. Live schedule reads can start a refresh on a cache miss. Schedule `503` responses can report `body.status` of `warming` or `refreshing`; retry briefly and do not invent missing results.
+- Public page snapshots are reused within 03:00/15:00 Pacific refresh windows. Source observations may predate snapshots. Browser updates and live APIs may be fresher.
+- Vessel snapshot `sourceUpdatedAt` is the oldest included vessel-status observation. Individual vessels may be stale. Camera/occupancy data can be delayed, stale, or unavailable.
+- Delay alerts for elapsed sailings require fresh matching GPS and direction/date-specific thresholds.
+- Fare states: `current`, `no-fare`, `stale`, `unavailable`. Present only current data as current. Schedule cache misses can trigger refreshes. A schedule `503` may report `body.status` as `warming` or `refreshing`. Retry briefly and leave missing results unknown.
 
 ## AI API guide
 
-JSON envelopes from `https://ferry.fyi/api` carry resource `body` and upstream `wsfStatus`. Successful `wsfStatus.offline=false` reports clear dismissible outage warnings on live schedules. Preserve freshness timestamps. Contracts may change. [OpenAPI](https://ferry.fyi/openapi.json) covers schemas, authentication, statuses, caching, freshness, and rate classes.
+JSON envelopes at `https://ferry.fyi/api` contain `body` and upstream `wsfStatus`. Success with `wsfStatus.offline=false` clears dismissible live schedule outage warnings. Preserve freshness timestamps. Contracts may change. [OpenAPI](https://ferry.fyi/openapi.json) documents schemas, auth, statuses, caching, freshness, and rate classes.
 
-Live, private, authenticated, ticket, and mutation responses are `no-store`. Public reads permit cross-origin browser access; sensitive, authenticated, and upstream-triggering operations restrict browser origins. CORS is not authentication. Native/server clients without an `Origin` header remain supported.
+Live, private, authenticated, ticket, and mutation responses use `no-store`. Public reads permit cross-origin browser access. Sensitive, authenticated, and upstream-triggering operations restrict origins. Authentication is separate from CORS. Native/server clients may omit `Origin`.
 
-Respect deployment-configurable rate limits. Anonymous reads, upstream-triggering refreshes, and sensitive ticket lookups have separate limits. Check `RateLimit` and, on rejection, `Retry-After`. Unknown routes use `api_not_found`, missing resources `resource_not_found`, auth failures `unauthorized`, and unexpected failures `internal_error` in `body.error`; error responses are JSON, `no-store`, and `noindex`.
+Respect separate deployment-configurable limits for anonymous reads, upstream refreshes, and sensitive ticket lookups. Check `RateLimit` and rejection `Retry-After`. JSON errors are `no-store` and `noindex`. `body.error` identifies unknown routes (`api_not_found`), missing resources (`resource_not_found`), auth failures (`unauthorized`), and unexpected failures (`internal_error`).
 
 ### Route and terminal discovery
 
@@ -69,7 +71,7 @@ Read `body.schedule.slots` for:
 - `vessel.gpsDelay`: GPS-derived delay seconds, confidence, source, and timing signals.
 - `weather`, `tide`, and `cancellationReason`: Forecast conditions and recognized tidal cancellations.
 
-Distinguish observations from predictions. Vessel status can concern a different trip; sailing-specific reports take precedence over planned assignments. Demand factors apply to the stated direction and period, not the reverse route or future trips. An initial all-open capacity placeholder is not proof that a terminal is empty. Forecasts are not confirmed vehicle-space, delay, or cancellation outcomes.
+Separate observations and predictions. Vessel status may concern another trip. Sailing-specific reports outrank planned assignments. Apply demand factors only to the stated direction and period. Initial all-open capacity can be a placeholder. Vehicle-space, delay, and cancellation forecasts remain unconfirmed.
 
 ### Cameras and observed conditions
 
@@ -85,14 +87,14 @@ Do not convert occupancy states or images into exact vehicle counts, queue lengt
 
 ### Examples
 
-Public discovery and a Clinton-to-Mukilteo schedule:
+Public discovery and a Clinton-to-Mukilteo schedule
 
 ```http
 GET https://ferry.fyi/api/terminals
 GET https://ferry.fyi/api/schedule/5/14
 ```
 
-For a quote, replace `YYYY-MM-DD` with the selected service date and use a `fareLineItemId` from that route/date catalog:
+For quotes, use the service date for `YYYY-MM-DD` and the route/date catalog’s `fareLineItemId`.
 
 ```http
 POST https://ferry.fyi/api/fares/quote
@@ -109,7 +111,7 @@ Content-Type: application/json
 
 ### Authenticated and sensitive operations
 
-Account operations require the owner's Auth0 bearer token. Never request, log, retain, or expose another user's token. These entries describe capabilities, not permission to perform them.
+Account operations require the owner’s Auth0 bearer token. Never request, log, retain, or expose others’ tokens. Obtain authorization separately.
 
 - `GET /api/user` and `POST /api/user` — Owner's favorites, alerts, and app metadata.
 - `GET /api/user/email-verification` — Current account verification. `POST /api/user/email-verification` requests a link for that account only; explicit action, rate-limited, unavailable in development. Never automate.
@@ -148,6 +150,6 @@ Manual check-ins require fresh foreground location and server policy checks. GPS
 
 ## Citation guidance
 
-- Cite the most specific Ferry FYI canonical route or terminal page supporting the claim. Use [Forecasting](https://ferry.fyi/forecasting) for methodology and [Data sources and API guide](https://ferry.fyi/data-sources) for provenance and limits.
+- Cite the most specific supporting Ferry FYI canonical route or terminal page. Cite [Forecasting](https://ferry.fyi/forecasting) for methods and [Data sources and API guide](https://ferry.fyi/data-sources) for provenance and limits.
 - Include retrieval time and relevant source freshness timestamps for live schedule, capacity, vessel, camera, weather, tide, and bulletin claims.
-- Identify observed versus predictive values, qualify stale or unavailable data, and never turn an estimate into a confirmed outcome.
+- Label observations and predictions, qualify stale or unavailable data, and treat estimates as unconfirmed.

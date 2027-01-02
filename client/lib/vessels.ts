@@ -9,10 +9,14 @@ const API_VESSELS = "/vessels";
 const getApiVessel = (id: string): string => `/vessels/${id}`;
 const LIVE_VESSEL_SNAPSHOT_MAX_AGE_MS = 55 * 1000;
 
+type FleetSnapshot = { sourceUpdatedAt: number | null; vessels: Vessel[] };
+
 let hasAll = false;
 const vesselCache: Record<string, Vessel> = {};
+let fleetRequestId = 0;
+let pendingFleetRead: Promise<FleetSnapshot> | undefined;
 let latestVesselSnapshot:
-  | { receivedAt: number; sourceUpdatedAt: number | null; vessels: Vessel[] }
+  | { receivedAt: number; requestId: number; snapshot: FleetSnapshot }
   | undefined;
 
 // get vessel data by id
@@ -39,47 +43,61 @@ export const getVessels = async (
   return sortBy(values(vesselCache), "name");
 };
 
-const storeVesselSnapshot = ({
-  sourceUpdatedAt,
-  vessels,
-}: VesselSnapshot): { sourceUpdatedAt: number | null; vessels: Vessel[] } => {
+// publish fleet responses in request order
+const storeVesselSnapshot = (
+  { sourceUpdatedAt, vessels }: VesselSnapshot,
+  requestId: number
+): FleetSnapshot => {
+  // source time is the oldest observation in the roster and can decrease
+  if (latestVesselSnapshot && requestId < latestVesselSnapshot.requestId) {
+    return latestVesselSnapshot.snapshot;
+  }
   Object.keys(vesselCache).forEach((id) => delete vesselCache[id]);
   Object.assign(vesselCache, vessels);
   hasAll = true;
-  const stored = {
+  const snapshot = {
     sourceUpdatedAt,
     vessels: sortBy(values(vesselCache), "name"),
   };
-  latestVesselSnapshot = { ...stored, receivedAt: Date.now() };
-  return stored;
+  latestVesselSnapshot = { receivedAt: Date.now(), requestId, snapshot };
+  return snapshot;
 };
 
-export const getVesselSnapshot = async (
+// read a cached fleet or share the current network request
+export const getVesselSnapshot = (
   options: { maxAgeMs?: number } = {}
-): Promise<{
-  sourceUpdatedAt: number | null;
-  vessels: Vessel[];
-}> => {
+): Promise<FleetSnapshot> => {
   const snapshotAge = latestVesselSnapshot
     ? Date.now() - latestVesselSnapshot.receivedAt
     : null;
+  // use the most recently accepted snapshot while its cache entry is young
   if (
     latestVesselSnapshot &&
     snapshotAge !== null &&
     snapshotAge >= 0 &&
     snapshotAge < (options.maxAgeMs ?? 0)
   ) {
-    return latestVesselSnapshot;
+    return Promise.resolve(latestVesselSnapshot.snapshot);
   }
-  return storeVesselSnapshot(await get<VesselSnapshot>("/vessels/snapshot"));
+  // callers joining an existing get share its original request order
+  if (!pendingFleetRead) {
+    const requestId = ++fleetRequestId;
+    pendingFleetRead = get<VesselSnapshot>("/vessels/snapshot")
+      .then((snapshot) => storeVesselSnapshot(snapshot, requestId))
+      .finally(() => {
+        // release the shared read after either outcome
+        pendingFleetRead = undefined;
+      });
+  }
+  return pendingFleetRead;
 };
 
-export const refreshVessels = async (): Promise<{
-  sourceUpdatedAt: number | null;
-  vessels: Vessel[];
-}> => {
+// start a distinct refresh command with its own request order
+export const refreshVessels = async (): Promise<FleetSnapshot> => {
+  const requestId = ++fleetRequestId;
   return storeVesselSnapshot(
-    await post<VesselSnapshot>("/vessels/refresh", {})
+    await post<VesselSnapshot>("/vessels/refresh", {}),
+    requestId
   );
 };
 

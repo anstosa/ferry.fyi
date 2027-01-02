@@ -8,15 +8,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShareOptions } from "../../client/views/Menu";
 
 const mocks = vi.hoisted(() => ({
-  deferMapLoad: false,
   maps: [] as Array<{
+    bearing: number;
     easeTo: ReturnType<typeof vi.fn>;
+    fitBounds: ReturnType<typeof vi.fn>;
     removed: boolean;
     triggerEvent: (event: string) => void;
-    triggerLoad: () => void;
   }>,
   getVesselSnapshot: vi.fn(),
   refreshVessels: vi.fn(),
+  terminals: [] as Terminal[],
   theme: "light",
 }));
 const observeHeaderProps = vi.hoisted(() => vi.fn());
@@ -24,9 +25,9 @@ const observeHeaderProps = vi.hoisted(() => vi.fn());
 vi.mock("mapbox-gl", () => {
   class Bounds {}
   class Mapbox {
+    bearing = 0;
     container: HTMLElement;
 
-    loadCallbacks: Array<() => void> = [];
     eventCallbacks = new globalThis.Map<string, Array<() => void>>();
     points = new globalThis.Map<string, { x: number; y: number }>();
     removed = false;
@@ -50,6 +51,7 @@ vi.mock("mapbox-gl", () => {
     addControl = vi.fn();
     easeTo = vi.fn();
     fitBounds = vi.fn();
+    getBearing = () => this.bearing;
     getContainer = () => {
       if (this.removed) {
         throw new Error("Map has been removed");
@@ -62,12 +64,6 @@ vi.mock("mapbox-gl", () => {
       // record camera callbacks for layout tests
       const callbacks = this.eventCallbacks.get(event) ?? [];
       this.eventCallbacks.set(event, [...callbacks, callback]);
-      if (event === "load") {
-        this.loadCallbacks.push(callback);
-        if (!mocks.deferMapLoad) {
-          callback();
-        }
-      }
     });
 
     project = ([longitude, latitude]: [number, number]) => {
@@ -84,7 +80,6 @@ vi.mock("mapbox-gl", () => {
       this.removed = true;
     });
 
-    triggerLoad = () => this.loadCallbacks.forEach((callback) => callback());
     // dispatch a camera layout event
     triggerEvent = (event: string) =>
       this.eventCallbacks.get(event)?.forEach((callback) => callback());
@@ -92,8 +87,15 @@ vi.mock("mapbox-gl", () => {
   class Marker {
     element: HTMLElement;
 
-    constructor({ element }: { element: HTMLElement }) {
+    constructor({
+      element,
+      offset = [0, 0],
+    }: {
+      element: HTMLElement;
+      offset?: [number, number];
+    }) {
       this.element = element;
+      this.setOffset(offset);
     }
 
     addTo = (map: Mapbox) => {
@@ -102,7 +104,19 @@ vi.mock("mapbox-gl", () => {
     };
 
     remove = vi.fn(() => this.element.remove());
-    setLngLat = () => this;
+    getElement = () => this.element;
+    // expose the anchor coordinate and pixel offset to marker placement checks
+    setLngLat = (position: { lng?: number; lon?: number; lat: number }) => {
+      this.element.dataset.lngLat = JSON.stringify({
+        lng: position.lng ?? position.lon,
+        lat: position.lat,
+      });
+      return this;
+    };
+    setOffset = (offset: [number, number]) => {
+      this.element.dataset.offset = JSON.stringify(offset);
+      return this;
+    };
   }
   return {
     LngLatBounds: Bounds,
@@ -123,7 +137,7 @@ vi.mock("~/lib/terminals", async (importOriginal) => {
     await importOriginal<typeof import("../../client/lib/terminals")>();
   return {
     ...original,
-    useTerminalList: () => [],
+    useTerminalList: () => mocks.terminals,
   };
 });
 vi.mock("~/lib/theme", () => ({
@@ -155,7 +169,7 @@ vi.mock("~/static/images/icons/solid/location.svg", () => ({
   default: () => null,
 }));
 vi.mock("~/static/images/icons/solid/map-marker.svg", () => ({
-  default: () => null,
+  default: () => React.createElement("svg", null, React.createElement("path")),
 }));
 vi.mock("~/static/images/icons/wsdot.svg", () => ({
   default: () => null,
@@ -174,7 +188,7 @@ vi.mock("../../client/views/Header", () => ({
 import { PublicSsrSeedProvider } from "../../client/lib/ssrSeed";
 import {
   getVesselAssignmentSet,
-  selectVisibleVesselContent,
+  getVesselRouteMatch,
 } from "../../client/lib/vesselAssignments";
 import { Map } from "../../client/views/Map";
 import type { Schedule, Slot } from "../../shared/contracts/schedules";
@@ -246,6 +260,8 @@ const freshVessel = {
 const offRouteVessel = {
   ...seededVessel,
   abbreviation: "OFF",
+  departingTerminalId: 7,
+  arrivingTerminalId: 3,
   id: "off-route",
   name: "Off Route Fleet Vessel",
 } as Vessel;
@@ -271,15 +287,74 @@ const nextTerminal = {
       abbreviation: "ANA-SJ",
       description: "Anacortes / San Juan Islands",
       id: "next-route",
-      terminalIds: ["1", "10"],
+      terminalIds: ["1", "10", "13", "15", "18"],
     },
   },
 } as Terminal;
 const nextMate = {
   ...mate,
   id: "10",
+  location: nextTerminal.mates[0].location,
   name: "Friday Harbor",
 } as Terminal;
+const islandTerminals = [
+  {
+    ...mate,
+    id: "13",
+    name: "Lopez",
+    location: { latitude: 48.57, longitude: -122.88 },
+  },
+  {
+    ...mate,
+    id: "15",
+    name: "Orcas",
+    location: { latitude: 48.6, longitude: -122.94 },
+  },
+  {
+    ...mate,
+    id: "18",
+    name: "Shaw",
+    location: { latitude: 48.59, longitude: -122.93 },
+  },
+];
+const compactTerminal = {
+  ...nextTerminal,
+  mates: [nextMate, ...islandTerminals].map(({ id, name }) => ({ id, name })),
+} as Terminal;
+const sanJuanFleet: Vessel[] = [
+  {
+    ...seededVessel,
+    id: "38",
+    name: "Yakima",
+    departingTerminalId: 13,
+    arrivingTerminalId: 1,
+    location: { latitude: 48.53, longitude: -122.79 },
+  },
+  {
+    ...seededVessel,
+    id: "69",
+    name: "Samish",
+    departingTerminalId: 10,
+    arrivingTerminalId: 13,
+    location: { latitude: 48.535, longitude: -123.014 },
+  },
+  {
+    ...seededVessel,
+    id: "2",
+    name: "Chelan",
+    departingTerminalId: 15,
+    arrivingTerminalId: 1,
+    location: { latitude: 48.597, longitude: -122.943 },
+  },
+  {
+    ...seededVessel,
+    id: "28",
+    name: "Sealth",
+    departingTerminalId: 13,
+    arrivingTerminalId: undefined,
+    location: { latitude: 48.585, longitude: -122.905 },
+  },
+];
 const observedAt = "2026-07-29T12:00:00.000Z";
 const sourceUpdatedAt = "2026-07-29T11:00:00.000Z";
 const initialIdentity = "clinton-mukilteo-map";
@@ -323,6 +398,15 @@ const snapshot = {
   },
   version: PUBLIC_SSR_SNAPSHOT_VERSION,
 } as PublicSsrSnapshot;
+const islandSnapshot = {
+  ...snapshot,
+  canonicalPath: "/anacortes/friday/map",
+  normalizedUrl: { path: "/anacortes/friday/map", query: {} },
+  routeParams: { mateSlug: "friday", terminalSlug: "anacortes" },
+  sources: {
+    vessels: { ...snapshot.sources.vessels, outcome: "empty", value: [] },
+  },
+} as PublicSsrSnapshot;
 
 function freshnessTimestamp(container: HTMLElement): string | null {
   return (
@@ -337,7 +421,8 @@ const view = (
   routeSnapshot = snapshot,
   path = "/clinton/mukilteo/map",
   routeTerminal = terminal,
-  routeSchedule: Schedule | null = null
+  routeSchedule: Schedule | null = null,
+  routeMate = mate
 ) =>
   React.createElement(
     PublicSsrSeedProvider,
@@ -346,7 +431,7 @@ const view = (
       MemoryRouter,
       { initialEntries: [path] },
       React.createElement(Map, {
-        mate,
+        mate: routeMate,
         requestIdentity: initialIdentity,
         schedule: routeSchedule,
         setRoute: () => undefined,
@@ -366,9 +451,11 @@ interface AssignmentController {
   assign: (vessels: Vessel[]) => void;
 }
 
+// change schedule assignments without remounting the map
 const assignmentView = (
   controller: AssignmentController,
-  routeSnapshot: PublicSsrSnapshot
+  routeSnapshot?: PublicSsrSnapshot,
+  route = { terminal, mate, path: "/clinton/mukilteo/map" }
 ) => {
   const Harness = () => {
     const [assignment, setAssignment] = React.useState<{
@@ -379,11 +466,11 @@ const assignmentView = (
       setAssignment(getVesselAssignmentSet(vessels));
     };
     return React.createElement(Map, {
-      mate,
+      mate: route.mate,
       requestIdentity: initialIdentity,
       schedule: null,
       setRoute: () => undefined,
-      terminal,
+      terminal: route.terminal,
       time: mapTime,
       vesselIdentity: assignment.identity,
       vessels: assignment.vessels,
@@ -395,7 +482,7 @@ const assignmentView = (
     { snapshot: routeSnapshot },
     React.createElement(
       MemoryRouter,
-      { initialEntries: ["/clinton/mukilteo/map"] },
+      { initialEntries: [route.path] },
       React.createElement(Harness)
     )
   );
@@ -412,7 +499,7 @@ const navigableView = (controller: NavigationController) => {
       vessels: [] as Vessel[],
     });
     controller.navigate = () => {
-      const assignment = getVesselAssignmentSet([freshVessel]);
+      const assignment = getVesselAssignmentSet([sanJuanFleet[0]]);
       setRoute({
         mate: nextMate,
         requestIdentity: "anacortes-friday-map",
@@ -481,8 +568,8 @@ describe("map hydration seed freshness", () => {
     document.body.innerHTML = "";
     vi.useRealTimers();
     vi.clearAllMocks();
-    mocks.deferMapLoad = false;
     mocks.maps.length = 0;
+    mocks.terminals = [];
     mocks.theme = "light";
   });
 
@@ -527,16 +614,16 @@ describe("map hydration seed freshness", () => {
     const movingMarker = markerButton?.querySelector<HTMLElement>(
       ".vessel-marker-visual"
     );
-    expect(movingMarker).not.toBeNull();
     const ferryIcon = movingMarker?.querySelector(".vessel-marker-icon svg");
-    expect(ferryIcon?.getAttribute("viewBox")).toBe("0 0 1199 437");
+    expect(ferryIcon?.getAttribute("viewBox")).toBe("0 0 64 256");
     expect(ferryIcon?.getAttribute("aria-hidden")).toBe("true");
     expect(ferryIcon?.getAttribute("focusable")).toBe("false");
-    expect(ferryIcon?.querySelector("path")?.getAttribute("fill-rule")).toBe(
-      "evenodd"
-    );
-    expect(markerButton?.parentElement?.style.width).toBe("54.6px");
-    expect(markerButton?.parentElement?.style.height).toBe("54.6px");
+    expect(ferryIcon?.querySelector(".vessel-marker-hull")).not.toBeNull();
+    expect(
+      movingMarker?.querySelector(".vessel-marker-direction")
+    ).not.toBeNull();
+    expect(markerButton?.parentElement?.style.width).toBe("64px");
+    expect(markerButton?.parentElement?.style.height).toBe("64px");
     expect(markerButton?.firstElementChild?.classList).toContain(
       "text-countdown"
     );
@@ -545,8 +632,32 @@ describe("map hydration seed freshness", () => {
     ).toHaveLength(3);
     expect(movingMarker?.querySelector(".vessel-marker-anchor")).toBeNull();
 
+    const labels = [
+      ...container.querySelectorAll<HTMLElement>("[data-map-marker-label]"),
+    ];
+    const vesselLabel = labels.find(
+      ({ textContent }) => textContent === "Sealth"
+    );
+    const terminalLabel = labels.find(
+      ({ textContent }) => textContent === "Clinton"
+    );
+    const vesselLayer = markerButton?.parentElement;
+    const labelLayer = vesselLabel?.parentElement;
+    const terminalLayer = terminalLabel?.parentElement?.parentElement;
+    // mapbox stacking contexts need to be siblings for foreground layering
+    expect(labelLayer?.parentElement).toBe(vesselLayer?.parentElement);
+    expect(terminalLayer?.parentElement).toBe(vesselLayer?.parentElement);
+    expect(Number(labelLayer?.style.zIndex)).toBeGreaterThan(
+      Number(vesselLayer?.style.zIndex)
+    );
+    expect(Number(terminalLayer?.style.zIndex)).toBeGreaterThan(
+      Number(vesselLayer?.style.zIndex)
+    );
+    expect(labelLayer?.style.pointerEvents).toBe("none");
+
+    // the floating label keeps the vessel button's click behavior
     await act(async () => {
-      markerButton?.click();
+      vesselLabel?.click();
     });
 
     const card = container.querySelector(
@@ -562,10 +673,18 @@ describe("map hydration seed freshness", () => {
     expect(
       selectedMarker?.querySelector(".vessel-marker-icon--selected")
     ).not.toBeNull();
+    // rotating after selection must update the newly mounted marker root
+    mocks.maps[0].bearing = 90;
+    await act(() => mocks.maps[0].triggerEvent("rotate"));
+    expect(
+      selectedMarker?.querySelector<HTMLElement>(".vessel-marker-visual")?.style
+        .transform
+    ).toBe("rotate(-45deg)");
+    mocks.maps[0].bearing = 0;
+    await act(() => mocks.maps[0].triggerEvent("rotate"));
     expect(card?.textContent).toContain("Clinton → Mukilteo");
     expect(card?.textContent).toContain("12 mph");
     expect(card?.textContent).toContain("23 mins");
-    expect(card?.textContent).toContain("WSF vessel page");
     expect(card?.textContent).toContain("Next sailing");
     const externalLink = card?.querySelector<HTMLAnchorElement>(
       'header a[href="https://wsdot.example/vessels/sealth"]'
@@ -600,25 +719,25 @@ describe("map hydration seed freshness", () => {
     expect(mocks.maps[0]?.easeTo).toHaveBeenCalledTimes(2);
   });
 
-  // heading-aligned ferry without upside-down decks
+  // the overhead hull and interior arrow follow the full compass heading
   it.each([
-    { east: false, heading: -45, rotation: 45 },
-    { east: true, heading: 0, rotation: -90 },
-    { east: true, heading: 45, rotation: -45 },
-    { east: true, heading: 89, rotation: -1 },
-    { east: true, heading: 90, rotation: 0 },
-    { east: true, heading: 135, rotation: 45 },
-    { east: true, heading: 179, rotation: 89 },
-    { east: true, heading: 180, rotation: 90 },
-    { east: false, heading: 181, rotation: -89 },
-    { east: false, heading: 225, rotation: -45 },
-    { east: false, heading: 270, rotation: 0 },
-    { east: false, heading: 315, rotation: 45 },
-    { east: false, heading: 359, rotation: 89 },
-    { east: true, heading: 360, rotation: -90 },
-    { east: true, heading: 405, rotation: -45 },
+    { east: false, heading: -45, rotation: 315 },
+    { east: true, heading: 0, rotation: 0 },
+    { east: true, heading: 45, rotation: 45 },
+    { east: true, heading: 89, rotation: 89 },
+    { east: true, heading: 90, rotation: 90 },
+    { east: true, heading: 135, rotation: 135 },
+    { east: true, heading: 179, rotation: 179 },
+    { east: true, heading: 180, rotation: 180 },
+    { east: false, heading: 181, rotation: 181 },
+    { east: false, heading: 225, rotation: 225 },
+    { east: false, heading: 270, rotation: 270 },
+    { east: false, heading: 315, rotation: 315 },
+    { east: false, heading: 359, rotation: 359 },
+    { east: true, heading: 360, rotation: 0 },
+    { east: true, heading: 405, rotation: 45 },
   ])(
-    "points the leading end along heading $heading without inverting the ferry",
+    "points the hull and direction arrow along heading $heading",
     // render cardinal, diagonal, and boundary headings
     async ({ east, heading, rotation }) => {
       const headingSnapshot = {
@@ -652,16 +771,50 @@ describe("map hydration seed freshness", () => {
         ferry?.style.transform.replace("rotate(", "") ?? ""
       );
       expect(windRotation + iconRotation).toBe(rotation);
-      expect(rotation).toBeGreaterThanOrEqual(-90);
-      expect(rotation).toBeLessThanOrEqual(90);
+      const labelLayer =
+        container.querySelector(".vessel-map-label")?.parentElement;
+      const labelAngle = (rotation % 180) - 90;
+      expect(labelLayer?.style.getPropertyValue("--vessel-label-angle")).toBe(
+        `${labelAngle}deg`
+      );
+      const radians = (labelAngle * Math.PI) / 180;
+      const labelX = Number.parseFloat(
+        labelLayer?.style.getPropertyValue("--vessel-label-x") ?? ""
+      );
+      const labelY = Number.parseFloat(
+        labelLayer?.style.getPropertyValue("--vessel-label-y") ?? ""
+      );
+      // the label center stays perpendicular to the hull's long axis
+      expect(
+        labelX * Math.cos(radians) + labelY * Math.sin(radians)
+      ).toBeCloseTo(0);
+      expect(labelY).toBeGreaterThanOrEqual(0);
+      expect(ferry?.querySelector(".vessel-marker-direction")).not.toBeNull();
+      expect(ferry?.querySelector(".vessel-marker-anchor")).toBeNull();
       const trail = marker?.querySelector(".vessel-marker-wind");
       expect(trail).not.toBeNull();
       expect(trail?.classList.contains("vessel-marker-wind--east")).toBe(east);
+
+      // rotate the map without replacing the vessel's interactive marker root
+      mocks.maps[0].bearing = 90;
+      await act(() => mocks.maps[0].triggerEvent("rotate"));
+      const screenRotation =
+        Number.parseFloat(
+          marker?.style.transform.replace("rotate(", "") ?? ""
+        ) + iconRotation;
+      expect(screenRotation).toBe((rotation + 270) % 360);
+      expect(container.querySelector(".vessel-marker-visual")).toBe(marker);
+      expect(container.querySelector(".vessel-map-label")?.parentElement).toBe(
+        labelLayer
+      );
+      expect(labelLayer?.style.getPropertyValue("--vessel-label-angle")).toBe(
+        `${(screenRotation % 180) - 90}deg`
+      );
     }
   );
 
   // camera reflow preserves marker roots
-  it("repositions overlapping labels and keeps trails clear without replacing markers", async () => {
+  it("moves a crowded ferry name above its hull and clears nearby trails", async () => {
     vi.useFakeTimers();
     const crowdedSnapshot = {
       ...snapshot,
@@ -686,94 +839,152 @@ describe("map hydration seed freshness", () => {
       ),
     ];
     expect(markers).toHaveLength(2);
+    const labels = [
+      ...container.querySelectorAll<HTMLElement>("[data-map-marker-label]"),
+    ];
+    const vesselLabels = ["Sealth", "Chetzemoka"].map((name) =>
+      labels.find(({ textContent }) => textContent === name)
+    );
     // simulate nearby positions after fitting the map
     markers.forEach((marker, index) => {
       const center = 200 + index * 10;
       const path = marker.querySelector<SVGPathElement>(
         "[data-map-marker-icon] svg path"
       );
-      const label = marker.querySelector<HTMLElement>(
-        "[data-map-marker-label]"
-      );
+      const label = vesselLabels[index];
       expect(path).not.toBeNull();
       expect(label).not.toBeNull();
       // install painted bounds for this icon
       path!.getBoundingClientRect = () => new DOMRect(center - 20, 145, 40, 10);
-      label!.className = "absolute bottom-full left-1/2 mb-1 -translate-x-1/2";
-      // measure each candidate placement
+      // measure the painted horizontal labels at their current side and distance
       label!.getBoundingClientRect = () => {
-        // above marker
-        if (label!.classList.contains("bottom-full")) {
-          const gap = Number.parseFloat(label!.style.marginBottom) || 4;
-          return new DOMRect(center - 40, 96.7 - gap, 80, 26);
-        }
-        // below marker
-        if (label!.classList.contains("top-full")) {
-          const gap = Number.parseFloat(label!.style.marginTop) || 4;
-          return new DOMRect(center - 40, 177.3 + gap, 80, 26);
-        }
-        // left of marker
-        if (label!.classList.contains("right-full")) {
-          const gap = Number.parseFloat(label!.style.marginRight) || 4;
-          return new DOMRect(center - 107.3 - gap, 137, 80, 26);
-        }
-        const gap = Number.parseFloat(label!.style.marginLeft) || 4;
-        return new DOMRect(center + 27.3 + gap, 137, 80, 26);
+        const x = Number.parseFloat(
+          label!.parentElement!.style.getPropertyValue("--vessel-label-x")
+        );
+        const y = Number.parseFloat(
+          label!.parentElement!.style.getPropertyValue("--vessel-label-y")
+        );
+        return new DOMRect(center - 40 + x, 142 + y, 80, 16);
       };
     });
+    // read the label's displacement from the center of its boat
+    const labelSide = (index: number): number =>
+      Number.parseFloat(
+        vesselLabels[index]?.parentElement?.style.getPropertyValue(
+          "--vessel-label-y"
+        ) ?? ""
+      );
     // trigger camera completion and its measured layout
     await act(() => mocks.maps[0]?.triggerEvent("moveend"));
     await act(() => vi.advanceTimersByTime(20));
 
-    expect(
-      markers[0].querySelector("[data-map-marker-label]")?.classList
-    ).toContain("bottom-full");
-    expect(
-      markers[1].querySelector("[data-map-marker-label]")?.classList
-    ).toContain("top-full");
+    expect(labelSide(0)).toBe(21);
+    expect(labelSide(1)).toBe(-21);
     expect(container.querySelector("button[data-map-marker]")).toBe(markers[0]);
 
     expect(container.querySelectorAll("button[data-map-marker]")[1]).toBe(
       markers[1]
     );
 
-    const trail = markers[0].querySelector<HTMLElement>(
+    const trail = markers[1].querySelector<HTMLElement>(
       ".vessel-marker-wind-streak"
     );
     expect(trail).not.toBeNull();
     trail!.style.width = "20px";
     // reserve the full animation envelope near the first label
-    trail!.getBoundingClientRect = () => new DOMRect(180, 90, 20, 2);
+    trail!.getBoundingClientRect = () => new DOMRect(180, 168, 20, 2);
     // reflow labels clear of motion after another camera update
     await act(() => mocks.maps[0]?.triggerEvent("resize"));
     await act(() => vi.advanceTimersByTime(20));
-    expect(
-      markers[0].querySelector("[data-map-marker-label]")?.classList
-    ).toContain("top-full");
-    expect(
-      markers[1].querySelector("[data-map-marker-label]")?.classList
-    ).toContain("left-full");
+    expect(labelSide(0)).toBe(-21);
+    expect(labelSide(1)).toBe(21);
     expect(container.querySelector("button[data-map-marker]")).toBe(markers[0]);
 
-    // simulate a cluster occupying all four nearest label positions
-    trail!.getBoundingClientRect = () => new DOMRect(160, 92, 80, 114);
+    // return to the preferred lower side once nearby movement clears
+    trail!.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
     await act(() => mocks.maps[0]?.triggerEvent("resize"));
     await act(() => vi.advanceTimersByTime(20));
-    expect(
-      markers[0].querySelector<HTMLElement>("[data-map-marker-label]")?.style
-        .marginRight
-    ).toBe("40px");
+    expect(labelSide(0)).toBe(21);
+    expect(labelSide(1)).toBe(-21);
     expect(container.querySelector("button[data-map-marker]")).toBe(markers[0]);
+
+    // crowding both sides must not push either name farther from its hull
+    trail!.getBoundingClientRect = () => new DOMRect(0, 0, 1200, 800);
+    await act(() => mocks.maps[0]?.triggerEvent("resize"));
+    await act(() => vi.advanceTimersByTime(20));
+    expect(Math.abs(labelSide(0))).toBe(21);
+    expect(Math.abs(labelSide(1))).toBe(21);
+  });
+
+  // diagonal bounds overlap even when the painted label clears the pin
+  it("moves a diagonal vessel label to the clear side at the fixed gap", async () => {
+    vi.useFakeTimers();
+    mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
+    const diagonalSnapshot = {
+      ...snapshot,
+      sources: {
+        vessels: {
+          ...snapshot.sources.vessels,
+          value: [{ ...seededVessel, heading: 135 }],
+        },
+      },
+    } as PublicSsrSnapshot;
+    const container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(() => root?.render(view(diagonalSnapshot)));
+
+    const label = container.querySelector<HTMLElement>(".vessel-map-label")!;
+    const layer = label.parentElement!;
+    const pin = container.querySelector("[data-map-marker-icon] svg path")!;
+    Object.defineProperties(label, {
+      offsetWidth: { value: 80 },
+      offsetHeight: { value: 16 },
+    });
+    // read the label center relative to the hull at 200, 200
+    const displacement = () => [
+      Number.parseFloat(layer.style.getPropertyValue("--vessel-label-x")),
+      Number.parseFloat(layer.style.getPropertyValue("--vessel-label-y")),
+    ];
+    // mock the painted bounds of the text box at forty-five degrees
+    label.getBoundingClientRect = () => {
+      const [x, y] = displacement();
+      const halfBounds = 48 / Math.SQRT2;
+      return new DOMRect(
+        200 + x - halfBounds,
+        200 + y - halfBounds,
+        2 * halfBounds,
+        2 * halfBounds
+      );
+    };
+    // reserve a pin inside the lower label and the upper bounds corner
+    pin.getBoundingClientRect = () => new DOMRect(183, 213, 4, 4);
+    await act(() => mocks.maps[0]?.triggerEvent("moveend"));
+    await act(() => vi.advanceTimersByTime(20));
+
+    const [x, y] = displacement();
+    expect(layer.style.getPropertyValue("--vessel-label-angle")).toBe("45deg");
+    expect(y).toBeLessThan(0);
+    expect(x + y).toBeCloseTo(0);
+    expect(Math.hypot(x, y)).toBeCloseTo(21);
   });
 
   // docked marker presentation
   it("shows docked vessels in gray with an anchor and no wind", async () => {
+    vi.useFakeTimers();
     const dockedSnapshot = {
       ...snapshot,
       sources: {
         vessels: {
           ...snapshot.sources.vessels,
-          value: [{ ...seededVessel, isAtDock: true, speed: 0 }],
+          value: [
+            {
+              ...seededVessel,
+              isAtDock: true,
+              location: { latitude: 47.9798, longitude: -122.3497 },
+              speed: 12,
+            },
+          ],
         },
       },
     } as PublicSsrSnapshot;
@@ -797,8 +1008,163 @@ describe("map hydration seed freshness", () => {
       "text-gray-dark"
     );
     expect(dockedMarker?.querySelector(".vessel-marker-anchor")).not.toBeNull();
+    expect(dockedMarker?.querySelector(".vessel-marker-direction")).toBeNull();
     expect(dockedMarker?.querySelector(".vessel-marker-wind")).toBeNull();
+    const markerElement = markerButton?.parentElement;
+    const labelElement = [
+      ...container.querySelectorAll<HTMLElement>("[data-map-marker-label]"),
+    ].find(({ textContent }) => textContent === "Sealth")?.parentElement;
+    expect(JSON.parse(markerElement?.dataset.lngLat ?? "null")).toEqual({
+      lng: terminal.location.longitude,
+      lat: terminal.location.latitude,
+    });
+    const offset = JSON.parse(markerElement?.dataset.offset ?? "null");
+    expect(offset[0]).toBeCloseTo(30);
+    expect(offset[1]).toBeCloseTo(0);
+    expect(
+      dockedMarker?.querySelector<HTMLElement>(".vessel-marker-anchor")?.style
+        .transform
+    ).toBe("rotate(-270deg)");
+
+    // a stale nonzero speed must not push a docked boat through the pier
+    await act(async () => vi.advanceTimersByTime(2000));
+    expect(JSON.parse(markerElement?.dataset.offset ?? "null")).toEqual(offset);
+
+    // keep the same hull end on the pier when the map bearing changes
+    mocks.maps[0].bearing = 90;
+    await act(() => mocks.maps[0].triggerEvent("rotate"));
+    const rotatedOffset = JSON.parse(markerElement?.dataset.offset ?? "null");
+    expect(rotatedOffset[0]).toBeCloseTo(0);
+    expect(rotatedOffset[1]).toBeCloseTo(-30);
+    // the foreground label follows the docked hull through rotation
+    expect(labelElement?.dataset.offset).toBe(markerElement?.dataset.offset);
+    expect(labelElement?.dataset.lngLat).toBe(markerElement?.dataset.lngLat);
+    expect(
+      dockedMarker?.querySelector<HTMLElement>(".vessel-marker-anchor")?.style
+        .transform
+    ).toBe("rotate(-180deg)");
   });
+
+  // transfer the anchor without replacing the ferry or jumping at status changes
+  it.each([true, false])(
+    "eases docking with switched terminal ids=%s while its label tracks the hull",
+    async (switchedIds) => {
+      vi.useFakeTimers();
+      const dockedVessel = {
+        ...seededVessel,
+        heading: 135,
+        isAtDock: true,
+        location: { latitude: 47.979, longitude: -122.349 },
+        speed: 0,
+      };
+      const routeSnapshot = {
+        ...snapshot,
+        sources: {
+          vessels: { ...snapshot.sources.vessels, value: [dockedVessel] },
+        },
+      } as PublicSsrSnapshot;
+      mocks.getVesselSnapshot.mockResolvedValue({
+        sourceUpdatedAt: 2_000_000_000,
+        vessels: [dockedVessel],
+      });
+      const container = document.createElement("div");
+      document.body.append(container);
+      root = createRoot(container);
+      await act(async () => root?.render(view(routeSnapshot)));
+      const originalButton = container.querySelector(
+        '[aria-label="Open Sealth vessel details"]'
+      );
+      // read the current geographic position and check that the label stays attached
+      const position = () => {
+        const button = container.querySelector(
+          '[aria-label="Open Sealth vessel details"]'
+        );
+        expect(button).toBe(originalButton);
+        const marker = button?.parentElement;
+        const label = [
+          ...container.querySelectorAll<HTMLElement>("[data-map-marker-label]"),
+        ].find(({ textContent }) => textContent === "Sealth")?.parentElement;
+        expect(label?.dataset.lngLat).toBe(marker?.dataset.lngLat);
+        expect(label?.dataset.offset).toBe(marker?.dataset.offset);
+        return {
+          location: JSON.parse(marker?.dataset.lngLat ?? "null"),
+          offset: JSON.parse(marker?.dataset.offset ?? "null"),
+        };
+      };
+      const initial = position();
+      const underwayVessel = { ...dockedVessel, isAtDock: false };
+      mocks.getVesselSnapshot.mockResolvedValue({
+        sourceUpdatedAt: 2_000_000_001,
+        vessels: [underwayVessel],
+      });
+      await act(async () =>
+        document.dispatchEvent(new Event("visibilitychange"))
+      );
+      expect(position()).toEqual(initial);
+      await act(async () => vi.advanceTimersByTime(450));
+      const halfway = position();
+      expect(halfway.location.lat).toBeLessThan(initial.location.lat);
+      expect(halfway.location.lat).toBeGreaterThan(
+        underwayVessel.location.latitude
+      );
+      await act(async () => vi.advanceTimersByTime(500));
+      expect(position().location).toEqual({
+        lng: underwayVessel.location.longitude,
+        lat: underwayVessel.location.latitude,
+      });
+
+      // sample near the arrival dock before switching its authoritative status
+      const arrivingVessel = {
+        ...underwayVessel,
+        location: { latitude: 47.9503, longitude: -122.3005 },
+      };
+      mocks.getVesselSnapshot.mockResolvedValue({
+        sourceUpdatedAt: 2_000_000_002,
+        vessels: [arrivingVessel],
+      });
+      await act(async () =>
+        document.dispatchEvent(new Event("visibilitychange"))
+      );
+      await act(async () => vi.advanceTimersByTime(950));
+      const beforeDock = position();
+      const arrivedVessel = {
+        ...arrivingVessel,
+        heading: 290,
+        isAtDock: true,
+        departingTerminalId: switchedIds ? 14 : 5,
+        arrivingTerminalId: switchedIds ? 5 : 14,
+      };
+      mocks.getVesselSnapshot.mockResolvedValue({
+        sourceUpdatedAt: 2_000_000_003,
+        vessels: [arrivedVessel],
+      });
+      await act(async () =>
+        document.dispatchEvent(new Event("visibilitychange"))
+      );
+      expect(position()).toEqual(beforeDock);
+      await act(async () => vi.advanceTimersByTime(450));
+      const visual = originalButton?.querySelector<HTMLElement>(
+        ".vessel-marker-visual"
+      );
+      const label = container.querySelector(".vessel-map-label")?.parentElement;
+      const hullHeading =
+        Number.parseFloat(
+          visual?.style.transform.replace("rotate(", "") ?? ""
+        ) + 45;
+      const labelAngle = Number.parseFloat(
+        label?.style.getPropertyValue("--vessel-label-angle") ?? ""
+      );
+      // follow the intermediate heading while the boat is still turning
+      expect(labelAngle).toBeGreaterThan(20);
+      expect(labelAngle).toBeLessThan(45);
+      expect(labelAngle).toBeCloseTo((hullHeading % 180) - 90);
+      await act(async () => vi.advanceTimersByTime(500));
+      expect(position().location).toEqual({
+        lng: mate.location.longitude,
+        lat: mate.location.latitude,
+      });
+    }
+  );
 
   // speed-scaled wind presentation
   it("grows and quickens vessel wind as travel speed increases", async () => {
@@ -891,6 +1257,56 @@ describe("map hydration seed freshness", () => {
         offset: [0, -150],
       })
     );
+  });
+
+  // the selected boat and camera use the same resolved dock
+  it("follows a docked vessel to its resolved terminal without resetting zoom", async () => {
+    mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
+    const dockedSnapshot = {
+      ...islandSnapshot,
+      sources: {
+        vessels: {
+          ...snapshot.sources.vessels,
+          value: [
+            {
+              ...sanJuanFleet[0],
+              isAtDock: true,
+              location: { latitude: 48.569, longitude: -122.881 },
+            },
+          ],
+        },
+      },
+    } as PublicSsrSnapshot;
+    const container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    // focus the only resolved dock before the terminal directory arrives
+    const renderMap = () =>
+      root?.render(
+        view(
+          dockedSnapshot,
+          "/anacortes/friday/map?vessel=38",
+          compactTerminal,
+          null,
+          nextMate
+        )
+      );
+    await act(renderMap);
+    expect(mocks.maps[0]?.easeTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        center: [
+          compactTerminal.location.longitude,
+          compactTerminal.location.latitude,
+        ],
+        zoom: 12,
+      })
+    );
+
+    mocks.terminals = islandTerminals;
+    await act(renderMap);
+    const focus = mocks.maps[0]?.easeTo.mock.calls.at(-1)?.[0];
+    expect(focus).toMatchObject({ center: [-122.88, 48.57] });
+    expect(focus).not.toHaveProperty("zoom");
   });
 
   // stale vessel permalink fallback
@@ -1046,37 +1462,49 @@ describe("map hydration seed freshness", () => {
       controller.assign(overlappingVessels);
     });
 
+    const labels = [
+      ...container.querySelectorAll("[data-map-marker-label]"),
+    ].map(({ textContent }) => textContent);
     overlappingVessels.forEach(({ name }) => {
       // visible vessel label
-      expect(
-        container.querySelector(`[aria-label="Open ${name} vessel details"]`)
-          ?.textContent
-      ).toContain(name);
+      expect(labels).toContain(name);
     });
   });
 
-  // skip incomplete terminal payloads
-  it("skips a terminal mate without runtime location data", async () => {
-    const incompleteTerminal = {
-      ...terminal,
-      mates: [{ id: "14", name: "Mukilteo" } as Terminal],
-    } as Terminal;
+  // hydrate identity-only mates as their coordinates become available
+  it("fits both selected terminals and then the complete compact SSR route", async () => {
     mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
+    const path = "/anacortes/friday/map";
+    // render the actual compact departure and mate identities
+    const renderMap = () =>
+      root?.render(view(islandSnapshot, path, compactTerminal, null, nextMate));
+    // read the visible map pins separately from the route header
+    const pinNames = () =>
+      [...container.querySelectorAll("[data-map-marker-label]")].map(
+        ({ textContent }) => textContent
+      );
+    await act(renderMap);
+    expect(pinNames()).toEqual(["Anacortes", "Friday Harbor"]);
+    expect(mocks.maps[0]?.fitBounds).toHaveBeenCalledOnce();
 
-    await act(async () => {
-      root?.render(view(snapshot, "/clinton/mukilteo/map", incompleteTerminal));
-      await Promise.resolve();
-    });
-
-    expect(mocks.maps).toHaveLength(1);
-    expect(container.textContent).toContain("Clinton");
+    mocks.terminals = [nextMate, ...islandTerminals];
+    await act(renderMap);
+    expect(pinNames()).toEqual([
+      "Anacortes",
+      "Friday Harbor",
+      "Lopez",
+      "Orcas",
+      "Shaw",
+    ]);
+    expect(mocks.maps[0]?.fitBounds).toHaveBeenCalledTimes(2);
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
   });
 
-  it("ignores a late load event from a map removed during a theme change", async () => {
-    mocks.deferMapLoad = true;
+  // html markers do not depend on background tile readiness
+  it("renders boat markers before map tiles finish loading", async () => {
     mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
     const container = document.createElement("div");
     document.body.append(container);
@@ -1086,20 +1514,21 @@ describe("map hydration seed freshness", () => {
       root?.render(view());
       await Promise.resolve();
     });
-    const firstMap = mocks.maps[0];
+
+    expect(
+      container.querySelector('[aria-label="Open Sealth vessel details"]')
+    ).not.toBeNull();
 
     mocks.theme = "dark";
     await act(async () => {
       root?.render(view());
       await Promise.resolve();
     });
-    const secondMap = mocks.maps[1];
 
-    expect(firstMap.removed).toBe(true);
-    expect(secondMap.removed).toBe(false);
-    await act(async () => firstMap.triggerLoad());
-    await act(async () => secondMap.triggerLoad());
-    expect(container.textContent).toContain(seededVessel.name);
+    expect(mocks.maps[0].removed).toBe(true);
+    expect(
+      container.querySelector('[aria-label="Open Sealth vessel details"]')
+    ).not.toBeNull();
   });
 
   it("retains the matching snapshot timestamp while vessel refresh is pending and rejected", async () => {
@@ -1156,7 +1585,7 @@ describe("map hydration seed freshness", () => {
     expect(freshnessTimestamp(container)).toBe(seededFreshnessTimestamp);
   });
 
-  it("keeps a subsequent whole-fleet refresh scoped to seeded route vessel identities", async () => {
+  it("keeps a whole-fleet refresh scoped to the active route", async () => {
     mocks.getVesselSnapshot.mockResolvedValue({
       sourceUpdatedAt: 2_000_000_000,
       vessels: [{ ...seededVessel, name: "Sealth refreshed" }, offRouteVessel],
@@ -1176,7 +1605,7 @@ describe("map hydration seed freshness", () => {
     expect(freshnessTimestamp(container)).toBe("2000000000");
   });
 
-  it("replaces seeded A with live assignment B before filtering fleet A/B/C", async () => {
+  it("retains route seed positions through empty and partial schedules", async () => {
     let resolveRefresh:
       | ((value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void)
       | undefined;
@@ -1197,21 +1626,35 @@ describe("map hydration seed freshness", () => {
       await Promise.resolve();
     });
     expect(container.textContent).toContain(seededVessel.name);
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
+    expect(mocks.refreshVessels).not.toHaveBeenCalled();
+
+    await act(async () => controller.assign([]));
+    expect(container.textContent).toContain(seededVessel.name);
+    expect(freshnessTimestamp(container)).toBe(seededFreshnessTimestamp);
 
     await act(async () => {
       controller.assign([freshVessel]);
       await Promise.resolve();
     });
     expect(container.textContent).toContain(freshVessel.name);
-    expect(container.textContent).not.toContain(seededVessel.name);
+    expect(container.textContent).toContain(seededVessel.name);
     expect(freshnessTimestamp(container)).toBeNull();
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
+    expect(mocks.refreshVessels).not.toHaveBeenCalled();
 
     await act(async () => {
       resolveRefresh?.({
         sourceUpdatedAt: 2_000_000_000,
         vessels: [
-          { ...seededVessel, name: "Sealth refreshed" },
-          { ...freshVessel, name: "Chetzemoka refreshed" },
+          { ...seededVessel, arrivingTerminalId: 7 },
+          {
+            ...freshVessel,
+            inService: false,
+            arrivingTerminalId: undefined,
+            departingTerminalId: undefined,
+            name: "Chetzemoka refreshed",
+          },
           offRouteVessel,
         ],
       });
@@ -1220,61 +1663,189 @@ describe("map hydration seed freshness", () => {
     });
 
     expect(container.textContent).toContain("Chetzemoka refreshed");
-    expect(container.textContent).not.toContain("Sealth refreshed");
+    expect(container.textContent).not.toContain(seededVessel.name);
     expect(container.textContent).not.toContain(offRouteVessel.name);
     expect(freshnessTimestamp(container)).toBe("2000000000");
   });
 
-  it("allows live assignment B after an authoritative empty seed and filters fleet A/B/C", async () => {
-    let resolveRefresh:
-      | ((value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void)
-      | undefined;
-    mocks.getVesselSnapshot.mockReturnValue(
-      new Promise((resolve) => {
-        resolveRefresh = resolve;
-      })
-    );
-    const emptySnapshot = {
-      ...snapshot,
-      sources: {
-        vessels: {
-          observedAt,
-          outcome: "empty",
-          sourceUpdatedAt,
-          value: [],
+  // uncertainty cannot revive a seed whose current route was disproven
+  it.each(["ambiguous", "omitted"] as const)(
+    "keeps an off-route seed retired through an %s fleet response",
+    async (nextResponse) => {
+      const initial = Promise.withResolvers<{
+        sourceUpdatedAt: number;
+        vessels: Vessel[];
+      }>();
+      mocks.getVesselSnapshot
+        .mockReturnValueOnce(initial.promise)
+        .mockResolvedValueOnce({
+          sourceUpdatedAt: 2_000_000_001,
+          vessels:
+            nextResponse === "ambiguous"
+              ? [
+                  {
+                    ...seededVessel,
+                    arrivingTerminalId: undefined,
+                    departingTerminalId: undefined,
+                  },
+                ]
+              : [],
+        })
+        .mockResolvedValueOnce({
+          sourceUpdatedAt: 2_000_000_002,
+          vessels: [seededVessel],
+        });
+      const container = document.createElement("div");
+      document.body.append(container);
+      root = createRoot(container);
+      const controller: AssignmentController = { assign: () => undefined };
+      await act(async () => {
+        root?.render(assignmentView(controller, snapshot));
+      });
+      await act(async () => controller.assign([]));
+      expect(container.textContent).toContain(seededVessel.name);
+      await act(async () => {
+        initial.resolve({
+          sourceUpdatedAt: 2_000_000_000,
+          vessels: [{ ...seededVessel, arrivingTerminalId: 7 }],
+        });
+      });
+      expect(container.textContent).not.toContain(seededVessel.name);
+      expect(freshnessTimestamp(container)).toBeNull();
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(mocks.getVesselSnapshot).toHaveBeenCalledTimes(2);
+      expect(container.textContent).not.toContain(seededVessel.name);
+      expect(freshnessTimestamp(container)).toBeNull();
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(container.textContent).toContain(seededVessel.name);
+      expect(freshnessTimestamp(container)).toBe("2000000002");
+    }
+  );
+
+  it.each([
+    { outcome: "empty", sourceUpdatedAt, value: [] },
+    {
+      outcome: "transiently-unavailable",
+      sourceUpdatedAt: null,
+      reason: "warming",
+    },
+    { outcome: "value", sourceUpdatedAt: null, value: [seededVessel] },
+  ] as const)(
+    "waits for a source-backed position when the seed is $outcome",
+    async (outcome) => {
+      let resolveRefresh:
+        | ((value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void)
+        | undefined;
+      mocks.getVesselSnapshot.mockReturnValue(
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        })
+      );
+      const initialSnapshot = {
+        ...snapshot,
+        sources: { vessels: { observedAt, ...outcome } },
+      } as PublicSsrSnapshot;
+      const container = document.createElement("div");
+      document.body.append(container);
+      root = createRoot(container);
+
+      await act(() => root?.render(view(initialSnapshot)));
+      expect(freshnessTimestamp(container)).toBeNull();
+
+      await act(async () => {
+        resolveRefresh?.({
+          sourceUpdatedAt: 2_000_000_000,
+          vessels: [seededVessel, freshVessel, offRouteVessel],
+        });
+      });
+
+      expect(container.textContent).toContain(freshVessel.name);
+      expect(container.textContent).toContain(seededVessel.name);
+      expect(container.textContent).not.toContain(offRouteVessel.name);
+      expect(freshnessTimestamp(container)).toBe("2000000000");
+    }
+  );
+
+  // display the full san juan route before a directional schedule succeeds
+  it("keeps all four San Juan ferries visible with missing, partial, and empty assignments", async () => {
+    const outsideRoute = { ...offRouteVessel, departingTerminalId: 1 };
+    mocks.getVesselSnapshot.mockResolvedValue({
+      sourceUpdatedAt: 2_000_000_000,
+      vessels: [
+        ...sanJuanFleet,
+        outsideRoute,
+        {
+          ...sanJuanFleet[0],
+          id: "out-of-service",
+          inService: false,
+          name: "Not in service",
         },
-      },
-    } as PublicSsrSnapshot;
+        {
+          ...sanJuanFleet[0],
+          id: "invalid-gps",
+          location: { latitude: NaN, longitude: -122.5 },
+          name: "Invalid GPS",
+        },
+      ],
+    });
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    const controller: AssignmentController = {
-      assign: () => undefined,
+    const controller: AssignmentController = { assign: () => undefined };
+
+    await act(async () => {
+      root?.render(
+        assignmentView(controller, undefined, {
+          terminal: nextTerminal,
+          mate: nextMate,
+          path: "/anacortes/friday/map",
+        })
+      );
+    });
+
+    // verify the full live roster independently of assignments
+    const expectRouteFleet = () => {
+      expect(container.querySelectorAll(".vessel-marker-icon")).toHaveLength(4);
+      // include boats on other san juan legs
+      for (const { name } of sanJuanFleet) {
+        expect(
+          container.querySelector(`[aria-label="Open ${name} vessel details"]`)
+        ).not.toBeNull();
+      }
+      expect(freshnessTimestamp(container)).toBe("2000000000");
     };
+    expectRouteFleet();
+    const fittedCount = mocks.maps[0].fitBounds.mock.calls.length;
 
-    await act(async () => {
-      root?.render(assignmentView(controller, emptySnapshot));
-      await Promise.resolve();
-    });
-    expect(container.textContent).not.toContain(freshVessel.name);
+    await act(async () => controller.assign([sanJuanFleet[0], outsideRoute]));
+    expectRouteFleet();
 
-    await act(async () => {
-      controller.assign([freshVessel]);
-      await Promise.resolve();
-    });
-    await act(async () => {
-      resolveRefresh?.({
-        sourceUpdatedAt: 2_000_000_000,
-        vessels: [seededVessel, freshVessel, offRouteVessel],
-      });
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    await act(async () => controller.assign([]));
+    expectRouteFleet();
+    expect(mocks.maps[0].fitBounds).toHaveBeenCalledTimes(fittedCount);
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
+  });
 
-    expect(container.textContent).toContain(freshVessel.name);
-    expect(container.textContent).not.toContain(seededVessel.name);
-    expect(container.textContent).not.toContain(offRouteVessel.name);
-    expect(freshnessTimestamp(container)).toBe("2000000000");
+  // a shared terminal alone cannot distinguish two routes
+  it("requires the second endpoint to identify a crossing from Seattle", () => {
+    const seattleBainbridge = new Set(["3", "7"]);
+    expect(
+      getVesselRouteMatch(
+        { ...offRouteVessel, arrivingTerminalId: undefined },
+        seattleBainbridge
+      )
+    ).toBeUndefined();
+    expect(
+      getVesselRouteMatch(
+        { ...offRouteVessel, arrivingTerminalId: 4 },
+        seattleBainbridge
+      )
+    ).toBe(false);
+    expect(getVesselRouteMatch(offRouteVessel, seattleBainbridge)).toBe(true);
   });
 
   it("deduplicates repeated schedule vessel assignments by id", () => {
@@ -1291,10 +1862,91 @@ describe("map hydration seed freshness", () => {
     ).toBe(assignments.identity);
   });
 
-  it("does not force or restart vessel polling when assignments change", async () => {
+  // retain positions when the fleet finishes before route assignments
+  it("uses an earlier fleet response when delayed assignments have no location", async () => {
+    mocks.getVesselSnapshot.mockResolvedValue({
+      sourceUpdatedAt: 2_000_000_000,
+      vessels: [
+        {
+          ...freshVessel,
+          departingTerminalId: undefined,
+          arrivingTerminalId: undefined,
+        },
+        offRouteVessel,
+        {
+          ...replacementVessel,
+          location: undefined,
+          name: "Unlocated fleet Tokitae",
+        },
+      ],
+    });
+    const container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    const controller: AssignmentController = {
+      assign: () => undefined,
+    };
+    const emptySnapshot = {
+      ...snapshot,
+      sources: {
+        vessels: {
+          ...snapshot.sources.vessels,
+          outcome: "empty",
+          value: [],
+        },
+      },
+    } as PublicSsrSnapshot;
+
+    await act(async () => {
+      root?.render(assignmentView(controller, emptySnapshot));
+      await Promise.resolve();
+    });
+    expect(
+      container.querySelector('[aria-label="Open Chetzemoka vessel details"]')
+    ).toBeNull();
+
+    await act(async () => {
+      controller.assign([
+        { ...freshVessel, location: undefined },
+        replacementVessel,
+        { ...vesselWithoutEta, name: "Located schedule boat" },
+      ]);
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector('[aria-label="Open Chetzemoka vessel details"]')
+    ).not.toBeNull();
+    expect(container.textContent).not.toContain(offRouteVessel.name);
+    expect(container.textContent).not.toContain("Unlocated fleet Tokitae");
+    expect(
+      container.querySelector('[aria-label="Open Tokitae vessel details"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        '[aria-label="Open Located schedule boat vessel details"]'
+      )
+    ).not.toBeNull();
+    expect(freshnessTimestamp(container)).toBeNull();
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
+    expect(mocks.refreshVessels).not.toHaveBeenCalled();
+
+    // ambiguous fleet records still need an assignment
+    await act(async () => {
+      controller.assign([]);
+      await Promise.resolve();
+    });
+    expect(
+      container.querySelector('[aria-label="Open Chetzemoka vessel details"]')
+    ).toBeNull();
+    expect(freshnessTimestamp(container)).toBeNull();
+  });
+
+  // later schedule coordinates repair the same boat while fleet loading is pending
+  it("accepts a newly located schedule vessel without an assignment change", async () => {
     mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
     const container = document.createElement("div");
-    document.body.appendChild(container);
+    document.body.append(container);
     root = createRoot(container);
     const controller: AssignmentController = {
       assign: () => undefined,
@@ -1304,44 +1956,28 @@ describe("map hydration seed freshness", () => {
       root?.render(assignmentView(controller, snapshot));
       await Promise.resolve();
     });
-    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
-    expect(mocks.refreshVessels).not.toHaveBeenCalled();
+
+    await act(async () => {
+      controller.assign([{ ...freshVessel, location: undefined }]);
+      await Promise.resolve();
+    });
+    expect(
+      container.querySelector('[aria-label="Open Chetzemoka vessel details"]')
+    ).toBeNull();
 
     await act(async () => {
       controller.assign([freshVessel]);
       await Promise.resolve();
     });
-    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
-    expect(mocks.refreshVessels).not.toHaveBeenCalled();
-  });
-
-  it("selects a new same-route assignment with null freshness before state reconciliation", () => {
-    const nextAssignments = getVesselAssignmentSet([
-      replacementVessel,
-      { ...replacementVessel, name: "Duplicate Tokitae slot" },
-    ]);
 
     expect(
-      selectVisibleVesselContent({
-        current: {
-          routeKey: initialIdentity,
-          sourceUpdatedAt: 2_000_000_001,
-          vesselIdentity: getVesselAssignmentSet([freshVessel]).identity,
-          vessels: [{ ...freshVessel, name: "Fleet-refreshed B" }],
-        },
-        routeKey: initialIdentity,
-        seededSourceUpdatedAt: Number(seededFreshnessTimestamp),
-        seededVessels: [seededVessel],
-        vesselIdentity: nextAssignments.identity,
-        vessels: nextAssignments.vessels,
-      })
-    ).toEqual({
-      sourceUpdatedAt: null,
-      vessels: [replacementVessel],
-    });
+      container.querySelector('[aria-label="Open Chetzemoka vessel details"]')
+    ).not.toBeNull();
+    expect(freshnessTimestamp(container)).toBeNull();
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledOnce();
   });
 
-  it("clears fleet freshness when live assignments change within the same route and date", async () => {
+  it("does not stamp older schedule positions with fleet freshness", async () => {
     const refreshResolvers: Array<
       (value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void
     > = [];
@@ -1375,7 +2011,7 @@ describe("map hydration seed freshness", () => {
       await Promise.resolve();
     });
     expect(container.textContent).toContain(freshVessel.name);
-    expect(freshnessTimestamp(container)).toBe("2000000001");
+    expect(freshnessTimestamp(container)).toBe(seededFreshnessTimestamp);
 
     await act(async () => {
       controller.assign([replacementVessel]);
@@ -1383,7 +2019,7 @@ describe("map hydration seed freshness", () => {
     });
 
     expect(container.textContent).toContain(replacementVessel.name);
-    expect(container.textContent).not.toContain(freshVessel.name);
+    expect(container.textContent).toContain(freshVessel.name);
     expect(freshnessTimestamp(container)).toBeNull();
   });
 
@@ -1415,13 +2051,15 @@ describe("map hydration seed freshness", () => {
     await act(async () => {
       refreshResolvers[0]?.({
         sourceUpdatedAt: 2_000_000_001,
-        vessels: [{ ...freshVessel, name: "Fleet-refreshed B" }],
+        vessels: [seededVessel, { ...freshVessel, name: "Fleet-refreshed B" }],
       });
       await Promise.resolve();
       await Promise.resolve();
     });
     expect(container.textContent).toContain("Fleet-refreshed B");
     expect(freshnessTimestamp(container)).toBe("2000000001");
+
+    const fittedCount = mocks.maps[0].fitBounds.mock.calls.length;
 
     await act(async () => {
       controller.assign([{ ...freshVessel, name: "Schedule-rerendered B" }]);
@@ -1431,9 +2069,10 @@ describe("map hydration seed freshness", () => {
     expect(container.textContent).toContain("Fleet-refreshed B");
     expect(container.textContent).not.toContain("Schedule-rerendered B");
     expect(freshnessTimestamp(container)).toBe("2000000001");
+    expect(mocks.maps[0].fitBounds).toHaveBeenCalledTimes(fittedCount);
   });
 
-  it("does not let an old in-flight fleet refresh overwrite a new assignment", async () => {
+  it("removes an assigned boat when its current endpoints leave the route", async () => {
     const refreshResolvers: Array<
       (value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void
     > = [];
@@ -1455,27 +2094,28 @@ describe("map hydration seed freshness", () => {
       await Promise.resolve();
     });
     await act(async () => {
-      controller.assign([freshVessel]);
+      controller.assign([freshVessel, replacementVessel]);
       await Promise.resolve();
     });
-    await act(async () => {
-      controller.assign([replacementVessel]);
-      await Promise.resolve();
-    });
+    expect(container.textContent).toContain(freshVessel.name);
     expect(container.textContent).toContain(replacementVessel.name);
 
     await act(async () => {
       refreshResolvers[0]?.({
         sourceUpdatedAt: 2_000_000_001,
-        vessels: [{ ...freshVessel, name: "Stale refreshed B" }],
+        vessels: [
+          { ...freshVessel, arrivingTerminalId: 7 },
+          seededVessel,
+          replacementVessel,
+        ],
       });
       await Promise.resolve();
       await Promise.resolve();
     });
 
     expect(container.textContent).toContain(replacementVessel.name);
-    expect(container.textContent).not.toContain("Stale refreshed B");
-    expect(freshnessTimestamp(container)).toBeNull();
+    expect(container.textContent).not.toContain(freshVessel.name);
+    expect(freshnessTimestamp(container)).toBe("2000000001");
   });
 
   it("does not expose a snapshot timestamp on a mismatched route", async () => {
@@ -1513,8 +2153,16 @@ describe("map hydration seed freshness", () => {
     expect(freshnessTimestamp(container)).toBe(seededFreshnessTimestamp);
   });
 
-  it("synchronously discards prior vessel content and freshness on same-tree route navigation", async () => {
-    mocks.getVesselSnapshot.mockReturnValue(new Promise(() => undefined));
+  it("polls a new route without waiting for the previous route request", async () => {
+    const refreshResolvers: Array<
+      (value: { sourceUpdatedAt: number; vessels: Vessel[] }) => void
+    > = [];
+    mocks.getVesselSnapshot.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          refreshResolvers.push(resolve);
+        })
+    );
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -1536,9 +2184,31 @@ describe("map hydration seed freshness", () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain(freshVessel.name);
+    expect(container.textContent).toContain(sanJuanFleet[0].name);
     expect(container.textContent).not.toContain(seededVessel.name);
     expect(freshnessTimestamp(container)).toBeNull();
+    expect(mocks.getVesselSnapshot).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      refreshResolvers[1]({
+        sourceUpdatedAt: 2_000_000_002,
+        vessels: [sanJuanFleet[0], sanJuanFleet[1], seededVessel],
+      });
+    });
+    expect(container.textContent).toContain(sanJuanFleet[1].name);
+    expect(container.textContent).not.toContain(seededVessel.name);
+    expect(freshnessTimestamp(container)).toBe("2000000002");
+
+    // discard the previous visit even if its fleet includes the new route
+    await act(async () => {
+      refreshResolvers[0]({
+        sourceUpdatedAt: 2_000_000_001,
+        vessels: [seededVessel, { ...sanJuanFleet[0], name: "Old Yakima" }],
+      });
+    });
+    expect(container.textContent).toContain(sanJuanFleet[1].name);
+    expect(container.textContent).not.toContain("Old Yakima");
+    expect(freshnessTimestamp(container)).toBe("2000000002");
   });
 
   it("synchronously discards prior vessel content and freshness on query navigation", async () => {

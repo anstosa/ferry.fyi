@@ -18,6 +18,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Route } from "shared/contracts/routes";
@@ -30,18 +31,29 @@ import { isNull } from "shared/lib/identity";
 import { ExternalPillLink } from "~/components/ExternalPillLink";
 import { FreshnessPill } from "~/components/FreshnessPill";
 import { ReloadButton } from "~/components/ReloadButton";
-import {
-  RouteQuickLinks,
-  TICKETS_QUICK_LINK,
-} from "~/components/RouteQuickLinks";
 import { Toast } from "~/components/Toast";
 import { useGeo } from "~/lib/geo";
 import { knotsToMph } from "~/lib/speed";
 import { getPublicSsrSourceOutcome, usePublicSsrSnapshot } from "~/lib/ssrSeed";
 import { getSlug, useTerminalList } from "~/lib/terminals";
 import { useResolvedTheme } from "~/lib/theme";
-import { selectVisibleVesselContent } from "~/lib/vesselAssignments";
+import { getVesselRouteMatch } from "~/lib/vesselAssignments";
+import {
+  getCrossingProgress,
+  getCrossingVesselOffset,
+  getDockedVesselHeading,
+  getDockedVesselOffset,
+  getNearestDockLocation,
+  normalizeVesselHeading,
+  rotateVesselOffset,
+} from "~/lib/vesselMapGeometry";
 import { getMapSailingPath, getNextVesselSailing } from "~/lib/vesselMapLinks";
+import {
+  retargetVesselPlacement,
+  sampleVesselPlacement,
+  type VesselMarkerPlacement,
+  type VesselPlacementTransition,
+} from "~/lib/vesselMarkerMotion";
 import { getVesselSnapshot, refreshVessels } from "~/lib/vessels";
 import { useWindowSize } from "~/lib/window";
 import AnchorIcon from "~/static/images/icons/solid/anchor.svg";
@@ -50,7 +62,7 @@ import CaretUpIcon from "~/static/images/icons/solid/caret-up.svg";
 import UserLocationIcon from "~/static/images/icons/solid/location.svg";
 import MapPinIcon from "~/static/images/icons/solid/map-marker.svg";
 import WSDOTIcon from "~/static/images/icons/wsdot.svg";
-import VesselIcon from "~/static/images/icons/wsf-ferry.svg";
+import VesselIcon from "~/static/images/icons/wsf-ferry-overhead.svg";
 
 import { Header } from "./Header";
 
@@ -85,10 +97,15 @@ const LABEL_PLACEMENT_CLASSES = [
   ),
 ];
 const MAP_LABEL_MARGIN = 4;
-const MAP_MARKER_SIZE = 30;
-// reserve the enlarged ferry footprint
-const VESSEL_MARKER_SIZE = 42 * 1.3;
-const MAP_LABEL_HEIGHT = 26;
+// reserve a touch target around the overhead hull
+const VESSEL_MARKER_SIZE = 64;
+const VESSEL_HULL_LENGTH = 60;
+const VESSEL_MARKER_TRANSITION_MS = 900;
+const EMPTY_TERMINALS: Terminal[] = [];
+const EMPTY_VESSELS: Vessel[] = [];
+const VESSEL_LABEL_HEIGHT = 16;
+const VESSEL_LABEL_GAP = 4;
+const VESSEL_LABEL_LAYOUT_INTERVAL_MS = 100;
 
 function normalizePath(path: string): string {
   return path.replace(/\/+$/, "") || "/";
@@ -115,10 +132,11 @@ function snapshotTimestamp(
       }
     | undefined
 ): number | null {
-  if (!source) {
+  // document observation time cannot establish vessel source freshness
+  if (!source?.sourceUpdatedAt) {
     return null;
   }
-  const timestamp = Date.parse(source.sourceUpdatedAt ?? source.observedAt);
+  const timestamp = Date.parse(source.sourceUpdatedAt);
   return Number.isFinite(timestamp) ? timestamp / 1000 : null;
 }
 
@@ -140,18 +158,24 @@ interface MarkerLabelProps {
   isSelected?: boolean;
   label: string | null;
   labelClassName?: string;
-  labelPlacement: string;
+  labelElement?: HTMLElement;
+  labelPlacement?: string;
   onClick?: () => void;
 }
 
 interface VesselMarkerIconProps {
+  beam: string;
+  directionRotation: number;
+  hasHeading: boolean;
   heading: number;
   isAtDock: boolean;
   isSelected: boolean;
+  length?: string;
   speed: number;
 }
 
 interface VesselMarkerStyle extends CSSProperties {
+  "--vessel-hull-width": string;
   "--vessel-wind-duration": string;
   "--vessel-wind-length": string;
   "--vessel-wind-opacity": string;
@@ -169,9 +193,18 @@ interface VesselDetailsCardProps {
 }
 
 interface RenderedMarker {
+  labelMarker?: Marker;
   marker: Marker;
   root: ReturnType<typeof createRoot>;
+  vesselLabel?: VesselLabelLayout;
   vesselId?: string;
+}
+
+interface VesselLabelLayout {
+  heading: number;
+  hullWidth: number;
+  labelHeight: number;
+  side: 1 | -1;
 }
 
 interface RouteOption {
@@ -201,8 +234,20 @@ interface LabelRect {
   top: number;
 }
 
+interface LabelReservation {
+  corners?: Array<[number, number]>;
+  iconOwner?: Marker;
+  rect: LabelRect;
+}
+
 const advanceVesselPosition = (vessel: Vessel): Vessel => {
-  if (!vessel.location || vessel.heading === undefined || vessel.speed <= 0) {
+  // keep docked vessels stationary even when the last speed is nonzero
+  if (
+    vessel.isAtDock ||
+    !vessel.location ||
+    vessel.heading === undefined ||
+    vessel.speed <= 0
+  ) {
     return vessel;
   }
   const distanceMeters =
@@ -222,14 +267,69 @@ const advanceVesselPosition = (vessel: Vessel): Vessel => {
   };
 };
 
-const labelWidth = (label: string): number =>
-  Math.min(220, Math.max(48, label.length * 7 + 16));
-
 const rectsOverlap = (left: LabelRect, right: LabelRect): boolean =>
   left.left < right.right &&
   left.right > right.left &&
   left.top < right.bottom &&
   left.bottom > right.top;
+
+// retain the painted rectangle rather than its oversized diagonal bounds
+const labelCorners = (
+  rect: LabelRect,
+  width = rect.right - rect.left,
+  height = rect.bottom - rect.top,
+  angle = 0
+): Array<[number, number]> => {
+  const radians = (angle * Math.PI) / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  const centerX = (rect.left + rect.right) / 2;
+  const centerY = (rect.top + rect.bottom) / 2;
+  return [
+    [-width / 2, -height / 2],
+    [width / 2, -height / 2],
+    [width / 2, height / 2],
+    [-width / 2, height / 2],
+  ].map(([x, y]) => [
+    centerX + x * cosine - y * sine,
+    centerY + x * sine + y * cosine,
+  ]);
+};
+
+// reject bounding-box corner contacts with the separating axis test
+const reservationsOverlap = (
+  left: LabelReservation,
+  right: LabelReservation
+): boolean => {
+  // most distant labels need no polygon calculation
+  if (!rectsOverlap(left.rect, right.rect)) {
+    return false;
+  }
+  const first = left.corners ?? labelCorners(left.rect);
+  const second = right.corners ?? labelCorners(right.rect);
+  // each rectangle contributes its edge normals
+  for (const polygon of [first, second]) {
+    // a separating projection proves the painted rectangles do not meet
+    for (let index = 0; index < polygon.length; index += 1) {
+      const [x, y] = polygon[index];
+      const next = polygon[(index + 1) % polygon.length];
+      const axisX = y - next[1];
+      const axisY = next[0] - x;
+      const project = ([px, py]: [number, number]): number =>
+        px * axisX + py * axisY;
+      const firstProjection = first.map(project);
+      const secondProjection = second.map(project);
+      // touching edges leave the label clear
+      if (
+        Math.max(...firstProjection) <= Math.min(...secondProjection) ||
+        Math.max(...secondProjection) <= Math.min(...firstProjection)
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
 
 const isInsideMap = (rect: LabelRect, width: number, height: number): boolean =>
   rect.left >= MAP_LABEL_MARGIN &&
@@ -237,14 +337,33 @@ const isInsideMap = (rect: LabelRect, width: number, height: number): boolean =>
   rect.top >= MAP_LABEL_MARGIN &&
   rect.bottom <= height - MAP_LABEL_MARGIN;
 
+// align text to the readable hull axis with only a perpendicular offset
+const positionVesselLabel = (
+  element: HTMLElement,
+  { heading, hullWidth, labelHeight, side }: VesselLabelLayout
+): void => {
+  const angle = (normalizeVesselHeading(heading) % 180) - 90;
+  const radians = (angle * Math.PI) / 180;
+  const distance = ((hullWidth + labelHeight) / 2 + VESSEL_LABEL_GAP) * side;
+  element.style.setProperty("--vessel-label-angle", `${angle}deg`);
+  element.style.setProperty(
+    "--vessel-label-x",
+    `${-Math.sin(radians) * distance}px`
+  );
+  element.style.setProperty(
+    "--vessel-label-y",
+    `${Math.cos(radians) * distance}px`
+  );
+};
+
 // reflow measured labels without recreating marker roots
-const layoutMapMarkerLabels = (map: Mapbox): void => {
+const layoutMapMarkerLabels = (
+  map: Mapbox,
+  markers: RenderedMarker[]
+): void => {
   const container = map.getContainer();
   const mapRect = container.getBoundingClientRect();
-  const markers = [
-    ...container.querySelectorAll<HTMLElement>("[data-map-marker]"),
-  ];
-  const occupied: LabelRect[] = [];
+  const occupied: LabelReservation[] = [];
   // convert painted bounds to map coordinates
   const localRect = (rect: DOMRect, padding = 0): LabelRect => ({
     bottom: rect.bottom - mapRect.top + padding,
@@ -253,8 +372,9 @@ const layoutMapMarkerLabels = (map: Mapbox): void => {
     top: rect.top - mapRect.top - padding,
   });
   // reserve painted icons, docked badges, and movement trails
-  markers.forEach((marker) => {
+  markers.forEach(({ marker }) => {
     marker
+      .getElement()
       .querySelectorAll<SVGPathElement | HTMLElement>(
         "[data-map-marker-icon] svg path, .vessel-marker-anchor, .vessel-marker-wind-streak"
       )
@@ -268,15 +388,57 @@ const layoutMapMarkerLabels = (map: Mapbox): void => {
                 2 +
               10
             : 2;
-          occupied.push(localRect(rect, padding));
+          occupied.push({ iconOwner: marker, rect: localRect(rect, padding) });
         }
       });
   });
-  // place terminal, vessel, and user labels in render order
-  markers.forEach((marker) => {
-    const label = marker.querySelector<HTMLElement>("[data-map-marker-label]");
+  // place terminal and user labels before fitting the separate ferry labels
+  [
+    ...markers.filter(({ vesselLabel }) => !vesselLabel),
+    ...markers.filter(({ vesselLabel }) => vesselLabel),
+  ].forEach(({ marker, labelMarker, vesselLabel }) => {
+    const element = (labelMarker ?? marker).getElement();
+    const label = element.querySelector<HTMLElement>("[data-map-marker-label]");
     // missing or unpainted label guard
     if (!label || label.getBoundingClientRect().width === 0) {
+      return;
+    }
+    // keep ferry names centered along their hulls when trying either side
+    if (vesselLabel) {
+      vesselLabel.labelHeight = label.offsetHeight || VESSEL_LABEL_HEIGHT;
+      // measure the unrotated text box around its transformed center
+      const reservation = (): LabelReservation => {
+        const rect = localRect(label.getBoundingClientRect());
+        return {
+          rect,
+          corners: labelCorners(
+            rect,
+            label.offsetWidth || rect.right - rect.left,
+            vesselLabel.labelHeight,
+            (normalizeVesselHeading(vesselLabel.heading) % 180) - 90
+          ),
+        };
+      };
+      // switch sides to avoid collisions without increasing the hull gap
+      for (const side of [1, -1] as const) {
+        positionVesselLabel(element, { ...vesselLabel, side });
+        const candidate = reservation();
+        // prefer below whenever either fixed-distance position is clear
+        if (
+          isInsideMap(candidate.rect, mapRect.width, mapRect.height) &&
+          !occupied.some(
+            (item) =>
+              item.iconOwner !== marker && reservationsOverlap(candidate, item)
+          )
+        ) {
+          vesselLabel.side = side;
+          occupied.push(candidate);
+          return;
+        }
+      }
+      // keep a centered name visible when every candidate is crowded
+      positionVesselLabel(element, vesselLabel);
+      occupied.push(reservation());
       return;
     }
     const placements = Object.keys(LABEL_PLACEMENTS) as LabelPlacement[];
@@ -303,9 +465,9 @@ const layoutMapMarkerLabels = (map: Mapbox): void => {
         // keep labels clear of icons, trails, and prior labels
         if (
           isInsideMap(rect, mapRect.width, mapRect.height) &&
-          !occupied.some((item) => rectsOverlap(rect, item))
+          !occupied.some((item) => reservationsOverlap({ rect }, item))
         ) {
-          occupied.push(rect);
+          occupied.push({ rect });
           return;
         }
       }
@@ -314,87 +476,8 @@ const layoutMapMarkerLabels = (map: Mapbox): void => {
     label.classList.remove(...LABEL_PLACEMENT_CLASSES);
     label.classList.add(...LABEL_PLACEMENTS[preferred ?? "above"].split(" "));
     label.style.margin = originalMargin;
-    occupied.push(localRect(label.getBoundingClientRect()));
+    occupied.push({ rect: localRect(label.getBoundingClientRect()) });
   });
-};
-
-// marker-aware label bounds
-const getLabelRect = (
-  x: number,
-  y: number,
-  label: string,
-  placement: LabelPlacement,
-  markerAnchor: "bottom" | "center",
-  markerSize = MAP_MARKER_SIZE
-): LabelRect => {
-  const width = labelWidth(label);
-  const markerTop =
-    markerAnchor === "bottom" ? y - markerSize : y - markerSize / 2;
-  const markerBottom = markerAnchor === "bottom" ? y : y + markerSize / 2;
-  // above marker label
-  if (placement === "above") {
-    return {
-      bottom: markerTop - 4,
-      left: x - width / 2,
-      right: x + width / 2,
-      top: markerTop - 4 - MAP_LABEL_HEIGHT,
-    };
-  }
-  // below marker label
-  if (placement === "below") {
-    return {
-      bottom: markerBottom + 4 + MAP_LABEL_HEIGHT,
-      left: x - width / 2,
-      right: x + width / 2,
-      top: markerBottom + 4,
-    };
-  }
-  // left marker label
-  if (placement === "left") {
-    return {
-      bottom: y + MAP_LABEL_HEIGHT / 2,
-      left: x - markerSize / 2 - 4 - width,
-      right: x - markerSize / 2 - 4,
-      top: y - MAP_LABEL_HEIGHT / 2,
-    };
-  }
-  return {
-    bottom: y + MAP_LABEL_HEIGHT / 2,
-    left: x + markerSize / 2 + 4,
-    right: x + markerSize / 2 + 4 + width,
-    top: y - MAP_LABEL_HEIGHT / 2,
-  };
-};
-
-// clear ferry silhouettes and labels
-const getVesselLabelPlacement = (
-  x: number,
-  y: number,
-  label: string,
-  occupied: LabelRect[],
-  mapWidth: number,
-  mapHeight: number
-): LabelPlacement | null => {
-  // try visible label positions
-  for (const placement of ["above", "below", "right", "left"] as const) {
-    const rect = getLabelRect(
-      x,
-      y,
-      label,
-      placement,
-      "center",
-      VESSEL_MARKER_SIZE
-    );
-    // unobstructed label guard
-    if (
-      isInsideMap(rect, mapWidth, mapHeight) &&
-      !occupied.some((item) => rectsOverlap(rect, item))
-    ) {
-      occupied.push(rect);
-      return placement;
-    }
-  }
-  return null;
 };
 
 // visible map focus offset
@@ -733,27 +816,34 @@ const renderMarkerLabel = ({
   isSelected = false,
   label,
   labelClassName,
+  labelElement,
   labelPlacement,
   onClick,
 }: MarkerLabelProps): ReactElement => {
+  const labelContent = label && (
+    <div
+      className={
+        labelElement
+          ? "vessel-map-label pointer-events-auto"
+          : clsx(
+              "absolute z-10 border px-2 py-1 text-xs font-bold whitespace-nowrap shadow transform",
+              labelClassName ??
+                "rounded-full border-[rgba(1,111,82,0.18)] bg-day-normal-light text-gray-dark dark:border-[rgba(255,255,255,0.08)] dark:bg-night-normal-dark dark:text-[#e0f0f4]",
+              labelPlacement
+            )
+      }
+      data-map-marker-label=""
+    >
+      {label}
+    </div>
+  );
   const content = (
     <>
       <div className={iconClassName} data-map-marker-icon="">
         {icon}
       </div>
-      {label && (
-        <div
-          className={clsx(
-            "absolute z-10 border px-2 py-1 text-xs font-bold whitespace-nowrap shadow transform",
-            labelClassName ??
-              "rounded-full border-[rgba(1,111,82,0.18)] bg-day-normal-light text-gray-dark dark:border-[rgba(255,255,255,0.08)] dark:bg-night-normal-dark dark:text-[#e0f0f4]",
-            labelPlacement
-          )}
-          data-map-marker-label=""
-        >
-          {label}
-        </div>
-      )}
+      {/* portal clicks still bubble to the interactive vessel button */}
+      {labelElement ? createPortal(labelContent, labelElement) : labelContent}
     </>
   );
   // interactive marker guard
@@ -781,13 +871,24 @@ const renderMarkerLabel = ({
   );
 };
 
+// share the displayed beam between the hull and its label spacing
+const getVesselHullWidth = (beam: string, length?: string): number => {
+  const widthRatio = Number.parseFloat(beam) / Number.parseFloat(length ?? "");
+  return Number.isFinite(widthRatio)
+    ? Math.min(22, Math.max(12, VESSEL_HULL_LENGTH * widthRatio))
+    : 18;
+};
+
 // speed-scaled vessel motion style
 const getVesselMarkerStyle = (
   heading: number,
-  speed: number
+  speed: number,
+  beam: string,
+  length?: string
 ): VesselMarkerStyle => {
   const speedRatio = Math.min(Math.max(speed, 0) / 20, 1);
   return {
+    "--vessel-hull-width": `${getVesselHullWidth(beam, length)}px`,
     "--vessel-wind-duration": `${(1.8 - speedRatio * 0.9).toFixed(2)}s`,
     "--vessel-wind-length": `${Math.round(6 + speedRatio * 14)}px`,
     "--vessel-wind-opacity": (0.18 + speedRatio * 0.32).toFixed(2),
@@ -797,22 +898,22 @@ const getVesselMarkerStyle = (
 
 // vessel status marker
 const VesselMarkerIcon = ({
+  beam,
+  directionRotation,
+  hasHeading,
   heading,
   isAtDock,
   isSelected,
+  length,
   speed,
 }: VesselMarkerIconProps): ReactElement => {
-  const isMoving = !isAtDock && speed > 0;
+  const isMoving = hasHeading && !isAtDock && speed > 0;
   // normalize compass headings
-  const normalizedHeading = ((heading % 360) + 360) % 360;
-  // lead with the east or west end without inverting the ferry
-  const ferryRotation =
-    normalizedHeading > 180 ? normalizedHeading - 270 : normalizedHeading - 90;
-  const windRotation = normalizedHeading - 45;
+  const normalizedHeading = normalizeVesselHeading(heading);
   return (
     <span
       className="vessel-marker-visual"
-      style={getVesselMarkerStyle(normalizedHeading, speed)}
+      style={getVesselMarkerStyle(normalizedHeading, speed, beam, length)}
     >
       {/* mirror only eastbound movement streaks */}
       {isMoving && (
@@ -828,24 +929,46 @@ const VesselMarkerIcon = ({
           <span className="vessel-marker-wind-streak" />
         </span>
       )}
-      {/* heading-aligned ferry with the deck above the hull */}
+      {/* north-facing overhead hull shares the vessel's compass heading */}
       <span
         className={clsx(
           "vessel-marker-icon",
           isSelected && "vessel-marker-icon--selected"
         )}
-        style={{ transform: `rotate(${ferryRotation - windRotation}deg)` }}
+        style={{ transform: "rotate(45deg)" }}
       >
         <VesselIcon aria-hidden="true" focusable="false" />
-      </span>
-      {/* docked anchor */}
-      {isAtDock && (
-        <span aria-hidden="true" className="vessel-marker-anchor">
-          <span style={{ transform: `rotate(${-windRotation}deg)` }}>
-            <AnchorIcon />
+        {/* keep the status inside the hull and the docked anchor upright */}
+        {(isAtDock || hasHeading) && (
+          <span
+            aria-hidden="true"
+            className={clsx(
+              "vessel-marker-status",
+              isAtDock ? "vessel-marker-anchor" : "vessel-marker-direction"
+            )}
+            style={
+              isAtDock
+                ? { transform: `rotate(${-normalizedHeading}deg)` }
+                : { transform: `rotate(${directionRotation}deg)` }
+            }
+          >
+            {isAtDock ? (
+              <AnchorIcon />
+            ) : (
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 12 32">
+                <path
+                  d="M6 30V2M2 7L6 2L10 7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            )}
           </span>
-        </span>
-      )}
+        )}
+      </span>
     </span>
   );
 };
@@ -853,9 +976,10 @@ const VesselMarkerIcon = ({
 // marker icon render
 const renderMarkerIcon = (
   icon: ReactElement,
-  marker: HTMLElement
+  marker: HTMLElement,
+  existingRoot?: ReturnType<typeof createRoot>
 ): ReturnType<typeof createRoot> => {
-  const root = createRoot(marker);
+  const root = existingRoot ?? createRoot(marker);
   root.render(icon);
   return root;
 };
@@ -863,17 +987,22 @@ const renderMarkerIcon = (
 // remove rendered markers
 const removeRenderedMarkers = (renderedMarkers: RenderedMarker[]): void => {
   // marker cleanup loop
-  renderedMarkers.forEach(({ marker, root }) => {
+  renderedMarkers.forEach(({ labelMarker, marker, root }) => {
     // Unmount before Mapbox detaches the marker element. Deferring this can
     // make React remove children from an element Mapbox already removed.
     root.unmount();
+    labelMarker?.remove();
     marker.remove();
   });
 };
 
-// located vessel check
+// reject invalid gps before creating map markers
 const hasVesselLocation = (vessel: Vessel): vessel is LocatedVessel =>
-  Boolean(vessel.location);
+  Boolean(
+    vessel.location &&
+    Number.isFinite(vessel.location.latitude) &&
+    Number.isFinite(vessel.location.longitude)
+  );
 
 // located terminal check
 const hasTerminalLocation = (
@@ -942,15 +1071,49 @@ export const Map = ({
   );
   const routeKey = requestIdentity;
   const hasLiveVesselAssignments = vesselIdentity !== "";
-  const initialVessels = hasLiveVesselAssignments
-    ? vessels
-    : (seededVessels ?? []);
+  // partial directional schedules cannot erase usable matching seed positions
+  const assignedVessels = useMemo(() => {
+    const assignments = new globalThis.Map<string, Vessel>(
+      (seededVessels ?? EMPTY_VESSELS).map((vessel) => [vessel.id, vessel])
+    );
+    // prefer current assignments when they supply usable coordinates
+    for (const vessel of hasLiveVesselAssignments ? vessels : EMPTY_VESSELS) {
+      // keep a located seed when the assignment has not acquired gps yet
+      if (hasVesselLocation(vessel) || !assignments.has(vessel.id)) {
+        assignments.set(vessel.id, vessel);
+      }
+    }
+    return [...assignments.values()];
+  }, [hasLiveVesselAssignments, seededVessels, vessels]);
   const seededSourceUpdatedAt = snapshotTimestamp(seededVesselsOutcome);
+  const activeRoute = getActiveRoute(terminal, mate);
+  const routeTerminalIds = activeRoute?.terminalIds;
+  const terminalId = terminal?.id;
+  const mateId = mate?.id;
+  // use the complete route topology even on a directional map url
+  const routeTerminals = useMemo(
+    () => new Set(routeTerminalIds ?? [terminalId ?? "", mateId ?? ""]),
+    [routeTerminalIds, terminalId, mateId]
+  );
+  const routeTerminalsRef = useRef(routeTerminals);
+  routeTerminalsRef.current = routeTerminals;
   const mapRef = useRef<HTMLDivElement>(null);
   const vesselCardRef = useRef<HTMLElement>(null);
   const activeMapRef = useRef<Mapbox | null>(null);
   const markersRef = useRef<RenderedMarker[]>([]);
+  const vesselMotionRef = useRef({
+    routeKey,
+    transitions: new globalThis.Map<string, VesselPlacementTransition>(),
+  });
+  // never carry a previous route's motion into a new crossing or ferry day
+  if (vesselMotionRef.current.routeKey !== routeKey) {
+    vesselMotionRef.current = {
+      routeKey,
+      transitions: new globalThis.Map<string, VesselPlacementTransition>(),
+    };
+  }
   const lastFittedVesselsRef = useRef<Vessel[] | null>(null);
+  const lastFittedTerminalsRef = useRef<string | null>(null);
   const lastFocusedVesselRef = useRef<{
     latitude: number;
     longitude: number;
@@ -958,41 +1121,121 @@ export const Map = ({
     routeKey: string;
     vesselId: string;
   } | null>(null);
-  const routeVesselIdsRef = useRef(new Set(initialVessels.map(({ id }) => id)));
-  routeVesselIdsRef.current = new Set(
-    (hasLiveVesselAssignments ? vessels : (seededVessels ?? [])).map(
-      ({ id }) => id
-    )
-  );
-  const activeRouteKeyRef = useRef(routeKey);
-  activeRouteKeyRef.current = routeKey;
-  const activeVesselIdentityRef = useRef(vesselIdentity);
-  activeVesselIdentityRef.current = vesselIdentity;
-  const vesselRefreshRef = useRef<Promise<void> | null>(null);
-  const [vesselState, setVesselState] = useState(() => ({
-    routeKey,
-    sourceUpdatedAt: hasLiveVesselAssignments ? null : seededSourceUpdatedAt,
-    vesselIdentity,
-    vessels: initialVessels,
-  }));
-  const { sourceUpdatedAt, vessels: displayedVessels } =
-    selectVisibleVesselContent({
-      current: vesselState,
-      routeKey,
-      seededSourceUpdatedAt,
-      seededVessels: seededVessels ?? [],
-      vesselIdentity,
-      vessels,
-    });
-  const [animatedVessels, setAnimatedVessels] = useState(initialVessels);
+  const activeRouteScope = useRef({ routeKey });
+  // a visit gets its own scope even when returning to the same route
+  if (activeRouteScope.current.routeKey !== routeKey) {
+    activeRouteScope.current = { routeKey };
+  }
+  const routeScope = activeRouteScope.current;
+  const vesselRefreshRef = useRef<{
+    scope: typeof routeScope;
+    promise: Promise<void>;
+  } | null>(null);
+  const [fleetSnapshot, setFleetSnapshot] = useState<
+    | (Awaited<ReturnType<typeof getVesselSnapshot>> & {
+        scope: typeof routeScope;
+        excludedVesselIds: Set<string>;
+      })
+    | null
+  >(null);
+  const currentFleet =
+    fleetSnapshot?.scope === routeScope ? fleetSnapshot : null;
+  // discover in-service boats without waiting for the directional schedule
+  const routeFleet = useMemo(() => {
+    const allVessels = currentFleet?.vessels ?? EMPTY_VESSELS;
+    const discovered = allVessels.filter(
+      (vessel) =>
+        vessel.inService &&
+        hasVesselLocation(vessel) &&
+        getVesselRouteMatch(vessel, routeTerminals) === true
+    );
+    return {
+      byId: new globalThis.Map(allVessels.map((vessel) => [vessel.id, vessel])),
+      discovered,
+      discoveredIds: new Set(discovered.map(({ id }) => id)),
+    };
+  }, [currentFleet, routeTerminals]);
+  // supplement uncertain fleet records with known schedule or seed assignments
+  const { sourceUpdatedAt, vessels: displayedVessels } = useMemo(() => {
+    const supplemental: Vessel[] = [];
+    let hasFleetPosition = routeFleet.discovered.length > 0;
+    let hasFallbackPosition = false;
+    let hasUnknownFallbackSource = false;
+    // keep assignments that are not already confirmed in the fleet
+    for (const assigned of assignedVessels) {
+      // use the fleet copy of each discovered boat
+      if (routeFleet.discoveredIds.has(assigned.id)) {
+        continue;
+      }
+      const live = routeFleet.byId.get(assigned.id);
+      const liveMatch = live && getVesselRouteMatch(live, routeTerminals);
+      const assignedMatch = getVesselRouteMatch(assigned, routeTerminals);
+      // trust known current endpoints over older assignments
+      if (
+        liveMatch === false ||
+        currentFleet?.excludedVesselIds.has(assigned.id)
+      ) {
+        continue;
+      }
+      // use current gps even when service metadata is incomplete
+      if (
+        live &&
+        hasVesselLocation(live) &&
+        (liveMatch === true || assignedMatch !== false)
+      ) {
+        supplemental.push(live);
+        hasFleetPosition = true;
+      } else if (assignedMatch !== false) {
+        // retain the last known position when the fleet omits it
+        supplemental.push(assigned);
+        hasFallbackPosition ||= hasVesselLocation(assigned);
+        // only the original seed carries a proven fallback timestamp
+        if (hasVesselLocation(assigned) && !seededVessels?.includes(assigned)) {
+          hasUnknownFallbackSource = true;
+        }
+      }
+    }
+    let sourceUpdatedAt =
+      hasFallbackPosition && !hasUnknownFallbackSource
+        ? seededSourceUpdatedAt
+        : null;
+    // avoid attributing older fallback positions to the latest fleet update
+    if (hasFleetPosition && !hasFallbackPosition) {
+      sourceUpdatedAt = currentFleet?.sourceUpdatedAt ?? null;
+    } else if (hasFleetPosition) {
+      const fleetSourceUpdatedAt = currentFleet?.sourceUpdatedAt ?? null;
+      // mixed positions use the oldest proven source observation
+      sourceUpdatedAt =
+        sourceUpdatedAt !== null && fleetSourceUpdatedAt !== null
+          ? Math.min(sourceUpdatedAt, fleetSourceUpdatedAt)
+          : null;
+    }
+    return {
+      sourceUpdatedAt,
+      vessels:
+        supplemental.length === 0
+          ? routeFleet.discovered
+          : [...routeFleet.discovered, ...supplemental],
+    };
+  }, [
+    assignedVessels,
+    currentFleet,
+    hasLiveVesselAssignments,
+    routeFleet,
+    routeTerminals,
+    seededSourceUpdatedAt,
+    seededVessels,
+  ]);
+  const [animatedVessels, setAnimatedVessels] = useState(displayedVessels);
   const [isReloading, setReloading] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
   const [map, setMap] = useState<Mapbox | null>(null);
   const [isRouteOpen, setRouteOpen] = useState<boolean>(false);
   const theme = useResolvedTheme();
   const [userLocation] = useGeo();
-  const terminals = useTerminalList();
-  const activeRoute = getActiveRoute(terminal, mate);
+  const loadedTerminals = useTerminalList();
+  const terminals =
+    loadedTerminals.length > 0 ? loadedTerminals : EMPTY_TERMINALS;
   const routeOptions = getRouteOptions(terminals, activeRoute?.id);
   const routeLabel =
     activeRoute?.description ??
@@ -1006,12 +1249,93 @@ export const Map = ({
       }) ?? null,
     [displayedVessels, requestedVesselId]
   );
-  const knownTerminals = [terminal, mate, ...terminals].filter(
-    (item): item is Terminal => {
-      // loaded terminal guard
-      return Boolean(item);
+  const knownTerminals = [
+    terminal,
+    mate,
+    ...(terminal?.mates ?? []),
+    ...terminals,
+  ].filter((item): item is Terminal => {
+    // loaded terminal guard
+    return Boolean(item);
+  });
+  // move the geographic anchor from the departure end to the arrival end
+  const getVesselTargetPlacement = (
+    vessel: LocatedVessel
+  ): VesselMarkerPlacement => {
+    const departure = knownTerminals.find(
+      (target) =>
+        target.id === String(vessel.departingTerminalId) &&
+        hasTerminalLocation(target)
+    );
+    const arrival = knownTerminals.find(
+      (target) =>
+        target.id === String(vessel.arrivingTerminalId) &&
+        hasTerminalLocation(target)
+    );
+    const dock = vessel.isAtDock
+      ? getNearestDockLocation(
+          vessel.location,
+          departure?.location,
+          arrival?.location
+        )
+      : undefined;
+    const heading = dock
+      ? getDockedVesselHeading(vessel.heading, vessel.location, dock)
+      : normalizeVesselHeading(vessel.heading);
+    return {
+      heading,
+      location: dock ?? vessel.location,
+      offset:
+        vessel.isAtDock === true
+          ? getDockedVesselOffset(heading, VESSEL_HULL_LENGTH / 2)
+          : getCrossingVesselOffset(
+              heading,
+              getCrossingProgress(
+                vessel.location,
+                departure?.location,
+                arrival?.location
+              ),
+              VESSEL_HULL_LENGTH / 2
+            ),
+    };
+  };
+  // respect reduced motion without changing the route's geometric anchor
+  const getVesselMotionDuration = (): number =>
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : VESSEL_MARKER_TRANSITION_MS;
+  // reuse the current interpolated placement when react rebuilds marker roots
+  const getVesselPlacement = (vessel: LocatedVessel, now = Date.now()) => {
+    const { transitions } = vesselMotionRef.current;
+    let transition = transitions.get(vessel.id);
+    // new boats appear directly at their first known position
+    if (!transition) {
+      transition = retargetVesselPlacement(
+        undefined,
+        getVesselTargetPlacement(vessel),
+        now,
+        getVesselMotionDuration()
+      );
+      transitions.set(vessel.id, transition);
     }
-  );
+    const { placement, isAnimating } = sampleVesselPlacement(
+      transition,
+      now,
+      getVesselMotionDuration()
+    );
+    const bearing = map?.getBearing() ?? 0;
+    const courseDifference = normalizeVesselHeading(
+      normalizeVesselHeading(vessel.heading) - placement.heading
+    );
+    return {
+      directionRotation:
+        courseDifference > 90 && courseDifference < 270 ? 180 : 0,
+      heading: normalizeVesselHeading(placement.heading - bearing),
+      location: placement.location,
+      offset: rotateVesselOffset(placement.offset, bearing),
+      isAnimating,
+    };
+  };
   const departingTerminal = selectedVessel?.departingTerminalId
     ? (knownTerminals.find(({ id }) => {
         // departing terminal match
@@ -1053,37 +1377,6 @@ export const Map = ({
     });
   };
 
-  useEffect(() => {
-    const nextVessels = hasLiveVesselAssignments
-      ? vessels
-      : (seededVessels ?? []);
-    routeVesselIdsRef.current = new Set(nextVessels.map(({ id }) => id));
-    setVesselState((current) => {
-      const hasSameLiveAssignments =
-        hasLiveVesselAssignments &&
-        current.routeKey === routeKey &&
-        current.vesselIdentity === vesselIdentity;
-      let nextSourceUpdatedAt = seededSourceUpdatedAt;
-      if (hasLiveVesselAssignments) {
-        nextSourceUpdatedAt = hasSameLiveAssignments
-          ? current.sourceUpdatedAt
-          : null;
-      }
-      return {
-        routeKey,
-        sourceUpdatedAt: nextSourceUpdatedAt,
-        vesselIdentity,
-        vessels: hasSameLiveAssignments ? current.vessels : nextVessels,
-      };
-    });
-  }, [
-    hasLiveVesselAssignments,
-    routeKey,
-    seededSourceUpdatedAt,
-    seededVessels,
-    vesselIdentity,
-    vessels,
-  ]);
   // Confirmed API positions replace any client-side prediction.
   useEffect(() => setAnimatedVessels(displayedVessels), [displayedVessels]);
 
@@ -1094,69 +1387,60 @@ export const Map = ({
     return () => window.clearInterval(interval);
   }, []);
 
+  // share a request only within the current route visit
   const loadVessels = (
     loadSnapshot: () => ReturnType<typeof getVesselSnapshot>
   ): Promise<void> => {
-    if (vesselRefreshRef.current) {
-      return vesselRefreshRef.current;
+    const scope = activeRouteScope.current;
+    // repeated polls keep the current request in flight
+    if (vesselRefreshRef.current?.scope === scope) {
+      return vesselRefreshRef.current.promise;
     }
-    const requestRouteKey = activeRouteKeyRef.current;
     setReloading(true);
     setRefreshError(false);
     const refresh = (async (): Promise<void> => {
       try {
         const refreshed = await loadSnapshot();
-        if (activeRouteKeyRef.current !== requestRouteKey) {
-          return;
-        }
-        const currentVesselIdentity = activeVesselIdentityRef.current;
-        const currentVesselIds = new Set(routeVesselIdsRef.current);
-        const currentHasLiveAssignments = currentVesselIdentity !== "";
-        setVesselState((current) => {
-          if (
-            current.routeKey !== requestRouteKey ||
-            current.vesselIdentity !== currentVesselIdentity
-          ) {
-            return current;
-          }
-          if (currentVesselIds.size === 0) {
-            if (!currentHasLiveAssignments) {
-              return current;
+        // ignore responses from prior route visits
+        if (activeRouteScope.current === scope) {
+          setFleetSnapshot((current) => {
+            const excludedVesselIds = new Set(
+              current?.scope === scope ? current.excludedVesselIds : []
+            );
+            // retire disproven assignments until live endpoints confirm a return
+            for (const vessel of refreshed.vessels) {
+              const match = getVesselRouteMatch(
+                vessel,
+                routeTerminalsRef.current
+              );
+              // later uncertainty cannot restore an obsolete route assignment
+              if (match === false) {
+                excludedVesselIds.add(vessel.id);
+              } else if (match === true) {
+                excludedVesselIds.delete(vessel.id);
+              }
             }
-            return {
-              routeKey: requestRouteKey,
-              sourceUpdatedAt: refreshed.sourceUpdatedAt,
-              vesselIdentity: currentVesselIdentity,
-              vessels: [],
-            };
-          }
-          const matchingVessels = refreshed.vessels.filter(({ id }) =>
-            currentVesselIds.has(id)
-          );
-          if (matchingVessels.length === 0) {
-            return current;
-          }
-          return {
-            routeKey: requestRouteKey,
-            sourceUpdatedAt: refreshed.sourceUpdatedAt,
-            vesselIdentity: currentVesselIdentity,
-            vessels: matchingVessels,
-          };
-        });
+            return { ...refreshed, scope, excludedVesselIds };
+          });
+        }
       } catch (error) {
-        if (activeRouteKeyRef.current === requestRouteKey) {
+        // show failures for the current visit only
+        if (activeRouteScope.current === scope) {
           setRefreshError(true);
         }
         throw error;
       } finally {
-        if (activeRouteKeyRef.current === requestRouteKey) {
+        // leave the newer route's loading status alone
+        if (activeRouteScope.current === scope) {
           setReloading(false);
         }
       }
     })();
-    vesselRefreshRef.current = refresh;
+    vesselRefreshRef.current = { scope, promise: refresh };
+    // release this request without clearing a newer one
     const clearRefresh = (): void => {
-      if (vesselRefreshRef.current === refresh) {
+      // a route change may have started a different request
+      if (vesselRefreshRef.current?.promise === refresh) {
         vesselRefreshRef.current = null;
       }
     };
@@ -1233,66 +1517,54 @@ export const Map = ({
       return;
     }
 
-    // remove existing markers
+    const locatedVessels = displayedVessels.filter(hasVesselLocation);
+    const currentVesselIds = new Set(locatedVessels.map(({ id }) => id));
+    const retainedVessels = new globalThis.Map(
+      markersRef.current
+        .filter(({ vesselId }) => vesselId && currentVesselIds.has(vesselId))
+        .map((rendered) => [rendered.vesselId, rendered])
+    );
+    // retain ferry roots so data updates cannot flash or reset their anchor
     if (!isEmpty(markersRef.current)) {
-      removeRenderedMarkers(markersRef.current);
+      removeRenderedMarkers(
+        markersRef.current.filter(
+          ({ vesselId }) => !vesselId || !currentVesselIds.has(vesselId)
+        )
+      );
       markersRef.current = [];
     }
 
-    const mapSize = map.getContainer().getBoundingClientRect();
-    const occupied: LabelRect[] = [];
-    // reserve each marker's visual footprint
-    const addMarkerRect = (
-      x: number,
-      y: number,
-      markerSize = MAP_MARKER_SIZE
-    ): void => {
-      occupied.push({
-        bottom: y + markerSize / 2,
-        left: x - markerSize / 2,
-        right: x + markerSize / 2,
-        top: y - markerSize / 2,
-      });
-    };
-
-    // keep vessel labels clear of every marker
-    displayedVessels.filter(hasVesselLocation).forEach((vessel) => {
-      const point = map.project([
-        vessel.location.longitude,
-        vessel.location.latitude,
-      ]);
-      addMarkerRect(point.x, point.y, VESSEL_MARKER_SIZE);
-    });
-    if (userLocation) {
-      const point = map.project([
-        userLocation.longitude,
-        userLocation.latitude,
-      ]);
-      addMarkerRect(point.x, point.y);
-      occupied.push(getLabelRect(point.x, point.y, "You", "above", "center"));
-    }
-
     // add terminal markers
-    const locatedTerminals = [terminal, ...(terminal.mates || [])].filter(
-      hasTerminalLocation
-    );
+    const routePins = new globalThis.Map<string, LocatedTerminal>();
+    // compact nested mates resolve through the selected mate or directory
+    for (const id of routeTerminalIds ?? [
+      terminal.id,
+      mate.id,
+      ...(terminal.mates ?? []).map((target) => target.id),
+    ]) {
+      const located = knownTerminals.find(
+        (target) => target.id === id && hasTerminalLocation(target)
+      );
+      // skip unresolved identities and deduplicate the selected mate
+      if (hasTerminalLocation(located)) {
+        routePins.set(located.id, located);
+      }
+    }
+    const locatedTerminals = [...routePins.values()];
+    const terminalBoundsIdentity = locatedTerminals
+      .map(({ id, location }) =>
+        [id, location.latitude, location.longitude].join(":")
+      )
+      .join("|");
     newMarkers.push(
       ...locatedTerminals.map((targetTerminal) => {
         const marker = document.createElement("div");
+        // layer pins and their labels over ferry hulls and under map controls
+        marker.style.zIndex = "1";
         const lngLat = {
           lon: targetTerminal.location.longitude,
           lat: targetTerminal.location.latitude,
         };
-        const point = map.project([lngLat.lon, lngLat.lat]);
-        const terminalLabelRect = getLabelRect(
-          point.x,
-          point.y,
-          targetTerminal.name,
-          "below",
-          "bottom"
-        );
-        addMarkerRect(point.x, point.y);
-        occupied.push(terminalLabelRect);
         maybeUpdateBounds(lngLat);
         const root = renderMarkerIcon(
           renderMarkerLabel({
@@ -1316,37 +1588,58 @@ export const Map = ({
 
     // add vessel markers
     newMarkers.push(
-      ...displayedVessels.filter(hasVesselLocation).map((vessel) => {
-        const marker = document.createElement("div");
+      ...locatedVessels.map((vessel) => {
+        const existing = retainedVessels.get(vessel.id);
+        const marker =
+          existing?.marker.getElement() ?? document.createElement("div");
         // exclude the overflowing label from marker anchoring
         marker.style.height = `${VESSEL_MARKER_SIZE}px`;
         marker.style.width = `${VESSEL_MARKER_SIZE}px`;
+        marker.style.zIndex = "0";
+        // place the label above every hull while sharing the vessel's footprint
+        const labelElement =
+          existing?.labelMarker?.getElement() ?? document.createElement("div");
+        labelElement.style.height = marker.style.height;
+        labelElement.style.width = marker.style.width;
+        labelElement.style.zIndex = "1";
+        labelElement.style.pointerEvents = "none";
+        labelElement.setAttribute("aria-hidden", "true");
         const isSelected = vessel.id === requestedVesselId;
-        const heading = vessel.heading ?? 0;
+        const { directionRotation, heading, location, offset } =
+          getVesselPlacement(vessel);
+        const vesselLabel: VesselLabelLayout = {
+          heading,
+          hullWidth: getVesselHullWidth(vessel.beam, vessel.length),
+          labelHeight:
+            existing?.vesselLabel?.labelHeight ?? VESSEL_LABEL_HEIGHT,
+          side: existing?.vesselLabel?.side ?? 1,
+        };
+        positionVesselLabel(labelElement, vesselLabel);
         const lngLat = {
-          lon: vessel.location.longitude,
-          lat: vessel.location.latitude,
+          lon: location.longitude,
+          lat: location.latitude,
         };
         const label = getVesselLabel(vessel);
-        const point = map.project([lngLat.lon, lngLat.lat]);
-        const placement =
-          getVesselLabelPlacement(
-            point.x,
-            point.y,
-            label,
-            occupied,
-            mapSize.width,
-            mapSize.height
-          ) ?? "above";
-        maybeUpdateBounds(lngLat);
+        const targetLocation = getVesselTargetPlacement(vessel).location;
+        maybeUpdateBounds({
+          lon: targetLocation.longitude,
+          lat: targetLocation.latitude,
+        });
         const root = renderMarkerIcon(
           renderMarkerLabel({
             ariaLabel: `Open ${vessel.name} vessel details`,
             icon: (
               <VesselMarkerIcon
+                beam={vessel.beam}
+                directionRotation={directionRotation}
+                hasHeading={
+                  typeof vessel.heading === "number" &&
+                  Number.isFinite(vessel.heading)
+                }
                 heading={heading}
                 isAtDock={vessel.isAtDock === true}
                 isSelected={isSelected}
+                length={vessel.length}
                 speed={vessel.speed}
               />
             ),
@@ -1360,26 +1653,37 @@ export const Map = ({
             ),
             isSelected,
             label,
-            labelClassName: clsx(
-              "rounded-full text-white",
-              isSelected
-                ? "border-blue-dark bg-blue-dark dark:border-blue-light dark:bg-blue-light dark:text-blue-darkest"
-                : "border-countdown bg-countdown"
-            ),
-            labelPlacement: LABEL_PLACEMENTS[placement],
+            labelElement,
             onClick: () => {
               // permalink vessel marker
               selectVessel(vessel.id);
             },
           }),
-          marker
+          marker,
+          existing?.root
         );
         return {
-          marker: new Marker({ anchor: "center", element: marker })
+          labelMarker: (
+            existing?.labelMarker ??
+            new Marker({
+              anchor: "center",
+              element: labelElement,
+              offset,
+            })
+          )
             .setLngLat(lngLat)
+            .setOffset(offset)
+            .addTo(map),
+          marker: (
+            existing?.marker ??
+            new Marker({ anchor: "center", element: marker, offset })
+          )
+            .setLngLat(lngLat)
+            .setOffset(offset)
             .addTo(map),
           root,
           vesselId: vessel.id,
+          vesselLabel,
         };
       })
     );
@@ -1387,6 +1691,7 @@ export const Map = ({
     // user location marker
     if (userLocation) {
       const marker = document.createElement("div");
+      marker.style.zIndex = "1";
       const lngLat = {
         lon: userLocation.longitude,
         lat: userLocation.latitude,
@@ -1413,13 +1718,15 @@ export const Map = ({
     // fit the route without a located vessel focus
     if (
       !selectedVessel?.location &&
-      lastFittedVesselsRef.current !== displayedVessels
+      (lastFittedVesselsRef.current !== displayedVessels ||
+        lastFittedTerminalsRef.current !== terminalBoundsIdentity)
     ) {
       map.fitBounds(
         new LngLatBounds({ lat: bottom, lon: left }, { lat: top, lon: right }),
         { padding: MARKER_LABEL_FIT_PADDING }
       );
       lastFittedVesselsRef.current = displayedVessels;
+      lastFittedTerminalsRef.current = terminalBoundsIdentity;
     }
   };
 
@@ -1431,6 +1738,7 @@ export const Map = ({
     mate,
     requestedVesselId,
     userLocation,
+    terminals,
   ]);
 
   // reflow labels after camera motion and newly rendered markers
@@ -1450,7 +1758,7 @@ export const Map = ({
         frame = null;
         // obsolete map guard
         if (activeMapRef.current === map) {
-          layoutMapMarkerLabels(map);
+          layoutMapMarkerLabels(map, markersRef.current);
         }
       });
     };
@@ -1484,9 +1792,10 @@ export const Map = ({
       return id === requestedVesselId;
     });
     // vessel location guard
-    if (!focusedVessel?.location) {
+    if (!focusedVessel || !hasVesselLocation(focusedVessel)) {
       return;
     }
+    const anchor = getVesselTargetPlacement(focusedVessel).location;
     const previousFocus = lastFocusedVesselRef.current;
     // distinguish initial focus from following
     const isContinuingFocus =
@@ -1496,15 +1805,12 @@ export const Map = ({
     // duplicate focus guard
     if (
       isContinuingFocus &&
-      previousFocus.latitude === focusedVessel.location.latitude &&
-      previousFocus.longitude === focusedVessel.location.longitude
+      previousFocus.latitude === anchor.latitude &&
+      previousFocus.longitude === anchor.longitude
     ) {
       return;
     }
-    const center: [number, number] = [
-      focusedVessel.location.longitude,
-      focusedVessel.location.latitude,
-    ];
+    const center: [number, number] = [anchor.longitude, anchor.latitude];
     // shared camera destination
     const focus = {
       center,
@@ -1518,13 +1824,21 @@ export const Map = ({
       map.easeTo({ ...focus, zoom: 12 });
     }
     lastFocusedVesselRef.current = {
-      latitude: focusedVessel.location.latitude,
-      longitude: focusedVessel.location.longitude,
+      latitude: anchor.latitude,
+      longitude: anchor.longitude,
       map,
       routeKey,
       vesselId: requestedVesselId,
     };
-  }, [animatedVessels, map, requestedVesselId, routeKey]);
+  }, [
+    animatedVessels,
+    map,
+    requestedVesselId,
+    routeKey,
+    terminal,
+    mate,
+    terminals,
+  ]);
 
   // move existing markers and labels without replacing their roots
   useEffect(() => {
@@ -1532,27 +1846,131 @@ export const Map = ({
     if (!map) {
       return;
     }
-    const vesselMarkers = new globalThis.Map(
-      markersRef.current
-        .filter(({ vesselId }) => Boolean(vesselId))
-        .map((renderedMarker) => [renderedMarker.vesselId, renderedMarker])
-    );
-    animatedVessels.filter(hasVesselLocation).forEach((vessel) => {
-      vesselMarkers.get(vessel.id)?.marker.setLngLat({
-        lng: vessel.location.longitude,
-        lat: vessel.location.latitude,
-      });
-    });
-    // measure after mapbox applies marker motion
-    const frame = window.requestAnimationFrame(() => {
-      // obsolete map guard
-      if (activeMapRef.current === map) {
-        layoutMapMarkerLabels(map);
+    const { transitions } = vesselMotionRef.current;
+    const now = Date.now();
+    const duration = getVesselMotionDuration();
+    const currentIds = new Set(animatedVessels.map(({ id }) => id));
+    // discard boats that are no longer assigned to this route
+    transitions.forEach((_, id) => {
+      if (!currentIds.has(id)) {
+        transitions.delete(id);
       }
     });
-    // cancel unfinished marker layout
-    return () => window.cancelAnimationFrame(frame);
-  }, [animatedVessels, map]);
+    // start each correction from the position already visible on screen
+    animatedVessels.filter(hasVesselLocation).forEach((vessel) => {
+      transitions.set(
+        vessel.id,
+        retargetVesselPlacement(
+          transitions.get(vessel.id),
+          getVesselTargetPlacement(vessel),
+          now,
+          duration
+        )
+      );
+    });
+    let frame: number | null = null;
+    let lastLabelLayoutAt = -Infinity;
+    // keep hulls, status symbols, and end offsets aligned during map rotation
+    const updateVesselPositions = (): boolean => {
+      // obsolete maps and routes must not continue a previous animation
+      if (
+        activeMapRef.current !== map ||
+        activeRouteScope.current !== routeScope
+      ) {
+        return false;
+      }
+      const frameTime = Date.now();
+      let isAnimating = false;
+      animatedVessels.filter(hasVesselLocation).forEach((vessel) => {
+        const {
+          directionRotation,
+          heading,
+          location,
+          offset,
+          isAnimating: vesselIsAnimating,
+        } = getVesselPlacement(vessel, frameTime);
+        isAnimating = isAnimating || vesselIsAnimating;
+        const rendered = markersRef.current.find(
+          ({ vesselId }) => vesselId === vessel.id
+        );
+        // skip boats whose markers have not mounted yet
+        if (!rendered) {
+          return;
+        }
+        const lngLat = { lng: location.longitude, lat: location.latitude };
+        rendered.marker.setLngLat(lngLat).setOffset(offset);
+        // preserve the current label side while rotating and moving with the hull
+        if (rendered.labelMarker && rendered.vesselLabel) {
+          rendered.labelMarker.setLngLat(lngLat).setOffset(offset);
+          rendered.vesselLabel.heading = heading;
+          positionVesselLabel(
+            rendered.labelMarker.getElement(),
+            rendered.vesselLabel
+          );
+        }
+        const element = rendered.marker.getElement();
+        const visual = element.querySelector<HTMLElement>(
+          ".vessel-marker-visual"
+        );
+        const anchor = element.querySelector<HTMLElement>(
+          ".vessel-marker-anchor"
+        );
+        const direction = element.querySelector<HTMLElement>(
+          ".vessel-marker-direction"
+        );
+        // independent react roots may still be committing their first render
+        if (visual) {
+          visual.style.transform = `rotate(${heading - 45}deg)`;
+        }
+        // keep the docked status readable at every map bearing
+        if (anchor) {
+          anchor.style.transform = `rotate(${-heading}deg)`;
+        }
+        // keep the arrow on the traveling end of the symmetric hull
+        if (direction) {
+          direction.style.transform = `rotate(${directionRotation}deg)`;
+        }
+      });
+      return isAnimating;
+    };
+    // render smooth motion without delaying camera gestures
+    const drawFrame = (): void => {
+      frame = null;
+      const isAnimating = updateVesselPositions();
+      const now = Date.now();
+      // recheck collisions during motion without measuring the labels every frame
+      if (
+        activeMapRef.current === map &&
+        activeRouteScope.current === routeScope &&
+        (!isAnimating ||
+          now - lastLabelLayoutAt >= VESSEL_LABEL_LAYOUT_INTERVAL_MS)
+      ) {
+        layoutMapMarkerLabels(map, markersRef.current);
+        lastLabelLayoutAt = now;
+      }
+      // only active vessel transitions need another frame
+      if (isAnimating) {
+        frame = window.requestAnimationFrame(drawFrame);
+      }
+    };
+    // coalesce camera changes with any in-flight position animation
+    const handleRotate = (): void => {
+      updateVesselPositions();
+      if (frame === null) {
+        frame = window.requestAnimationFrame(drawFrame);
+      }
+    };
+    updateVesselPositions();
+    map.on("rotate", handleRotate);
+    frame = window.requestAnimationFrame(drawFrame);
+    // release only this map's rotation listener and unfinished layout
+    return () => {
+      map.off("rotate", handleRotate);
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+      }
+    };
+  }, [animatedVessels, map, terminal, mate, terminals, routeKey]);
 
   // initialize map when mapRef is available
   useEffect(() => {
@@ -1573,17 +1991,13 @@ export const Map = ({
           : "mapbox://styles/ferryfyi/ckvzbpoh21ggd14pdjorf1z5x",
     });
     activeMapRef.current = map;
+    lastFittedVesselsRef.current = null;
+    lastFittedTerminalsRef.current = null;
     map.addControl(new NavigationControl({ showCompass: false }));
-    // publish loaded map
-    const handleLoad = (): void => {
-      if (activeMapRef.current === map) {
-        setMap(map);
-      }
-    };
-    map.on("load", handleLoad);
+    // html markers can render while background tiles are still loading
+    setMap(map);
     return () => {
       // cleanup map instance
-      map.off("load", handleLoad);
       if (activeMapRef.current === map) {
         activeMapRef.current = null;
       }
@@ -1646,13 +2060,6 @@ export const Map = ({
           }}
         />
       </Header>
-      {/* keep the wallet shortcut outside the map interaction surface */}
-      <div className="bg-day-normal-light px-4 pb-2 dark:bg-night-normal-dark">
-        <RouteQuickLinks
-          ariaLabel="Map planning links"
-          links={[TICKETS_QUICK_LINK]}
-        />
-      </div>
       <main
         ref={mapRef}
         className="map-container flex-grow bg-day-normal-light dark:bg-night-normal-dark"

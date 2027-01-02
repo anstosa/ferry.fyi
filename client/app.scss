@@ -477,39 +477,62 @@ html {
     stroke-width: 3;
   }
 
-  // enlarge ferry silhouettes and status badges by thirty percent
+  // reserve a stable touch target around the rotating overhead hull
   .vessel-marker-visual {
     align-items: center;
     display: inline-flex;
     font-size: 130%;
-    height: 1.4em;
+    height: 64px;
     justify-content: center;
     position: relative;
-    transform-origin: center;
-    width: 1.4em;
+    width: 64px;
   }
 
-  // preserve the supplied ferry proportions
+  // keep the hull and its interior status centered on one compass axis
   .vessel-marker-icon {
+    align-items: center;
     display: inline-flex;
     height: 100%;
+    justify-content: center;
     position: relative;
     width: 100%;
     z-index: 2;
 
-    svg {
-      height: 100%;
+    > svg {
+      height: 60px;
       overflow: visible;
-      width: 100%;
+      width: var(--vessel-hull-width);
     }
   }
 
-  // outline the selection without shadows or closed windows
-  .vessel-marker-icon--selected svg {
-    paint-order: stroke fill;
-    stroke: #fff;
+  // model the matching loading ramps and long passenger deck from above
+  .vessel-marker-icon .vessel-marker-hull {
+    fill: #fff;
+    stroke: currentcolor;
     stroke-linejoin: round;
-    stroke-width: 24px;
+    stroke-width: 1.5px;
+  }
+
+  .vessel-marker-icon .vessel-marker-deck {
+    fill: #f1f6f3;
+    stroke: currentcolor;
+    stroke-width: 0.7px;
+  }
+
+  .vessel-marker-icon .vessel-marker-bridge {
+    fill: #016f52;
+  }
+
+  // expose solid dark gray vehicle decks at both loading ends
+  .vessel-marker-icon .vessel-marker-car-deck {
+    fill: #62686c;
+  }
+
+  // distinguish the selected hull without obscuring its deck or status
+  .vessel-marker-icon--selected .vessel-marker-hull {
+    fill: #e5f4ff;
+    stroke: #145f83;
+    stroke-width: 2px;
   }
 
   // align the trail and mask any streak entering the ferry
@@ -557,33 +580,55 @@ html {
     }
   }
 
-  .vessel-marker-anchor {
+  // place either status symbol within the passenger deck
+  .vessel-marker-status {
     align-items: center;
-    background: #fff;
-    border: 1.5px solid currentcolor;
-    border-radius: 9999px;
-    box-sizing: border-box;
-    color: #111;
+    color: #163c34;
     display: inline-flex;
-    height: 0.52em;
+    height: 16px;
+    inset: 0;
     justify-content: center;
+    margin: auto;
+    max-width: 12px;
     position: absolute;
-    right: -0.26em;
-    top: -0.26em;
-    width: 0.52em;
+    width: calc(var(--vessel-hull-width) * 0.72);
     z-index: 3;
 
-    > span {
-      display: inline-flex;
-      height: 0.28em;
-      width: 0.28em;
-    }
-
     svg {
-      fill: #111;
+      fill: currentcolor;
       height: 100%;
       width: 100%;
     }
+  }
+
+  // keep the underway arrow long and slender inside the passenger deck
+  .vessel-marker-direction {
+    height: 24px;
+    max-width: 9px;
+    width: 9px;
+  }
+
+  // center readable vessel names alongside the hull without a badge
+  .vessel-map-label {
+    color: #fff;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    left: 50%;
+    letter-spacing: 0.08em;
+    line-height: 16px;
+    pointer-events: auto;
+    position: absolute;
+    text-align: center;
+    text-shadow: -1px -1px 1px rgb(0 0 0 / 80%),
+      1px 1px 1px rgb(0 0 0 / 80%), 0 1px 3px #000;
+    text-transform: uppercase;
+    top: 50%;
+    transform: translate(-50%, -50%)
+      translate(var(--vessel-label-x, 0), var(--vessel-label-y, 18px))
+      rotate(var(--vessel-label-angle, 0deg));
+    white-space: nowrap;
+    z-index: 10;
   }
 
   .supporter-crown-sparkle {

@@ -1,19 +1,20 @@
 import type { Vessel } from "shared/contracts/vessels";
+import ROUTES from "shared/data/route-terminal-ids.json";
+
+const routeCountByTerminal = new Map<string, number>();
+// use the canonical route catalog to identify exclusive terminals
+for (const { terminalIds } of Object.values(ROUTES)) {
+  // count the routes that serve each terminal
+  for (const terminalId of terminalIds) {
+    routeCountByTerminal.set(
+      terminalId,
+      (routeCountByTerminal.get(terminalId) ?? 0) + 1
+    );
+  }
+}
 
 interface VesselAssignmentSet {
   identity: string;
-  vessels: Vessel[];
-}
-
-interface VesselContentState {
-  routeKey: string;
-  sourceUpdatedAt: number | null;
-  vesselIdentity: string;
-  vessels: Vessel[];
-}
-
-interface VisibleVesselContent {
-  sourceUpdatedAt: number | null;
   vessels: Vessel[];
 }
 
@@ -30,35 +31,26 @@ export function getVesselAssignmentSet(vessels: Vessel[]): VesselAssignmentSet {
   };
 }
 
-export function selectVisibleVesselContent({
-  current,
-  routeKey,
-  seededSourceUpdatedAt,
-  seededVessels,
-  vesselIdentity,
-  vessels,
-}: {
-  current: VesselContentState;
-  routeKey: string;
-  seededSourceUpdatedAt: number | null;
-  seededVessels: Vessel[];
-  vesselIdentity: string;
-  vessels: Vessel[];
-}): VisibleVesselContent {
+// distinguish missing endpoint data from a confirmed different route
+export function getVesselRouteMatch(
+  vessel: Vessel,
+  terminalIds: ReadonlySet<string>
+): boolean | undefined {
+  const { departingTerminalId = 0, arrivingTerminalId = 0 } = vessel;
+  // either reported endpoint can rule out this route
   if (
-    current.routeKey === routeKey &&
-    current.vesselIdentity === vesselIdentity
+    (departingTerminalId > 0 &&
+      !terminalIds.has(String(departingTerminalId))) ||
+    (arrivingTerminalId > 0 && !terminalIds.has(String(arrivingTerminalId)))
   ) {
-    return {
-      sourceUpdatedAt: current.sourceUpdatedAt,
-      vessels: current.vessels,
-    };
+    return false;
   }
-  if (vesselIdentity === "") {
-    return {
-      sourceUpdatedAt: seededSourceUpdatedAt,
-      vessels: seededVessels,
-    };
+  // distinguish a complete crossing from duplicate endpoint data
+  if (departingTerminalId > 0 && arrivingTerminalId > 0) {
+    return departingTerminalId === arrivingTerminalId ? undefined : true;
   }
-  return { sourceUpdatedAt: null, vessels };
+  // a single endpoint identifies a route only at an exclusive terminal
+  const terminalId =
+    departingTerminalId > 0 ? departingTerminalId : arrivingTerminalId;
+  return routeCountByTerminal.get(String(terminalId)) === 1 ? true : undefined;
 }

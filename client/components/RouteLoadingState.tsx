@@ -240,12 +240,6 @@ const NavigationLoadingState = ({
 const MapLoadingState = ({ context, hasRouteFooter }: Props): ReactElement => (
   <PageShell context={context} hasRouteFooter={hasRouteFooter}>
     <div className="flex h-full flex-col">
-      <div className="px-4 pb-2">
-        <RouteQuickLinks
-          ariaLabel="Map planning links"
-          links={[TICKETS_QUICK_LINK]}
-        />
-      </div>
       <SkeletonGroup className="min-h-0 flex-grow" label="Loading route map">
         <Skeleton className="h-full w-full rounded-none" />
       </SkeletonGroup>
@@ -349,7 +343,7 @@ const TodayOnlyLoadingState = ({
           </Link>{" "}
           to view {view === "navigation" ? "leave-now estimates" : view}
         </p>
-        <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
+        {view !== "map" && <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />}
       </div>
     </PageShell>
   );

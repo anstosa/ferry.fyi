@@ -623,6 +623,7 @@ describe("Route route-load errors", () => {
       syncWindowLocation: true,
       view: "map",
     });
+    expect(container.querySelector('a[href="/tickets"]')).toBeNull();
     const goToToday = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "Go to today"
     );

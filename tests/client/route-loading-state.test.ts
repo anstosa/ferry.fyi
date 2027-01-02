@@ -270,9 +270,9 @@ describe("RouteLoadingState", () => {
         page.querySelector(".skeleton, input, [aria-busy=true]")
       ).toBeNull();
       expect(page.querySelector("a")?.getAttribute("href")).toBe(path);
-      expect(page.querySelector('a[href="/tickets"]')?.textContent).toBe(
-        "Tickets"
-      );
+      expect(
+        page.querySelector('a[href="/tickets"]')?.textContent ?? null
+      ).toBe(view === "map" ? null : "Tickets");
     }
   );
 
@@ -330,11 +330,18 @@ describe("RouteLoadingState", () => {
     const status = container.querySelector('[role="status"]');
     expect(status).not.toBeNull();
     expect(status?.getAttribute("aria-label")).toContain("Loading");
-    // map and subscription loading layouts keep the tickets shortcut reachable
-    if (view === "map" || view === "subscribe") {
+    // subscription loading keeps the tickets shortcut reachable
+    if (view === "subscribe") {
       expect(
         container.querySelector('nav a[href="/tickets"]')?.textContent
       ).toBe("Tickets");
+    }
+    // map loading retains the uninterrupted map surface
+    if (view === "map") {
+      expect(
+        container.querySelector('[aria-label="Map planning links"]')
+      ).toBeNull();
+      expect(container.querySelector('nav a[href="/tickets"]')).toBeNull();
     }
     // each unresolved page keeps an accessible loading region
     expect(

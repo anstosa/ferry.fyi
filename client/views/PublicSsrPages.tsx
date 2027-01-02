@@ -446,10 +446,6 @@ export const PublicRouteMap = (): ReactElement => {
       />
       <PublicNotices />
       <PublicRouteNavigation />
-      <RouteQuickLinks
-        ariaLabel="Map planning links"
-        links={[TICKETS_QUICK_LINK]}
-      />
       <p>
         {route
           ? `Vessel positions reported for ${route.terminal.name} and ${route.mate.name}.`

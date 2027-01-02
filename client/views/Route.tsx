@@ -166,7 +166,7 @@ const TodayOnlyContent = ({
       </button>{" "}
       to view {TODAY_ONLY_VIEW_LABELS[view]}
     </p>
-    <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />
+    {view !== "map" && <RouteQuickLinks links={[TICKETS_QUICK_LINK]} />}
   </main>
 );
 
